@@ -1,0 +1,78 @@
+name: publish
+
+# Puts latest.zip up as the download of the "latest" release (so its downloads are counted), and keeps the
+# listing (repo.json) in step: the version once the download is there, and the download count.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Release, count, listing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=latest
+          want=$(sha256sum latest.zip | cut -d' ' -f1)
+          version=$(tr -d ' \r\n' < version.txt)
+          before=0
+
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" latest.zip --target "$GITHUB_SHA" --title "Slappy & Grabby" \
+              --notes "$(printf 'The current build - installed through the plugin installer.\n\nbefore: 0\nzip: %s' "$want")"
+          else
+            body=$(gh release view "$tag" --json body --jq .body)
+            before=$(printf '%s\n' "$body" | sed -n 's/^before: \([0-9][0-9]*\).*/\1/p' | head -1)
+            before=${before:-0}
+            have=$(printf '%s\n' "$body" | sed -n 's/^zip: \([0-9a-f][0-9a-f]*\).*/\1/p' | head -1)
+            if [ "$have" != "$want" ]; then
+              # a new build: what the old one was downloaded is kept in the notes - a replaced file counts from 0 again
+              count=$(gh release view "$tag" --json assets --jq '[.assets[].downloadCount] | add // 0')
+              before=$((before + count))
+              git tag -f "$tag" "$GITHUB_SHA"
+              git push -f origin "refs/tags/$tag"
+              gh release upload "$tag" latest.zip --clobber
+              gh release edit "$tag" \
+                --notes "$(printf 'The current build - installed through the plugin installer.\n\nbefore: %s\nzip: %s' "$before" "$want")"
+            fi
+          fi
+
+          count=$(gh release view "$tag" --json assets --jq '[.assets[].downloadCount] | add // 0')
+          total=$((before + count))
+          python3 - "$total" "$version" "https://github.com/$REPO/releases/download/$tag/latest.zip" <<'PY'
+          import json, sys, time
+          total, version, link = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+          listing = json.load(open('repo.json', encoding='utf-8'))
+          for plugin in listing:
+              if plugin.get('AssemblyVersion') != version:
+                  plugin['AssemblyVersion'] = version
+                  plugin['TestingAssemblyVersion'] = version
+                  plugin['LastUpdate'] = int(time.time())
+              for key in ('DownloadLinkInstall', 'DownloadLinkTesting', 'DownloadLinkUpdate'):
+                  plugin[key] = link
+              plugin['DownloadCount'] = max(total, int(plugin.get('DownloadCount') or 0))
+          open('repo.json', 'w', encoding='utf-8').write(json.dumps(listing, indent=2, ensure_ascii=False) + '\n')
+          PY
+
+          if ! git diff --quiet repo.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -q -m "Listing" repo.json
+            git push origin HEAD:main
+          fi
