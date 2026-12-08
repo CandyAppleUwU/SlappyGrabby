@@ -62,7 +62,7 @@ public sealed class SyncPair {
 /// one when the other is connected and where (only to pairs), and passes on what each one's hands hold (RemoteHands.cs).
 /// </summary>
 public sealed partial class Plugin {
-    internal const string DefaultSyncServer = "wss://sync.slappygrabby.top/ws";
+    internal const string DefaultSyncServer = "wss://sync.slappygrabby.com/ws";   // (the old .top address goes to the same server - kept up for older builds)
 
     private SyncClient? sync;
     private string syncUid = string.Empty;                       // ours, from the server

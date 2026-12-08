@@ -317,6 +317,8 @@ public sealed partial class Plugin : IDalamudPlugin {
         // (the new hand loop - a real leash's, riveted, lined: made the size it should be, so the old loop's stretching
         // goes back to none, once)
         config.VanillaFollow = false;   // (its tick's gone: the plugin does the walking)
+        // (the old address typed in by hand: the default again - the same server, under its new name)
+        if(config.SyncServer.Trim().Contains("sync.slappygrabby.top", StringComparison.OrdinalIgnoreCase)) config.SyncServer = string.Empty;
         if(config.LeftHandKey == 0) config.LeftHandKey = 0x01;
         if(config.RightHandKey == 0) config.RightHandKey = 0x02;
         if(config.SlideKey == 0) config.SlideKey = 0x04;
