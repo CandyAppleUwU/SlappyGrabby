@@ -797,13 +797,20 @@ public sealed partial class Plugin : IDalamudPlugin {
     private nint OnRender(nint a1, nint a2, nint a3, int a4) {
         try {
             renderFrame++;
+            LegTrace("start");
             using(Time("physics")) StepAndApply();
+            LegTrace("physics");
             using(Time("hands")) ApplyHands();
+            LegTrace("hands");
             using(Time("leash")) ApplyLeashes();
             using(Time("fight")) ApplyFight();
+            LegTrace("leash+fight");
             using(Time("carry")) ApplyCarry();
+            LegTrace("carry");
             using(Time("kiss")) ApplyKiss();
+            LegTrace("kiss");
             using(Time("dps")) { ApplyDps(); ApplyDpsProp(); }
+            LegTrace("dps");
             HoldFrozenFacing();
             HoldHeldFacing();
             WatchFingers();

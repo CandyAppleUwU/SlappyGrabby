@@ -566,6 +566,16 @@ public sealed partial class Plugin {
         // What's done to the joints after us (Customize+ & co, where they come after) is known, joint by joint: so the
         // bend is worked out on the joints as they'll be drawn, and what's written is what gets drawn so
         var model = dpsAfter.TryGetValue(from, out var known) && known.Shift.Length == count ? known : null;
+        // (only while it tells where the joints are drawn: one that's out by centimetres - a big Customize+ profile it hasn't
+        // got the measure of, or never will - isn't gone by; the bend's made on the joints as the game has them, steady)
+        var modelOff = false;
+        if(model != null)
+            for(var i = 0; i < count; i++) {
+                var wrong = i > 0 && model.Carried[i] ? model.ErrCarried[i] : model.ErrOwn[i];
+                if(wrong <= 0.03f && (model.Carried[i] || model.Shift[i].Length() <= 1f) && float.IsFinite(wrong)) continue;
+                model = null; modelOff = true;
+                break;
+            }
         var startAt = new Vector3[count];
         var startTurn = new Quaternion[count];
         for(var i = 0; i < count; i++) {
@@ -600,7 +610,7 @@ public sealed partial class Plugin {
             dpsLog!.Append("R f=").Append(renderFrame).Append(" dt=").Append(LogN(lastDt)).Append(" spot=").Append(which).Append(" joints=").Append(count)
                 .Append(" w=").Append(LogN(weight)).Append(" reach=").Append(LogN(reach)).Append(" far=").Append(LogN(far)).Append(" len=").Append(LogN(length)).Append(" tip=").Append(LogN(tip))
                 .Append(" size=").Append(LogN(size)).Append(" base=").Append(LogV(baseAt)).Append(" start=").Append(LogV(entry)).Append(" mid=").Append(LogV(between)).Append(" end=").Append(LogV(deepest)).Append('\n');
-            if(model == null) dpsLog.Append("  after: none\n");
+            if(model == null) dpsLog.Append(modelOff ? "  after: not gone by (out by too much)\n" : "  after: none\n");
             else for(var i = 0; i < count; i++)
                 dpsLog.Append("  after j").Append(i).Append(model.Carried[i] ? " carried" : " own").Append(" shift=").Append(LogV(model.Shift[i])).Append(" turn=").Append(LogQ(model.Turn[i]))
                     .Append(" grow=").Append(LogN(model.Grow[i])).Append(" lean=").Append(LogQ(model.Lean[i])).Append(" cturn=").Append(LogQ(model.CarriedTurn[i]))
@@ -786,7 +796,9 @@ public sealed partial class Plugin {
                 drawnAt[i] = ToVector(drawn.Translation);
                 drawnTurn[i] = DpsQ(drawn);
                 drawnScale[i] = ToVector(drawn.Scale);
-                if(!float.IsFinite(drawnAt[i].X + drawnAt[i].Y + drawnAt[i].Z) || !float.IsFinite(drawnTurn[i].W) || Vector3.Distance(drawnAt[i], at[i]) > 3f) return;
+                // (drawn metres from where it was left: nothing to learn from - and what was learnt so far put it there: forgotten,
+                // or it's never measured again and stays as it is)
+                if(!float.IsFinite(drawnAt[i].X + drawnAt[i].Y + drawnAt[i].Z) || !float.IsFinite(drawnTurn[i].W) || Vector3.Distance(drawnAt[i], at[i]) > 3f) { dpsAfter.Remove(actor); return; }
                 any |= Vector3.Distance(drawnAt[i], at[i]) > 0.0005f || DpsAngle(turn[i], drawnTurn[i]) > 0.01f;
             }
             if(dpsLog != null && dpsLog.Length < 2_000_000 && (dpsLogWho == 0 || dpsNow.Any(a => a.Item1 == actor && (a.Item1 == dpsLogWho || a.Item2 == dpsLogWho)))) {
