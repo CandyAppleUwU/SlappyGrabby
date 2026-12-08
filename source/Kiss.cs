@@ -502,7 +502,7 @@ public sealed partial class Plugin {
     // (or kneeling, a long way taller); each one's legs only if their own "crouch and kneel" is on. Worked out once for
     // where the two stand; side on, on each body's own lengths.
     private readonly Dictionary<nint, int> kissLegTargets = new();   // (whose legs a kiss on them has - and the frame)
-    private readonly Dictionary<nint, (nint Target, Vector3 Mine, Vector3 Theirs, int Frame, bool Legs, bool Ok, KissShared Found)> kissShares = new();
+    private readonly Dictionary<nint, (nint Target, Vector3 Mine, Vector3 Theirs, int Frame, bool Legs, bool Ok, KissShared Found, int Made)> kissShares = new();
 
     private struct KissShared {
         public float Fx, Fy, Low, High, Slope;   // (how far across from your mouth to theirs; how far up from the lower mouth to the higher - world heights)
@@ -550,13 +550,14 @@ public sealed partial class Plugin {
         if(kissShares.TryGetValue(kisser, out var had) && had.Target == target && had.Legs == legs && had.Frame >= renderFrame - 30 &&
            (!had.Ok || had.Found.TheirLegs == (KissCrouchOf(target) && CrouchLevelOf(target) <= 0.001f && !carryPosed.Contains(target) && !carryCarriers.Contains(target))) &&
            Root(kisser, out var atNow, out _, out _) && Root(target, out var theirNow, out _, out _) &&
-           Vector3.Distance(atNow, had.Mine) < 0.05f && Vector3.Distance(theirNow, had.Theirs) < 0.05f) {
+           // (one of them on the move: not worked out all over again every frame - a few times a second at most)
+           ((Vector3.Distance(atNow, had.Mine) < 0.05f && Vector3.Distance(theirNow, had.Theirs) < 0.05f) || renderFrame - had.Made < 20)) {
             kissShares[kisser] = had with { Frame = renderFrame };
             found = had.Found;
             return had.Ok;
         }
         var ok = KissShareFind(kisser, target, mine, theirs, legs, out found, out var mineAt, out var theirsAt);
-        kissShares[kisser] = (target, mineAt, theirsAt, renderFrame, legs, ok, found);
+        kissShares[kisser] = (target, mineAt, theirsAt, renderFrame, legs, ok, found, renderFrame);
         if(LoggingOn && (ok || had.Target != target || had.Ok)) Log.Warning(ok
             ? $"[kiss] lips shared: met {found.Fx:0.0} across, {found.Fy:0.00} up between {found.Low:0.00} and {found.High:0.00}; slope {found.Slope * 180f / MathF.PI:0}; tiptoes {found.Tiptoe}; their legs {found.TheirLegs}"
             : "[kiss] lips not shared (one of the two isn't standing): as before");
@@ -564,7 +565,9 @@ public sealed partial class Plugin {
     }
 
     private unsafe bool KissShareFind(nint kisser, nint target, Vector3 mine, Vector3 theirs, bool legs, out KissShared found, out Vector3 mineAt, out Vector3 theirsAt) {
-        found = default; theirsAt = default;
+        found = default; theirsAt = default; mineAt = default;
+        // (carried, or carrying: their bodies aren't where they stand - nothing to share out by height; as before)
+        if(carryPosed.Contains(kisser) || carryCarriers.Contains(kisser) || carryPosed.Contains(target) || carryCarriers.Contains(target)) return false;
         if(!KissSideOf(kisser, out var a, out var sizeA, out mineAt, out var uprightA) || !KissSideOf(target, out var b, out var sizeB, out theirsAt, out var uprightB)) return false;
         if(!uprightA || !uprightB) return false;
         var theirLegs = KissCrouchOf(target) && CrouchLevelOf(target) <= 0.001f && !carryPosed.Contains(target) && !carryCarriers.Contains(target);
