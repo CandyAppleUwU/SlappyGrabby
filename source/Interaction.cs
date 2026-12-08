@@ -82,13 +82,31 @@ public sealed partial class Plugin {
         Conditions[Dalamud.Game.ClientState.Conditions.ConditionFlag.WatchingCutscene] ||
         Conditions[Dalamud.Game.ClientState.Conditions.ConditionFlag.WatchingCutscene78];
 
-    private static bool KeyDown(VirtualKey key) => Keys.IsVirtualKeyValid(key) && Keys[key];
+    // (a mouse button: straight from the mouse - the game's key state doesn't have them all; only with the game in front)
+    private static bool MouseKey(VirtualKey key) => key is VirtualKey.LBUTTON or VirtualKey.RBUTTON or VirtualKey.MBUTTON or VirtualKey.XBUTTON1 or VirtualKey.XBUTTON2;
+    private static bool MouseKeyDown(VirtualKey key) => (GetAsyncKeyState((int)key) & 0x8000) != 0 && GameInFront();
+    private static bool KeyDown(VirtualKey key) => MouseKey(key) ? MouseKeyDown(key) : Keys.IsVirtualKeyValid(key) && Keys[key];
+
+    // ---- the two hands' buttons: the left and the right mouse button, unless set to something else
+    private readonly bool[] handDown = new bool[2], handWas = new bool[2], handClicked = new bool[2];
+
+    private bool slideDown;   // (the slide button: the hand - or the mouth - follows the mouse over the skin; the middle mouse button, unless changed)
+
+    private void UpdateHandButtons() {
+        slideDown = CapturingKey == 0 && ComboDown(config.SlideKey);
+        for(var side = 0; side < 2; side++) {
+            handWas[side] = handDown[side];
+            handDown[side] = CapturingKey == 0 && ComboDown(side == 0 ? config.LeftHandKey : config.RightHandKey);
+            handClicked[side] = handDown[side] && !handWas[side];
+        }
+    }
 
     private void UpdateInteraction() {
         var now = clock.Elapsed.TotalSeconds;
         UpdateHandLock();
         UpdateUpDownMirror();
         DrawLockNote();
+        UpdateHandButtons();
         var group = CapturingKey == 0 && ComboDown(config.GroupKey);
         var grabOn = ComboDown(config.Key);
         var kissKey = CapturingKey == 0 && config.KissKey != 0 && ComboDown(config.KissKey);
@@ -168,7 +186,7 @@ public sealed partial class Plugin {
             if(picked) {
                 meshVertex = pickedVertex;
                 // middle mouse held: the hand already on that part slides to this spot (the group key: both, mirrored)
-                if(ImGui.IsMouseDown(ImGuiMouseButton.Middle)) MoveHandTo(pickedActor, pickedKind, pickedSide, pickedVertex, group);
+                if(slideDown) MoveHandTo(pickedActor, pickedKind, pickedSide, pickedVertex, group);
                 if(HoldsHandsWith(pickedActor) && pickedKind == ZoneKind.Hand) {
                     // someone's hand: hold it
                     hovered = -1;
@@ -206,15 +224,15 @@ public sealed partial class Plugin {
             var other = PartnerZone(targets[hovered].Zone);
             pair = targets.FindIndex(t => t.Actor == targets[hovered].Actor && t.Zone == other);
         }
-        if(ImGui.IsItemActivated() && hovered >= 0 && press == null)
+        if((handClicked[0] || handClicked[1]) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem) && hovered >= 0 && press == null)
             press = new Press {
                 Target = targets[hovered], StartMouse = mouse, StartTime = now, Pair = pair >= 0 ? targets[pair] : null,
-                Button = ImGui.IsMouseClicked(ImGuiMouseButton.Right) || (ImGui.IsMouseDown(ImGuiMouseButton.Right) && !ImGui.IsMouseDown(ImGuiMouseButton.Left))
+                Button = handClicked[1] || (handDown[1] && !handDown[0])   // (which hand - kept as the mouse button it's by default)
                     ? ImGuiMouseButton.Right : ImGuiMouseButton.Left,
                 Vertex = meshVertex,
             };
         if(press != null) {
-            if(!ImGui.IsMouseDown(press.Button)) {
+            if(!handDown[press.Button == ImGuiMouseButton.Right ? 1 : 0]) {
                 if(press.Grabbing) Log.Warning($"[hands] let go: the {press.Button} mouse button's not held any more (as ImGui sees it - wants mouse {ImGui.GetIO().WantCaptureMouse})");
                 Release(now);
             }
@@ -279,8 +297,8 @@ public sealed partial class Plugin {
             // which hand: the mouse button held (left = your left hand, right = your right), else the hand nearest the
             // mouse on screen
             HandHold? focus = null;
-            if(ImGui.IsMouseDown(ImGuiMouseButton.Left) && hands[0] is { Releasing: false } heldLeft) focus = heldLeft;
-            else if(ImGui.IsMouseDown(ImGuiMouseButton.Right) && hands[1] is { Releasing: false } heldRight) focus = heldRight;
+            if(handDown[0] && hands[0] is { Releasing: false } heldLeft) focus = heldLeft;
+            else if(handDown[1] && hands[1] is { Releasing: false } heldRight) focus = heldRight;
             if(focus == null) {
                 var nearest = float.MaxValue;
                 foreach(var h in hands) {

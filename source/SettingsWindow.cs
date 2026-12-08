@@ -30,6 +30,7 @@ public sealed partial class Plugin {
                 ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), plugin.hookProblem);
                 ImGui.Spacing();
             }
+            plugin.CaptureGuardTick();
             if(plugin.CapturingKey != 0) CaptureKey(config);
             // the width everything's laid out to - worked out from what's in it (not the window's own width: lined up
             // to that, the auto-size could never shrink back)
@@ -89,8 +90,9 @@ public sealed partial class Plugin {
                 ImGui.TableSetupColumn("clear", ImGuiTableColumnFlags.WidthFixed);
                 var none = false;
                 // (the mouse buttons: which hand - fixed, shown greyed out)
-                MouseRow("Left Hand (Grab/Slap)", "Left Click");
-                MouseRow("Right Hand (Grab/Slap)", "Right Click");
+                changed |= KeyRow(10, "Left Hand (Grab/Slap)", ref config.LeftHandKey, false, false, ref none, "With the grab key held: your left hand.");
+                changed |= KeyRow(11, "Right Hand (Grab/Slap)", ref config.RightHandKey, false, false, ref none, "With the grab key held: your right hand.");
+                changed |= KeyRow(12, "Slide (Hands/Mouth)", ref config.SlideKey, false, false, ref none, "Held: the hand on a body - or your mouth - follows the mouse over the skin.");
                 changed |= KeyRow(1, "Grab / slap", ref config.Key, false, false, ref none, "Hold it and click a body: a quick click slaps, holding grabs and pulls.\nHolding: middle mouse slides the hand, the wheel turns your elbow.");
                 changed |= KeyRow(2, "Group grab", ref config.GroupKey, false, false, ref none, "Hold it instead of the grab key: both sides at once (both cheeks, both breasts).");
                 changed |= KeyRow(3, "Hand lock", ref config.HandLockKey, true, false, ref none, "Press: your hands keep holding after you let go of the mouse.\nPress again: the grabs let go (hand holding and leashes stay - \"Let go of all\" ends those).");
@@ -210,7 +212,7 @@ public sealed partial class Plugin {
             ImGui.TableNextColumn();
             var capturing = plugin.CapturingKey == which;
             var shown = capturing ? (capturingSoFar != 0 ? Plugin.ComboLabel(capturingSoFar) + " + ..." : "Press keys... (Esc: cancel)") : Plugin.ComboLabel(key);
-            if(ImGui.Button(shown + $"###Key{which}", new Vector2(-1, 0)))
+            if(ImGui.Button(shown + $"###Key{which}", new Vector2(-1, 0)) && plugin.CaptureMouseGuard <= 0)
                 plugin.CapturingKey = capturing ? 0 : which;
             ImGui.TableNextColumn();
             // held down only while held, or pressed once on / once off
@@ -237,6 +239,9 @@ public sealed partial class Plugin {
             else if(which == 7) config.UndressKey = combo;
             else if(which == 8) config.KissKey = combo;
             else if(which == 9) config.CrouchKey = combo;
+            else if(which == 10) config.LeftHandKey = combo;
+            else if(which == 11) config.RightHandKey = combo;
+            else if(which == 12) config.SlideKey = combo;
             else config.Key = combo;
             plugin.Save();
         }

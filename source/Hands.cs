@@ -505,7 +505,9 @@ public sealed partial class Plugin {
             case VirtualKey.DOWN: return "Down";
             case VirtualKey.XBUTTON1: return "Mouse 4";
             case VirtualKey.XBUTTON2: return "Mouse 5";
-            case VirtualKey.MBUTTON: return "Middle mouse";
+            case VirtualKey.MBUTTON: return "Middle Click";
+            case VirtualKey.LBUTTON: return "Left Click";
+            case VirtualKey.RBUTTON: return "Right Click";
             case VirtualKey.MULTIPLY: return "Numpad *";
             case VirtualKey.ADD: return "Numpad +";
             case VirtualKey.SUBTRACT: return "Numpad -";

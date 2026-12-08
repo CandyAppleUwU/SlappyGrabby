@@ -128,10 +128,10 @@ public sealed partial class Plugin {
         var mouse = ImGui.GetMousePos();
         var over = ImGui.IsWindowHovered();
         // (the right button, the hand lock on: the kiss is let go of)
-        if(over && ImGui.IsMouseClicked(ImGuiMouseButton.Right) && (handLock || kissLocked)) { kissMine = null; kissLocked = false; kissTilt = default; }
+        if(over && handClicked[1] && (handLock || kissLocked)) { kissMine = null; kissLocked = false; kissTilt = default; }
         // the left button: down on a spot, the lips go there and stay; the middle one: they follow the mouse over the skin
-        var left = ImGui.IsMouseDown(ImGuiMouseButton.Left) && (kissHeldDown || over);
-        var slide = ImGui.IsMouseDown(ImGuiMouseButton.Middle) && (kissHeldDown || over);
+        var left = handDown[0] && (kissHeldDown || over);
+        var slide = slideDown && (kissHeldDown || over);
         var down = left || slide;
         var pressed = down && !kissHeldDown;
         if(!down) {

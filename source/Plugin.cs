@@ -110,6 +110,8 @@ public sealed class Settings : IPluginConfiguration {
     public List<uint> KeybindJobs = new();      // the keys only work on these jobs (none: all of them)
     public int KeybindHuds;                     // ...only in these HUD layouts (a bit each, 1 to 4; none: any)
     public bool KeybindNoWeapon;                // ...never with your weapon drawn
+    public int SlideKey = 0x04;                 // held: the hand / the mouth slides over the skin after the mouse (the middle mouse button, unless changed)
+    public int LeftHandKey = 0x01, RightHandKey = 0x02;   // which button is which hand's (grab / slap): the left and the right mouse button, unless changed
     public int CrouchKey;                       // held: the mouse wheel takes you down and back up (Crouch.cs). 0 = not set
     public int KissKey;                         // held: the mouse kisses (lips on a spot of skin) - whether kissing mode's on or not. 0 = not set
     public bool KissCrouch = true;              // a kiss too low for a lean: crouched, down on the knees to it
@@ -315,6 +317,9 @@ public sealed partial class Plugin : IDalamudPlugin {
         // (the new hand loop - a real leash's, riveted, lined: made the size it should be, so the old loop's stretching
         // goes back to none, once)
         config.VanillaFollow = false;   // (its tick's gone: the plugin does the walking)
+        if(config.LeftHandKey == 0) config.LeftHandKey = 0x01;
+        if(config.RightHandKey == 0) config.RightHandKey = 0x02;
+        if(config.SlideKey == 0) config.SlideKey = 0x04;
         if(!config.ReachTo8) {
             if(config.MaxDistance < 8f) config.MaxDistance = 8f;
             config.ReachTo8 = true;

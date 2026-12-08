@@ -81,19 +81,39 @@ public sealed partial class Plugin {
     private int captureMods;
 
     /// <summary>While a key setting is being set: the combo so far ("Alt + Shift + ..."), or the one chosen (Done).</summary>
+    private int captureFor;          // (which setting's being set - a new one: the mouse has to be let go of first)
+    private bool captureArmed;
+    internal int CaptureMouseGuard;  // (a mouse button was just set: its letting go isn't a click on the setting's button again)
+    private static readonly VirtualKey[] MouseKeys = { VirtualKey.LBUTTON, VirtualKey.RBUTTON, VirtualKey.MBUTTON, VirtualKey.XBUTTON1, VirtualKey.XBUTTON2 };
+
+    internal void CaptureGuardTick() {
+        if(CaptureMouseGuard <= 0) return;
+        foreach(var button in MouseKeys) if(MouseKeyDown(button)) { CaptureMouseGuard = 3; return; }
+        CaptureMouseGuard--;
+    }
+
     internal (bool Done, bool Cancelled, int Combo) CaptureCombo() {
-        if(KeyDown(VirtualKey.ESCAPE)) { captureMods = 0; return (true, true, 0); }
+        if(KeyDown(VirtualKey.ESCAPE)) { captureMods = 0; captureFor = 0; return (true, true, 0); }
         var mods = ModsDown();
+        // a mouse button: any of them - once the click that started this has been let go of
+        if(CapturingKey != captureFor) { captureFor = CapturingKey; captureArmed = false; }
+        var pressed = (VirtualKey)0;
+        foreach(var button in MouseKeys) if(MouseKeyDown(button)) { pressed = button; break; }
+        if(!captureArmed) { if(pressed == 0) captureArmed = true; }
+        else if(pressed != 0) {
+            captureMods = 0; captureFor = 0; CaptureMouseGuard = 3;
+            return (true, false, (int)pressed | mods);
+        }
         foreach(var key in Keys.GetValidVirtualKeys()) {
-            if(key is VirtualKey.LBUTTON or VirtualKey.RBUTTON or VirtualKey.MBUTTON or VirtualKey.ESCAPE || ModFlag(key) != 0 || !Keys[key]) continue;
+            if(MouseKey(key) || key == VirtualKey.ESCAPE || ModFlag(key) != 0 || !Keys[key]) continue;
             var chosen = (int)key | mods;
-            captureMods = 0;
+            captureMods = 0; captureFor = 0;
             return (true, false, chosen);
         }
         captureMods |= mods;
         if(mods == 0 && captureMods != 0) {
             var chosen = captureMods;
-            captureMods = 0;
+            captureMods = 0; captureFor = 0;
             return (true, false, chosen);
         }
         return (false, false, captureMods);
