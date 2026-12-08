@@ -53,8 +53,14 @@ public sealed partial class Plugin {
             {
                 const string label = "Discord";
                 var buttonWidth = ImGui.CalcTextSize(label).X + ImGui.GetStyle().FramePadding.X * 2;
+                // (the dev window's button - only with the dev key: just left of it)
+                var devWidth = plugin.IsDev() ? ImGui.CalcTextSize("Dev").X + ImGui.GetStyle().FramePadding.X * 2 + ImGui.GetStyle().ItemSpacing.X : 0f;
                 ImGui.SameLine();
-                ImGui.SetCursorPosX(MathF.Max(ImGui.GetCursorPosX() + 12 * Scale, left + layout - buttonWidth));
+                ImGui.SetCursorPosX(MathF.Max(ImGui.GetCursorPosX() + 12 * Scale, left + layout - buttonWidth - devWidth));
+                if(plugin.IsDev()) {
+                    if(ImGui.Button("Dev")) plugin.devWindow.Toggle();
+                    ImGui.SameLine();
+                }
                 ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.345f, 0.396f, 0.949f, 1f));          // (Discord's blurple)
                 ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(0.45f, 0.5f, 1f, 1f));
                 ImGui.PushStyleColor(ImGuiCol.ButtonActive, new Vector4(0.28f, 0.32f, 0.82f, 1f));
@@ -128,10 +134,6 @@ public sealed partial class Plugin {
             ImGui.SameLine();
             if(ImGui.Button("Let go of all", new Vector2(100 * Scale, 0))) plugin.LetGoOfEverything("settings button");
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("Same as the let go of all key (and /slappy stop): every hand lets go, your leashes come back into your hands,\nnobody walks with you - and you slip off a pair's leash.");
-            if(plugin.IsDev()) {
-                ImGui.SameLine();
-                if(ImGui.Button("Dev", new Vector2(80 * Scale, 0))) plugin.devWindow.Toggle();
-            }
             // (bottom right: how many are connected to sync)
             if(config.SyncEnabled) {
                 plugin.KeepOnlineCount();
@@ -160,7 +162,7 @@ public sealed partial class Plugin {
             float Button(string s) => Text(s) + style.FramePadding.X * 2;
             var width = 0f;
             // the top line: General, EARLY BETA, Discord
-            width = MathF.Max(width, Text("General") + Text("EARLY BETA") + Button("Discord") + 48 * Scale);
+            width = MathF.Max(width, Text("General") + Text("EARLY BETA") + Button("Discord") + 48 * Scale + (plugin.IsDev() ? Button("Dev") + style.ItemSpacing.X : 0));
             // the General row
             width = MathF.Max(width, ImGui.GetFrameHeight() * 3 + Text("On") + Text("In GPose") + Text("In Duty") + style.ItemInnerSpacing.X * 3 + 32 * Scale);
             // the keys table
@@ -168,7 +170,7 @@ public sealed partial class Plugin {
             // sync: its rows and the pairs table
             width = MathF.Max(width, plugin.SyncLayoutWidth());
             // the bottom row: the buttons, the online count
-            var bottom = (80 + 80 + 100) * Scale + style.ItemSpacing.X * 3 + (plugin.IsDev() ? 80 * Scale + style.ItemSpacing.X : 0);
+            var bottom = (80 + 80 + 80 + 100) * Scale + style.ItemSpacing.X * 3;   // (Leash, Carry, Phone, Let go of all)
             if(config.SyncEnabled) bottom += 12 * Scale + Text(plugin.onlineText);
             return MathF.Max(width, bottom);
         }
