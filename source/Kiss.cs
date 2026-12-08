@@ -341,7 +341,7 @@ public sealed partial class Plugin {
 
     private unsafe void ApplyKiss() {
         var pairs = kissNow;
-        if(pairs.Length == 0 && kissWeight.Count == 0) { KissStancesHold(); KissRecord(); return; }
+        if(pairs.Length == 0 && kissWeight.Count == 0) { ApplyCrouch(); HandsBowsLeft(); KissStancesHold(); KissRecord(); return; }
         var dt = Math.Clamp(lastDt, 0.001f, 0.1f);
         kissSeen.Clear();
         foreach(var k in pairs) {
@@ -378,6 +378,8 @@ public sealed partial class Plugin {
                 PlaySoundOf(pack.Family, pack.Takes, kissSpotWorld, 0.9f);
             }
         }
+        ApplyCrouch();
+        HandsBowsLeft();
         KissStancesHold();
         KissRecord();
     }
@@ -440,10 +442,30 @@ public sealed partial class Plugin {
             if(!KissMouthWorld(kisser, out var mine) || !KissMouthWorld(target, out var theirs)) return;
             var apart = mine - theirs;
             if(apart.LengthSquared() < 1e-8f || !float.IsFinite(apart.X)) return;
+            var tipped = new Vector2(12f, 0f);
+            // the two of them standing: shared out by height (KissShare) - the taller comes down, the shorter goes up, each
+            // head pitched to the other; met where it's the least strain on the two together
+            if(KissShare(kisser, target, mine, theirs, legs && CrouchLevelOf(kisser) <= 0.001f, out var share)) {
+                var across = new Vector3(theirs.X - mine.X, 0f, theirs.Z - mine.Z);
+                var gap = across.Length();
+                var along = gap > 1e-4f ? across / gap : Vector3.UnitZ;
+                var met = new Vector3(mine.X, 0f, mine.Z) + along * (gap * share.Fx) + Vector3.UnitY * (share.Low + (share.High - share.Low) * share.Fy);
+                float cos = MathF.Cos(share.Slope), sin = MathF.Sin(share.Slope);   // (the slope: above 0, you're the taller - you look down, they look up)
+                kissSpotWorld = met;
+                kissLegsTiptoe = share.Tiptoe == 1;
+                var shared = KissLean(kisser, met, -(along * cos - Vector3.UnitY * sin), w, tilt + tipped, 1f, legs);
+                kissLegsTiptoe = share.Tiptoe == 2;
+                if(shared) {
+                    if(share.TheirLegs) { if(kissLegTargets.Count > 64) kissLegTargets.Clear(); kissLegTargets[target] = renderFrame; }
+                    KissLean(target, met, -(-along * cos + Vector3.UnitY * sin), w, tipped + tilt, 1f, share.TheirLegs);
+                }
+                kissLegsTiptoe = false;
+                kissPosed = shared;
+                return;
+            }
             var meet = theirs + apart * 0.3f;
             var toMe = Vector3.Normalize(apart);
             kissSpotWorld = meet;
-            var tipped = new Vector2(12f, 0f);
             var leant = KissLean(kisser, meet, toMe, w, tilt + tipped, 1f, legs);
             if(leant) KissLean(target, meet, -toMe, w, tipped + tilt, 0.6f, false);   // (their head turns about as yours does: each to their own side - the two stay fitted together)
             kissPosed = leant;
@@ -465,6 +487,104 @@ public sealed partial class Plugin {
         kissSpots[kisser] = (target, spot, normal, renderFrame);
         kissSpotWorld = tAt + Vector3.Transform(spot * tScale, tTurn);
         kissPosed = KissLean(kisser, kissSpotWorld, normal == Vector3.Zero ? Vector3.Zero : Vector3.Transform(normal, tTurn), w, tilt, 1f, legs);
+    }
+
+    // ---- mouth to mouth, shared out by height (the "lips - height difference" simulation): where the two mouths meet is
+    // looked for - a handful of heights between them as they stand, a little nearer one or the other - and the one that's
+    // the least strain on the two bodies together taken. The shorter may go up on tiptoes, the taller down on bent knees
+    // (or kneeling, a long way taller); each one's legs only if their own "crouch and kneel" is on. Worked out once for
+    // where the two stand; side on, on each body's own lengths.
+    private readonly Dictionary<nint, int> kissLegTargets = new();   // (whose legs a kiss on them has - and the frame)
+    private readonly Dictionary<nint, (nint Target, Vector3 Mine, Vector3 Theirs, int Frame, bool Legs, bool Ok, KissShared Found)> kissShares = new();
+
+    private struct KissShared {
+        public float Fx, Fy, Low, High, Slope;   // (how far across from your mouth to theirs; how far up from the lower mouth to the higher - world heights)
+        public int Tiptoe;                       // (1: you're the shorter - 2: they are)
+        public bool TheirLegs;
+    }
+
+    /// <summary>Their legs take part in a kiss on their lips: their own setting - yours for yourself, a pair's as sent;
+    /// anyone else (an NPC): as you have it.</summary>
+    private bool KissCrouchOf(nint actor) =>
+        SelfActor() is { } me && me.Address == actor ? config.KissCrouch : RemoteFor(actor) is { } remote ? remote.KissCrouch : config.KissCrouch;
+
+    private unsafe bool KissSideOf(nint actor, out KissSide b, out float size, out Vector3 rootAt, out bool upright) {
+        b = default; size = 0f; rootAt = default; upright = false;
+        var pose = Pose(actor, out _);
+        if(pose == null || pose->ModelInSync == 0 || pose->Skeleton == null || !Root(actor, out rootAt, out _, out var rootScale)) return false;
+        var body = HandBody(actor);
+        var count = Math.Min(Math.Min(pose->Skeleton->Bones.Length, pose->ModelPose.Length), Math.Min(pose->LocalPose.Length, pose->Skeleton->ReferencePose.Length));
+        int hara = BoneIndex(body, pose, "n_hara"), back1 = BoneIndex(body, pose, "j_sebo_b"), back2 = BoneIndex(body, pose, "j_sebo_c"), neck = BoneIndex(body, pose, "j_kubi"),
+            head = BoneIndex(body, pose, "j_kao"), thigh = BoneIndex(body, pose, "j_asi_a_l"), knee = BoneIndex(body, pose, "j_asi_b_l"), ankle = BoneIndex(body, pose, "j_asi_d_l");
+        if(count <= 0 || count > 4096) return false;
+        Span<int> joints = stackalloc int[] { hara, back1, back2, neck, head, thigh, knee, ankle };
+        foreach(var index in joints) if(index < 0 || index >= count) return false;
+        var unit = KissUnit(body, pose, count);
+        if(unit <= 0f) return false;
+        var lips = KissLipsOf(actor, pose, head, RestTransform(pose, head).Turn, unit);
+        b = new KissSide { Hara = KissFlat(pose, unit, hara), Hip = KissFlat(pose, unit, thigh), Knee = KissFlat(pose, unit, knee), Ankle = KissFlat(pose, unit, ankle) };
+        b.S0 = KissFlat(pose, unit, back1) - b.Hara; b.S1 = KissFlat(pose, unit, back2) - KissFlat(pose, unit, back1); b.S2 = KissFlat(pose, unit, neck) - KissFlat(pose, unit, back2);
+        b.S3 = KissFlat(pose, unit, head) - KissFlat(pose, unit, neck); b.S4 = new Vector2(lips.Z, lips.Y) / unit;
+        b.Thigh = Vector2.Distance(b.Hip, b.Knee); b.Shin = Vector2.Distance(b.Knee, b.Ankle);
+        if(b.Thigh < 0.05f || b.Shin < 0.05f || !float.IsFinite(b.Thigh) || !float.IsFinite(b.Shin)) return false;
+        size = unit * rootScale.Y;
+        // (on their feet: the hips about as high as they are at rest - as the game has them, whatever's been posed on top;
+        // sat down, lying, riding: not something to share out by height)
+        var hips = BoneAt(pose, hara, hkaPose.PropagateOrNot.DontPropagate);
+        var rest = RestTransform(pose, hara).At.Y;
+        upright = hips != null && rest > 0.05f && StartOf(body, hara, *hips).Translation.Y > 0.85f * rest;
+        return size > 0.05f && float.IsFinite(size);
+    }
+
+    private unsafe bool KissShare(nint kisser, nint target, Vector3 mine, Vector3 theirs, bool legs, out KissShared found) {
+        found = default;
+        if(kissShares.Count > 64) kissShares.Clear();
+        // (kept while the two stand where they stood: mouths move as they lean in - where they stand doesn't)
+        if(kissShares.TryGetValue(kisser, out var had) && had.Target == target && had.Legs == legs && had.Frame >= renderFrame - 30 &&
+           (!had.Ok || had.Found.TheirLegs == (KissCrouchOf(target) && CrouchLevelOf(target) <= 0.001f && !carryPosed.Contains(target) && !carryCarriers.Contains(target))) &&
+           Root(kisser, out var atNow, out _, out _) && Root(target, out var theirNow, out _, out _) &&
+           Vector3.Distance(atNow, had.Mine) < 0.05f && Vector3.Distance(theirNow, had.Theirs) < 0.05f) {
+            kissShares[kisser] = had with { Frame = renderFrame };
+            found = had.Found;
+            return had.Ok;
+        }
+        var ok = KissShareFind(kisser, target, mine, theirs, legs, out found, out var mineAt, out var theirsAt);
+        kissShares[kisser] = (target, mineAt, theirsAt, renderFrame, legs, ok, found);
+        if(LoggingOn && (ok || had.Target != target || had.Ok)) Log.Warning(ok
+            ? $"[kiss] lips shared: met {found.Fx:0.0} across, {found.Fy:0.00} up between {found.Low:0.00} and {found.High:0.00}; slope {found.Slope * 180f / MathF.PI:0}; tiptoes {found.Tiptoe}; their legs {found.TheirLegs}"
+            : "[kiss] lips not shared (one of the two isn't standing): as before");
+        return ok;
+    }
+
+    private unsafe bool KissShareFind(nint kisser, nint target, Vector3 mine, Vector3 theirs, bool legs, out KissShared found, out Vector3 mineAt, out Vector3 theirsAt) {
+        found = default; theirsAt = default;
+        if(!KissSideOf(kisser, out var a, out var sizeA, out mineAt, out var uprightA) || !KissSideOf(target, out var b, out var sizeB, out theirsAt, out var uprightB)) return false;
+        if(!uprightA || !uprightB) return false;
+        var theirLegs = KissCrouchOf(target) && CrouchLevelOf(target) <= 0.001f && !carryPosed.Contains(target) && !carryCarriers.Contains(target);
+        // side on: you at 0 looking along +x; they stand facing you, their mouth as far off as the two mouths are now
+        Vector2 lipsA = a.Hara + a.S0 + a.S1 + a.S2 + a.S3 + a.S4, lipsB = b.Hara + b.S0 + b.S1 + b.S2 + b.S3 + b.S4;
+        var gap = MathF.Max(new Vector2(theirs.X - mine.X, theirs.Z - mine.Z).Length(), 0.02f);
+        float mouthA = lipsA.X * sizeA, mouthB = mouthA + gap, standB = mouthB + lipsB.X * sizeB, floorB = theirsAt.Y - mineAt.Y;
+        float highA = lipsA.Y * sizeA, highB = floorB + lipsB.Y * sizeB;
+        float low = MathF.Min(highA, highB), high = MathF.Max(highA, highB);
+        bool tallerA = highA > highB + 0.03f, tallerB = highB > highA + 0.03f;
+        var slope = Math.Clamp(0.8f * MathF.Atan2(highA - highB, gap), -32f * MathF.PI / 180f, 32f * MathF.PI / 180f);
+        Vector2 faceA = new(-MathF.Cos(slope), MathF.Sin(slope)), faceB = new(-MathF.Cos(slope), -MathF.Sin(slope));
+        var least = float.MaxValue;
+        for(var y = 0; y <= 6; y++)
+            for(var x = 0; x < 3; x++) {
+                float fy = high - low < 0.01f ? 0f : y / 6f, fx = 0.3f + 0.2f * x;
+                var meet = new Vector2(mouthA + fx * gap, low + fy * (high - low));
+                Vector2 forA = meet / sizeA, forB = new Vector2(standB - meet.X, meet.Y - floorB) / sizeB;
+                var legsA = SideSolve(a, forA, faceA, MathF.Min(forA.X - 0.02f, 0.6f), 0f, tallerB, legs);
+                var legsB = SideSolve(b, forB, faceB, MathF.Min(forB.X - 0.02f, 0.6f), 0f, tallerA, theirLegs);
+                var cost = legsA.Cost + legsB.Cost;
+                if(cost >= least) continue;
+                least = cost;
+                found = new KissShared { Fx = fx, Fy = fy, Low = mineAt.Y + low, High = mineAt.Y + high, Slope = slope, Tiptoe = tallerB ? 1 : tallerA ? 2 : 0, TheirLegs = theirLegs };
+                if(high - low < 0.01f && x == 2) y = 7;
+            }
+        return least < float.MaxValue;
     }
 
     /// <summary>The lips against the head's joint (the head's own turned axes): where the face's own lip joints are,
@@ -509,6 +629,7 @@ public sealed partial class Plugin {
         return float.IsFinite(world.X) && float.IsFinite(world.Y) && float.IsFinite(world.Z);
     }
 
+    private DateTime kissFarLogged;
     private readonly CarryScratch kissArm = new();   // (for the arm's bend and swing - Carry.cs's: only what it touched is kept)
     private float kissFirstMost = 32f;   // (how far the bottom of the back may bend: more, down on the knees)
     private float kissAmount = 1f;   // (how much of what each joint may bend this one's given: the one who's kissed leans in less)
@@ -570,16 +691,26 @@ public sealed partial class Plugin {
         // not for someone carried or carrying (their body's somewhere else already)
         kissFirstMost = KissMost[0];
         var onLegs = false;
-        if(legs && !carryPosed.Contains(actor) && !carryCarriers.Contains(actor)) {
-            if(!KissLegsApply(actor, body, pose, count, unit, lips, goal, facing, w, true, out var kneels)) return false;   // (out of reach whatever the legs do: nothing touched)
-            onLegs = true;
+        var armsKissHang = 1f;   // (folded forward by hand: the arms go with the body, by that much)
+        // (down by hand - the crouch key: those legs, whatever the spot - nothing's worked out for the kiss)
+        var byHand = CrouchLevelOf(actor);
+        if((legs || byHand > 0.001f) && !carryPosed.Contains(actor) && !carryCarriers.Contains(actor)) {
+            if(byHand > 0.001f) kissLegsManual = CrouchLegs(byHand);
+            // (out of reach whatever the legs do - they go up and down only: nothing of theirs touched, and the lean alone
+            // goes as far as a lean does)
+            try { onLegs = KissLegsApply(actor, body, pose, count, unit, lips, goal, facing, w, true, out _); }
+            finally { kissLegsManual = null; }
+            armsKissHang = armsHang; armsHang = 1f;
             // (down on the knees the bottom of the back may bend further - that much more as they get down, not all at once)
             if(kissStances.TryGetValue(actor, out var down)) kissFirstMost = KissMost[0] + 13f * down.KneelShown * SmoothStep(Math.Clamp(down.W, 0f, 1f));
         }
         if(!KissMouth(pose, head, restHead, lips, out var from, out _)) { if(onLegs) KissDone(actor, body, pose, count); return false; }
         // (too far to lean to: left alone - never bent double at something out of reach)
         // (with the legs in it, they've been worked out to reach: the lean's on from the start - it doesn't wait till the body's got near)
-        if(!onLegs && Vector3.Distance(from, goal) > 0.75f * unit) return false;
+        if(!onLegs && Vector3.Distance(from, goal) > 0.75f * unit) {
+            if(LoggingOn && (DateTime.UtcNow - kissFarLogged).TotalSeconds > 1) { kissFarLogged = DateTime.UtcNow; Log.Warning($"[kiss] too far to lean to: {Vector3.Distance(from, goal) / unit:0.00} of a body away (0.75 at most), legs {legs}"); }
+            return false;
+        }
         var aim = Vector3.Lerp(from, goal - facing * (0.003f * unit), w);   // (the lips on the skin, pressed in a hair - eased there)
 
         for(var pass = 0; pass < 4; pass++) KissReach(body, pose, head, restHead, lips, aim, w, KissChain.Length, pass < 3 ? 0.4f : 1f, 0f);
@@ -609,8 +740,8 @@ public sealed partial class Plugin {
             }
         }
 
-        if(hasLeft && !holding[0] && Read(pose, armLeft, out var leftAt, out var leftNow)) RotateSubtree(body, pose, armLeft, leftAt, Quaternion.Normalize(armLeftWas * Quaternion.Inverse(leftNow)), kissTouched);
-        if(hasRight && !holding[1] && Read(pose, armRight, out var rightAt, out var rightNow)) RotateSubtree(body, pose, armRight, rightAt, Quaternion.Normalize(armRightWas * Quaternion.Inverse(rightNow)), kissTouched);
+        if(hasLeft && !holding[0] && Read(pose, armLeft, out var leftAt, out var leftNow)) RotateSubtree(body, pose, armLeft, leftAt, Quaternion.Slerp(Quaternion.Identity, Quaternion.Normalize(armLeftWas * Quaternion.Inverse(leftNow)), armsKissHang), kissTouched);
+        if(hasRight && !holding[1] && Read(pose, armRight, out var rightAt, out var rightNow)) RotateSubtree(body, pose, armRight, rightAt, Quaternion.Slerp(Quaternion.Identity, Quaternion.Normalize(armRightWas * Quaternion.Inverse(rightNow)), armsKissHang), kissTouched);
         // (the holding hands: the body's leant away from under them - each arm bent and swung to put its palm back where it
         // was, the hand turned back as it was, the palm put back once more)
         for(var side = 0; side < 2; side++) {

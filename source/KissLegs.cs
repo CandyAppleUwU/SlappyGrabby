@@ -15,7 +15,9 @@ namespace GrabbySlappy;
 public sealed partial class Plugin {
     private struct KissLegs {
         public bool Ok, Kneel;
-        public float Step, Lean, Drop, Sit, KneeZ, Hinge, Miss;   // (lengths: of the body's size 1)
+        public float Step, Lean, Drop, Sit, KneeZ, Hinge, Miss;   // (lengths: of the body's size 1; Drop below 0: up on tiptoes by that much)
+        public float Bow;                                         // (down by hand, past sat on the heels: folded forward over the knees - radians at the hips)
+        public float Cost;                                        // (how hard it is on the body: the least of the ways tried)
         public Vector2 Spot;                                      // (what it was worked out for)
         public float Yaw;                                         // (which way the body's turned for it)
     }
@@ -31,6 +33,7 @@ public sealed partial class Plugin {
         public int KissedFrame = -1, DoneFrame = -1;
         // (where the legs are drawn: gliding after where the spot wants them - a hand slid down a body takes them down smoothly)
         public bool Shown;
+        public float BowShown;
         public float YawShown, HingeShown, KneelShown;   // (KneelShown: how far down on the knees - 0 to 1, glided to like the rest)
         public Vector3 HaraShown;
         public readonly Vector3[] KneeShown = new Vector3[2], AnkleShown = new Vector3[2], FootShown = new Vector3[2];
@@ -156,7 +159,7 @@ public sealed partial class Plugin {
         new Vector2(kneeZ, KissKneeUp) + b.Thigh * new Vector2(-MathF.Sin(sit), MathF.Cos(sit)) - (b.Hip - b.Hara);
 
     /// <summary>The legs for a spot (side on, size 1): standing if that's the easier - else on the knees.</summary>
-    private static KissLegs SideSolve(in KissSide b, Vector2 target, Vector2 facing, float stop, float within = 0f) {
+    private static KissLegs SideSolve(in KissSide b, Vector2 target, Vector2 facing, float stop, float within = 0f, bool tiptoe = false, bool bend = true) {
         var hand = within > 0f;   // (for a hand: the shoulder within that far of the spot - the back bent no more than that takes)
         const float deg = MathF.PI / 180f;
         Span<float> ang = stackalloc float[5];
@@ -166,17 +169,18 @@ public sealed partial class Plugin {
         // down where they'd drop, a hand's width ahead of the feet)
         for(var step = 0f; step <= 0.001f; step += 0.1f) {
             for(var lean = 0f; lean <= 0.01f; lean += 5f)
-                for(var d = 0; d < 5; d++) {
-                    var drop = d switch { 0 => 0f, 1 => 0.06f, 2 => 0.12f, 3 => 0.2f, _ => 0.28f };
+                for(var d = bend && tiptoe && !hand ? -2 : 0; d < (bend ? 5 : 1); d++) {
+                    // (below 0: up on tiptoes - for the shorter of two whose mouths meet; dearer than a bent knee, by the height)
+                    var drop = d switch { -2 => -KissTiptoe, -1 => -KissTiptoe * 0.5f, 0 => 0f, 1 => 0.06f, 2 => 0.12f, 3 => 0.2f, _ => 0.28f };
                     var hips = SideStanding(b, drop, lean * deg, step, out var knee);
                     var miss = hand ? SideReachHand(b, hips, target, within, KissStandMost, ang) : SideReach(b, hips, target, facing, KissStandMost, ang, out _, out _);
-                    var cost = (hand ? SideBowed(ang, KissStandMost, out _) : SideStrain(ang, KissStandMost)) + 3.5f * drop + 0.5f * (lean / 10f) * (lean / 10f) + 0.5f * (step / 0.3f) * (step / 0.3f) + 40f * miss
+                    var cost = (hand ? SideBowed(ang, KissStandMost, out _) : SideStrain(ang, KissStandMost)) + (drop < 0f ? -6f * drop : 3.5f * drop) + 0.5f * (lean / 10f) * (lean / 10f) + 0.5f * (step / 0.3f) * (step / 0.3f) + 40f * miss
                         + 30f * MathF.Max(0f, knee.X - (stop - 0.10f));   // (bent knees never pushed into the other one's legs)
                     if(cost < least) { least = cost; best = new KissLegs { Ok = true, Kneel = false, Step = step, Lean = lean * deg, Drop = drop, Hinge = ang[0], Miss = miss, Spot = target }; }
                 }
         }
         foreach(var sitDeg in KissSits)
-            for(var k = 0; k < 1; k++) {
+            for(var k = 0; k < (bend ? 1 : 0); k++) {
                 var kneeZ = MathF.Min(0.12f, MathF.Max(stop, 0f));
                 var sit = sitDeg * deg;
                 var hips = SideKneeling(b, kneeZ, sit);
@@ -195,8 +199,12 @@ public sealed partial class Plugin {
                 if(headAt.Y < 0.07f || lipsAt.Y < 0.015f) cost += 5f;
                 if(cost < least) { least = cost; best = new KissLegs { Ok = true, Kneel = true, Sit = sit, KneeZ = kneeZ, Hinge = ang[0], Miss = miss, Spot = target }; }
             }
+        best.Cost = least;
         return best;
     }
+
+    private const float KissTiptoe = 0.055f;   // (heels off the floor: the body that much higher, at size 1)
+    private bool kissLegsTiptoe;               // (the legs asked for next may go up on tiptoes: the shorter of two, mouth to mouth)
 
     private static unsafe Vector2 KissFlat(hkaPose* pose, float unit, int index) { var at = RestTransform(pose, index).At; return new Vector2(at.Z, at.Y) / unit; }
 
@@ -261,6 +269,12 @@ public sealed partial class Plugin {
             if(stance == null) return false;
             stance.KissedFrame = renderFrame;
             stance.Held = false;
+        } else if(kissing && kissLegsManual is { } manual) {
+            // (down by hand - the crouch key and the wheel: just these legs)
+            if(stance == null) kissStances[actor] = stance = new KissStance();
+            stance.From = stance.To = manual;
+            stance.KissedFrame = renderFrame;
+            stance.Held = false;
         } else if(kissing) {
             // which way the spot is (never turned further round than 70 degrees to it); worked out once for a spot
             // (again if it's moved a good way)
@@ -270,7 +284,7 @@ public sealed partial class Plugin {
             if(stance == null || !stance.To.Ok || stance.KissedFrame < renderFrame - 2 || Vector2.Distance(stance.To.Spot, target) > 0.06f) {
                 var faces = new Vector2(Vector3.Dot(facing, ahead), facing.Y);
                 faces = faces.LengthSquared() > 0.04f ? Vector2.Normalize(faces) : Vector2.Zero;
-                var found = SideSolve(b, target, faces, MathF.Min(target.X - 0.02f, 0.6f), armsWithin / unit);   // (the knees never slid further than 60 cm from where they stand)
+                var found = SideSolve(b, target, faces, MathF.Min(target.X - 0.02f, 0.6f), armsWithin / unit, kissLegsTiptoe && armsWithin <= 0f);   // (the knees never slid further than 60 cm from where they stand)
                 found.Yaw = yawTo;
                 if(!found.Ok || found.Miss > 0.25f) {
                     if(stance == null) return false;   // (out of reach, and no legs of theirs to keep as they are)
@@ -290,7 +304,7 @@ public sealed partial class Plugin {
         if(stance.DoneFrame == renderFrame) return true;   // (once a frame)
         stance.DoneFrame = renderFrame;
         var slow = stance.To.Kneel;
-        stance.W = Math.Clamp(stance.W + (kissing || stance.Held ? dt : -dt) / (slow ? 0.9f : 0.5f), 0f, 1f);
+        stance.W = Math.Clamp(stance.W + (kissing || stance.Held || CrouchLevelOf(actor) > 0.001f ? dt : -dt) / (slow ? 0.9f : 0.5f), 0f, 1f);
         if(stance.W <= 0f && !kissing) { kissStances.Remove(actor); return false; }
         kneels = stance.To.Kneel;
         var all = SmoothStep(stance.W);
@@ -298,7 +312,8 @@ public sealed partial class Plugin {
         w = Math.Clamp(w, 0f, 1f);
 
         if(!Read(pose, hara, out var haraAt, out _)) return true;
-        if(!stance.Shown) { stance.YawShown = 0f; stance.HingeShown = 0f; stance.KneelShown = 0f; stance.HaraShown = haraAt; }
+        if(!stance.Shown) { stance.YawShown = 0f; stance.HingeShown = 0f; stance.KneelShown = 0f; stance.BowShown = 0f; stance.HaraShown = haraAt; }
+        stance.BowShown += ((stance.To.Kneel ? stance.To.Bow : 0f) - stance.BowShown) * glide;
         stance.YawShown += (stance.To.Yaw - stance.YawShown) * glide;
         stance.HingeShown += ((stance.To.Kneel ? MathF.Max(stance.To.Hinge, 0f) : 0f) - stance.HingeShown) * glide;
         stance.KneelShown += ((stance.To.Kneel ? 1f : 0f) - stance.KneelShown) * glide;
@@ -309,6 +324,18 @@ public sealed partial class Plugin {
         // comes back up with the kiss, the legs don't)
         RotateSubtree(body, pose, hara, haraAt, Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw * all), kissTouched);
         if(stance.HingeShown > 0.02f && w > 0f) RotateSubtree(body, pose, hara, haraAt, Quaternion.CreateFromAxisAngle(left, 0.6f * stance.HingeShown * w * all), kissTouched);
+        // folded forward (the crouch key, all the way down): over at the hips, the back and the neck curled on a little more -
+        // whatever else is going on; the arms go with it (hung straight down, they'd be through the floor)
+        armsHang = 1f;
+        if(stance.BowShown > 0.005f) {
+            var folded = stance.BowShown * all;
+            RotateSubtree(body, pose, hara, haraAt, Quaternion.CreateFromAxisAngle(left, folded), kissTouched);
+            for(var curl = 0; curl < 3; curl++) {
+                var joint = curl == 0 ? back1 : curl == 1 ? back2 : neck;
+                if(Read(pose, joint, out var curlAt, out _)) RotateSubtree(body, pose, joint, curlAt, Quaternion.CreateFromAxisAngle(left, folded * (curl == 2 ? 0.12f : 0.15f)), kissTouched);
+            }
+            armsHang = 1f - Math.Clamp(folded / CrouchBowMost, 0f, 1f);
+        }
 
         // the hips: where this way of standing / kneeling has them
         var hipsTo = stance.To.Kneel ? SideKneeling(b, stance.To.KneeZ, stance.To.Sit) : SideStanding(b, stance.To.Drop, stance.To.Lean, stance.To.Step, out _);
@@ -334,6 +361,9 @@ public sealed partial class Plugin {
             } else {
                 // (the foot stays where it stands - stepped in: that much further on; the knee: forward of the line from the hip to it)
                 ankleAt = ankleNow + forward * (legs.Step * unit);
+                // (on tiptoes: the heel up and a little forward, over the ball of the foot - the toes stay where they stand)
+                var heel = legs.Drop < 0f ? -legs.Drop * unit : 0f;
+                if(heel > 0f) ankleAt += Vector3.UnitY * heel + forward * (0.3f * heel);
                 var hipAt = haraTo + (hipNow - haraAt);
                 var toAnkle = ankleAt - hipAt;
                 var far = Math.Clamp(toAnkle.Length(), MathF.Abs(upper - lower) + 0.005f, (upper + lower) * 0.999f);
@@ -341,7 +371,7 @@ public sealed partial class Plugin {
                 var along = SafeNormal(toAnkle, -Vector3.UnitY);
                 var outward = SafeNormal(forward - along * Vector3.Dot(forward, along), forward);
                 kneeAt = hipAt + (along * MathF.Cos(bend) + outward * MathF.Sin(bend)) * upper;
-                footAt = footNow;
+                footAt = heel > 0f ? SafeNormal(toeNow - ankleAt, footNow) : footNow;
             }
             stance.KneeShown[side] += (kneeAt - stance.KneeShown[side]) * glide;
             stance.AnkleShown[side] += (ankleAt - stance.AnkleShown[side]) * glide;
@@ -369,6 +399,120 @@ public sealed partial class Plugin {
 
     private static readonly string[] HandsLegsBack = { "j_sebo_a", "j_sebo_b", "j_sebo_c" };
 
+    // (the arms as they hang, kept so while the legs tip the body under them - else they swing with the hips' lean, and
+    // swing back the moment something else has the legs: ArmsNote before, ArmsPutBack after)
+    private float armsHang = 1f;   // (how much of that: less, folded forward by hand - KissLegsApply says)
+    private const float CrouchBowMost = 80f * MathF.PI / 180f;
+    private readonly Quaternion[] armsWere = new Quaternion[2];
+    private readonly bool[] armsHad = new bool[2];
+
+    private unsafe void ArmsNote(Body body, hkaPose* pose, int count) {
+        for(var side = 0; side < 2; side++) {
+            var upper = BoneIndex(body, pose, "j_ude_a_" + SideName[side]);
+            armsHad[side] = upper >= 0 && upper < count && Read(pose, upper, out _, out armsWere[side]);
+        }
+    }
+
+    private unsafe void ArmsPutBack(Body body, hkaPose* pose, int count, HandHold?[]? holds) {
+        ArmsPutBackNow(body, pose, count, holds);
+        armsHang = 1f;
+    }
+
+    private unsafe void ArmsPutBackNow(Body body, hkaPose* pose, int count, HandHold?[]? holds) {
+        for(var side = 0; side < 2; side++) {
+            if(!armsHad[side] || (holds != null && side < holds.Length && holds[side] is { Releasing: false })) continue;
+            var upper = BoneIndex(body, pose, "j_ude_a_" + SideName[side]);
+            if(upper < 0 || upper >= count || !Read(pose, upper, out var at, out var now)) continue;
+            var back = Quaternion.Normalize(armsWere[side] * Quaternion.Inverse(now));
+            if(armsHang < 0.999f) back = Quaternion.Slerp(Quaternion.Identity, back.W < 0 ? Quaternion.Negate(back) : back, MathF.Max(armsHang, 0f));
+            if(float.IsFinite(back.W) && float.IsFinite(back.X) && MathF.Abs(back.W) < 0.999999f) RotateSubtree(body, pose, upper, at, back, kissTouched);
+        }
+    }
+
+    private readonly Dictionary<nint, int> handsBowFrame = new();   // (the frame each one's bow was last seen to)
+
+    /// <summary>Whoever's bow nobody saw to this frame (their hands not posed any more - let go, and done): let out here.</summary>
+    private unsafe void HandsBowsLeft() {
+        if(handsBowLast.Count == 0) { if(handsBowFrame.Count > 0) handsBowFrame.Clear(); return; }
+        kissScratch.Clear();
+        foreach(var who in handsBowLast.Keys) if(!handsBowFrame.TryGetValue(who, out var seen) || seen != renderFrame) kissScratch.Add(who);
+        foreach(var who in kissScratch) {
+            hkaPose* pose = ObjectAlive(who) ? Pose(who, out _) : null;
+            if(pose == null || pose->ModelInSync == 0 || pose->Skeleton == null) { handsBowLast.Remove(who); handsBow.Remove(who); handsBowFrame.Remove(who); continue; }
+            var count = Math.Min(Math.Min(pose->Skeleton->Bones.Length, pose->ModelPose.Length), Math.Min(pose->LocalPose.Length, pose->Skeleton->ReferencePose.Length));
+            if(count <= 0 || count > 4096) continue;
+            HandsBowOut(who, HandBody(who), pose, count);
+        }
+    }
+
+    private readonly Dictionary<nint, (Vector3 Goal, float Within, int Shoulder, float All)> handsBowLast = new();   // (what each one last bowed to - let out by, once the hands have let go)
+
+    /// <summary>The hands have let go: the bow to what they held let out over a moment (not gone in a frame - the back
+    /// and the arms with it), the legs kept as they are meanwhile.</summary>
+    private unsafe void HandsBowOut(nint actor, Body body, hkaPose* pose, int count) {
+        if(!handsBowLast.TryGetValue(actor, out var last)) return;
+        handsBowFrame[actor] = renderFrame;
+        var bow = (handsBow.TryGetValue(actor, out var had) ? had : 1f) - Math.Clamp(lastDt, 0.001f, 0.1f) / 0.45f;
+        var unit = KissUnit(body, pose, count);
+        if(bow <= 0f || unit <= 0f || kissWeight.ContainsKey(actor)) { handsBowLast.Remove(actor); handsBow.Remove(actor); return; }
+        handsBow[actor] = bow;
+        kissBefore.Clear();
+        for(var i = 0; i < count; i++) {
+            var bone = BoneAt(pose, i, hkaPose.PropagateOrNot.DontPropagate);
+            if(bone == null) return;
+            kissBefore[i] = StartOf(body, i, *bone);
+        }
+        kissTouched.Clear();
+        ArmsNote(body, pose, count);
+        // (the head: held up as it was while the hands held - let down to how the legs alone leave it, with the bow)
+        var head = BoneIndex(body, pose, "j_kao");
+        Quaternion? headWas = head >= 0 && head < count && Read(pose, head, out _, out var headTurn) ? headTurn : null;
+        if(kissStances.ContainsKey(actor)) KissLegsApply(actor, body, pose, count, unit, Vector3.Zero, default, Vector3.Zero, 0f, false, out _);
+        HandsBack(body, pose, count, last.Goal, last.Within, last.Shoulder, last.All * SmoothStep(bow), headWas, SmoothStep(bow));
+        ArmsPutBack(body, pose, count, null);
+        if(kissTouched.Count > 0) KissDone(actor, body, pose, count);
+    }
+
+    private readonly Dictionary<nint, float> handsBow = new();   // (how much of the bow to a grab each one's got: let out for a kiss, back after)
+
+    /// <summary>The back bent only as far as it takes to get the shoulder within reach of what the hands hold (each
+    /// joint a share, none past 30 degrees - <paramref name="all"/> of that), and the head held most of the way up.</summary>
+    private unsafe void HandsBack(Body body, hkaPose* pose, int count, Vector3 goal, float within, int shoulderOf, float all, Quaternion? headBefore, float headUp = 1f) {
+        var head = BoneIndex(body, pose, "j_kao");
+        var headWas = Quaternion.Identity;
+        var hasHead = head >= 0 && head < count;
+        if(hasHead && headBefore is { } given) headWas = given;
+        else if(hasHead) hasHead = Read(pose, head, out _, out headWas);
+        if(all > 0.001f && shoulderOf >= 0) {
+            Span<float> used = stackalloc float[3];
+            for(var pass = 0; pass < 4; pass++)
+                for(var j = 0; j < HandsLegsBack.Length; j++) {
+                    var joint = BoneIndex(body, pose, HandsLegsBack[j]);
+                    if(joint < 0 || joint >= count || !Read(pose, joint, out var pivot, out _) || !Read(pose, shoulderOf, out var shoulderNow, out _)) continue;
+                    var far = Vector3.Distance(shoulderNow, goal);
+                    if(far <= within) { pass = 4; break; }
+                    Vector3 a = shoulderNow - pivot, c = goal + (shoulderNow - goal) / far * within - pivot;
+                    if(a.LengthSquared() < 1e-8f || c.LengthSquared() < 1e-8f) continue;
+                    var angle = MathF.Acos(Math.Clamp(Vector3.Dot(Vector3.Normalize(a), Vector3.Normalize(c)), -1f, 1f));
+                    var step = MathF.Min(angle * (pass < 3 ? 0.4f : 1f), 30f * MathF.PI / 180f * all - used[j]);
+                    if(!(step > 0.0005f) || !float.IsFinite(angle) || angle < 1e-5f) continue;
+                    var turn = Quaternion.Slerp(Quaternion.Identity, FromTo(a, c), step / angle);
+                    if(!float.IsFinite(turn.W) || !float.IsFinite(turn.X)) continue;
+                    RotateSubtree(body, pose, joint, pivot, turn, kissTouched);
+                    used[j] += step;
+                }
+        }
+        if(hasHead && kissTouched.Count > 0 && Read(pose, head, out var headAt, out var headNow)) {
+            var back = Quaternion.Normalize(headWas * Quaternion.Inverse(headNow));
+            var angle = 2f * MathF.Acos(Math.Clamp(MathF.Abs(back.W), 0f, 1f));
+            if(angle > 0.02f && float.IsFinite(angle)) {
+                // (three quarters of the way back up - never by more than 55 degrees: a neck only goes so far)
+                var turn = Quaternion.Slerp(Quaternion.Identity, back.W < 0 ? Quaternion.Negate(back) : back, MathF.Min(0.75f, 55f * MathF.PI / 180f / angle) * Math.Clamp(headUp, 0f, 1f));
+                if(float.IsFinite(turn.W) && float.IsFinite(turn.X)) RotateSubtree(body, pose, head, headAt, turn, kissTouched);
+            }
+        }
+    }
+
     /// <summary>Someone's hands on what they hold: if that's out of the arms' reach as they stand (low down, too far
     /// off), their legs take them to it - and their back bends the rest - before the arms are posed. Down on the knees,
     /// they stay down after, as after a kiss.</summary>
@@ -376,6 +520,7 @@ public sealed partial class Plugin {
         if(pose->Skeleton == null || carryPosed.Contains(actor) || carryCarriers.Contains(actor)) return;
         // (whether they crouch and kneel to a grab: each one's own setting - yours here, a pair's as they sent it)
         var crouches = SelfActor() is { } me && me.Address == actor ? config.GrabCrouchOn : RemoteFor(actor)?.GrabCrouch ?? false;
+        if(CrouchLevelOf(actor) > 0.001f) crouches = false;   // (down by hand - the crouch key: the legs are where the wheel has them, nothing worked out for a grab)
         var count = Math.Min(Math.Min(pose->Skeleton->Bones.Length, pose->ModelPose.Length), Math.Min(pose->LocalPose.Length, pose->Skeleton->ReferencePose.Length));
         var neck = BoneIndex(body, pose, "j_kubi");
         if(count <= 0 || count > 4096 || neck < 0 || neck >= count || !Read(pose, neck, out var neckAt, out _)) return;
@@ -414,12 +559,13 @@ public sealed partial class Plugin {
         }
         kissStances.TryGetValue(actor, out var stance);
         if(!crouches) need = false;   // (off: nobody's taken down to a grab - legs that are down already (a kiss) are still put there first, below)
-        if(held == 0 || (!need && stance == null)) return;
+        if(held == 0) { HandsBowOut(actor, body, pose, count); return; }
+        if(!need && stance == null) { handsBowLast.Remove(actor); return; }
         var unit = KissUnit(body, pose, count);
         if(unit <= 0f) return;
         // kissing too: the legs are the kiss's - put where it has them now, before the arms are posed (so the hands land
         // from the body as it'll be), and nothing more asked of them here
-        if(stance != null && stance.KissedFrame >= renderFrame - 1 && kissWeight.ContainsKey(actor)) {
+        if(stance != null && stance.KissedFrame >= renderFrame - 1 && (kissWeight.ContainsKey(actor) || (kissLegTargets.TryGetValue(actor, out var kissedOn) && kissedOn >= renderFrame - 1))) {
             kissBefore.Clear();
             for(var i = 0; i < count; i++) {
                 var bone = BoneAt(pose, i, hkaPose.PropagateOrNot.DontPropagate);
@@ -427,7 +573,20 @@ public sealed partial class Plugin {
                 kissBefore[i] = StartOf(body, i, *bone);
             }
             kissTouched.Clear();
+            ArmsNote(body, pose, count);
+            var kissHead = BoneIndex(body, pose, "j_kao");
+            Quaternion? kissHeadWas = kissHead >= 0 && kissHead < count && Read(pose, kissHead, out _, out var kissHeadTurn) ? kissHeadTurn : null;
             KissLegsApply(actor, body, pose, count, unit, Vector3.Zero, new Vector3(float.NaN), Vector3.Zero, 1f, true, out _);
+            // (the bow to what the hands hold: let out as the kiss takes the body over - not dropped at once, and not
+            // snapped back to once the kiss is done: HandsBack)
+            // (as much of it as the kiss isn't on: going as the lips go in, coming back as they come away)
+            var bowTo = 1f - Math.Clamp(kissWeight.TryGetValue(actor, out var kissed) ? kissed : 0f, 0f, 1f);
+            var bowed = handsBow.TryGetValue(actor, out var bowHad) ? bowHad : 1f;
+            var bowStep = Math.Clamp(lastDt, 0.001f, 0.1f) / 0.3f;
+            var out_ = handsBow[actor] = bowed + Math.Clamp(bowTo - bowed, -bowStep, bowStep);
+            if(crouches && out_ > 0f && held > 0) HandsBack(body, pose, count, sum / held, 0.9f * armLong, reachSide >= 0 ? reachSide : firstSide, SmoothStep(out_), kissHeadWas, SmoothStep(out_));   // (the head held up, too: only as much as the kiss isn't on)
+            ArmsPutBack(body, pose, count, null);
+            handsBowFrame[actor] = renderFrame;
             if(kissTouched.Count > 0) KissDone(actor, body, pose, count);
             return;
         }
@@ -442,7 +601,9 @@ public sealed partial class Plugin {
                 kissBefore[i] = StartOf(body, i, *bone);
             }
             kissTouched.Clear();
+            ArmsNote(body, pose, count);
             KissLegsApply(actor, body, pose, count, unit, Vector3.Zero, default, Vector3.Zero, 0f, false, out _);
+            ArmsPutBack(body, pose, count, null);
             if(kissTouched.Count > 0) KissDone(actor, body, pose, count);
             return;
         }
@@ -462,36 +623,19 @@ public sealed partial class Plugin {
         var headWas = Quaternion.Identity;
         var hasHead = head >= 0 && head < count && Read(pose, head, out _, out headWas);
         var asked = need || (stance != null && stance.To.Kneel);
+        // (after a kiss: bowed to the hands again little by little - half a second of it)
+        if(handsBow.Count > 64) handsBow.Clear();
+        var bow = handsBow[actor] = MathF.Min(1f, (handsBow.TryGetValue(actor, out var bowWas) ? bowWas : 1f) + Math.Clamp(lastDt, 0.001f, 0.1f) / 0.5f);
+        ArmsNote(body, pose, count);
         if(KissLegsApply(actor, body, pose, count, unit, Vector3.Zero, goal, Vector3.Zero, 1f, asked, out _, within) && asked && kissStances.TryGetValue(actor, out stance)) {
-            // the back: bent only as far as it takes to get the shoulder within reach (each joint a share, none past 30 degrees)
-            var all = SmoothStep(Math.Clamp(stance.W, 0f, 1f));
-            Span<float> used = stackalloc float[3];
-            for(var pass = 0; pass < 4; pass++)
-                for(var j = 0; j < HandsLegsBack.Length; j++) {
-                    var joint = BoneIndex(body, pose, HandsLegsBack[j]);
-                    if(joint < 0 || joint >= count || !Read(pose, joint, out var pivot, out _) || !Read(pose, shoulderOf, out var shoulderNow, out _)) continue;
-                    var far = Vector3.Distance(shoulderNow, goal);
-                    if(far <= within) { pass = 4; break; }
-                    Vector3 a = shoulderNow - pivot, c = goal + (shoulderNow - goal) / far * within - pivot;
-                    if(a.LengthSquared() < 1e-8f || c.LengthSquared() < 1e-8f) continue;
-                    var angle = MathF.Acos(Math.Clamp(Vector3.Dot(Vector3.Normalize(a), Vector3.Normalize(c)), -1f, 1f));
-                    var step = MathF.Min(angle * (pass < 3 ? 0.4f : 1f), 30f * MathF.PI / 180f * all - used[j]);
-                    if(!(step > 0.0005f) || !float.IsFinite(angle) || angle < 1e-5f) continue;
-                    var turn = Quaternion.Slerp(Quaternion.Identity, FromTo(a, c), step / angle);
-                    if(!float.IsFinite(turn.W) || !float.IsFinite(turn.X)) continue;
-                    RotateSubtree(body, pose, joint, pivot, turn, kissTouched);
-                    used[j] += step;
-                }
+            var bent = SmoothStep(Math.Clamp(stance.W, 0f, 1f));
+            HandsBack(body, pose, count, goal, within, shoulderOf, bent * SmoothStep(bow), hasHead ? headWas : null);
+            if(handsBowLast.Count > 64) handsBowLast.Clear();
+            handsBowLast[actor] = (goal, within, shoulderOf, bent);
+            handsBowFrame[actor] = renderFrame;
         }
-        if(hasHead && kissTouched.Count > 0 && Read(pose, head, out var headAt, out var headNow)) {
-            var back = Quaternion.Normalize(headWas * Quaternion.Inverse(headNow));
-            var angle = 2f * MathF.Acos(Math.Clamp(MathF.Abs(back.W), 0f, 1f));
-            if(angle > 0.02f && float.IsFinite(angle)) {
-                // (three quarters of the way back up - never by more than 55 degrees: a neck only goes so far)
-                var turn = Quaternion.Slerp(Quaternion.Identity, back.W < 0 ? Quaternion.Negate(back) : back, MathF.Min(0.75f, 55f * MathF.PI / 180f / angle));
-                if(float.IsFinite(turn.W) && float.IsFinite(turn.X)) RotateSubtree(body, pose, head, headAt, turn, kissTouched);
-            }
-        }
+        else handsBowLast.Remove(actor);
+        ArmsPutBack(body, pose, count, null);
         if(kissTouched.Count > 0) KissDone(actor, body, pose, count);
     }
 
@@ -524,7 +668,9 @@ public sealed partial class Plugin {
             if(!whole) continue;
             kissTouched.Clear();
             var restHead = RestTransform(pose, head).Turn;
+            ArmsNote(body, pose, count);
             KissLegsApply(who, body, pose, count, unit, KissLipsOf(who, pose, head, restHead, unit), default, default, 0f, false, out _);
+            ArmsPutBack(body, pose, count, SelfActor() is { } mine && mine.Address == who ? hands : RemoteFor(who)?.Hands);
             if(kissTouched.Count > 0) KissDone(who, body, pose, count);
         }
     }

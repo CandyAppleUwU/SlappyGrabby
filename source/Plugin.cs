@@ -107,6 +107,10 @@ public sealed class Settings : IPluginConfiguration {
     public float LeadSettle = 1f;                // leading by the hand: how long (seconds) after setting off the trail / drag takes to ease to the sliders
     public bool PhoneEyesByGame;                // (off - it crashed the game for some characters) the eyes aimed at the phone through the game's own look-at
     public bool DelayedFollowDrawn;             // ...and on your own screen you're still drawn at your spot beside them
+    public List<uint> KeybindJobs = new();      // the keys only work on these jobs (none: all of them)
+    public int KeybindHuds;                     // ...only in these HUD layouts (a bit each, 1 to 4; none: any)
+    public bool KeybindNoWeapon;                // ...never with your weapon drawn
+    public int CrouchKey;                       // held: the mouse wheel takes you down and back up (Crouch.cs). 0 = not set
     public int KissKey;                         // held: the mouse kisses (lips on a spot of skin) - whether kissing mode's on or not. 0 = not set
     public bool KissCrouch = true;              // a kiss too low for a lean: crouched, down on the knees to it
     public bool GrabCrouchOn;                   // (experimental - off unless ticked) a grab out of the arms' reach: the legs take the body to it; was GrabCrouch
@@ -310,6 +314,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         }
         // (the new hand loop - a real leash's, riveted, lined: made the size it should be, so the old loop's stretching
         // goes back to none, once)
+        config.VanillaFollow = false;   // (its tick's gone: the plugin does the walking)
         if(!config.ReachTo8) {
             if(config.MaxDistance < 8f) config.MaxDistance = 8f;
             config.ReachTo8 = true;
@@ -723,6 +728,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             PerfFrame();
             { var view = Dalamud.Bindings.ImGui.ImGui.GetMainViewport(); viewAt = view.Pos; viewSize = view.Size; }   // (the screen, for what the bone update leaves out when it's off it)
             UpdateTyping();   // (typing in the chat box: none of our keys)
+            keysOff = !KeysAllowedNow();
             KeepDevWindowsClosed();
             // (the settings window closed while it waited for a key: not waiting any more - or no key of ours works)
             if(CapturingKey != 0 && !settingsWindow.IsOpen) CapturingKey = 0;
@@ -747,6 +753,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         Step("dps", UpdateDps);
         Step("carry", UpdateCarry);
         Step("kiss", UpdateKiss);
+        Step("crouch", UpdateCrouch);
         Step("touch", UpdateTouchRefused);
         Step("hold hands key", UpdateHoldHandsKey);
         // (it failed: nothing of a moment ago goes on steering you / holding your keys)

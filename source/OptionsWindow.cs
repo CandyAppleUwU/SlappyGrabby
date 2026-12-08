@@ -142,6 +142,8 @@ public sealed partial class Plugin {
             ImGui.SameLine();
             ImGui.TextColored(new System.Numerics.Vector4(1f, 0.25f, 0.25f, 1f), "(Experimental)");
             ImGui.TextDisabled("A grab too low or too far for the arms: the body steps in, crouches\nor goes down on its knees to get there.");
+            changed |= ImGui.Checkbox("Crouch and kneel to kiss##kisscrouch", ref config.KissCrouch);
+            changed |= ImGui.Checkbox("Walk over to grab someone out of reach##grabapproach", ref config.GrabApproach);
             return changed;
         }
 

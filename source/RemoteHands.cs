@@ -80,6 +80,8 @@ public sealed partial class Plugin {
         public Vector2 KissTilt;
         public readonly HashSet<string> KissAccepts = new(), KissDenies = new();   // (whose kisses they take, right now - and whose they've just said no to)
         public readonly HashSet<string> TouchDenies = new();   // (whose grabs and slaps they've turned off - HandConsent.cs)
+        public bool KissCrouch = true;                       // (their legs take part in a kiss - on them, too: their own setting)
+        public float Crouch;                                 // (how far down they've crouched by hand - Crouch.cs)
         public bool GrabCrouch;                              // (they crouch and kneel to reach what they grab - their own setting)
         public int KissSounds;
         public bool PhoneUp;                                 // (their selfie phone up - Phone.cs)
@@ -233,9 +235,10 @@ public sealed partial class Plugin {
         text.Append(CarryState());
         text.Append(KissState());
         text.Append(TouchState());
+        if(!config.KissCrouch) text.Append(",\"kc\":0");   // (your legs take no part in a kiss on your lips)
         if(config.GrabCrouchOn) text.Append(",\"gc\":1");   // (you crouch and kneel to reach a grab: pairs see you do it)
         if(holdPoseStep != 0) text.Append(",\"hps\":").Append(holdPoseStep);   // (which way of holding hands: /slappy cpose)
-        return text.Append(LeadState()).Append(",\"lc\":").Append(claimCount).Append(HandConsentState()).Append(LeashConsentState()).Append(",\"lg\":").Append(letGoCount).Append(leashCarry ? $",\"lo\":1,\"lks\":\"{leashCarrySkin}\"" : string.Empty).Append(SelfSpotState()).Append(PhoneState()).Append(SignState()).Append(FaceState()).Append(FollowState()).Append(UndressState()).Append(FightState()).Append(DpsState()).Append('}').ToString();
+        return text.Append(LeadState()).Append(",\"lc\":").Append(claimCount).Append(HandConsentState()).Append(LeashConsentState()).Append(",\"lg\":").Append(letGoCount).Append(leashCarry ? $",\"lo\":1,\"lks\":\"{leashCarrySkin}\"" : string.Empty).Append(SelfSpotState()).Append(PhoneState()).Append(SignState()).Append(FaceState()).Append(CrouchState()).Append(FollowState()).Append(UndressState()).Append(FightState()).Append(DpsState()).Append('}').ToString();
     }
 
     private void SendHands() {
@@ -326,12 +329,14 @@ public sealed partial class Plugin {
         ReceivePhone(remote, d);
         ReceiveSign(remote, d);
         ReceiveFace(remote, d);
+        ReceiveCrouch(remote, d);
         ReceiveUndress(remote, d);
         try { ReceiveDps(remote, d); } catch(Exception) { }
         try { ReceiveCarry(remote, d); } catch(Exception) { }
         try { ReceiveKiss(remote, d); } catch(Exception) { }
         try { ReceiveTouch(remote, d); } catch(Exception) { }
         remote.GrabCrouch = Int(d, "gc", 0) == 1;
+        remote.KissCrouch = Int(d, "kc", 1) != 0;
         try { ReceiveFight(remote, d); } catch(Exception) { }   // (a fight state that can't be read: not taken)
         var theirYanks = Int(d, "yk", 0);
         var yankTo = Str(d, "ykt");

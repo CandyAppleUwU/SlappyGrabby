@@ -75,6 +75,7 @@ public sealed partial class Plugin {
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("Grabbing and slapping in duties too (never in combat).\nBeing led by the hand or on a leash never works in a duty or PvP.");
 
             Section("Keys");
+            changed |= plugin.DrawKeyConditions(Scale);
             if(ImGui.BeginTable("##keys", 4, ImGuiTableFlags.SizingFixedFit)) {
                 ImGui.TableSetupColumn("what", ImGuiTableColumnFlags.WidthFixed, KeyLabelWidth);
                 ImGui.TableSetupColumn("key", ImGuiTableColumnFlags.WidthFixed, 170 * Scale);
@@ -88,17 +89,13 @@ public sealed partial class Plugin {
                 changed |= KeyRow(2, "Group grab", ref config.GroupKey, false, false, ref none, "Hold it instead of the grab key: both sides at once (both cheeks, both breasts).");
                 changed |= KeyRow(3, "Hand lock", ref config.HandLockKey, true, false, ref none, "Press: your hands keep holding after you let go of the mouse.\nPress again: the grabs let go (hand holding and leashes stay - \"Let go of all\" ends those).");
                 changed |= KeyRow(8, "Kiss", ref config.KissKey, true, false, ref none, "Hold it and hold the left mouse button on someone's skin: your lips go there (on their mouth: a kiss on the lips).\nThe middle button slides them; the hand lock keeps them there. Kissing mode on or not.");
+                changed |= KeyRow(9, "Crouch", ref config.CrouchKey, true, false, ref none, "Hold it and turn the mouse wheel: down you go, a notch at a time - and back up.");
                 changed |= KeyRow(4, "Up / down mirror", ref config.UpDownMirrorKey, true, false, ref none, "Group grabs move one side up and the other down.");
                 changed |= KeyRow(5, "Hold hands", ref config.HoldHandsKey, true, true, ref config.HoldHandsToggle, "Hold hands with your target, or the nearest pair who allows it, within 5 m.\nCarrying a leash: clips it on them instead.");
                 changed |= KeyRow(7, "Undress", ref config.UndressKey, true, false, ref none, "With a hand on someone: what they wear where your last-placed hand is comes off\n(head, top, gloves, legs, shoes) - through Glamourer; what it becomes is in the cog's Undress tab. A pair is asked first, and it's their game that does it.\nYourself: at once. /slappy redress puts everything back.");
                 changed |= KeyRow(6, "Let go of all", ref config.LetGoKey, true, false, ref none, "Everything lets go: your hands, your leashes (back in your hands), walking with anyone -\nand you slip off a pair's leash. Also: /slappy stop");
                 ImGui.EndTable();
             }
-            changed |= ImGui.Checkbox("Walk over to grab someone out of reach", ref config.GrabApproach);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Grabbing someone too far for your hands (button held): you walk over to them and your hand takes hold.\nAny movement key of yours stops it.");
-            // (hidden for now - dev only: the game's /follow can't follow a held / copied leader)
-            if(plugin.IsDev()) changed |= ImGui.Checkbox("Use vanilla /follow when led", ref config.VanillaFollow);
-            if(plugin.IsDev() && ImGui.IsItemHovered()) ImGui.SetTooltip("Someone leads you by the hand or on their leash: your game's own /follow walks you after them,\ninstead of the plugin walking you beside them. Your own choice - theirs doesn't change.\nAny movement key of yours stops the follow (the game's rule) - on a leash it starts again once you stand still.");
 
             if(ImGui.CollapsingHeader("Stats##stats")) {
                 ImGui.TextUnformatted($"Slaps given: {config.StatSlapsGiven}    Slaps taken: {config.StatSlapsTaken}");
@@ -237,6 +234,7 @@ public sealed partial class Plugin {
             else if(which == 6) config.LetGoKey = combo;
             else if(which == 7) config.UndressKey = combo;
             else if(which == 8) config.KissKey = combo;
+            else if(which == 9) config.CrouchKey = combo;
             else config.Key = combo;
             plugin.Save();
         }

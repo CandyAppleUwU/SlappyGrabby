@@ -29,8 +29,10 @@ public sealed partial class Plugin {
 
     /// <summary>The combo held now: all its modifiers and its key down (others may be down too) - never while you're
     /// typing (the chat box, or any text field): the keys are the text's then.</summary>
+    private static bool keysOff;   // (the wrong job, the wrong HUD layout, the weapon out: no key of ours - KeyConditions.cs)
+
     internal static bool ComboDown(int combo) {
-        if(combo == 0 || typingNow) return false;
+        if(combo == 0 || typingNow || keysOff) return false;
         var (mods, key) = SplitCombo(combo);
         if((ModsDown() & mods) != mods) return false;
         return key == 0 ? mods != 0 : KeyDown(key);

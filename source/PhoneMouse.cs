@@ -15,6 +15,8 @@ public sealed partial class Plugin {
     [DllImport("comctl32.dll")] private static extern nint DefSubclassProc(nint window, uint message, nint wParam, nint lParam);
 
     private const uint WmMouseMove = 0x0200, WmRButtonDown = 0x0204, WmRButtonUp = 0x0205, WmRButtonDblClk = 0x0206, WmMouseWheel = 0x020A;
+    private static int crouchWheel;          // (the wheel's turns, in 120ths, with the crouch key held - Crouch.cs)
+    private static volatile bool crouchWheelWanted;
     private static int phoneWheel;           // (the wheel's turns, in 120ths, since the phone last took them)
     private static volatile bool phoneWheelWanted;   // (the phone camera's up: the wheel is its zoom)
 
@@ -75,6 +77,9 @@ public sealed partial class Plugin {
                     break;
                 case WmRButtonUp when rightKeptFromGame:
                     rightKeptFromGame = false;
+                    return 0;
+                case WmMouseWheel when crouchWheelWanted:   // (the crouch key held: the wheel's the crouch's - and not the camera's)
+                    System.Threading.Interlocked.Add(ref crouchWheel, (short)(((long)wParam >> 16) & 0xFFFF));
                     return 0;
                 case WmMouseWheel when phoneWheelWanted:
                     System.Threading.Interlocked.Add(ref phoneWheel, (short)(((long)wParam >> 16) & 0xFFFF));
