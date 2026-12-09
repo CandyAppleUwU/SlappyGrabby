@@ -30,8 +30,6 @@ public sealed partial class Plugin {
                 ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), plugin.hookProblem);
                 ImGui.Spacing();
             }
-            plugin.CaptureGuardTick();
-            if(plugin.CapturingKey != 0) CaptureKey(config);
             // the width everything's laid out to - worked out from what's in it (not the window's own width: lined up
             // to that, the auto-size could never shrink back)
             var left = ImGui.GetCursorPosX();
@@ -82,30 +80,7 @@ public sealed partial class Plugin {
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("Grabbing and slapping in duties too (never in combat).\nBeing led by the hand or on a leash never works in a duty or PvP.");
 
             Section("Keys");
-            changed |= plugin.DrawKeyConditions(Scale);
-            if(ImGui.BeginTable("##keys", 4, ImGuiTableFlags.SizingFixedFit)) {
-                ImGui.TableSetupColumn("what", ImGuiTableColumnFlags.WidthFixed, KeyLabelWidth);
-                ImGui.TableSetupColumn("key", ImGuiTableColumnFlags.WidthFixed, 170 * Scale);
-                ImGui.TableSetupColumn("mode", ImGuiTableColumnFlags.WidthFixed, 60 * Scale);
-                ImGui.TableSetupColumn("clear", ImGuiTableColumnFlags.WidthFixed);
-                var none = false;
-                // (the mouse buttons: which hand - fixed, shown greyed out)
-                changed |= KeyRow(10, "Left Hand (Grab/Slap)", ref config.LeftHandKey, false, false, ref none, "With the grab key held: your left hand.");
-                changed |= KeyRow(11, "Right Hand (Grab/Slap)", ref config.RightHandKey, false, false, ref none, "With the grab key held: your right hand.");
-                changed |= KeyRow(12, "Slide (Hands/Mouth)", ref config.SlideKey, false, false, ref none, "Held: the hand on a body - or your mouth - follows the mouse over the skin.");
-                changed |= KeyRow(1, "Grab / slap", ref config.Key, false, false, ref none, "Hold it and click a body: a quick click slaps, holding grabs and pulls.\nHolding: middle mouse slides the hand, the wheel turns your elbow.");
-                changed |= KeyRow(2, "Group grab", ref config.GroupKey, false, false, ref none, "Hold it instead of the grab key: both sides at once (both cheeks, both breasts).");
-                changed |= KeyRow(3, "Hand lock", ref config.HandLockKey, true, false, ref none, "Press: your hands keep holding after you let go of the mouse.\nPress again: the grabs let go (hand holding and leashes stay - \"Let go of all\" ends those).");
-                changed |= HideNoteTick(3, ref config.HideLockNote);
-                changed |= KeyRow(8, "Kiss", ref config.KissKey, true, false, ref none, "Hold it and hold the left mouse button on someone's skin: your lips go there (on their mouth: a kiss on the lips).\nThe middle button slides them; the hand lock keeps them there. Kissing mode on or not.");
-                changed |= KeyRow(9, "Crouch", ref config.CrouchKey, true, false, ref none, "Hold it and turn the mouse wheel: down you go, a notch at a time - and back up.");
-                changed |= KeyRow(4, "Up / down mirror", ref config.UpDownMirrorKey, true, false, ref none, "Group grabs move one side up and the other down.");
-                changed |= HideNoteTick(4, ref config.HideMirrorNote);
-                changed |= KeyRow(5, "Hold hands", ref config.HoldHandsKey, true, true, ref config.HoldHandsToggle, "Hold hands with your target, or the nearest pair who allows it, within 5 m.\nCarrying a leash: clips it on them instead.");
-                changed |= KeyRow(7, "Undress", ref config.UndressKey, true, false, ref none, "With a hand on someone: what they wear where your last-placed hand is comes off\n(head, top, gloves, legs, shoes) - through Glamourer; what it becomes is in the cog's Undress tab. A pair is asked first, and it's their game that does it.\nYourself: at once. /slappy redress puts everything back.");
-                changed |= KeyRow(6, "Let go of all", ref config.LetGoKey, true, false, ref none, "Everything lets go: your hands, your leashes (back in your hands), walking with anyone -\nand you slip off a pair's leash. Also: /slappy stop");
-                ImGui.EndTable();
-            }
+            if(ImGui.Button("Keybind configurations", new Vector2(plugin.layoutWidth > 0 ? plugin.layoutWidth : 400 * Scale, 30 * Scale))) plugin.optionsWindow.ShowKeys();
 
             if(ImGui.CollapsingHeader("Stats##stats")) {
                 ImGui.TextUnformatted($"Slaps given: {config.StatSlapsGiven}    Slaps taken: {config.StatSlapsTaken}");
@@ -205,6 +180,57 @@ public sealed partial class Plugin {
             ImGui.TableNextColumn();
         }
 
+        /// <summary>(The options window's Keybinds tab:) when the keys work, and the keys - in groups.</summary>
+        internal bool DrawKeys(Settings config) {
+            var changed = false;
+            plugin.CaptureGuardTick();
+            if(plugin.CapturingKey != 0) CaptureKey(config);
+            changed |= plugin.DrawKeyConditions(Scale);
+            var none = false;
+            bool Group(string title, string id) {
+                ImGui.Spacing();
+                ImGui.TextColored(new Vector4(0.95f, 0.55f, 0.85f, 1f), title);
+                ImGui.Separator();
+                if(!ImGui.BeginTable(id, 4, ImGuiTableFlags.SizingFixedFit)) return false;
+                ImGui.TableSetupColumn("what", ImGuiTableColumnFlags.WidthFixed, KeyLabelWidth);
+                ImGui.TableSetupColumn("key", ImGuiTableColumnFlags.WidthFixed, 170 * Scale);
+                ImGui.TableSetupColumn("mode", ImGuiTableColumnFlags.WidthFixed, 70 * Scale);
+                ImGui.TableSetupColumn("clear", ImGuiTableColumnFlags.WidthFixed);
+                return true;
+            }
+            if(Group("Hands", "##keyshands")) {
+                    changed |= KeyRow(10, "Left Hand (Grab/Slap)", ref config.LeftHandKey, false, false, ref none, "With the grab key held: your left hand.");
+                    changed |= KeyRow(11, "Right Hand (Grab/Slap)", ref config.RightHandKey, false, false, ref none, "With the grab key held: your right hand.");
+                    changed |= KeyRow(12, "Slide (Hands/Mouth)", ref config.SlideKey, false, false, ref none, "Held: the hand on a body - or your mouth - follows the mouse over the skin.");
+                    changed |= KeyRow(1, "Grab / slap", ref config.Key, false, false, ref none, "Hold it and click a body: a quick click slaps, holding grabs and pulls.\nHolding: middle mouse slides the hand, the wheel turns your elbow.");
+                    changed |= KeyRow(2, "Group grab", ref config.GroupKey, false, false, ref none, "Hold it instead of the grab key: both sides at once (both cheeks, both breasts).");
+                    changed |= KeyRow(3, "Hand lock", ref config.HandLockKey, true, false, ref none, "Press: your hands keep holding after you let go of the mouse.\nPress again: the grabs let go (hand holding and leashes stay - \"Let go of all\" ends those).");
+                    changed |= HideNoteTick(3, ref config.HideLockNote);
+                    changed |= KeyRow(4, "Up / down mirror", ref config.UpDownMirrorKey, true, false, ref none, "Group grabs move one side up and the other down.");
+                    changed |= HideNoteTick(4, ref config.HideMirrorNote);
+                    changed |= KeyRow(6, "Let go of all", ref config.LetGoKey, true, false, ref none, "Everything lets go: your hands, your leashes (back in your hands), walking with anyone -\nand you slip off a pair's leash. Also: /slappy stop");
+                ImGui.EndTable();
+            }
+            if(Group("Body", "##keysbody")) {
+                    changed |= KeyRow(8, "Kiss", ref config.KissKey, true, false, ref none, "Hold it and hold the left mouse button on someone's skin: your lips go there (on their mouth: a kiss on the lips).\nThe middle button slides them; the hand lock keeps them there. Kissing mode on or not.");
+                    changed |= KeyRow(9, "Crouch", ref config.CrouchKey, true, false, ref none, "Hold it and turn the mouse wheel: down you go, a notch at a time - and back up.");
+                    changed |= KeyRow(7, "Undress", ref config.UndressKey, true, false, ref none, "With a hand on someone: what they wear where your last-placed hand is comes off\n(head, top, gloves, legs, shoes) - through Glamourer; what it becomes is in the cog's Undress tab. A pair is asked first, and it's their game that does it.\nYourself: at once. /slappy redress puts everything back.");
+                ImGui.EndTable();
+            }
+            if(Group("Together", "##keystogether")) {
+                    changed |= KeyRow(5, "Hold hands", ref config.HoldHandsKey, true, true, ref config.HoldHandsToggle, "Hold hands with your target, or the nearest pair who allows it, within 5 m.\nCarrying a leash: clips it on them instead.");
+                    changed |= KeyRow(13, "Carry", ref config.CarryKey, true, false, ref none, "Your target: picked up - or put down.");
+                    changed |= KeyRow(14, "Leash", ref config.LeashKey, true, false, ref none, "The leash menu.");
+                ImGui.EndTable();
+            }
+            return changed;
+        }
+
+        private static int KeyDefault(int which) => which switch {
+            1 => (int)Dalamud.Game.ClientState.Keys.VirtualKey.MENU, 2 => (int)Dalamud.Game.ClientState.Keys.VirtualKey.CONTROL,
+            10 => 0x01, 11 => 0x02, 12 => 0x04, _ => 0,
+        };
+
         private bool KeyRow(int which, string label, ref int key, bool clearable, bool hasMode, ref bool toggle, string tip) {
             var changed = false;
             ImGui.TableNextRow();
@@ -223,6 +249,8 @@ public sealed partial class Plugin {
             if(hasMode && ImGui.IsItemHovered()) ImGui.SetTooltip("Hold: on while the key's held. Toggle: press once on, once off. Click to switch.");
             ImGui.TableNextColumn();
             if(clearable && key != 0 && ImGui.SmallButton($"Clear##clear{which}")) { key = 0; changed = true; }
+            // (the ones that can't be unset: back to what they start as)
+            if(!clearable && KeyDefault(which) is var start and not 0 && key != start && ImGui.SmallButton($"Reset##reset{which}")) { key = start; changed = true; }
             return changed;
         }
 
@@ -251,6 +279,8 @@ public sealed partial class Plugin {
             else if(which == 10) config.LeftHandKey = combo;
             else if(which == 11) config.RightHandKey = combo;
             else if(which == 12) config.SlideKey = combo;
+            else if(which == 13) config.CarryKey = combo;
+            else if(which == 14) config.LeashKey = combo;
             else config.Key = combo;
             plugin.Save();
         }

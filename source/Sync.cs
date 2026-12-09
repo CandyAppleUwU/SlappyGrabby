@@ -488,18 +488,19 @@ public sealed partial class Plugin {
                 if(ImGui.IsItemHovered()) ImGui.SetTooltip("Settings for this pair");
                 if(ImGui.BeginPopup("##pairsettings")) {
                     if(ImGui.Checkbox("Hands", ref pair.HandsOk)) { changed = true; if(!pair.HandsOk) handsUnticked[pair.Uid] = DateTime.UtcNow; }
-                    if(ImGui.IsItemHovered()) ImGui.SetTooltip("Walking hand in hand with them without being asked (your yes - they say yes on theirs too).");
                     if(ImGui.Checkbox("Leash", ref pair.LeashOk)) changed = true;
-                    if(ImGui.IsItemHovered()) ImGui.SetTooltip("They can put you on their leashes without you being asked.");
                     if(ImGui.Checkbox("Carry", ref pair.CarryOk)) changed = true;
                     if(ImGui.Checkbox("Kiss", ref pair.KissOk)) changed = true;
-                    if(ImGui.IsItemHovered()) ImGui.SetTooltip("They can pick you up and carry you without you being asked.");
                     if(ImGui.Checkbox("Undress", ref pair.UndressOk)) changed = true;
-                    if(ImGui.IsItemHovered()) ImGui.SetTooltip("They can take your clothes off (their undress key, a hand on you) without you being asked.\nOff: you're asked each time. /slappy redress puts everything back.");
                     if(ImGui.Checkbox("DPS", ref pair.DpsOk)) changed = true;
-                    if(ImGui.IsItemHovered()) ImGui.SetTooltip("They can use DPS with your spots (/slappy pussy, butthole, mouth) without you being asked.\nOff: you're asked each time.");
                     if(ImGui.Checkbox("Touch", ref pair.TouchOk)) changed = true;
-                    if(ImGui.IsItemHovered()) ImGui.SetTooltip("Their grabs and slaps on you. Off: they don't land on you on your screen\n(hand holding and leashes still ask as ever).");
+                    ImGui.Separator();
+                    if(ImGui.Button("Reset to defaults##pairreset")) {
+                        if(pair.HandsOk && !config.DefHandsOk) handsUnticked[pair.Uid] = DateTime.UtcNow;
+                        pair.HandsOk = config.DefHandsOk; pair.LeashOk = config.DefLeashOk; pair.CarryOk = config.DefCarryOk; pair.KissOk = config.DefKissOk;
+                        pair.UndressOk = config.DefUndressOk; pair.DpsOk = config.DefDpsOk; pair.TouchOk = config.DefTouchOk;
+                        changed = true;
+                    }
                     ImGui.EndPopup();
                 }
                 ImGui.SameLine();

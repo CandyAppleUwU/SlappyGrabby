@@ -107,6 +107,10 @@ public sealed partial class Plugin {
         /// <summary>(/slappy dps) The window up, on its DPS tab.</summary>
         public void ShowDps() { IsOpen = true; selectDps = true; }
 
+        private bool selectKeys;
+        /// <summary>(The main window's "Keybind configurations":) the window up, on its Keybinds tab.</summary>
+        public void ShowKeys() { IsOpen = true; selectKeys = true; }
+
         // (GPose: who's picked as the giver / the receiver, and the spot)
         private nint poseGiver, poseReceiver;
         private int poseSpot;
@@ -115,6 +119,9 @@ public sealed partial class Plugin {
             var config = plugin.config;
             var changed = false;
             if(ImGui.BeginTabBar("##slappyoptions")) {
+                var keysFlags = selectKeys ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None;
+                selectKeys = false;
+                if(ImGui.BeginTabItem("Keybinds", keysFlags)) { changed |= plugin.settingsWindow.DrawKeys(config); ImGui.EndTabItem(); }
                 if(ImGui.BeginTabItem("Grab")) { changed |= Grab(config); ImGui.EndTabItem(); }
                 if(ImGui.BeginTabItem("Consent")) { changed |= Consent(config); ImGui.EndTabItem(); }
                 if(ImGui.BeginTabItem("Undress")) { changed |= Undress(config); ImGui.EndTabItem(); }

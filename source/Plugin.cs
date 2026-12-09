@@ -113,6 +113,7 @@ public sealed class Settings : IPluginConfiguration {
     public int SlideKey = 0x04;                 // held: the hand / the mouth slides over the skin after the mouse (the middle mouse button, unless changed)
     public int LeftHandKey = 0x01, RightHandKey = 0x02;   // which button is which hand's (grab / slap): the left and the right mouse button, unless changed
     public bool HideLockNote, HideMirrorNote;   // the "Hands locked" / "up / down mirrored" note at the top left: not shown
+    public int CarryKey, LeashKey;              // pressed: /slappy carry on your target - the leash menu (0 = not set)
     public int CrouchKey;                       // held: the mouse wheel takes you down and back up (Crouch.cs). 0 = not set
     public int KissKey;                         // held: the mouse kisses (lips on a spot of skin) - whether kissing mode's on or not. 0 = not set
     public bool KissCrouch = true;              // a kiss too low for a lean: crouched, down on the knees to it
@@ -762,6 +763,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         Step("carry", UpdateCarry);
         Step("kiss", UpdateKiss);
         Step("crouch", UpdateCrouch);
+        Step("command keys", UpdateCommandKeys);
         Step("touch", UpdateTouchRefused);
         Step("hold hands key", UpdateHoldHandsKey);
         // (it failed: nothing of a moment ago goes on steering you / holding your keys)

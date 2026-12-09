@@ -161,73 +161,99 @@ public sealed partial class Plugin {
     private AutoPairPref? AutoPrefMakeForUid(string uid, string name) =>
         AutoOnly(uid) && syncPeers.TryGetValue(uid, out var peer) && peer.Ident.Length > 0 ? AutoPrefMake(peer.Ident, name) : null;
 
-    /// <summary>The auto pairs' rows: who (click: target them), on or paused, their settings, pause / resume.</summary>
-    private List<(string Ident, string Name, nint Address, bool Paused)> AutoRows() {
-        var rows = new List<(string, string, nint, bool)>();
+    /// <summary>Anything set for them that isn't what everyone gets (the Consent tab's defaults).</summary>
+    private bool AutoPrefSet(AutoPairPref p) =>
+        p.HandsOk != config.DefHandsOk || p.LeashOk != config.DefLeashOk || p.CarryOk != config.DefCarryOk || p.KissOk != config.DefKissOk ||
+        p.UndressOk != config.DefUndressOk || p.DpsOk != config.DefDpsOk || p.TouchOk != config.DefTouchOk;
+
+    /// <summary>The auto pairs' rows: who (click: target them), online / paused / offline, and whether you've set anything for them.</summary>
+    private List<(string Ident, string Name, nint Address, int Status, bool Set)> AutoRows() {
+        var rows = new List<(string, string, nint, int, bool)>();
         var seen = new HashSet<string>();
         foreach(var uid in autoPairUids) {
             if(!AutoOnly(uid) || !syncPeers.TryGetValue(uid, out var peer) || peer.Ident.Length == 0 || !seen.Add(peer.Ident)) continue;
             var at = byIdent.TryGetValue(peer.Ident, out var a) ? a : 0;
             var name = autoNearby.TryGetValue(peer.Ident, out var near) ? near.Name : at != 0 ? NameOf(at) : AutoPrefFor(peer.Ident)?.Name ?? "someone nearby";
-            rows.Add((peer.Ident, name, at, false));
+            var pref = AutoPrefFor(peer.Ident);
+            rows.Add((peer.Ident, name, at, 0, pref != null && AutoPrefSet(pref)));
         }
-        // (paused ones still around - to resume)
-        foreach(var pref in config.AutoPairPrefs)
-            if(pref.Paused && autoNearby.TryGetValue(pref.Ident, out var near) && seen.Add(pref.Ident)) rows.Add((pref.Ident, near.Name, near.Address, true));
-        rows.Sort((x, y) => string.Compare(x.Item2, y.Item2, StringComparison.OrdinalIgnoreCase));
+        // (paused ones - around or not - to resume; and anyone you've set anything for, gone: still there to change back)
+        foreach(var pref in config.AutoPairPrefs) {
+            if(seen.Contains(pref.Ident) || !(pref.Paused || AutoPrefSet(pref))) continue;
+            seen.Add(pref.Ident);
+            var near = autoNearby.TryGetValue(pref.Ident, out var n) ? n : (Address: (nint)0, Name: string.Empty);
+            rows.Add((pref.Ident, near.Name.Length > 0 ? near.Name : pref.Name.Length > 0 ? pref.Name : "someone", near.Address, pref.Paused ? 1 : 2, AutoPrefSet(pref)));
+        }
+        // (online first, then paused, then offline - each by name)
+        rows.Sort((x, y) => x.Item4 != y.Item4 ? x.Item4.CompareTo(y.Item4) : string.Compare(x.Item2, y.Item2, StringComparison.OrdinalIgnoreCase));
         return rows;
     }
 
-    /// <summary>(Settings, under the pairs:) "Auto-Pairs" - a drop-down list of them, like your pairs.</summary>
+    /// <summary>(Settings, under the pairs:) "Auto-Pairs" - the ones you've set nothing for; and "Configured Auto-Pairs" -
+    /// the ones you have, online or not, each with a button that puts them back to your defaults.</summary>
     private bool DrawAutoPairs() {
         var changed = false;
         if(!config.AutoPair) return changed;
         var rows = AutoRows();
+        var plain = rows.FindAll(r => !r.Set);
+        var set = rows.FindAll(r => r.Set);
         ImGui.Spacing();
-        if(!ImGui.CollapsingHeader($"Auto-Pairs ({rows.Count(r => !r.Paused)})###autopairs")) return changed;
-        if(rows.Count == 0) { ImGui.TextDisabled("Nobody synced with you around who has auto-pair on."); return changed; }
+        if(ImGui.CollapsingHeader($"Auto-Pairs ({plain.Count(r => r.Status == 0)})###autopairs")) {
+            if(plain.Count == 0) ImGui.TextDisabled("Nobody synced with you around who has auto-pair on.");
+            else changed |= DrawAutoTable("##autopairs", plain, false);
+        }
+        if(set.Count > 0 && ImGui.CollapsingHeader($"Configured Auto-Pairs ({set.Count(r => r.Status == 0)}/{set.Count})###autoconfigured"))
+            changed |= DrawAutoTable("##autoconfigured", set, true);
+        return changed;
+    }
+
+    private bool DrawAutoTable(string id, List<(string Ident, string Name, nint Address, int Status, bool Set)> rows, bool resettable) {
+        var changed = false;
         const int shown = 8;
         var scroll = rows.Count > shown;
         var rowHeight = ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.Y * 2;
         var flags = ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingFixedFit | (scroll ? ImGuiTableFlags.ScrollY : ImGuiTableFlags.None);
-        if(!ImGui.BeginTable("##autopairs", 3, flags, new Vector2(layoutWidth > 0 ? layoutWidth : 400, scroll ? rowHeight * shown : 0))) return changed;
+        if(!ImGui.BeginTable(id, 3, flags, new Vector2(layoutWidth > 0 ? layoutWidth : 400, scroll ? rowHeight * shown : 0))) return changed;
         ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthFixed, 200 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale);
         ImGui.TableSetupColumn("Status", ImGuiTableColumnFlags.WidthFixed);
         ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthStretch);
-        foreach(var (ident, name, address, paused) in rows) {
+        string? reset = null;
+        foreach(var (ident, name, address, status, _) in rows) {
+            var paused = status == 1;
             ImGui.PushID(ident);
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             // their name: click - they're your target
             if(ImGui.Selectable(name, false, ImGuiSelectableFlags.None, new Vector2(0, ImGui.GetFrameHeight())) && address != 0)
                 foreach(var obj in Objects) if(obj.Address == address) { Targets.Target = obj; break; }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Target them");
+            if(ImGui.IsItemHovered() && address != 0) ImGui.SetTooltip("Target them");
             ImGui.TableNextColumn();
             ImGui.AlignTextToFramePadding();
             if(paused) ImGui.TextColored(new Vector4(1f, 0.75f, 0.35f, 1f), "Paused");
+            else if(status == 2) ImGui.TextColored(new Vector4(0.6f, 0.6f, 0.6f, 1f), "Offline");
             else ImGui.TextColored(new Vector4(0.5f, 1f, 0.5f, 1f), "Online");
             ImGui.TableNextColumn();
-            // (the buttons over at the right: settings, pause / resume)
-            var buttons = IconButtonWidth(FontAwesomeIcon.Cog) + IconButtonWidth(FontAwesomeIcon.Pause) + ImGui.GetStyle().ItemSpacing.X;
+            // (the buttons over at the right: settings, pause / resume - and, configured ones, back to your defaults)
+            var buttons = IconButtonWidth(FontAwesomeIcon.Cog) + IconButtonWidth(FontAwesomeIcon.Pause) + ImGui.GetStyle().ItemSpacing.X
+                          + (resettable ? IconButtonWidth(FontAwesomeIcon.Trash) + ImGui.GetStyle().ItemSpacing.X : 0f);
             var from = ImGui.GetCursorPosX();
             ImGui.SetCursorPosX(MathF.Max(from, from + ImGui.GetContentRegionAvail().X - buttons));
             if(IconButton("settings", FontAwesomeIcon.Cog)) ImGui.OpenPopup("##autosettings");
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Settings for them");
             if(ImGui.BeginPopup("##autosettings")) {
                 var pref = AutoPrefMake(ident, name);
                 if(ImGui.Checkbox("Hands", ref pref.HandsOk)) changed = true;
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("Walking hand in hand with them without being asked.");
                 if(ImGui.Checkbox("Leash", ref pref.LeashOk)) changed = true;
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("They can put you on their leashes without you being asked.");
                 if(ImGui.Checkbox("Carry", ref pref.CarryOk)) changed = true;
                 if(ImGui.Checkbox("Kiss", ref pref.KissOk)) changed = true;
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("They can pick you up and carry you without you being asked.");
                 if(ImGui.Checkbox("Undress", ref pref.UndressOk)) changed = true;
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("They can take your clothes off (their undress key, a hand on you) without you being asked.\nOff: you're asked each time. /slappy redress puts everything back.");
                 if(ImGui.Checkbox("DPS", ref pref.DpsOk)) changed = true;
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("They can use DPS with your spots (/slappy pussy, butthole, mouth) without you being asked.\nOff: you're asked each time.");
                 if(ImGui.Checkbox("Touch", ref pref.TouchOk)) changed = true;
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("Their grabs and slaps on you. Off: they don't land on you on your screen\n(hand holding and leashes still ask as ever).");
+                ImGui.Separator();
+                if(ImGui.Button("Reset to defaults##autoreset")) {
+                    pref.HandsOk = config.DefHandsOk; pref.LeashOk = config.DefLeashOk; pref.CarryOk = config.DefCarryOk; pref.KissOk = config.DefKissOk;
+                    pref.UndressOk = config.DefUndressOk; pref.DpsOk = config.DefDpsOk; pref.TouchOk = config.DefTouchOk;
+                    changed = true;
+                }
                 ImGui.EndPopup();
             }
             ImGui.SameLine();
@@ -236,10 +262,27 @@ public sealed partial class Plugin {
                 changed = true;
                 autoAskedAt = default;   // (the server told straight away)
             }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip(paused ? "Resume: auto-paired again." : "Pause: not auto-paired with them (they see nothing of yours, you nothing of theirs).");
+            if(resettable) {
+                ImGui.SameLine();
+                if(IconButton("reset", FontAwesomeIcon.Trash, new Vector4(1f, 0.35f, 0.35f, 1f))) ImGui.OpenPopup("##autoreset");
+                if(ImGui.BeginPopup("##autoreset")) {
+                    ImGui.TextUnformatted($"Put {name} back to your default consent settings?");
+                    ImGui.Spacing();
+                    if(ImGui.Button("Reset##yes", new Vector2(90 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale, 0))) { reset = ident; ImGui.CloseCurrentPopup(); }
+                    ImGui.SameLine();
+                    if(ImGui.Button("Cancel##no", new Vector2(90 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale, 0))) ImGui.CloseCurrentPopup();
+                    ImGui.EndPopup();
+                }
+            }
             ImGui.PopID();
         }
         ImGui.EndTable();
+        // (back to the defaults: their own settings forgotten - and not paused any more)
+        if(reset != null) {
+            config.AutoPairPrefs.RemoveAll(p => p.Ident == reset);
+            autoAskedAt = default;
+            changed = true;
+        }
         return changed;
     }
 }
