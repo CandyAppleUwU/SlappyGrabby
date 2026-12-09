@@ -155,6 +155,13 @@ public sealed partial class Plugin {
         if(config.CodePins.TryGetValue(ident, out var pin) && pin.Uid != uid && (now - pin.Seen).TotalDays < PinDays) {
             // (a friend's new code: you added the new one and the old one isn't in your list any more)
             var added = config.SyncPairs.Any(p => p.Uid == uid) && !config.SyncPairs.Any(p => p.Uid == pin.Uid);
+            // (the old code gone quiet on them - reset the plugin, reinstalled, another PC: the new one's theirs now. Only
+            // two codes on the one character at once - one of them pretending - is turned away)
+            var oldStill = pinActive.TryGetValue(ident, out var active) && active.Uid == pin.Uid && (now - active.At).TotalSeconds < PinQuietSeconds;
+            if(!added && !oldStill) {
+                Log.Warning($"[sync] {uid} takes over a character first seen with another code ({pin.Uid}), quiet for a while - taken");
+                added = true;
+            }
             if(!added) {
                 if(pinSaid.Add(uid + ident)) {
                     Log.Warning($"[sync] {uid} says they're a character first seen with another code ({pin.Uid}) - not taken");
@@ -163,6 +170,8 @@ public sealed partial class Plugin {
                 return string.Empty;
             }
         }
+        if(pinActive.Count > 3000) pinActive.Clear();
+        pinActive[ident] = (uid, now);
         if(pin == null || pin.Uid != uid || (now - pin.Seen).TotalDays > 1) {
             config.CodePins[ident] = new CodePin { Uid = uid, Seen = now };
             if(config.CodePins.Count > 3000)
@@ -174,6 +183,8 @@ public sealed partial class Plugin {
 
     private const double PinDays = 90;   // (a character not seen this long: their code may be claimed afresh)
     private readonly HashSet<string> pinSaid = new();
+    private const double PinQuietSeconds = 120;   // (the code a character's pinned to, last heard this long ago: another may take it over)
+    private readonly Dictionary<string, (string Uid, DateTime At)> pinActive = new();   // (who last spoke as each character, and when - this session)
 
     private void StopSync() {
         DropAllRemotes();
@@ -572,6 +583,10 @@ public sealed partial class Plugin {
                         await SendText(socket, "{\"t\":\"hello\",\"v\":1,\"key\":\"" + key + "\"}", token);
                         var receiving = Receive(socket, connection.Token);
                         var sending = SendQueued(socket, connection.Token);
+                        // (dropped without a goodbye - Wi-Fi, sleep, Cloudflare: the error read and noted quietly, not left
+                        // for the finalizer to shout about; we're back in a few seconds either way)
+                        _ = receiving.ContinueWith(job => Log.Debug($"Sync connection dropped: {job.Exception?.GetBaseException().Message}"), TaskContinuationOptions.OnlyOnFaulted);
+                        _ = sending.ContinueWith(job => Log.Debug($"Sync send stopped: {job.Exception?.GetBaseException().Message}"), TaskContinuationOptions.OnlyOnFaulted);
                         await Task.WhenAny(receiving, sending);
                         connection.Cancel();
                         // (it held a while: back quickly; closed on us straight away - refused, say: slower each time)
