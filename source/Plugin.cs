@@ -738,6 +738,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             { var view = Dalamud.Bindings.ImGui.ImGui.GetMainViewport(); viewAt = view.Pos; viewSize = view.Size; }   // (the screen, for what the bone update leaves out when it's off it)
             UpdateTyping();   // (typing in the chat box: none of our keys)
             keysOff = !KeysAllowedNow();
+            NoteCombos();
             KeepDevWindowsClosed();
             // (the settings window closed while it waited for a key: not waiting any more - or no key of ours works)
             if(CapturingKey != 0 && !settingsWindow.IsOpen) CapturingKey = 0;

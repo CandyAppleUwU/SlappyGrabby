@@ -34,8 +34,29 @@ public sealed partial class Plugin {
     internal static bool ComboDown(int combo) {
         if(combo == 0 || typingNow || keysOff) return false;
         var (mods, key) = SplitCombo(combo);
-        if((ModsDown() & mods) != mods) return false;
-        return key == 0 ? mods != 0 : KeyDown(key);
+        var down = ModsDown();
+        if((down & mods) != mods) return false;
+        if(key == 0 ? mods == 0 : !KeyDown(key)) return false;
+        // (another of your keys that's this one and more - Ctrl + 1 against 1, Alt + X against Alt - held whole: that one,
+        // not this)
+        foreach(var other in combosSet) {
+            if(other == combo) continue;
+            var (otherMods, otherKey) = SplitCombo(other);
+            if((otherMods & mods) != mods || (key != 0 && otherKey != key)) continue;
+            if(otherMods == mods && (key != 0 || otherKey == 0)) continue;   // (not more than this one)
+            if((down & otherMods) == otherMods && (otherKey == 0 || KeyDown(otherKey))) return false;
+        }
+        return true;
+    }
+
+    private static int[] combosSet = System.Array.Empty<int>();   // (every key you've set - Plugin.cs keeps it up to date)
+
+    private void NoteCombos() {
+        var all = new[] { config.Key, config.GroupKey, config.HandLockKey, config.UpDownMirrorKey, config.HoldHandsKey, config.LetGoKey, config.UndressKey,
+                          config.KissKey, config.CrouchKey, config.LeftHandKey, config.RightHandKey, config.SlideKey, config.CarryKey, config.LeashKey };
+        var set = new List<int>(all.Length);
+        foreach(var one in all) if(one != 0 && !set.Contains(one)) set.Add(one);
+        combosSet = set.ToArray();
     }
 
     internal static string ComboLabel(int combo) {

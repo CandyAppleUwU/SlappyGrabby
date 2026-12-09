@@ -241,8 +241,34 @@ public sealed partial class Plugin {
             ImGui.TableNextColumn();
             var capturing = plugin.CapturingKey == which;
             var shown = capturing ? (capturingSoFar != 0 ? Plugin.ComboLabel(capturingSoFar) + " + ..." : "Press keys... (Esc: cancel)") : Plugin.ComboLabel(key);
-            if(ImGui.Button(shown + $"###Key{which}", new Vector2(-1, 0)) && plugin.CaptureMouseGuard <= 0)
+            // (the crouch key, the kiss key: only half of it - the other half's what goes with it, greyed out: the wheel,
+            // the left hand's button)
+            var withWheel = which is 9 or 8;
+            var keyWidth = withWheel ? (ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize("+").X - ImGui.GetStyle().ItemSpacing.X * 2) / 2 : -1;
+            // (the undress key, the carry key: the other way round - what goes with it first, greyed out: the grab key held
+            // on someone; your target)
+            if(which is 7 or 13) {
+                var half = (ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize("+").X - ImGui.GetStyle().ItemSpacing.X * 2) / 2;
+                ImGui.BeginDisabled();
+                ImGui.Button((which == 7 ? "Grab" : "Target") + $"###with{which}", new Vector2(half, 0));
+                ImGui.EndDisabled();
+                ImGui.SameLine();
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextUnformatted("+");
+                ImGui.SameLine();
+                keyWidth = -1;
+            }
+            if(ImGui.Button(shown + $"###Key{which}", new Vector2(keyWidth, 0)) && plugin.CaptureMouseGuard <= 0)
                 plugin.CapturingKey = capturing ? 0 : which;
+            if(withWheel) {
+                ImGui.SameLine();
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextUnformatted("+");
+                ImGui.SameLine();
+                ImGui.BeginDisabled();
+                ImGui.Button((which == 9 ? "Scroll Wheel" : Plugin.ComboLabel(plugin.config.LeftHandKey)) + $"###with{which}", new Vector2(-1, 0));
+                ImGui.EndDisabled();
+            }
             ImGui.TableNextColumn();
             // held down only while held, or pressed once on / once off
             if(hasMode && ImGui.Button((toggle ? "Toggle" : "Hold") + $"###Mode{which}", new Vector2(-1, 0))) { toggle = !toggle; changed = true; }
