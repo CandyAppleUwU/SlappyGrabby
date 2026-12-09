@@ -18,6 +18,35 @@ public sealed partial class Plugin {
     internal const int JiggleBreasts = 0, JiggleButt = 1, JiggleThighs = 2, JiggleBelly = 3;
     internal static readonly string[] JiggleNames = { "Breasts", "Butt", "Thighs", "Belly" };
 
+    // (how it jiggles - every part's spring sped up or slowed, its bounce dying down sooner or later, and how far it goes)
+    internal static readonly string[] JiggleStyleNames = { "Classic", "Jello", "Soft", "Firm", "Bouncy", "Heavy" };
+    private static readonly (float Hz, float Damp, float Amp)[] JiggleStyles = {
+        (1f, 1f, 1f),          // Classic: as it was
+        (1.8f, 0.35f, 1.1f),   // Jello: quick, wobbling on and on
+        (0.7f, 0.8f, 1.2f),    // Soft: slow and loose, settling gently
+        (1.6f, 1.6f, 0.6f),    // Firm: quick and small, settled at once
+        (1.2f, 0.5f, 1.15f),   // Bouncy: springy, bouncing a while
+        (0.6f, 1.1f, 1.4f),    // Heavy: slow, big swings
+    };
+
+    /// <summary>Your own: each part's style - breasts, butt, thighs, belly.</summary>
+    private static int[] JigglePartStyles(Settings config) {
+        if(config.JigglePartStyle is not { Length: 4 }) {
+            var was = Math.Clamp(config.JiggleStyle, 0, JiggleStyles.Length - 1);   // (from when one style went for every part)
+            config.JigglePartStyle = new[] { was, was, was, was };
+        }
+        for(var i = 0; i < 4; i++) config.JigglePartStyle[i] = Math.Clamp(config.JigglePartStyle[i], 0, JiggleStyles.Length - 1);
+        return config.JigglePartStyle;
+    }
+
+    /// <summary>Whose jiggle style a part has: yours on you, a pair's on them (as they sent it) - anyone else, yours.</summary>
+    private int JiggleStyleIndex(nint actor, int part) {
+        var styles = SelfActor() is { } me && me.Address == actor ? JigglePartStyles(config) : RemoteFor(actor)?.JiggleStyle ?? JigglePartStyles(config);
+        return Math.Clamp(part >= 0 && part < styles.Length ? styles[part] : 0, 0, JiggleStyles.Length - 1);
+    }
+
+    private (float Hz, float Damp, float Amp) JiggleStyleOf(nint actor, int part) => JiggleStyles[JiggleStyleIndex(actor, part)];
+
     /// <summary>A soft part: its bone, which side (-1 left, 1 right), its spring (Hz, damping), how much of the lag is
     /// used, how hard an impact shoves it, how far along the bone the weight hangs (m), its most (degrees - or m, a
     /// slide), its twist on an impact (degrees: taken / given) and that twist's own spring (Hz), its strength (taken /
@@ -45,6 +74,7 @@ public sealed partial class Plugin {
         public bool On;
         public Vector3 Lag, LagSpeed, TipWas, TipSpeed;
         public float Spin, SpinSpeed;
+        public float ShownAngle, ShownSlide, ShownDelta;   // (debug: how far off the animation it was drawn last frame, and how much that changed)
         public readonly Vector3[] Push = new Vector3[4];
         public readonly float[] SpinPush = new float[4];
         public int Head;
@@ -75,7 +105,7 @@ public sealed partial class Plugin {
         if(!config.DpsOn || SelfLalafell) return string.Empty;
         var s = JiggleSettings(config);
         var (from, to) = BellyDepths(config);
-        return FormattableString.Invariant($",\"jg\":[{s[0]:0.##},{s[1]:0.##},{s[2]:0.##},{s[3]:0.##}],\"jgd\":[{from:0.###},{to:0.###}]");
+        return FormattableString.Invariant($",\"jg\":[{s[0]:0.##},{s[1]:0.##},{s[2]:0.##},{s[3]:0.##}],\"jgd\":[{from:0.###},{to:0.###}],\"jgs\":[{string.Join(",", JigglePartStyles(config))}]");
     }
 
     private static void ReceiveJiggle(RemotePlayer remote, JsonElement d) {
@@ -88,6 +118,15 @@ public sealed partial class Plugin {
             i++;
         }
         remote.Jiggle = i == 4 ? got : null;
+        remote.JiggleStyle = null;
+        if(d.TryGetProperty("jgs", out var style)) {
+            if(style.ValueKind == JsonValueKind.Number && style.TryGetInt32(out var one)) { one = Math.Clamp(one, 0, JiggleStyles.Length - 1); remote.JiggleStyle = new[] { one, one, one, one }; }
+            else if(style.ValueKind == JsonValueKind.Array && style.GetArrayLength() == 4) {
+                var each = new int[4];
+                for(var p = 0; p < 4; p++) each[p] = style[p].ValueKind == JsonValueKind.Number && style[p].TryGetInt32(out var v) ? Math.Clamp(v, 0, JiggleStyles.Length - 1) : 0;
+                remote.JiggleStyle = each;
+            }
+        }
         remote.BellyDepth = null;
         if(d.TryGetProperty("jgd", out var depth) && depth.ValueKind == JsonValueKind.Array && depth.GetArrayLength() == 2 &&
            depth[0].ValueKind == JsonValueKind.Number && depth[0].TryGetSingle(out var a) && float.IsFinite(a) &&
@@ -198,14 +237,14 @@ public sealed partial class Plugin {
                 push = Vector3.Transform(new Vector3(-spec.Side * 0.25f, 1f, 0.3f) + off, rootTurn) * shove;
             // (the twist: thighs outward - left one way, right the other; breasts and butt whichever way it falls)
             var sign = spec.Kind == JiggleKind.Thigh ? (spec.Side < 0 ? -1f : 1f) : (random.Next(2) == 0 ? -1f : 1f);
-            var w = 2 * MathF.PI * spec.SpinHz;
+            var w = 2 * MathF.PI * spec.SpinHz * JiggleStyleOf(actor, spec.Setting).Hz;
             var spin = sign * (taken ? spec.SpinTaken : spec.SpinGiven) * MathF.PI / 180 * size * w * (1f + JiggleRandom * (random.NextSingle() * 2 - 1));
             for(var j = 0; j < 4; j++) {
                 part.Push[(part.Head + j) % 4] += push * JiggleSpread[j];
                 part.SpinPush[(part.Head + j) % 4] += spin * JiggleSpread[j];
             }
         }
-        var pw = 2 * MathF.PI * JiggleBellyHz;
+        var pw = 2 * MathF.PI * JiggleBellyHz * JiggleStyleOf(actor, JiggleBelly).Hz;
         for(var j = 0; j < 4; j++) run.PulsePush[(run.PulseHead + j) % 4] += MathF.Min(size, 1.5f) * pw * JiggleSpread[j];
     }
 
@@ -236,7 +275,8 @@ public sealed partial class Plugin {
         for(var k = 0; k < JiggleSpecs.Length; k++) {
             var spec = JiggleSpecs[k];
             var part = run.Parts[k];
-            var strength = settings[spec.Setting] * (run.Taken ? spec.StrengthTaken : spec.StrengthGiven);
+            var style = JiggleStyleOf(actor, spec.Setting);
+            var strength = settings[spec.Setting] * (run.Taken ? spec.StrengthTaken : spec.StrengthGiven) * style.Amp;
             // (this frame's shove, taken off the queue whatever happens)
             var push = part.Push[part.Head];
             var spinPush = part.SpinPush[part.Head];
@@ -260,28 +300,33 @@ public sealed partial class Plugin {
             var dirWorld = Vector3.Transform(dir, rootTurn);
             var tipWorld = rootAt + Vector3.Transform(at * rootScale, rootTurn) + dirWorld * spec.Tip * size;
             if(!part.On || Vector3.Distance(part.TipWas, tipWorld) > 0.5f || !float.IsFinite(part.Lag.X + part.LagSpeed.X + part.Spin + part.SpinSpeed)) {
+                if(LoggingOn && part.On) JiggleLog(actor, spec, FormattableString.Invariant($"started over (its tip moved {Vector3.Distance(part.TipWas, tipWorld) * 100:0} cm in a frame, or went bad) - was {part.ShownAngle:0} deg / {part.ShownSlide * 100:0.0} cm off"));
+                part.ShownAngle = part.ShownSlide = part.ShownDelta = 0f;
                 part.On = true; part.Lag = part.LagSpeed = part.TipSpeed = Vector3.Zero; part.Spin = part.SpinSpeed = 0f; part.TipWas = tipWorld;
                 continue;
             }
             // the weight: trailing its tip on a spring - what the tip speeds up or slows down by is what swings it
             var tipSpeed = (tipWorld - part.TipWas) / dt;
             var tipPush = tipSpeed - part.TipSpeed;
+            var tipPushRaw = tipPush.Length();
             if(tipPush.Length() > 3f) tipPush = Vector3.Normalize(tipPush) * 3f;
             part.TipWas = tipWorld;
             part.TipSpeed = tipSpeed;
             part.LagSpeed += push - tipPush;
-            var w = 2 * MathF.PI * spec.Hz;
-            var sw = 2 * MathF.PI * spec.SpinHz;
+            var w = 2 * MathF.PI * spec.Hz * style.Hz;
+            var sw = 2 * MathF.PI * spec.SpinHz * style.Hz;
+            var damp = Math.Clamp(spec.Damp * style.Damp, 0.05f, 0.95f);
             part.SpinSpeed += spinPush;
             const int steps = 2;
             var h = dt / steps;
             for(var n = 0; n < steps; n++) {
-                part.LagSpeed += (-w * w * part.Lag - 2 * spec.Damp * w * part.LagSpeed) * h;
+                part.LagSpeed += (-w * w * part.Lag - 2 * damp * w * part.LagSpeed) * h;
                 part.Lag += part.LagSpeed * h;
-                part.SpinSpeed += (-sw * sw * part.Spin - 2 * spec.Damp * sw * part.SpinSpeed) * h;
+                part.SpinSpeed += (-sw * sw * part.Spin - 2 * damp * sw * part.SpinSpeed) * h;
                 part.Spin += part.SpinSpeed * h;
             }
             var mostLag = spec.Tip * size * 3f;
+            var lagWas = part.Lag.Length();
             if(part.Lag.Length() > mostLag) part.Lag = Vector3.Normalize(part.Lag) * mostLag;
             // the lag as the part's own movement (model), rounded off near its most, then made as big as its strength
             var lag = Vector3.Transform(part.Lag, undo) / size * spec.Use;
@@ -309,6 +354,21 @@ public sealed partial class Plugin {
             }
             if(MathF.Abs(spin) > 1e-5f) turn = Quaternion.Normalize(Quaternion.CreateFromAxisAngle(dir, spin) * turn);
             if(!float.IsFinite(turn.W + turn.X + moved.X + moved.Y + moved.Z)) continue;
+            if(LoggingOn) {
+                // (debug: a snap - drawn this frame much further off from last frame than the frames before moved)
+                var startTurn = DpsQ(start);
+                var shownAngle = 2f * MathF.Acos(Math.Clamp(MathF.Abs(Quaternion.Dot(Quaternion.Normalize(turn), Quaternion.Normalize(startTurn))), 0f, 1f)) * 180f / MathF.PI;
+                var shownSlide = Vector3.Distance(moved, at);
+                var change = MathF.Abs(shownAngle - part.ShownAngle) + MathF.Abs(shownSlide - part.ShownSlide) * 400f;   // (1 cm counted as 4 degrees)
+                if(change > 6f && change > part.ShownDelta * 3f) {
+                    var frozen = jiggleWritten.TryGetValue(((nint)pose, index), out var lastW) && lastW.Valid && Near(*bone, lastW.Result);
+                    JiggleLog(actor, spec, FormattableString.Invariant(
+                        $"snapped {part.ShownAngle:0}->{shownAngle:0} deg, {part.ShownSlide * 100:0.0}->{shownSlide * 100:0.0} cm (frame before changed {part.ShownDelta:0.0}); strength {strength:0.00}; tip kick {tipPushRaw:0.00} m/s{(tipPushRaw > 3f ? " (cut to 3)" : "")}, impact shove {push.Length():0.00}, spin shove {spinPush:0.00}; lag {lagWas * 100:0.0} cm{(lagWas > mostLag ? $" (held at {mostLag * 100:0.0})" : "")}; spin {part.Spin * 180 / MathF.PI:0} deg; animation {(frozen ? "frozen (our last frame kept)" : "fresh")}; dt {dt * 1000:0} ms (real {lastDt * 1000:0}); taken {run.Taken}"));
+                }
+                part.ShownDelta = change;
+                part.ShownAngle = shownAngle;
+                part.ShownSlide = shownSlide;
+            }
             result.Translation.X = moved.X; result.Translation.Y = moved.Y; result.Translation.Z = moved.Z;
             result.Rotation.X = turn.X; result.Rotation.Y = turn.Y; result.Rotation.Z = turn.Z; result.Rotation.W = turn.W;
             // (only the bone itself: what hangs on it - a thigh's knee, calf and foot - stays where the animation has it)
@@ -328,8 +388,9 @@ public sealed partial class Plugin {
         var rate = depth > run.Swell ? 10f : 4f;
         run.Swell += (depth - run.Swell) * (1 - MathF.Exp(-dt * rate));
         run.PulseSpeed += pulse;
-        var w = 2 * MathF.PI * JiggleBellyHz;
-        run.PulseSpeed += (-w * w * run.Pulse - 2 * JiggleBellyDamp * w * run.PulseSpeed) * dt;
+        var bellyStyle = JiggleStyleOf(actor, JiggleBelly);
+        var w = 2 * MathF.PI * JiggleBellyHz * bellyStyle.Hz;
+        run.PulseSpeed += (-w * w * run.Pulse - 2 * Math.Clamp(JiggleBellyDamp * bellyStyle.Damp, 0.05f, 0.95f) * w * run.PulseSpeed) * dt;
         run.Pulse += run.PulseSpeed * dt;
         if(!float.IsFinite(run.Pulse + run.PulseSpeed + run.Swell)) { run.Pulse = run.PulseSpeed = run.Swell = 0f; }
         if(setting <= 0.001f) return;
@@ -370,6 +431,18 @@ public sealed partial class Plugin {
 
     /// <summary>Where to start a part from: the bone as the game has it - or, if it wasn't posed again since we moved it,
     /// what it was before that.</summary>
+    private DateTime jiggleLoggedAt;
+    private int jiggleLogged;
+
+    /// <summary>Debug: one line about a part (a few a second at most), with its style.</summary>
+    private void JiggleLog(nint actor, JiggleSpec spec, string what) {
+        var now = DateTime.UtcNow;
+        if((now - jiggleLoggedAt).TotalSeconds > 1) { jiggleLoggedAt = now; jiggleLogged = 0; }
+        if(jiggleLogged++ >= 10) return;
+        var who = SelfActor() is { } self && self.Address == actor ? "you" : "them";
+        Log.Warning($"[jiggle] {who}, {spec.Bone} ({JiggleStyleNames[JiggleStyleIndex(actor, spec.Setting)]}): {what}");
+    }
+
     private unsafe hkQsTransformf JiggleStart(hkaPose* pose, int index, hkQsTransformf current) =>
         jiggleWritten.TryGetValue(((nint)pose, index), out var last) && last.Valid && Near(current, last.Result) ? last.Base : current;
 

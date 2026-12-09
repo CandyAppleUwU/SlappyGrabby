@@ -70,6 +70,8 @@ public sealed partial class Plugin {
         public float[]? AnchorSign, NearSign;   // each one's facing sign (out of the body), from the skin round it
         public float AnchorWheel = float.NaN;   // the butt: the wheel's slide when anchored (changed: land again)
         public Vector3 IntendedPalm;        // where the bone update put the palm (world), before Customize+ & co
+        public Vector3 TargetWorld;         // where the palm was wanted (world) - reached or not...
+        public int TargetFrame = -1;        // ...worked out in this frame (a kiss after it: the arm reaches for it again from the lean)
         public float Wheel = float.NaN;     // a paired player's hand: their wheel (the hand distance); NaN = yours
         public Vector3? ClickedRest;        // a paired player's hand: the spot they clicked (rest pose, the part's model space)
         public TouchPreset? Preset;         // resting on the skin: the hand shape for that area (from the example poses)
@@ -1640,6 +1642,17 @@ public sealed partial class Plugin {
         }
         // (a grab too low or too far for the arms: the legs first - stepped in, crouched, down on the knees, as for a kiss: KissLegs.cs)
         if(legs) HandsLegs(actor, body, pose, hands, rootAt, rootTurn, rootScale);
+        // (what a hand blends in from / out to: the arm as the body now has it - crouched, bowed. From the arm as it was
+        // before the legs moved the body, a hand reaching from a crouch - or let go in one - jumped half a metre: to where
+        // the arm would be standing up)
+        var blendFrom = starts;
+        if(legs) {
+            blendFrom = new Dictionary<int, hkQsTransformf>(starts.Count);
+            foreach(var index in starts.Keys) {
+                var bone = BoneAt(pose, index, hkaPose.PropagateOrNot.DontPropagate);
+                blendFrom[index] = bone != null ? *bone : starts[index];
+            }
+        }
         Vector3 ToWorld(Vector3 model) => rootAt + Vector3.Transform(model * rootScale, rootTurn);
         var bodyUp = Vector3.UnitY;
         if(Read(pose, BoneIndex(body, pose, "j_kosi"), out var pelvis, out _) && Read(pose, BoneIndex(body, pose, "j_sebo_c"), out var chest, out _))
@@ -1676,7 +1689,7 @@ public sealed partial class Plugin {
                 var lw = SmoothStep(hold.Weight);
                 if(lw < 0.999f)
                     foreach(var index in Subtree(body, pose, ArmTop(body, pose, side, upper))) {
-                        if(!touched.Contains(index) || !starts.TryGetValue(index, out var from)) continue;
+                        if(!touched.Contains(index) || !blendFrom.TryGetValue(index, out var from)) continue;
                         var bone = BoneAt(pose, index, hkaPose.PropagateOrNot.DontPropagate);
                         if(bone != null) *bone = Blend(from, *bone, lw);
                     }
@@ -2188,6 +2201,8 @@ public sealed partial class Plugin {
             // the fingers curl toward the palm side; the thumb comes round a little less
             if(PalmNormal(body, pose, side, out var palmFacing, out _, out var palmAt)) {
                 hold.IntendedPalm = ToWorld(palmAt);
+                hold.TargetWorld = ToWorld(palmTarget);
+                hold.TargetFrame = renderFrame;
                 wrapHold = hold;
                 if(grip || looseGrip) GripFingersPose(body, pose, side, touched, 0);
                 else if(def.Kind == ZoneKind.Hand) ExactHand(body, pose, side, hold.MeetShape ?? HoldShape(hold.MeetLead, side), touched);
@@ -2223,6 +2238,7 @@ public sealed partial class Plugin {
                 // (and someone else round behind you - you turned away: the same)
                 if(!hold.Test && reach > 0) {
                     var turnedAway = 0f;
+                    var kissing = kissWeight.TryGetValue(actor, out var kissW) && kissW > 0.01f;
                     if(hold.Actor != actor && def.Kind != ZoneKind.Hand) {
                         // (from your chest, against the way your chest faces as animated - not the model's +Z: sat on a
                         // chair the body's turned round from that, and everyone in front of you read as behind)
@@ -2247,7 +2263,9 @@ public sealed partial class Plugin {
                         // you, or gone till you get off)
                         // (both their hands: they come round to face you - out of reach for a moment meanwhile)
                         var letGo = def.Kind == ZoneKind.Hand && FacingPair(actor, hold.Actor) ? 0.8f : config.LetGoPast / 100f;
-                        var off = distance > reach * (1 + letGo) || turnedAway > config.FaceAwayAngle ||
+                        // (leaning in to a kiss: the lean comes after this in the frame - what's too far from the shoulder
+                        // standing up is in reach once leant; the kiss puts the hand on it)
+                        var off = (distance > reach * (1 + letGo) && !kissing) || turnedAway > config.FaceAwayAngle ||
                             (local && hold.Actor != actor && SelfRiding());
                         // (on the way down to it - the legs are still taking the body there: not let go of meanwhile)
                         if(crouched != null && crouched.KissedFrame == renderFrame && crouched.To.Ok && crouched.To.Miss < 0.05f && turnedAway <= config.FaceAwayAngle) off = false;
@@ -2256,7 +2274,7 @@ public sealed partial class Plugin {
                             hold.Away = true; LetPartGoForNow(hold);
                             if(local) Log.Warning(FormattableString.Invariant($"[hands] let go for now (side {side}): distance {distance:0.000} reach {reach:0.000} (past by {letGo:0.00}), turned away {turnedAway:0}° (most {config.FaceAwayAngle:0}), riding {SelfRiding()}, self {hold.Actor == actor}, target {palmTarget}"));
                         }
-                    } else if(distance < reach * (1 + config.LetGoPast / 100f - 0.13f) && turnedAway < config.FaceAwayAngle - 10 &&
+                    } else if((distance < reach * (1 + config.LetGoPast / 100f - 0.13f) || kissing) && turnedAway < config.FaceAwayAngle - 10 &&
                         !(local && hold.Actor != actor && SelfRiding())) {
                         hold.Away = false; hold.FarFor = 0; TakePartAgain(hold);
                     }
@@ -2285,7 +2303,7 @@ public sealed partial class Plugin {
             var w = hold.Slap && !hold.SlapHit ? hold.Weight : SmoothStep(hold.Weight);
             if(w < 0.999f) {
                 foreach(var index in Subtree(body, pose, ArmTop(body, pose, side, upper))) {
-                    if(!touched.Contains(index) || !starts.TryGetValue(index, out var from)) continue;
+                    if(!touched.Contains(index) || !blendFrom.TryGetValue(index, out var from)) continue;
                     var bone = BoneAt(pose, index, hkaPose.PropagateOrNot.DontPropagate);
                     if(bone == null) continue;
                     *bone = Blend(from, *bone, w);

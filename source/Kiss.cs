@@ -705,6 +705,13 @@ public sealed partial class Plugin {
             foreBone[side] = BoneIndex(body, pose, "j_ude_b_" + SideName[side]);
             holding[side] = holds != null && side < holds.Length && holds[side] is { Releasing: false, Leash: false, Away: false } && handBone[side] >= 0 && foreBone[side] >= 0 &&
                 handBone[side] < count && foreBone[side] < count && PalmNormal(body, pose, side, out _, out _, out palmWas[side]) && Read(pose, handBone[side], out _, out handWas[side]);
+            // (where the hand wanted to be, not where the arm got it to: from the lean, a spot that was out of reach standing
+            // up is reached - and a body that crouched after the hands were worked out is followed)
+            if(holding[side] && holds![side] is { } held && held.TargetFrame == renderFrame) {
+                var to = Vector3.Transform(held.TargetWorld - rootAt, Quaternion.Inverse(rootTurn)) / rootScale;
+                // (eased in with the lean, and out with it: all at once, the hand snapped as a kiss began and ended)
+                if(float.IsFinite(to.X) && float.IsFinite(to.Y) && float.IsFinite(to.Z)) palmWas[side] = Vector3.Lerp(palmWas[side], to, Math.Clamp(w, 0f, 1f));
+            }
         }
 
         // the legs first: stepped in, knees bent - or down on both knees, sat back as far as the spot's low (KissLegs.cs);

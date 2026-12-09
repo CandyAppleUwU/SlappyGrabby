@@ -251,12 +251,31 @@ public sealed partial class Plugin {
             if(ImGui.CollapsingHeader("Jiggle###dpsjiggle")) {
                 ImGui.Indent();
                 JiggleSettings(config);
+                var styles = JigglePartStyles(config);
+                // (every part's style at once - each can still be changed on its own, on its row)
+                var same = styles[0] == styles[1] && styles[1] == styles[2] && styles[2] == styles[3];
+                // (the word over the sliders, the dropdown over the parts' own dropdowns)
+                ImGui.SetCursorPosX(110 * Scale);
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextUnformatted("Style");
+                ImGui.SameLine(110 * Scale + 160 * Scale + 4 * Scale);
+                ImGui.SetNextItemWidth(90 * Scale);
+                if(ImGui.BeginCombo("##jigglestyleall", same ? JiggleStyleNames[styles[0]] : "Mixed")) {
+                    for(var n = 0; n < JiggleStyleNames.Length; n++)
+                        if(ImGui.Selectable(JiggleStyleNames[n], same && styles[0] == n)) { for(var j = 0; j < 4; j++) styles[j] = n; changed = true; }
+                    ImGui.EndCombo();
+                }
                 for(var j = 0; j < 4; j++) {
                     changed |= ImGui.Checkbox($"{JiggleNames[j]}##jiggle{j}", ref config.JiggleOn![j]);
                     ImGui.SameLine(110 * Scale);
                     ImGui.SetNextItemWidth(160 * Scale);
                     var percent = config.JiggleStrength![j] * 100f;
                     if(ImGui.SliderFloat($"##jigglestrength{j}", ref percent, 0f, JiggleMostOf(j) * 100f, "%.0f%%")) { config.JiggleStrength[j] = Math.Clamp(percent / 100f, 0f, JiggleMostOf(j)); changed = true; }
+                    // (how this part jiggles)
+                    ImGui.SameLine(0, 4 * Scale);
+                    ImGui.SetNextItemWidth(90 * Scale);
+                    var style = styles[j];
+                    if(ImGui.Combo($"##jigglestyle{j}", ref style, JiggleStyleNames, JiggleStyleNames.Length)) { styles[j] = style; changed = true; }
                 }
                 // (the belly: from how deep in it starts, to how deep it's all the way)
                 var depthFrom = config.BellyDepthFrom * 100f;

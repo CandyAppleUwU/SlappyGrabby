@@ -586,7 +586,13 @@ public sealed partial class Plugin {
             var out_ = handsBow[actor] = bowed + Math.Clamp(bowTo - bowed, -bowStep, bowStep);
             var bowGoal = sum / held;
             var bowUp = (reachSide >= 0 ? reachSide : firstSide) is var bowShoulder and >= 0 && Read(pose, bowShoulder, out var bowShoulderAt, out _) && bowGoal.Y > bowShoulderAt.Y;
-            if(crouches && out_ > 0f && held > 0 && !bowUp) HandsBack(body, pose, count, sum / held, 0.9f * armLong, reachSide >= 0 ? reachSide : firstSide, SmoothStep(out_), kissHeadWas, SmoothStep(out_));   // (the head held up, too: only as much as the kiss isn't on)
+            if(crouches && out_ > 0f && held > 0 && !bowUp) {
+                HandsBack(body, pose, count, sum / held, 0.9f * armLong, reachSide >= 0 ? reachSide : firstSide, SmoothStep(out_), kissHeadWas, SmoothStep(out_));   // (the head held up, too: only as much as the kiss isn't on)
+                // (noted: the kiss over and the hands asking for no bow of their own, it's let out from here - not dropped
+                // in a frame, the head snapping round with it)
+                if(handsBowLast.Count > 64) handsBowLast.Clear();
+                handsBowLast[actor] = (sum / held, 0.9f * armLong, reachSide >= 0 ? reachSide : firstSide, 1f);
+            }
             ArmsPutBack(body, pose, count, null);
             handsBowFrame[actor] = renderFrame;
             if(kissTouched.Count > 0) KissDone(actor, body, pose, count);
@@ -627,6 +633,7 @@ public sealed partial class Plugin {
         var asked = need || (stance != null && stance.To.Kneel);
         // (after a kiss: bowed to the hands again little by little - half a second of it)
         if(handsBow.Count > 64) handsBow.Clear();
+        var bowBefore = handsBow.TryGetValue(actor, out var bowSeen) ? bowSeen : 1f;
         var bow = handsBow[actor] = MathF.Min(1f, (handsBow.TryGetValue(actor, out var bowWas) ? bowWas : 1f) + Math.Clamp(lastDt, 0.001f, 0.1f) / 0.5f);
         ArmsNote(body, pose, count);
         // (out of reach up high - above the shoulder: not a crouch or a bow, up on the toes - as far as that goes)
@@ -638,10 +645,22 @@ public sealed partial class Plugin {
         finally { kissLegsManual = null; }
         if(legsOn && asked && !high && kissStances.TryGetValue(actor, out stance)) {
             var bent = SmoothStep(Math.Clamp(stance.W, 0f, 1f));
-            HandsBack(body, pose, count, goal, within, shoulderOf, bent * SmoothStep(bow), hasHead ? headWas : null);
+            // (the head held up with the bow as it comes back, not all at once: after a kiss it had none of it - straight
+            // up in a frame, it snapped round)
+            HandsBack(body, pose, count, goal, within, shoulderOf, bent * SmoothStep(bow), hasHead ? headWas : null, SmoothStep(bow));
             if(handsBowLast.Count > 64) handsBowLast.Clear();
             handsBowLast[actor] = (goal, within, shoulderOf, bent);
             handsBowFrame[actor] = renderFrame;
+        }
+        else if(handsBowLast.TryGetValue(actor, out var letOut) && bowBefore > 0f) {
+            // (no bow asked for now - but some still on from before (a kiss): let out over a moment)
+            var less = bowBefore - Math.Clamp(lastDt, 0.001f, 0.1f) / 0.45f;
+            if(less <= 0f) { handsBowLast.Remove(actor); handsBow.Remove(actor); }
+            else {
+                handsBow[actor] = less;
+                HandsBack(body, pose, count, letOut.Goal, letOut.Within, letOut.Shoulder, letOut.All * SmoothStep(less), hasHead ? headWas : null, SmoothStep(less));
+                handsBowFrame[actor] = renderFrame;
+            }
         }
         else handsBowLast.Remove(actor);
         ArmsPutBack(body, pose, count, null);

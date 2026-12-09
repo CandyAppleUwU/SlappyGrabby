@@ -218,6 +218,8 @@ public sealed class Settings : IPluginConfiguration {
     public bool PlapOn = true;                  // DPS impact sounds on at all
     public float PlapBoost = 1f;                // ...how loud (1: twice the clips as they come - up to 2)
     public int PlapSound;                       // DPS impact sound: which set (Plugin.PlapNames - the last: none)
+    public int JiggleStyle;                     // (DPS jiggle: one style for every part - before each had its own; only read to start those)
+    public int[]? JigglePartStyle;              // DPS jiggle: how each part jiggles - breasts, butt, thighs, belly (Plugin.JiggleStyleNames - 0: Classic)
     public bool[] JiggleOn = { true, true, true, false };      // DPS jiggle: breasts, butt, thighs, belly - each on or off
     public bool ReactOn = true;                 // DPS: the whole body takes each impact (hips jolt, upper body rocks)...
     public float ReactStrength = 1.5f;           // ...this strongly
@@ -866,6 +868,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             using(Time("dangle")) ApplyDangle();
             using(Time("dps")) { ApplyDps(); ApplyDpsProp(); }
             using(Time("jiggle")) ApplyJiggle();
+            WatchSnaps();
             LegTrace("dps");
             HoldFrozenFacing();
             HoldHeldFacing();
