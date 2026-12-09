@@ -584,7 +584,9 @@ public sealed partial class Plugin {
             var bowed = handsBow.TryGetValue(actor, out var bowHad) ? bowHad : 1f;
             var bowStep = Math.Clamp(lastDt, 0.001f, 0.1f) / 0.3f;
             var out_ = handsBow[actor] = bowed + Math.Clamp(bowTo - bowed, -bowStep, bowStep);
-            if(crouches && out_ > 0f && held > 0) HandsBack(body, pose, count, sum / held, 0.9f * armLong, reachSide >= 0 ? reachSide : firstSide, SmoothStep(out_), kissHeadWas, SmoothStep(out_));   // (the head held up, too: only as much as the kiss isn't on)
+            var bowGoal = sum / held;
+            var bowUp = (reachSide >= 0 ? reachSide : firstSide) is var bowShoulder and >= 0 && Read(pose, bowShoulder, out var bowShoulderAt, out _) && bowGoal.Y > bowShoulderAt.Y;
+            if(crouches && out_ > 0f && held > 0 && !bowUp) HandsBack(body, pose, count, sum / held, 0.9f * armLong, reachSide >= 0 ? reachSide : firstSide, SmoothStep(out_), kissHeadWas, SmoothStep(out_));   // (the head held up, too: only as much as the kiss isn't on)
             ArmsPutBack(body, pose, count, null);
             handsBowFrame[actor] = renderFrame;
             if(kissTouched.Count > 0) KissDone(actor, body, pose, count);
@@ -627,7 +629,14 @@ public sealed partial class Plugin {
         if(handsBow.Count > 64) handsBow.Clear();
         var bow = handsBow[actor] = MathF.Min(1f, (handsBow.TryGetValue(actor, out var bowWas) ? bowWas : 1f) + Math.Clamp(lastDt, 0.001f, 0.1f) / 0.5f);
         ArmsNote(body, pose, count);
-        if(KissLegsApply(actor, body, pose, count, unit, Vector3.Zero, goal, Vector3.Zero, 1f, asked, out _, within) && asked && kissStances.TryGetValue(actor, out stance)) {
+        // (out of reach up high - above the shoulder: not a crouch or a bow, up on the toes - as far as that goes)
+        var shoulderNow = Vector3.Zero;
+        var high = shoulderOf >= 0 && Read(pose, shoulderOf, out shoulderNow, out _) && goal.Y > shoulderNow.Y;
+        if(high && need) kissLegsManual = new KissLegs { Ok = true, Drop = -Math.Clamp((Vector3.Distance(shoulderNow, goal) - within) / unit, 0f, KissTiptoe) };
+        bool legsOn;
+        try { legsOn = KissLegsApply(actor, body, pose, count, unit, Vector3.Zero, goal, Vector3.Zero, 1f, asked, out _, within); }
+        finally { kissLegsManual = null; }
+        if(legsOn && asked && !high && kissStances.TryGetValue(actor, out stance)) {
             var bent = SmoothStep(Math.Clamp(stance.W, 0f, 1f));
             HandsBack(body, pose, count, goal, within, shoulderOf, bent * SmoothStep(bow), hasHead ? headWas : null);
             if(handsBowLast.Count > 64) handsBowLast.Clear();
