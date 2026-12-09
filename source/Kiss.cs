@@ -370,7 +370,14 @@ public sealed partial class Plugin {
             kissSound.TryGetValue(who, out var heard);
             if(kissSeen.Contains(who)) {
                 var held = clock.Elapsed.TotalSeconds;
-                if(kissPosed && !heard.On && kissWeight[who] >= 0.9f) kissSound[who] = (true, held, default);
+                if(kissPosed && !heard.On && kissWeight[who] >= 0.9f) {
+                    kissSound[who] = (true, held, default);
+                    // (a kiss that landed: counted - yours given, or one on you)
+                    if(SelfActor() is { } me) {
+                        if(who == me.Address) Count(ref config.StatKissesGiven);
+                        else if(to.Target == me.Address) Count(ref config.StatKissesTaken);
+                    }
+                }
                 // (held on: a wet one every second - whatever's picked for the one as the lips come off; no sound picked: none)
                 else if(kissPosed && heard.On && held - heard.At >= 1.0 && (to.Sounds & 15) > 0) {
                     kissSound[who] = (true, held, default);

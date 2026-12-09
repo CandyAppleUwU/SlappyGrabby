@@ -96,9 +96,11 @@ public sealed partial class Plugin {
                 changed |= KeyRow(1, "Grab / slap", ref config.Key, false, false, ref none, "Hold it and click a body: a quick click slaps, holding grabs and pulls.\nHolding: middle mouse slides the hand, the wheel turns your elbow.");
                 changed |= KeyRow(2, "Group grab", ref config.GroupKey, false, false, ref none, "Hold it instead of the grab key: both sides at once (both cheeks, both breasts).");
                 changed |= KeyRow(3, "Hand lock", ref config.HandLockKey, true, false, ref none, "Press: your hands keep holding after you let go of the mouse.\nPress again: the grabs let go (hand holding and leashes stay - \"Let go of all\" ends those).");
+                changed |= HideNoteTick(3, ref config.HideLockNote);
                 changed |= KeyRow(8, "Kiss", ref config.KissKey, true, false, ref none, "Hold it and hold the left mouse button on someone's skin: your lips go there (on their mouth: a kiss on the lips).\nThe middle button slides them; the hand lock keeps them there. Kissing mode on or not.");
                 changed |= KeyRow(9, "Crouch", ref config.CrouchKey, true, false, ref none, "Hold it and turn the mouse wheel: down you go, a notch at a time - and back up.");
                 changed |= KeyRow(4, "Up / down mirror", ref config.UpDownMirrorKey, true, false, ref none, "Group grabs move one side up and the other down.");
+                changed |= HideNoteTick(4, ref config.HideMirrorNote);
                 changed |= KeyRow(5, "Hold hands", ref config.HoldHandsKey, true, true, ref config.HoldHandsToggle, "Hold hands with your target, or the nearest pair who allows it, within 5 m.\nCarrying a leash: clips it on them instead.");
                 changed |= KeyRow(7, "Undress", ref config.UndressKey, true, false, ref none, "With a hand on someone: what they wear where your last-placed hand is comes off\n(head, top, gloves, legs, shoes) - through Glamourer; what it becomes is in the cog's Undress tab. A pair is asked first, and it's their game that does it.\nYourself: at once. /slappy redress puts everything back.");
                 changed |= KeyRow(6, "Let go of all", ref config.LetGoKey, true, false, ref none, "Everything lets go: your hands, your leashes (back in your hands), walking with anyone -\nand you slip off a pair's leash. Also: /slappy stop");
@@ -109,9 +111,10 @@ public sealed partial class Plugin {
                 ImGui.TextUnformatted($"Slaps given: {config.StatSlapsGiven}    Slaps taken: {config.StatSlapsTaken}");
                 ImGui.TextUnformatted($"Hands held: {config.StatHandsHeld}");
                 ImGui.TextUnformatted($"Leashes clipped on: {config.StatLeashesClipped}    Times leashed: {config.StatTimesLeashed}");
+                ImGui.TextUnformatted($"Kisses given: {config.StatKissesGiven}    Kisses received: {config.StatKissesTaken}");
                 ImGui.TextDisabled("Counted on your own game only - never sent anywhere.");
                 if(ImGui.SmallButton("Reset##stats")) {
-                    config.StatSlapsGiven = config.StatSlapsTaken = config.StatHandsHeld = config.StatLeashesClipped = config.StatTimesLeashed = 0;
+                    config.StatSlapsGiven = config.StatSlapsTaken = config.StatHandsHeld = config.StatLeashesClipped = config.StatTimesLeashed = config.StatKissesGiven = config.StatKissesTaken = 0;
                     changed = true;
                 }
             }
@@ -221,6 +224,12 @@ public sealed partial class Plugin {
             ImGui.TableNextColumn();
             if(clearable && key != 0 && ImGui.SmallButton($"Clear##clear{which}")) { key = 0; changed = true; }
             return changed;
+        }
+
+        /// <summary>The row just drawn: its note at the top left ticked away, in the column beside the key.</summary>
+        private static bool HideNoteTick(int which, ref bool hide) {
+            ImGui.TableSetColumnIndex(2);
+            return ImGui.Checkbox($"Hide UI##hidenote{which}", ref hide);
         }
 
         private void CaptureKey(Settings config) {

@@ -112,6 +112,7 @@ public sealed class Settings : IPluginConfiguration {
     public bool KeybindNoWeapon;                // ...never with your weapon drawn
     public int SlideKey = 0x04;                 // held: the hand / the mouth slides over the skin after the mouse (the middle mouse button, unless changed)
     public int LeftHandKey = 0x01, RightHandKey = 0x02;   // which button is which hand's (grab / slap): the left and the right mouse button, unless changed
+    public bool HideLockNote, HideMirrorNote;   // the "Hands locked" / "up / down mirrored" note at the top left: not shown
     public int CrouchKey;                       // held: the mouse wheel takes you down and back up (Crouch.cs). 0 = not set
     public int KissKey;                         // held: the mouse kisses (lips on a spot of skin) - whether kissing mode's on or not. 0 = not set
     public bool KissCrouch = true;              // a kiss too low for a lean: crouched, down on the knees to it
@@ -204,7 +205,7 @@ public sealed class Settings : IPluginConfiguration {
     // (below: the phone's settings from before each mode had its own - read once, into the three above; the camera's,
     // the limits, the guides, the size and the case are still used from here)
     // (counted on your own game only - never sent)
-    public int StatSlapsGiven, StatSlapsTaken, StatHandsHeld, StatLeashesClipped, StatTimesLeashed;
+    public int StatSlapsGiven, StatSlapsTaken, StatHandsHeld, StatLeashesClipped, StatTimesLeashed, StatKissesGiven, StatKissesTaken;
     public bool PhoneGrid = true;               // the phone's grid (and black outside the shot) in Selfie / Back - the bar's "Grid"
     public bool PhoneRightHand;                 // the phone in the right hand: every mode's setup mirrored
     public bool PhoneNoticeOff;                 // the phone's "very unfinished" heads-up: don't show it again

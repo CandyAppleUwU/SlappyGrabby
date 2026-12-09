@@ -34,6 +34,9 @@ public sealed partial class Plugin {
     private Dictionary<uint, string>? wearableNames;
     private List<(byte Id, string Name, Vector4 Colour)>? dyes;
 
+    private const string UndressSmallclothes = "Smallclothes (NPC)";
+    private static uint UndressSmallclothesId(int slot) => uint.MaxValue - 256u - (uint)slot;   // (as Glamourer numbers it)
+
     /// <summary>The game's clothes per slot and its dyes, read once.</summary>
     private void LoadWearables() {
         if(wearables != null) return;
@@ -64,6 +67,12 @@ public sealed partial class Plugin {
                 if(name.Length > 0) bySlot[UndressFacewear].Add((glasses.RowId, name));
             }
             foreach(var list in bySlot.Values) list.Sort((a, b) => string.Compare(a.Item2, b.Item2, StringComparison.OrdinalIgnoreCase));
+            // (Glamourer's own "Smallclothes (NPC)" - not an item in the game's list: its made-up id for each slot, first in the list)
+            foreach(var slot in new[] { 3, 4, 5, 7, 8 }) {
+                var smallclothes = UndressSmallclothesId(slot);
+                bySlot[slot].Insert(0, (smallclothes, UndressSmallclothes));
+                names[smallclothes] = UndressSmallclothes;
+            }
             foreach(var stain in Data.GetExcelSheet<Lumina.Excel.Sheets.Stain>()) {
                 if(stain.RowId == 0 || stain.RowId > byte.MaxValue) continue;
                 var name = stain.Name.ExtractText();
