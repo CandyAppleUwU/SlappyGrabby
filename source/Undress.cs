@@ -42,18 +42,18 @@ public sealed partial class Plugin {
         // the hand placed last
         HandHold? last = null;
         foreach(var h in hands) if(h is { Releasing: false, Test: false } && (last == null || h.PlacedAt > last.PlacedAt)) last = h;
-        if(last == null) { Chat.Print("[Slappy & Grabby] put a hand where the clothes should come off first."); return; }
+        if(last == null) { Say("[Slappy & Grabby] put a hand where the clothes should come off first."); return; }
         var who = PairOfCopy(last.Actor) is var real and not 0 ? real : last.Actor;
         if(!UndressSlotOf(last, out var slot)) return;
         if(who == self.Address) { TakeOff(slot, "you"); return; }
         if(RemoteFor(who) is not { } pair || IdentOf(who) is not { Length: > 0 } ident) {
-            Chat.Print("[Slappy & Grabby] only yourself and your pairs can be undressed.");
+            Say("[Slappy & Grabby] only yourself and your pairs can be undressed.");
             return;
         }
         undressCount++;
         undressTo = ident;
         undressSlot = slot;
-        Chat.Print($"[Slappy & Grabby] asked {NameOf(who)} to take off their {UndressName(slot)}.");
+        Say($"[Slappy & Grabby] asked {NameOf(who)} to take off their {UndressName(slot)}.");
         Log.Warning($"[undress] asked pair {pair.Uid}: {UndressName(slot)}");
     }
 
@@ -61,17 +61,17 @@ public sealed partial class Plugin {
     /// (what they wore before the first piece came off); it's their game that does it. Yourself: at once.</summary>
     private void RedressTargetCommand() {
         if(Objects.LocalPlayer is not { } self) return;
-        if(Targets.Target is not { } target) { Chat.Print("[Slappy & Grabby] target the pair to dress again first."); return; }
+        if(Targets.Target is not { } target) { Say("[Slappy & Grabby] target the pair to dress again first."); return; }
         var who = PairOfCopy(target.Address) is var real and not 0 ? real : target.Address;
         if(who == self.Address) { RedressCommand(); return; }
         if(RemoteFor(who) is not { } pair || IdentOf(who) is not { Length: > 0 } ident) {
-            Chat.Print("[Slappy & Grabby] only yourself and your pairs can be dressed again.");
+            Say("[Slappy & Grabby] only yourself and your pairs can be dressed again.");
             return;
         }
         undressCount++;
         undressTo = ident;
         undressSlot = UndressRedress;
-        Chat.Print($"[Slappy & Grabby] asked {NameOf(who)} to get dressed again.");
+        Say($"[Slappy & Grabby] asked {NameOf(who)} to get dressed again.");
         Log.Warning($"[undress] asked pair {pair.Uid}: redress");
     }
 
@@ -127,12 +127,12 @@ public sealed partial class Plugin {
                 else code = setItem.InvokeFunc(index, (byte)row, 0UL, new List<byte> { 0, 0 }, 0u, 1UL);
                 if(code != 0 && (result == 0 || row == slot)) result = code;
             }
-            if(!any) { Chat.Print($"[Slappy & Grabby] nothing is set to come off with your {UndressName(slot)} (the cog's Undress tab)."); return; }
-            if(result == 0) Chat.Print($"[Slappy & Grabby] your {UndressName(slot)} came off ({by}) - /slappy redress puts everything back.");
-            else Chat.Print($"[Slappy & Grabby] Glamourer couldn't take your {UndressName(slot)} off (code {result}).");
+            if(!any) { Say($"[Slappy & Grabby] nothing is set to come off with your {UndressName(slot)} (the cog's Undress tab)."); return; }
+            if(result == 0) Say($"[Slappy & Grabby] your {UndressName(slot)} came off ({by}) - /slappy redress puts everything back.");
+            else Say($"[Slappy & Grabby] Glamourer couldn't take your {UndressName(slot)} off (code {result}).");
             Log.Warning($"[undress] {UndressName(slot)} off ({by}): Glamourer {result}");
         } catch(Exception ex) {
-            Chat.Print("[Slappy & Grabby] undressing needs Glamourer - it isn't there (or is too old).");
+            Say("[Slappy & Grabby] undressing needs Glamourer - it isn't there (or is too old).");
             Log.Warning($"[undress] Glamourer: {ex.Message}");
         }
     }
@@ -140,14 +140,14 @@ public sealed partial class Plugin {
     /// <summary>/slappy redress: what you wore before the first piece came off, back on.</summary>
     private void RedressCommand() {
         if(Objects.LocalPlayer is not { } self) return;
-        if(dressedState == null) { Chat.Print("[Slappy & Grabby] nothing was taken off - nothing to put back."); return; }
+        if(dressedState == null) { Say("[Slappy & Grabby] nothing was taken off - nothing to put back."); return; }
         try {
             // (flags: once + equipment only - your looks aren't touched)
             var result = Interface.GetIpcSubscriber<object, int, uint, ulong, int>("Glamourer.ApplyState").InvokeFunc(dressedState, (int)self.ObjectIndex, 0u, 0x01UL | 0x02UL);
-            if(result == 0) { dressedState = null; Chat.Print("[Slappy & Grabby] dressed again."); }
-            else Chat.Print($"[Slappy & Grabby] Glamourer couldn't put it back (code {result}) - its own revert does.");
+            if(result == 0) { dressedState = null; Say("[Slappy & Grabby] dressed again."); }
+            else Say($"[Slappy & Grabby] Glamourer couldn't put it back (code {result}) - its own revert does.");
         } catch(Exception ex) {
-            Chat.Print("[Slappy & Grabby] redressing needs Glamourer - it isn't there.");
+            Say("[Slappy & Grabby] redressing needs Glamourer - it isn't there.");
             Log.Warning($"[undress] Glamourer: {ex.Message}");
         }
     }

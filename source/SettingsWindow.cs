@@ -37,16 +37,13 @@ public sealed partial class Plugin {
             plugin.layoutLeft = left;
             plugin.layoutWidth = layout;
 
-            // the General heading - with the Discord button over at the top right
+            // the top line: it's an early beta (in the middle) - the Discord button over at the right
             ImGui.Spacing();
             ImGui.AlignTextToFramePadding();
-            ImGui.TextColored(new Vector4(1f, 0.6f, 0.85f, 1f), "General");
-            // (the same line, in the middle: it's an early beta)
             {
                 const string beta = "EARLY BETA";
                 var betaWidth = ImGui.CalcTextSize(beta).X;
-                ImGui.SameLine();
-                ImGui.SetCursorPosX(MathF.Max(ImGui.GetCursorPosX() + 12 * Scale, left + (layout - betaWidth) / 2));
+                ImGui.SetCursorPosX(MathF.Max(ImGui.GetCursorPosX(), left + (layout - betaWidth) / 2));
                 ImGui.TextColored(new Vector4(1f, 0.25f, 0.25f, 1f), beta);
             }
             {
@@ -70,16 +67,6 @@ public sealed partial class Plugin {
             }
             ImGui.Separator();
             ImGui.Spacing();
-            changed |= ImGui.Checkbox("On", ref config.Enabled);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Grabbing, slapping, hand holding and pairs' hands on you.\nOff: none of those - sync, your own leash and the phone still work.\nNever in combat or PvP.");
-            ImGui.SameLine(0, 16 * Scale);
-            changed |= ImGui.Checkbox("In GPose", ref config.InGpose);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Grabbing and slapping in GPose too.");
-            ImGui.SameLine(0, 16 * Scale);
-            changed |= ImGui.Checkbox("In Duty", ref config.InDuty);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Grabbing and slapping in duties too (never in combat).\nBeing led by the hand or on a leash never works in a duty or PvP.");
-
-            Section("Keys");
             if(ImGui.Button("Keybind configurations", new Vector2(plugin.layoutWidth > 0 ? plugin.layoutWidth : 400 * Scale, 30 * Scale))) plugin.optionsWindow.ShowKeys();
 
             if(ImGui.CollapsingHeader("Stats##stats")) {
@@ -87,9 +74,10 @@ public sealed partial class Plugin {
                 ImGui.TextUnformatted($"Hands held: {config.StatHandsHeld}");
                 ImGui.TextUnformatted($"Leashes clipped on: {config.StatLeashesClipped}    Times leashed: {config.StatTimesLeashed}");
                 ImGui.TextUnformatted($"Kisses given: {config.StatKissesGiven}    Kisses received: {config.StatKissesTaken}");
+                ImGui.TextUnformatted($"Dick impacts given: {config.StatImpactsGiven}    Dick impacts taken: {config.StatImpactsTaken}");
                 ImGui.TextDisabled("Counted on your own game only - never sent anywhere.");
                 if(ImGui.SmallButton("Reset##stats")) {
-                    config.StatSlapsGiven = config.StatSlapsTaken = config.StatHandsHeld = config.StatLeashesClipped = config.StatTimesLeashed = config.StatKissesGiven = config.StatKissesTaken = 0;
+                    config.StatSlapsGiven = config.StatSlapsTaken = config.StatHandsHeld = config.StatLeashesClipped = config.StatTimesLeashed = config.StatKissesGiven = config.StatKissesTaken = config.StatImpactsGiven = config.StatImpactsTaken = 0;
                     changed = true;
                 }
             }

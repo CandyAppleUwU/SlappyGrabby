@@ -469,6 +469,7 @@ public sealed partial class Plugin {
     }
 
     private readonly Dictionary<(nint Pose, int Index), Written> leashFaceWritten = new();
+    private readonly Dictionary<nint, int> hungMovedFrame = new();   // (each hung skeleton: the frame it was last moved in)
 
     /// <summary>The character's other skeletons - the face's, the hair's, a hat's, ears - each hung on a body bone: if
     /// that bone was moved here, the whole skeleton moved with it (they're placed off it before we pose, so they don't
@@ -493,17 +494,23 @@ public sealed partial class Plugin {
             Vector3 pivot = ToVector(was.Translation), movedPivot = ToVector(now->Translation);
             var key = (nint)partial;
             var count = partial->Skeleton->Bones.Length;
+            // (moved already this frame - by an earlier stage, the dangling, say: this one's move goes on top of that,
+            // and what it was before either of them is kept)
+            var again = hungMovedFrame.TryGetValue(key, out var movedIn) && movedIn == renderFrame;
+            hungMovedFrame[key] = renderFrame;
             for(var index = 0; index < count; index++) {
                 var bone = BoneAt(partial, index, hkaPose.PropagateOrNot.DontPropagate);
                 if(bone == null) continue;
                 var current = *bone;
-                var start = leashFaceWritten.TryGetValue((key, index), out var last) && last.Valid && Same(current, last.Result) ? last.Base : current;
+                var known = leashFaceWritten.TryGetValue((key, index), out var last) && last.Valid;
+                var start = again ? current : known && Same(current, last.Result) ? last.Base : current;
                 var moved = Moved(start, pivot, movedPivot, turn, 1);
                 *bone = moved;
-                leashFaceWritten[(key, index)] = new Written { Valid = true, Base = start, Result = moved };
+                leashFaceWritten[(key, index)] = new Written { Valid = true, Base = again && known ? last.Base : start, Result = moved };
             }
         }
         if(leashFaceWritten.Count > 8192) leashFaceWritten.Clear();
+        if(hungMovedFrame.Count > 256) hungMovedFrame.Clear();
     }
 
     /// <summary>The back and neck bent toward a spot (world) - <paramref name="amount"/> of the furthest bend (never
@@ -618,7 +625,7 @@ public sealed partial class Plugin {
         if(Objects.LocalPlayer is { } self && LeashApart(self.Position, who) > config.LeashReach) {
             if((DateTime.UtcNow - leashTooFarSaid).TotalSeconds > 3) {
                 leashTooFarSaid = DateTime.UtcNow;
-                Chat.Print($"[Slappy & Grabby] get closer to {NameOf(who)} to clip the leash on.");
+                Say($"[Slappy & Grabby] get closer to {NameOf(who)} to clip the leash on.");
             }
             return;
         }
@@ -726,19 +733,19 @@ public sealed partial class Plugin {
             config.LeashMode = config.LeashMode switch { 0 => 1, 1 => 2, _ => 0 };
             Save();
             if(LeashFree) {
-                Chat.Print("[Slappy & Grabby] leash: free mode - nobody's walked along or slowed down.");
+                Say("[Slappy & Grabby] leash: free mode - nobody's walked along or slowed down.");
                 Log.Warning("[leash] mode free");
                 return;
             }
             var cuffs = leashLines.Exists(l => TypePart(l.Skin) == "cuffs")
                 ? (LeashFront ? " (cuffed behind their back)" : " (cuffed in front)") : string.Empty;
-            Chat.Print((LeashFront ? "[Slappy & Grabby] leash: you walk them in front of you." : "[Slappy & Grabby] leash: you pull them along behind you.") + cuffs);
+            Say((LeashFront ? "[Slappy & Grabby] leash: you walk them in front of you." : "[Slappy & Grabby] leash: you pull them along behind you.") + cuffs);
             Log.Warning($"[leash] mode {(LeashFront ? "in front" : "behind")}");
             return;
         }
         // holding hands: the next way of holding them (HoldPoses.cs)
         if(NextHoldPose()) return;
-        Chat.Print("[Slappy & Grabby] nothing to change the pose of right now (/slappy cpose works with a leash out, or holding hands).");
+        Say("[Slappy & Grabby] nothing to change the pose of right now (/slappy cpose works with a leash out, or holding hands).");
     }
 
     /// <summary>Which way from you that spot is (flat, unit) - you at this facing.</summary>
@@ -856,12 +863,12 @@ public sealed partial class Plugin {
     private void LeashCommand(string? skin) {
         // (GPose: the leashes window - who holds one and who's on it picked there)
         if(Client.IsGPosing) { leashWindow.IsOpen = true; return; }
-        if(carries.Count > 0 && !leashCarry) { Chat.Print("[Slappy & Grabby] no leash while you carry someone - put them down first (/slappy carry)."); return; }
+        if(carries.Count > 0 && !leashCarry) { Say("[Slappy & Grabby] no leash while you carry someone - put them down first (/slappy carry)."); return; }
         if(leashCarry) { ToggleLeash(null); return; }
         if(skin != null) {
             foreach(var (id, name, _) in LeashSkins)
                 if(id.Equals(skin, StringComparison.OrdinalIgnoreCase) || name.Equals(skin, StringComparison.OrdinalIgnoreCase)) { ToggleLeash(id); return; }
-            Chat.Print($"[Slappy & Grabby] no leash called {skin} - there's {string.Join(", ", Array.ConvertAll(LeashSkins, k => k.Id))}.");
+            Say($"[Slappy & Grabby] no leash called {skin} - there's {string.Join(", ", Array.ConvertAll(LeashSkins, k => k.Id))}.");
             return;
         }
         leashPickWindow.IsOpen = true;   // (the picker, every time)
@@ -876,12 +883,12 @@ public sealed partial class Plugin {
             HideMyLeashNow();   // (gone first - then the hands let go)
             leashCarry = false;
             leashReachTo = 0;
-            Chat.Print(leashLines.Count > 0 ? "[Slappy & Grabby] spare leash put away." : "[Slappy & Grabby] leash put away.");
+            Say(leashLines.Count > 0 ? "[Slappy & Grabby] spare leash put away." : "[Slappy & Grabby] leash put away.");
             if(Chainy(TypePart(leashCarrySkin))) PlaySoundOf("chain_rattle", 2, self.Position + Vector3.UnitY, 0.7f);
             Log.Warning("[leash] put away");
             return;
         }
-        if(leashLines.Count >= LeashesPerHand * 2) { Chat.Print("[Slappy & Grabby] six leashes is all your hands can hold."); return; }
+        if(leashLines.Count >= LeashesPerHand * 2) { Say("[Slappy & Grabby] six leashes is all your hands can hold."); return; }
         if(leashLines.Count == 0) {
             // your hand holds someone's hand: that hand takes a leash - they're on it
             foreach(var h in hands) {
@@ -901,7 +908,7 @@ public sealed partial class Plugin {
         leashCarrySkin = PickedLook();
         if(Chainy(TypePart(leashCarrySkin))) PlaySoundOf("chain_rattle", 2, self.Position + Vector3.UnitY, 0.8f);
         foreach(var h in hands) if(h is { Releasing: false }) h.Releasing = true;
-        Chat.Print(leashLines.Count > 0 ? $"[Slappy & Grabby] another leash in hand ({leashLines.Count} on) - clip it on someone too."
+        Say(leashLines.Count > 0 ? $"[Slappy & Grabby] another leash in hand ({leashLines.Count} on) - clip it on someone too."
             : "[Slappy & Grabby] leash in hand - hold the hold hands key, or Ctrl / Alt + click someone's throat, to clip it on.");
         SayIfNoLeashMinion(self.Address, 0);
         Log.Warning("[leash] out - carried");
@@ -912,14 +919,14 @@ public sealed partial class Plugin {
     private unsafe void AttachLeash(nint who, int side = -1) {
         if(who == 0 || Objects.LocalPlayer is not { } self || LeashLineOf(who) != null) return;
         if(!IsCompanion(who) && DrawnLalafell(who)) return;   // (left out - like grabs)
-        if(!IsCompanion(who) && SelfLalafell) { Chat.Print("[Slappy & Grabby] your leash only goes on a minion."); return; }
+        if(!IsCompanion(who) && SelfLalafell) { Say("[Slappy & Grabby] your leash only goes on a minion."); return; }
         // (other players: your pairs only - the dev test aside; and not one who just said no)
-        if(IsPlayer(who) && !IsPair(who) && !StrangersTest) { Chat.Print("[Slappy & Grabby] leashes only go on your synced pairs."); return; }
-        if(RemoteFor(who) is { LeashDeniesMe: true }) { Chat.Print($"[Slappy & Grabby] {NameOf(who)} said no just now - give it a moment."); return; }
+        if(IsPlayer(who) && !IsPair(who) && !StrangersTest) { Say("[Slappy & Grabby] leashes only go on your synced pairs."); return; }
+        if(RemoteFor(who) is { LeashDeniesMe: true }) { Say($"[Slappy & Grabby] {NameOf(who)} said no just now - give it a moment."); return; }
         int left = 0, right = 0;
         foreach(var line in leashLines) if(line.Side == 0) left++; else right++;
         if(side < 0 || (side == 0 ? left : right) >= LeashesPerHand) side = right <= left ? 1 : 0;
-        if((side == 0 ? left : right) >= LeashesPerHand) { Chat.Print("[Slappy & Grabby] six leashes is all your hands can hold."); return; }
+        if((side == 0 ? left : right) >= LeashesPerHand) { Say("[Slappy & Grabby] six leashes is all your hands can hold."); return; }
         foreach(var h in hands) if(h is { Releasing: false }) h.Releasing = true;
         var added = new LeashLine { Actor = who, Side = side, Slot = -1, Skin = leashCarry ? leashCarrySkin : PickedLook() };   // (-1: the hand's first free spot)
         // (a nipple chain whose clamps' spot was picked before clipping it on: there)
@@ -936,7 +943,7 @@ public sealed partial class Plugin {
         RenumberLeashes();
         leashCarry = false;
         if(RemoteFor(who) != null && !LeashAcceptedBy(who)) SayLeashWaiting(who);   // (a pair: asked first - LeashConsent.cs)
-        else Chat.Print($"[Slappy & Grabby] {NameOf(who)} is on your leash ({leashLines.Count} on) - /slappy leash for another one.");
+        else Say($"[Slappy & Grabby] {NameOf(who)} is on your leash ({leashLines.Count} on) - /slappy leash for another one.");
         SayIfNoLeashMinion(self.Address, who);
         Log.Warning($"[leash] clipped on - {NameOf(who)} ({(side == 0 ? "left" : "right")} hand)");
     }
@@ -1018,7 +1025,7 @@ public sealed partial class Plugin {
     private void SayIfNoLeashMinion(nint holder, nint leashed) {
         if(!LeashOwnFailed) return;   // (the plugin brings its own leash)
         if(LeashMinion(holder, leashed) != 0) return;
-        Chat.Print("[Slappy & Grabby] Penumbra isn't there to show the leash - one of you summons the Wind-Up Leviathan with the Slappy Leash mod on instead.");
+        Say("[Slappy & Grabby] Penumbra isn't there to show the leash - one of you summons the Wind-Up Leviathan with the Slappy Leash mod on instead.");
     }
 
     /// <summary>This pair has you on one of their leashes.</summary>

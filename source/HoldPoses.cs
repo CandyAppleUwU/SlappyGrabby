@@ -44,13 +44,13 @@ public sealed partial class Plugin {
         if(SelfActor() is not { } self || HandPartner() is var partner && partner == 0) return false;
         var facing = FacingPair(self.Address, partner);
         if((facing ? FaceKinds : SideKinds).Length < 2) {
-            Chat.Print("[Slappy & Grabby] holding both hands: there's only the one way for now.");
+            Say("[Slappy & Grabby] holding both hands: there's only the one way for now.");
             return true;
         }
         holdPoseStep = (holdPoseStep + 1) % (SideKinds.Length * FaceKinds.Length);   // (a multiple of both lists: wraps cleanly in either)
         var kind = HoldKindFor(self.Address, partner, facing);
         var name = kind >= 0 ? HoldKinds[kind].Name : facing ? "both hands held, the plain way" : "hand in hand";
-        Chat.Print($"[Slappy & Grabby] holding hands: {name}.");
+        Say($"[Slappy & Grabby] holding hands: {name}.");
         Log.Warning($"[hands] hold pose: {name} (step {holdPoseStep})");
         return true;
     }

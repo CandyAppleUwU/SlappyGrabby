@@ -133,35 +133,35 @@ public sealed partial class Plugin {
     /// /slappy fight leave: out of it.</summary>
     internal void FightCommand(string arg) {
         if(arg.Equals("leave", StringComparison.OrdinalIgnoreCase) || arg.Equals("stop", StringComparison.OrdinalIgnoreCase)) {
-            if(fightMe.Down) { Chat.Print("[Slappy & Grabby] you're knocked out - get up first."); return; }
-            if(fightOn) FightEnd("you left the fight."); else Chat.Print("[Slappy & Grabby] you aren't in a fight.");
+            if(fightMe.Down) { Say("[Slappy & Grabby] you're knocked out - get up first."); return; }
+            if(fightOn) FightEnd("you left the fight."); else Say("[Slappy & Grabby] you aren't in a fight.");
             return;
         }
         if(Objects.LocalPlayer is not { } self) return;
         if(NoFollowHere || Conditions[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat] || Client.IsGPosing) {
-            Chat.Print("[Slappy & Grabby] no fights in a duty, PvP, combat or GPose.");
+            Say("[Slappy & Grabby] no fights in a duty, PvP, combat or GPose.");
             return;
         }
-        if(fightMe.Down || fightLeaveAt >= 0) { Chat.Print("[Slappy & Grabby] you're knocked out - get up first."); return; }
+        if(fightMe.Down || fightLeaveAt >= 0) { Say("[Slappy & Grabby] you're knocked out - get up first."); return; }
         // (dev: your test copy - targeted, or there with nobody else targeted)
         if(testClone != 0 && IsDev() && (Targets.Target is not { } aimed || aimed.Address == testClone || aimed.Address == self.Address)) { FightDummyStart(); return; }
-        if(Targets.Target is not { } target || target.Address == self.Address) { Chat.Print("[Slappy & Grabby] target the pair to fight first."); return; }
+        if(Targets.Target is not { } target || target.Address == self.Address) { Say("[Slappy & Grabby] target the pair to fight first."); return; }
         var who = PairOfCopy(target.Address) is var real and not 0 ? real : target.Address;
-        if(IdentOf(who) is not { Length: > 0 } ident) { Chat.Print("[Slappy & Grabby] that isn't a player - only your pairs can be invited to a fight."); return; }
+        if(IdentOf(who) is not { Length: > 0 } ident) { Say("[Slappy & Grabby] that isn't a player - only your pairs can be invited to a fight."); return; }
         if(RemoteFor(who) is null) {
             // (nothing heard from them yet: still a pair if sync says they're here with you - else say what's missing)
-            if(PairUidHere(ident, out var why) is not { } uid) { Chat.Print($"[Slappy & Grabby] can't invite {NameOf(who)}: {why}"); return; }
+            if(PairUidHere(ident, out var why) is not { } uid) { Say($"[Slappy & Grabby] can't invite {NameOf(who)}: {why}"); return; }
             if(!remotes.ContainsKey(uid)) remotes[uid] = new RemotePlayer { Uid = uid };
         }
-        if(fightGroup.ContainsKey(ident)) { Chat.Print($"[Slappy & Grabby] {NameOf(who)} is in your fight already."); return; }
-        if(fightGroup.Count >= 7) { Chat.Print("[Slappy & Grabby] the fight is full."); return; }
+        if(fightGroup.ContainsKey(ident)) { Say($"[Slappy & Grabby] {NameOf(who)} is in your fight already."); return; }
+        if(fightGroup.Count >= 7) { Say("[Slappy & Grabby] the fight is full."); return; }
         var now = clock.Elapsed.TotalSeconds;
         if(!fightOn) FightStart();
         fightInvited[ident] = now;
         fightInviteCount++;
         fightInviteTo = ident;
         fightInviteAt = now;
-        Chat.Print($"[Slappy & Grabby] invited {NameOf(who)} to {(fightGroup.Count > 0 ? "the" : "a")} fight.");
+        Say($"[Slappy & Grabby] invited {NameOf(who)} to {(fightGroup.Count > 0 ? "the" : "a")} fight.");
     }
 
     /// <summary>The sync code of the pair playing this character (by its hash), if sync has them here with you -
@@ -213,12 +213,12 @@ public sealed partial class Plugin {
         fightDummy.In = fightDummy.Block = fightDummy.Stagger = false;
         if(fightDummy.Down) { fightDummy.Down = false; fightDummy.UpAt = clock.Elapsed.TotalSeconds; }
         fightDummyComing.Clear();
-        if(why.Length > 0) Chat.Print($"[Slappy & Grabby] {why}");
+        if(why.Length > 0) Say($"[Slappy & Grabby] {why}");
     }
 
     /// <summary>(Dev) A fight with your test copy: it takes your hits as a pair would, and (if set) swings back.</summary>
     internal void FightDummyStart() {
-        if(testClone == 0) { Chat.Print("[Slappy & Grabby] make the test copy first (the dev window)."); return; }
+        if(testClone == 0) { Say("[Slappy & Grabby] make the test copy first (the dev window)."); return; }
         if(fightMe.Down || fightLeaveAt >= 0) return;
         if(!fightOn) FightStart();
         var now = clock.Elapsed.TotalSeconds;
@@ -231,7 +231,7 @@ public sealed partial class Plugin {
         fightDummyStaggerUntil = 0;
         fightDummyNextAt = now + 2;
         fightDummyComing.Clear();
-        Chat.Print("[Slappy & Grabby] fighting your test copy - keys 1-5 and F, or the fight bar. /slappy fight leave ends it.");
+        Say("[Slappy & Grabby] fighting your test copy - keys 1-5 and F, or the fight bar. /slappy fight leave ends it.");
     }
 
     private void UpdateFightDummy(double now, nint self) {
@@ -263,7 +263,7 @@ public sealed partial class Plugin {
                 d.DownMirror = random.Next(2) == 0;
                 d.Block = false;
                 fightDummyUpAt = now + 7;
-                Chat.Print("[Slappy & Grabby] your copy is knocked out! (It gets up again in a moment.)");
+                Say("[Slappy & Grabby] your copy is knocked out! (It gets up again in a moment.)");
             } else if(!blocked && move.Stagger > 0 && random.NextDouble() < move.Stagger) {
                 fightDummyStaggerUntil = now + FightStaggerTime;
                 FightNumber(testClone, "Staggered!", 0xFF40C0FF, now + 0.15, 1f);
@@ -338,7 +338,7 @@ public sealed partial class Plugin {
                 var joined = fightGroup[ident].Confirmed;
                 fightGroup.Remove(ident);
                 fightGone[ident] = now;
-                if(joined && fightByIdent.TryGetValue(ident, out var left) && left.Owner != 0) Chat.Print($"[Slappy & Grabby] {NameOf(left.Owner)} left the fight.");
+                if(joined && fightByIdent.TryGetValue(ident, out var left) && left.Owner != 0) Say($"[Slappy & Grabby] {NameOf(left.Owner)} left the fight.");
             }
             // everyone else knocked out: over at once - you won (they still have to get up themselves)
             if(!fightMe.Down && fightLeaveAt < 0 && fightGroup.Count > 0) {
@@ -484,7 +484,7 @@ public sealed partial class Plugin {
             fightStaggerUntil = 0;
             fightReviveAt = now + FightReviveWait;
             try { EndGrab(); } catch(Exception) { }   // (nothing held on to)
-            Chat.Print("[Slappy & Grabby] you're knocked out!");
+            Say("[Slappy & Grabby] you're knocked out!");
             return;
         }
         if(!blocked && move.Stagger > 0 && random.NextDouble() < move.Stagger) {
@@ -593,7 +593,7 @@ public sealed partial class Plugin {
                 f.DownMirror = dm == 1;
                 f.DownAt = f.HitCount < 0 ? now - 10 : now;   // (already down when you met: lying there, not falling again)
                 f.Down = true;
-                if(inMine && f.HitCount >= 0 && remote.Owner != 0) Chat.Print($"[Slappy & Grabby] {NameOf(remote.Owner)} is knocked out!");
+                if(inMine && f.HitCount >= 0 && remote.Owner != 0) Say($"[Slappy & Grabby] {NameOf(remote.Owner)} is knocked out!");
             }
         }
         if(downState != 1 && f.Down) { f.Down = false; f.UpAt = now; }

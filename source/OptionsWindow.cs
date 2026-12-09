@@ -100,12 +100,34 @@ public sealed partial class Plugin {
 
         private static float Scale => Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
 
-        private bool collapseSpots = true;
+        internal bool collapseSpots = true;
         private bool selectDps;
         public override void OnOpen() { collapseSpots = true; }
 
         /// <summary>(/slappy dps) The window up, on its DPS tab.</summary>
         public void ShowDps() { IsOpen = true; selectDps = true; }
+
+        private bool selectGeneral;
+        /// <summary>(The main window's "Settings":) the window up, on its General tab.</summary>
+        public void ShowGeneral() { IsOpen = true; selectGeneral = true; }
+
+        /// <summary>The General tab: on or off, where, and the plugin's chat lines.</summary>
+        private static bool General(Settings config) {
+            var changed = false;
+            ImGui.Spacing();
+            changed |= ImGui.Checkbox("On", ref config.Enabled);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Grabbing, slapping, hand holding and pairs' hands on you.\nOff: none of those - sync, your own leash and the phone still work.\nNever in combat or PvP.");
+            ImGui.SameLine(0, 16 * Scale);
+            changed |= ImGui.Checkbox("In GPose", ref config.InGpose);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Grabbing and slapping in GPose too.");
+            ImGui.SameLine(0, 16 * Scale);
+            changed |= ImGui.Checkbox("In Duty", ref config.InDuty);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Grabbing and slapping in duties too (never in combat).\nBeing led by the hand or on a leash never works in a duty or PvP.");
+            ImGui.Spacing();
+            if(ImGui.Checkbox("Turn off Slappy chat messages", ref config.ChatMuted)) { ChatQuiet = config.ChatMuted; changed = true; }
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The lines the plugin puts in chat - what a command did, who's asking, and so on.\nThe list of commands (an unknown /slappy ...) still shows.");
+            return changed;
+        }
 
         private bool selectKeys;
         /// <summary>(The main window's "Keybind configurations":) the window up, on its Keybinds tab.</summary>
@@ -121,6 +143,9 @@ public sealed partial class Plugin {
             if(ImGui.BeginTabBar("##slappyoptions")) {
                 var keysFlags = selectKeys ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None;
                 selectKeys = false;
+                var generalFlags = selectGeneral ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None;
+                selectGeneral = false;
+                if(ImGui.BeginTabItem("General", generalFlags)) { changed |= General(config); ImGui.EndTabItem(); }
                 if(ImGui.BeginTabItem("Keybinds", keysFlags)) { changed |= plugin.settingsWindow.DrawKeys(config); ImGui.EndTabItem(); }
                 if(ImGui.BeginTabItem("Grab")) { changed |= Grab(config); ImGui.EndTabItem(); }
                 if(ImGui.BeginTabItem("Consent")) { changed |= Consent(config); ImGui.EndTabItem(); }
@@ -141,13 +166,13 @@ public sealed partial class Plugin {
             ImGui.TextUnformatted("Default consent setting for everyone");
             ImGui.TextDisabled("Ticked: allowed without asking. Used for anyone you haven't set anything for yet.");
             ImGui.Spacing();
-            var changed = ImGui.Checkbox("Hands##defconsent", ref config.DefHandsOk);
-            changed |= ImGui.Checkbox("Leash##defconsent", ref config.DefLeashOk);
-            changed |= ImGui.Checkbox("Carry##defconsent", ref config.DefCarryOk);
-            changed |= ImGui.Checkbox("Kiss##defconsent", ref config.DefKissOk);
-            changed |= ImGui.Checkbox("Undress##defconsent", ref config.DefUndressOk);
-            changed |= ImGui.Checkbox("DPS##defconsent", ref config.DefDpsOk);
-            changed |= ImGui.Checkbox("Touch##defconsent", ref config.DefTouchOk);
+            var changed = ImGui.Checkbox("Hands##defconsent", ref config.DefHandsOk); ConsentTip("Hands");
+            changed |= ImGui.Checkbox("Leash##defconsent", ref config.DefLeashOk); ConsentTip("Leash");
+            changed |= ImGui.Checkbox("Carry##defconsent", ref config.DefCarryOk); ConsentTip("Carry");
+            changed |= ImGui.Checkbox("Kiss##defconsent", ref config.DefKissOk); ConsentTip("Kiss");
+            changed |= ImGui.Checkbox("Undress##defconsent", ref config.DefUndressOk); ConsentTip("Undress");
+            changed |= ImGui.Checkbox("DPS##defconsent", ref config.DefDpsOk); ConsentTip("DPS");
+            changed |= ImGui.Checkbox("Touch##defconsent", ref config.DefTouchOk); ConsentTip("Touch");
             return changed;
         }
 
@@ -168,7 +193,108 @@ public sealed partial class Plugin {
         // (the order they're listed in)
         private static readonly int[] DpsOrder = { 0, 2, 1 };
 
-        private bool Dps(Settings config) {
+        internal bool Dps(Settings config) {
+            var changed = false;
+            ImGui.Spacing();
+            if(SelfLalafell) {
+                // (none of it for a Lalafell: nothing to set up, nothing shown)
+                plugin.dpsPicking = -1;
+                plugin.dpsPropOn = false;
+                ImGui.TextDisabled("The dynamic penetration system isn't available to Lalafell.");
+                return false;
+            }
+            // (top right: the configurations - your spots, the test prop)
+            const string configLabel = "DPS configurations";
+            var configWidth = ImGui.CalcTextSize(configLabel).X + ImGui.GetStyle().FramePadding.X * 2;
+            ImGui.SetCursorPosX(MathF.Max(ImGui.GetCursorPosX(), ImGui.GetWindowContentRegionMax().X - configWidth));
+            if(ImGui.Button(configLabel + "##dpsconfig")) plugin.dpsConfigWindow.Toggle();
+            // with your target: yours into theirs (top), theirs into yours (bottom) - the same as the commands
+            ImGui.TextColored(new Vector4(1f, 0.6f, 0.85f, 1f), "With your target");
+            ImGui.Separator();
+            for(var role = 0; role < 2; role++) {
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextUnformatted(role == 0 ? "Top" : "Bot");
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip(role == 0 ? "Yours into your target's - /slappy top <spot>" : "Your target's into yours - /slappy bot <spot>");
+                foreach(var i in DpsOrder) {
+                    ImGui.SameLine(i == DpsOrder[0] ? 50 * Scale : 0);
+                    if(ImGui.Button($"{char.ToUpperInvariant(DpsNames[i][0]) + DpsNames[i][1..]}##dpsgo{role}{i}", new Vector2(90 * Scale, 0))) plugin.DpsCommand(i, role == 1);
+                }
+            }
+            if(ImGui.Button("Stop##dpsstop", new Vector2(70 * Scale, 0))) plugin.DpsStopAll();
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Ends it - yours, and anyone's with you. Also: /slappy stop, or walking 5 m away.");
+            ImGui.SameLine();
+            ImGui.TextDisabled("Target a pair first. They're asked, unless they ticked DPS for you.");
+
+            ImGui.Spacing();
+            if(ImGui.CollapsingHeader("Sound###dpssound")) {
+                ImGui.Indent();
+                const string offReceiver = "Impacts sound off the one being entered - their sound, as loud as they set it.\nThe mouth has none.";
+                changed |= ImGui.Checkbox("##plapon", ref config.PlapOn);
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip(offReceiver);
+                ImGui.SameLine();
+                if(!config.PlapOn) ImGui.BeginDisabled();
+                ImGui.SetNextItemWidth(160 * Scale);
+                var plap = Math.Clamp(config.PlapSound, 0, PlapNames.Length - 1);
+                if(ImGui.Combo("Impact sound##plap", ref plap, PlapNames, PlapNames.Length)) { config.PlapSound = plap; changed = true; }
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip(offReceiver);
+                // (how loud: 100% is already twice the clips as they come - they're quiet - and it goes to twice that)
+                ImGui.SameLine();
+                ImGui.SetNextItemWidth(110 * Scale);
+                var boost = Math.Clamp(config.PlapBoost, 0f, 2f) * 100f;
+                if(ImGui.SliderFloat("##plapboost", ref boost, 0f, 200f, "%.0f%%")) { config.PlapBoost = Math.Clamp(boost / 100f, 0f, 2f); changed = true; }
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip(offReceiver);
+                changed |= ImGui.Checkbox("Room echo##roomecho", ref config.RoomEcho);
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("Your impact sounds (as the one being entered) with a space around them - a little echo, and duller further off.\nEveryone hears them so.");
+                if(!config.PlapOn) ImGui.EndDisabled();
+                ImGui.Unindent();
+            }
+            if(ImGui.CollapsingHeader("Jiggle###dpsjiggle")) {
+                ImGui.Indent();
+                JiggleSettings(config);
+                for(var j = 0; j < 4; j++) {
+                    changed |= ImGui.Checkbox($"{JiggleNames[j]}##jiggle{j}", ref config.JiggleOn![j]);
+                    ImGui.SameLine(110 * Scale);
+                    ImGui.SetNextItemWidth(160 * Scale);
+                    var percent = config.JiggleStrength![j] * 100f;
+                    if(ImGui.SliderFloat($"##jigglestrength{j}", ref percent, 0f, JiggleMostOf(j) * 100f, "%.0f%%")) { config.JiggleStrength[j] = Math.Clamp(percent / 100f, 0f, JiggleMostOf(j)); changed = true; }
+                }
+                // (the belly: from how deep in it starts, to how deep it's all the way)
+                var depthFrom = config.BellyDepthFrom * 100f;
+                var depthTo = config.BellyDepthTo * 100f;
+                ImGui.SetCursorPosX(110 * Scale);
+                ImGui.SetNextItemWidth(78 * Scale);
+                if(ImGui.SliderFloat("##bellyfrom", ref depthFrom, 0f, BellyDeepest * 100f, "%.0f cm")) { config.BellyDepthFrom = Math.Clamp(depthFrom / 100f, 0f, BellyDeepest); if(config.BellyDepthTo < config.BellyDepthFrom + 0.01f) config.BellyDepthTo = MathF.Min(config.BellyDepthFrom + 0.01f, BellyDeepest); changed = true; }
+                ImGui.SameLine(0, 4 * Scale);
+                ImGui.SetNextItemWidth(78 * Scale);
+                if(ImGui.SliderFloat("Depth##bellyto", ref depthTo, 0f, BellyDeepest * 100f, "%.0f cm")) { config.BellyDepthTo = Math.Clamp(depthTo / 100f, 0f, BellyDeepest); if(config.BellyDepthFrom > config.BellyDepthTo - 0.01f) config.BellyDepthFrom = MathF.Max(config.BellyDepthTo - 0.01f, 0f); changed = true; }
+                changed |= ImGui.Checkbox("Body##react", ref config.ReactOn);
+                ImGui.SameLine(110 * Scale);
+                ImGui.SetNextItemWidth(160 * Scale);
+                var reactPercent = config.ReactStrength * 100f;
+                if(ImGui.SliderFloat("##reactstrength", ref reactPercent, 0f, 300f, "%.0f%%")) { config.ReactStrength = Math.Clamp(reactPercent / 100f, 0f, 3f); changed = true; }
+                ImGui.Unindent();
+            }
+            if(ImGui.CollapsingHeader("Moans###dpsmoans")) {
+                ImGui.Indent();
+                changed |= plugin.DrawMoans();
+                ImGui.Unindent();
+            }
+            if(ImGui.CollapsingHeader("Knot (Experimental)###dpsknot")) {
+                ImGui.Indent();
+                changed |= plugin.DrawKnot();
+                ImGui.Unindent();
+            }
+            if(ImGui.CollapsingHeader("Dangling limbs###dpsdangle")) {
+                ImGui.Indent();
+                changed |= plugin.DrawDangleParts(110f);
+                ImGui.Unindent();
+            }
+            DpsPose();
+            return changed;
+        }
+
+        /// <summary>The DPS configurations: DPS itself, your spots (and their markers), the test prop.</summary>
+        internal bool DpsConfig(Settings config) {
             var changed = false;
             ImGui.Spacing();
             if(SelfLalafell) {
@@ -242,24 +368,6 @@ public sealed partial class Plugin {
                 ImGui.Spacing();
             }
             changed |= DpsProp(config);
-            // with your target: yours into theirs (top), theirs into yours (bottom) - the same as the commands
-            ImGui.Spacing();
-            ImGui.TextColored(new Vector4(1f, 0.6f, 0.85f, 1f), "With your target");
-            ImGui.Separator();
-            for(var role = 0; role < 2; role++) {
-                ImGui.AlignTextToFramePadding();
-                ImGui.TextUnformatted(role == 0 ? "Top" : "Bot");
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip(role == 0 ? "Yours into your target's - /slappy top <spot>" : "Your target's into yours - /slappy bot <spot>");
-                foreach(var i in DpsOrder) {
-                    ImGui.SameLine(i == DpsOrder[0] ? 50 * Scale : 0);
-                    if(ImGui.Button($"{char.ToUpperInvariant(DpsNames[i][0]) + DpsNames[i][1..]}##dpsgo{role}{i}", new Vector2(90 * Scale, 0))) plugin.DpsCommand(i, role == 1);
-                }
-            }
-            if(ImGui.Button("Stop##dpsstop", new Vector2(70 * Scale, 0))) plugin.DpsStopAll();
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Ends it - yours, and anyone's with you. Also: /slappy stop, or walking 5 m away.");
-            ImGui.SameLine();
-            ImGui.TextDisabled("Target a pair first. They're asked, unless they ticked DPS for you.");
-            DpsPose();
             return changed;
         }
 

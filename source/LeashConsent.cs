@@ -119,7 +119,7 @@ public sealed partial class Plugin {
             Log.Warning($"[leash] pair {remote.Uid} accepted your leash");
             foreach(var line in leashLines)
                 if(remote.Owner != 0 && RemoteFor(line.Actor) == remote && leashWaitSaid.Remove(line.Actor))
-                    Chat.Print($"[Slappy & Grabby] {NameOf(line.Actor)} accepted your leash.");
+                    Say($"[Slappy & Grabby] {NameOf(line.Actor)} accepted your leash.");
         }
         remote.LeashAcceptsMe = accepts;
         var denies = Lists(d, "ln", syncUid);
@@ -128,7 +128,7 @@ public sealed partial class Plugin {
             Log.Warning($"[leash] pair {remote.Uid} denied your leash - taking it off");
             foreach(var line in leashLines.ToList())
                 if(RemoteFor(line.Actor) == remote) {
-                    Chat.Print($"[Slappy & Grabby] {NameOf(line.Actor)} said no to your leash.");
+                    Say($"[Slappy & Grabby] {NameOf(line.Actor)} said no to your leash.");
                     TakeLeashOff(line, quiet: true);
                 }
         }
@@ -203,6 +203,6 @@ public sealed partial class Plugin {
     /// <summary>Your leash just clipped on a pair who hasn't accepted yet: say so.</summary>
     private void SayLeashWaiting(nint who) {
         if(LeashAcceptedBy(who) || RemoteFor(who) == null || !leashWaitSaid.Add(who)) return;
-        Chat.Print($"[Slappy & Grabby] asked {NameOf(who)} - waiting for them to accept your leash.");
+        Say($"[Slappy & Grabby] asked {NameOf(who)} - waiting for them to accept your leash.");
     }
 }

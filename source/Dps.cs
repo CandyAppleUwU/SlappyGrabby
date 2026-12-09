@@ -182,7 +182,7 @@ public sealed partial class Plugin {
         var first = parts[0].ToLowerInvariant();
         if(first is "top" or "bot" or "bottom") {
             var which = parts.Length == 2 ? DpsWord(parts[1]) : -1;
-            if(which < 0) { Chat.Print("[Slappy & Grabby] /slappy top <pussy | butthole | mouth> - yours into your target's. /slappy bot <...> - theirs into yours. /slappy stop ends it."); return true; }
+            if(which < 0) { Say("[Slappy & Grabby] /slappy top <pussy | butthole | mouth> - yours into your target's. /slappy bot <...> - theirs into yours. /slappy stop ends it."); return true; }
             DpsCommand(which, first != "top");
             return true;
         }
@@ -192,7 +192,7 @@ public sealed partial class Plugin {
             DpsLogStart(parts.Length >= 3 && float.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var seconds) ? seconds : 3f);
             return true;
         }
-        if(arg.Equals("dps", StringComparison.OrdinalIgnoreCase)) { optionsWindow.ShowDps(); return true; }   // (its settings)
+        if(arg.Equals("dps", StringComparison.OrdinalIgnoreCase)) { dpsWindow.IsOpen = true; return true; }   // (its window)
         return false;
     }
 
@@ -205,30 +205,32 @@ public sealed partial class Plugin {
             DpsStop(same ? "stopped." : string.Empty);
             if(same) return;
         }
-        if(!config.DpsOn) { Chat.Print("[Slappy & Grabby] DPS is off (the cog's DPS tab)."); return; }
-        if(NoFollowHere || Client.IsGPosing) { Chat.Print("[Slappy & Grabby] not in a duty, PvP or GPose."); return; }
+        if(!config.DpsOn) { config.DpsOn = true; Save(); }   // (used: on)
+        if(NoFollowHere || Client.IsGPosing) { Say("[Slappy & Grabby] not in a duty, PvP or GPose."); return; }
         if(SelfLalafell) return;
-        if(Targets.Target is not { } target || target.Address == self.Address) { Chat.Print("[Slappy & Grabby] target who first."); return; }
+        if(Targets.Target is not { } target || target.Address == self.Address) { Say("[Slappy & Grabby] target who first."); return; }
         var who = PairOfCopy(target.Address) is var real and not 0 ? real : target.Address;
         if(DrawnLalafell(who)) return;
-        if(!bottom && !DpsChain(self.Address, out _)) { Chat.Print("[Slappy & Grabby] your body has no shaft bones to bend (it needs a body mod with them) - /slappy bot is theirs into yours."); return; }
-        if(bottom && !DpsChain(who, out _)) { Chat.Print($"[Slappy & Grabby] {NameOf(who)}'s body has no shaft bones to bend - /slappy top is yours into theirs."); return; }
+        if(!bottom && !DpsChain(self.Address, out _)) { Say("[Slappy & Grabby] your body has no shaft bones to bend (it needs a body mod with them) - /slappy bot is theirs into yours."); return; }
+        if(bottom && !DpsChain(who, out _)) { Say($"[Slappy & Grabby] {NameOf(who)}'s body has no shaft bones to bend - /slappy top is yours into theirs."); return; }
         var what = bottom ? $"{NameOf(who)}'s into your {DpsNames[which]}" : $"yours into {NameOf(who)}'s {DpsNames[which]}";
         if(who == testClone && testClone != 0) {
             dpsTarget = who; dpsTo = string.Empty; dpsHole = which; dpsBottom = bottom; dpsFarSince = -1; dpsWasOn = false;
-            Chat.Print($"[Slappy & Grabby] DPS: {what} (your copy). /slappy stop ends it.");
+            Say($"[Slappy & Grabby] DPS: {what} (your copy). /slappy stop ends it.");
+            dpsWindow.IsOpen = true;
             return;
         }
-        if(IdentOf(who) is not { Length: > 0 } ident) { Chat.Print("[Slappy & Grabby] only your pairs (and your test copy)."); return; }
+        if(IdentOf(who) is not { Length: > 0 } ident) { Say("[Slappy & Grabby] only your pairs (and your test copy)."); return; }
         if(RemoteFor(who) is not { } remote) {
-            if(PairUidHere(ident, out var why) is not { } uid) { Chat.Print($"[Slappy & Grabby] can't with {NameOf(who)}: {why}"); return; }
+            if(PairUidHere(ident, out var why) is not { } uid) { Say($"[Slappy & Grabby] can't with {NameOf(who)}: {why}"); return; }
             if(!remotes.ContainsKey(uid)) remotes[uid] = new RemotePlayer { Uid = uid };
             remote = remotes[uid];
         }
-        if(!bottom && remote.Dps.Holes[which] is not { Set: true }) { Chat.Print($"[Slappy & Grabby] {NameOf(who)} has DPS off - or isn't on this version."); return; }
+        if(!bottom && remote.Dps.Holes[which] is not { Set: true }) { Say($"[Slappy & Grabby] {NameOf(who)} has DPS off - or isn't on this version."); return; }
         dpsTarget = who; dpsTo = ident; dpsHole = which; dpsBottom = bottom; dpsFarSince = -1; dpsWasOn = false;
         remote.Dps.Fresh = false;   // (yours is the newer one now)
-        Chat.Print($"[Slappy & Grabby] DPS: {what} - they're asked first, unless they ticked DPS for you. /slappy stop ends it.");
+        Say($"[Slappy & Grabby] DPS: {what} - they're asked first, unless they ticked DPS for you. /slappy stop ends it.");
+        dpsWindow.IsOpen = true;
     }
 
     internal void DpsStop(string why) {
@@ -237,7 +239,7 @@ public sealed partial class Plugin {
         dpsTo = string.Empty;
         dpsFarSince = -1;
         dpsWasOn = false;
-        if(why.Length > 0) Chat.Print($"[Slappy & Grabby] DPS {why}");
+        if(why.Length > 0) Say($"[Slappy & Grabby] DPS {why}");
     }
 
     /// <summary>All of it over (/slappy stop, let go of all): yours - and whoever has theirs going with you is told no
@@ -252,7 +254,7 @@ public sealed partial class Plugin {
             dpsOnce.Remove(remote.Uid);
             any = true;
         }
-        if(any) Chat.Print("[Slappy & Grabby] DPS stopped.");
+        if(any) Say("[Slappy & Grabby] DPS stopped.");
     }
 
     // ---------------------------------------------------------------- every frame (UI)
@@ -314,7 +316,7 @@ public sealed partial class Plugin {
                     var key = $"{d.Hole}{(d.Bottom ? 'b' : 't')}";
                     if(d.Said != key) {
                         d.Said = key;
-                        Chat.Print(d.Bottom ? $"[Slappy & Grabby] DPS: {NameOf(remote.Owner)} has yours going into their {DpsNames[d.Hole]}. /slappy stop ends it."
+                        Say(d.Bottom ? $"[Slappy & Grabby] DPS: {NameOf(remote.Owner)} has yours going into their {DpsNames[d.Hole]}. /slappy stop ends it."
                             : $"[Slappy & Grabby] DPS: {NameOf(remote.Owner)}'s is going into your {DpsNames[d.Hole]}. /slappy stop ends it.");
                     }
                     continue;
@@ -334,6 +336,7 @@ public sealed partial class Plugin {
                 active.Add((giver, receiver, spot, DpsHoleFor(receiver, spot)));
             }
         dpsNow = active.ToArray();
+        DpsWindowFollow(self.Address);
         foreach(var (shaft, _, _, _) in active) { DpsLearnTip(shaft); DpsMeasureAfter(shaft); }
         DpsLogTick();
         if(dpsLeft.Count > 0) foreach(var key in dpsLeft.Keys.ToArray()) if(!active.Any(a => a.Item1 == key)) { dpsLeft.Remove(key); dpsAfter.Remove(key); }
@@ -544,6 +547,8 @@ public sealed partial class Plugin {
     private unsafe void DpsBend(nint from, nint on, int which, DpsHole hole) {
         var pose = Pose(from, out _);
         if(pose == null || pose->ModelInSync == 0 || !Root(from, out var rootAt, out var rootTurn, out var rootScale)) return;
+        // (far from the camera: left as the game has it - like the jiggle and dangling)
+        if(CameraPosition(out var camera) && Vector3.Distance(camera, rootAt) >= CarryLooseWithin) return;
         if(!DpsChain(from, out var chain, out var whichChain) || !DpsHoleWorld(on, which, hole, out var holeAt, out _, out var holeMid, out var holeInside)) return;
         var body = HandBody(from);
         // from what the game (and the bounce) left - not from last frame's bend
@@ -604,6 +609,7 @@ public sealed partial class Plugin {
         eased = Math.Clamp(eased + (reach > 0 ? 1 : -1) * Math.Clamp(lastDt, 0f, 0.1f) / 0.35f, 0f, 1f);
         dpsWeight[from] = eased;
         var weight = SmoothStep(reach) * SmoothStep(eased);
+        JiggleNote(from, on, which, far * size, length * size, weight, Vector3.Transform(toEntry, rootTurn), holeAt, (Vector3.Distance(entry, between) + Vector3.Distance(between, deepest)) * size);
         var keptAll = new float[count];
         Array.Fill(keptAll, 1f);
         if(DpsLogging(from, on)) {
@@ -625,6 +631,15 @@ public sealed partial class Plugin {
         // the shaft left as it is
         var room = far + Vector3.Distance(between, entry);
         float Pushed(float s) => s <= room ? s : s + (room + (s - room) * DpsPastStop - s) * weight;
+        // (a knot: held at the opening a moment - the shaft before it squeezed up - then it pops in)
+        var (knotAt, knotHold, knotCreep) = DpsKnot(from, on, far, size, weight);
+        float Knot(float s) {
+            if(knotHold <= 0f || knotAt <= 1e-4f) return s;
+            var held = far + knotCreep;
+            var mapped = s <= knotAt ? s * held / knotAt : s - knotAt + held;
+            return s + (mapped - s) * knotHold;
+        }
+        float Placed(float s) => Pushed(Knot(s));
         var bentAt = (Vector3[])places.Clone();
         var bentTurn = (Quaternion[])turns.Clone();
         var shrunk = new float[count];
@@ -634,11 +649,11 @@ public sealed partial class Plugin {
             Vector3 now, want;
             if(i < count - 1) {
                 now = bentAt[i + 1] - at;
-                want = Path(Pushed(along[i + 1])) - at;
+                want = Path(Placed(along[i + 1])) - at;
             } else {
                 // (the last joint: on the way the one before it points, toward where the tip belongs)
                 now = at - bentAt[i - 1];
-                want = Path(Pushed(along[i] + tip)) - at;
+                want = Path(Placed(along[i] + tip)) - at;
             }
             if(now.LengthSquared() < 1e-10f || want.LengthSquared() < 1e-10f) continue;
             // (this joint and all past it, round it)
@@ -651,14 +666,18 @@ public sealed partial class Plugin {
             // and this joint's own skin shrunk by as much)
             var end = i < count - 1 ? along[i + 1] : along[i] + tip;
             var span = end - along[i];
-            if(span < 1e-5f || end <= room) continue;
-            var kept = Math.Clamp((Pushed(end) - Pushed(along[i])) / span, 0.02f, 1f);
+            if(span < 1e-5f) continue;
+            var spanNow = Placed(end) - Placed(along[i]);
+            if(MathF.Abs(spanNow - span) < 1e-6f) continue;
+            var kept = Math.Clamp(spanNow / span, 0.02f, 1f);
             keptAll[i] = kept;
             if(i < count - 1) {
                 var by = (bentAt[i + 1] - at) * (kept - 1);
                 for(var k = i + 1; k < count; k++) bentAt[k] += by;
             }
-            shrunk[i] = MathF.Max(kept, DpsSmallest);
+            // (its skin: shrunk only by what's pushed into itself past the point - a knot's squeeze shortens, it doesn't thin)
+            var knotSpan = Knot(end) - Knot(along[i]);
+            if(end > room && knotSpan > 1e-6f) shrunk[i] = MathF.Max(Math.Clamp((Pushed(Knot(end)) - Pushed(Knot(along[i]))) / knotSpan, 0.02f, 1f), DpsSmallest);
         }
         // as to be written: what comes after us taken back off
         var leftAt = new Vector3[count];
@@ -876,15 +895,15 @@ public sealed partial class Plugin {
     /// <summary>(/slappy dps log [seconds]) What the bend does, frame by frame, for a few seconds - with your target
     /// (or everyone it's going on with, without one): into a file and onto the clipboard.</summary>
     private void DpsLogStart(float seconds) {
-        if(dpsLog != null) { Chat.Print("[Slappy & Grabby] DPS: already recording."); return; }
-        if(dpsNow.Length == 0) { Chat.Print("[Slappy & Grabby] DPS: nothing's going on to record - start it first."); return; }
+        if(dpsLog != null) { Say("[Slappy & Grabby] DPS: already recording."); return; }
+        if(dpsNow.Length == 0) { Say("[Slappy & Grabby] DPS: nothing's going on to record - start it first."); return; }
         seconds = float.IsFinite(seconds) ? Math.Clamp(seconds, 0.5f, 10f) : 3f;
         dpsLogWho = Targets.Target?.Address ?? 0;
         if(dpsLogWho != 0 && !dpsNow.Any(a => a.Item1 == dpsLogWho || a.Item2 == dpsLogWho)) dpsLogWho = 0;
         dpsLog = new System.Text.StringBuilder();
         dpsLog.Append("dps log ").Append(typeof(Plugin).Assembly.GetName().Version).Append(" - R: the bend (render), then each joint as it was / as left; U: the same joints as drawn (after everything else)\n");
         dpsLogUntil = Environment.TickCount64 + (long)(seconds * 1000);
-        Chat.Print($"[Slappy & Grabby] DPS: recording for {seconds:0.#} s{(dpsLogWho != 0 ? " (your target's)" : string.Empty)}...");
+        Say($"[Slappy & Grabby] DPS: recording for {seconds:0.#} s{(dpsLogWho != 0 ? " (your target's)" : string.Empty)}...");
     }
 
     private void DpsLogTick() {
@@ -896,8 +915,8 @@ public sealed partial class Plugin {
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
             System.IO.File.WriteAllText(path, text);
             ImGui.SetClipboardText(text.Length > 400_000 ? text[..400_000] : text);
-            Chat.Print($"[Slappy & Grabby] DPS: recorded ({text.Length / 1024} KB) - on the clipboard, and in {path}");
-        } catch(Exception ex) { Chat.Print($"[Slappy & Grabby] DPS: the recording couldn't be saved - {ex.Message}"); }
+            Say($"[Slappy & Grabby] DPS: recorded ({text.Length / 1024} KB) - on the clipboard, and in {path}");
+        } catch(Exception ex) { Say($"[Slappy & Grabby] DPS: the recording couldn't be saved - {ex.Message}"); }
     }
 
     // by character: how far its shaft's skin goes on past the last joint, as a share of the shaft's length - per chain
@@ -1000,7 +1019,7 @@ public sealed partial class Plugin {
             hole.Set = true;
             Save();
             dpsPicking = -1;
-            Chat.Print($"[Slappy & Grabby] your {DpsNames[which]} is set.");
+            Say($"[Slappy & Grabby] your {DpsNames[which]} is set.");
         }
         return true;
     }

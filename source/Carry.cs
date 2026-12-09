@@ -206,43 +206,43 @@ public sealed partial class Plugin {
         if(carriedByOwner != 0 && (onCarrier || (who == 0 && carries.Count == 0)) && RemoteFor(carriedByOwner) is { } by) {
             carryDenied[by.Uid] = DateTime.UtcNow.AddSeconds(20);
             carryOnce.Remove(by.Uid);
-            Chat.Print("[Slappy & Grabby] you got down - they can't pick you up again for 20 seconds.");
+            Say("[Slappy & Grabby] you got down - they can't pick you up again for 20 seconds.");
             return;
         }
         if(who == 0) {
             if(carries.Count > 0) carryWindow.IsOpen = true;
-            else Chat.Print("[Slappy & Grabby] target who to carry first.");
+            else Say("[Slappy & Grabby] target who to carry first.");
             return;
         }
-        if(carries.Count >= CarryMost) { Chat.Print($"[Slappy & Grabby] you carry {CarryMost} already - put someone down first (/slappy carries)."); return; }
-        if(!config.Enabled) { Chat.Print("[Slappy & Grabby] the plugin is off."); return; }
-        if(NoFollowHere || Client.IsGPosing) { Chat.Print("[Slappy & Grabby] no carrying in a duty, PvP or GPose."); return; }
-        if(SelfRiding()) { Chat.Print("[Slappy & Grabby] not from a mount."); return; }
+        if(carries.Count >= CarryMost) { Say($"[Slappy & Grabby] you carry {CarryMost} already - put someone down first (/slappy carries)."); return; }
+        if(!config.Enabled) { Say("[Slappy & Grabby] the plugin is off."); return; }
+        if(NoFollowHere || Client.IsGPosing) { Say("[Slappy & Grabby] no carrying in a duty, PvP or GPose."); return; }
+        if(SelfRiding()) { Say("[Slappy & Grabby] not from a mount."); return; }
         if(Root(self.Address, out var here, out _, out _) && Root(who, out var there, out _, out _) && Vector3.Distance(here, there) > CarryPickUpWithin) {
-            Chat.Print("[Slappy & Grabby] too far away - stand right by them to pick them up.");
+            Say("[Slappy & Grabby] too far away - stand right by them to pick them up.");
             return;
         }
         if(who == testClone && testClone != 0) {
             var copy = CarryStart(who, string.Empty, wantSlot);
-            Chat.Print($"[Slappy & Grabby] carrying your copy: {CarryData.Names[copy.Kind]}. /slappy cpose: another way. /slappy carry on them: put down.");
+            Say($"[Slappy & Grabby] carrying your copy: {CarryData.Names[copy.Kind]}. /slappy cpose: another way. /slappy carry on them: put down.");
             return;
         }
         // an NPC: just picked up (nobody to ask) - on your screen only, like one led by the hand
         if(!IsPlayer(who)) {
-            if(IsCompanion(who) || !CarryBodyOk(who)) { Chat.Print("[Slappy & Grabby] that one can't be carried (it needs a person's body)."); return; }
+            if(IsCompanion(who) || !CarryBodyOk(who)) { Say("[Slappy & Grabby] that one can't be carried (it needs a person's body)."); return; }
             var npc = CarryStart(who, string.Empty, wantSlot);
-            Chat.Print($"[Slappy & Grabby] carrying {npc.Name}: {CarryData.Names[npc.Kind]}. /slappy cpose: another way. /slappy carry on them: put down.");
+            Say($"[Slappy & Grabby] carrying {npc.Name}: {CarryData.Names[npc.Kind]}. /slappy cpose: another way. /slappy carry on them: put down.");
             return;
         }
-        if(IdentOf(who) is not { Length: > 0 } ident) { Chat.Print("[Slappy & Grabby] other players: only your pairs can be carried."); return; }
+        if(IdentOf(who) is not { Length: > 0 } ident) { Say("[Slappy & Grabby] other players: only your pairs can be carried."); return; }
         if(RemoteFor(who) is not { } remote) {
-            if(PairUidHere(ident, out var why) is not { } uid) { Chat.Print($"[Slappy & Grabby] can't carry {NameOf(who)}: {why}"); return; }
+            if(PairUidHere(ident, out var why) is not { } uid) { Say($"[Slappy & Grabby] can't carry {NameOf(who)}: {why}"); return; }
             if(!remotes.ContainsKey(uid)) remotes[uid] = new RemotePlayer { Uid = uid };
             remote = remotes[uid];
         }
-        if(remote.Carry.Has(MyIdent())) { Chat.Print($"[Slappy & Grabby] {NameOf(who)} is asking to carry you - answer that first."); return; }
+        if(remote.Carry.Has(MyIdent())) { Say($"[Slappy & Grabby] {NameOf(who)} is asking to carry you - answer that first."); return; }
         var asked = CarryStart(who, ident, wantSlot);
-        Chat.Print($"[Slappy & Grabby] asked {asked.Name} - once they accept you carry them. /slappy carry on them again: never mind.");
+        Say($"[Slappy & Grabby] asked {asked.Name} - once they accept you carry them. /slappy carry on them again: never mind.");
     }
 
     private CarryOne CarryStart(nint who, string ident, int wantSlot = -1) {
@@ -259,14 +259,14 @@ public sealed partial class Plugin {
 
     private void CarryStopOne(CarryOne one, string why) {
         if(!carries.Remove(one)) return;
-        if(why.Length > 0) Chat.Print($"[Slappy & Grabby] {one.Name}: {why}");
+        if(why.Length > 0) Say($"[Slappy & Grabby] {one.Name}: {why}");
     }
 
     /// <summary>Everyone you carry: put down.</summary>
     internal void CarryStop(string why) {
         if(carries.Count == 0) return;
         carries.Clear();
-        if(why.Length > 0) Chat.Print($"[Slappy & Grabby] carrying: {why}");
+        if(why.Length > 0) Say($"[Slappy & Grabby] carrying: {why}");
     }
 
     /// <summary>All of it over (let go of everything): whom you carry is put down, and you get down.</summary>
@@ -283,7 +283,7 @@ public sealed partial class Plugin {
     private void CarryNext(CarryOne one) {
         var place = Array.IndexOf(CarryData.Order, one.Kind);
         one.Kind = CarryData.Order[(place + 1) % CarryData.Order.Length];
-        Chat.Print($"[Slappy & Grabby] {one.Name}: {CarryData.Names[one.Kind]}.");
+        Say($"[Slappy & Grabby] {one.Name}: {CarryData.Names[one.Kind]}.");
     }
 
     /// <summary>/slappy cpose, carrying: the next way of carrying - the one of yours you've targeted, else the first.
@@ -291,7 +291,7 @@ public sealed partial class Plugin {
     private bool NextCarryPose() {
         if(carries.Count == 0) {
             if(carriedByOwner == 0) return false;
-            Chat.Print("[Slappy & Grabby] the one carrying you picks how (/slappy carry gets you down).");
+            Say("[Slappy & Grabby] the one carrying you picks how (/slappy carry gets you down).");
             return true;
         }
         CarryNext(Targets.Target is { } target && CarryOf(target.Address) is { } aimed ? aimed : carries.OrderBy(c => c.Slot).First());
@@ -461,7 +461,7 @@ public sealed partial class Plugin {
             if(one.To.Length == 0) one.On = true;   // (an NPC, your test copy: nobody to ask)
             else if(RemoteFor(one.Target) is { } theirs) {
                 if(theirs.Carry.Accepts.Contains(mine)) {
-                    if(!one.WasOn) Chat.Print($"[Slappy & Grabby] {one.Name} said yes - you carry them: {CarryData.Names[one.Kind]}. /slappy cpose (them targeted) or their name in /slappy carries: another way.");
+                    if(!one.WasOn) Say($"[Slappy & Grabby] {one.Name} said yes - you carry them: {CarryData.Names[one.Kind]}. /slappy cpose (them targeted) or their name in /slappy carries: another way.");
                     one.WasOn = true;
                     one.On = true;
                 } else if(one.WasOn) { CarryStopOne(one, "got down."); continue; }
@@ -491,7 +491,7 @@ public sealed partial class Plugin {
                         active.Add((remote.Owner, self.Address, kind, theirFit));
                         if(!side.Said) {
                             side.Said = true;
-                            Chat.Print($"[Slappy & Grabby] {NameOf(remote.Owner)} carries you. /slappy carry gets you down.");
+                            Say($"[Slappy & Grabby] {NameOf(remote.Owner)} carries you. /slappy carry gets you down.");
                         }
                         continue;
                     }

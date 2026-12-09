@@ -167,7 +167,7 @@ public sealed partial class Plugin {
     private void TakeLeashOff(LeashLine line, bool quiet = false) {
         if(!leashLines.Remove(line)) return;
         RenumberLeashes();
-        if(!quiet) Chat.Print($"[Slappy & Grabby] {NameOf(line.Actor)} is off your leash.");
+        if(!quiet) Say($"[Slappy & Grabby] {NameOf(line.Actor)} is off your leash.");
         // the clip unclipped off them (a plug: popped out) - and a chain's rattle in your hands
         var type = TypePart(line.Skin);
         var at = ObjectAlive(line.Actor) ? ActorAt(line.Actor) + Vector3.UnitY * (type == "plug" ? 0.9f : 1.4f) : (Vector3?)null;

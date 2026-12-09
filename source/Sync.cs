@@ -165,7 +165,7 @@ public sealed partial class Plugin {
             if(!added) {
                 if(pinSaid.Add(uid + ident)) {
                     Log.Warning($"[sync] {uid} says they're a character first seen with another code ({pin.Uid}) - not taken");
-                    Chat.Print("[Slappy & Grabby] Someone claimed to be a character that has a different sync code - ignored.");
+                    Say("[Slappy & Grabby] Someone claimed to be a character that has a different sync code - ignored.");
                 }
                 return string.Empty;
             }
@@ -487,13 +487,13 @@ public sealed partial class Plugin {
                 if(IconButton("settings", Dalamud.Interface.FontAwesomeIcon.Cog)) ImGui.OpenPopup("##pairsettings");
                 if(ImGui.IsItemHovered()) ImGui.SetTooltip("Settings for this pair");
                 if(ImGui.BeginPopup("##pairsettings")) {
-                    if(ImGui.Checkbox("Hands", ref pair.HandsOk)) { changed = true; if(!pair.HandsOk) handsUnticked[pair.Uid] = DateTime.UtcNow; }
-                    if(ImGui.Checkbox("Leash", ref pair.LeashOk)) changed = true;
-                    if(ImGui.Checkbox("Carry", ref pair.CarryOk)) changed = true;
-                    if(ImGui.Checkbox("Kiss", ref pair.KissOk)) changed = true;
-                    if(ImGui.Checkbox("Undress", ref pair.UndressOk)) changed = true;
-                    if(ImGui.Checkbox("DPS", ref pair.DpsOk)) changed = true;
-                    if(ImGui.Checkbox("Touch", ref pair.TouchOk)) changed = true;
+                    if(ImGui.Checkbox("Hands", ref pair.HandsOk)) { changed = true; if(!pair.HandsOk) handsUnticked[pair.Uid] = DateTime.UtcNow; } ConsentTip("Hands");
+                    if(ImGui.Checkbox("Leash", ref pair.LeashOk)) changed = true; ConsentTip("Leash");
+                    if(ImGui.Checkbox("Carry", ref pair.CarryOk)) changed = true; ConsentTip("Carry");
+                    if(ImGui.Checkbox("Kiss", ref pair.KissOk)) changed = true; ConsentTip("Kiss");
+                    if(ImGui.Checkbox("Undress", ref pair.UndressOk)) changed = true; ConsentTip("Undress");
+                    if(ImGui.Checkbox("DPS", ref pair.DpsOk)) changed = true; ConsentTip("DPS");
+                    if(ImGui.Checkbox("Touch", ref pair.TouchOk)) changed = true; ConsentTip("Touch");
                     ImGui.Separator();
                     if(ImGui.Button("Reset to defaults##pairreset")) {
                         if(pair.HandsOk && !config.DefHandsOk) handsUnticked[pair.Uid] = DateTime.UtcNow;

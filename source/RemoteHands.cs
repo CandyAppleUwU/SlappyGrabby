@@ -81,6 +81,14 @@ public sealed partial class Plugin {
         public readonly HashSet<string> KissAccepts = new(), KissDenies = new();   // (whose kisses they take, right now - and whose they've just said no to)
         public readonly HashSet<string> TouchDenies = new();   // (whose grabs and slaps they've turned off - HandConsent.cs)
         public bool KissCrouch = true;                       // (their legs take part in a kiss - on them, too: their own setting)
+        public float[] DangleStrength = { 1f, 1f, 1f, 1f, 1f };
+        public (float From, float To)? BellyDepth;          // (where their belly starts to swell, and is all the way - m)
+        public (bool On, int Voice, float Volume, float Rate)? Moan;    // (their moans - Moans.cs)
+        public (bool On, float At, float Give)? Knot;        // (their shaft's knot - Knot.cs)
+        public (bool On, int Sound, float Boost, bool Echo)? Plap;     // (their impact sound - Plaps.cs)
+        public float? React;                                 // (how strongly their body takes an impact - React.cs)
+        public float[]? Jiggle;                              // (how strong each part of theirs jiggles - Jiggle.cs; null: not sent)
+        public int Dangle;                                   // (which of their parts hang loose - Dangle.cs)
         public float Crouch;                                 // (how far down they've crouched by hand - Crouch.cs)
         public bool GrabCrouch;                              // (they crouch and kneel to reach what they grab - their own setting)
         public int KissSounds;
@@ -238,7 +246,7 @@ public sealed partial class Plugin {
         if(!config.KissCrouch) text.Append(",\"kc\":0");   // (your legs take no part in a kiss on your lips)
         if(config.GrabCrouchOn) text.Append(",\"gc\":1");   // (you crouch and kneel to reach a grab: pairs see you do it)
         if(holdPoseStep != 0) text.Append(",\"hps\":").Append(holdPoseStep);   // (which way of holding hands: /slappy cpose)
-        return text.Append(LeadState()).Append(",\"lc\":").Append(claimCount).Append(HandConsentState()).Append(LeashConsentState()).Append(",\"lg\":").Append(letGoCount).Append(leashCarry ? $",\"lo\":1,\"lks\":\"{leashCarrySkin}\"" : string.Empty).Append(SelfSpotState()).Append(PhoneState()).Append(SignState()).Append(FaceState()).Append(CrouchState()).Append(FollowState()).Append(UndressState()).Append(FightState()).Append(DpsState()).Append('}').ToString();
+        return text.Append(LeadState()).Append(",\"lc\":").Append(claimCount).Append(HandConsentState()).Append(LeashConsentState()).Append(",\"lg\":").Append(letGoCount).Append(leashCarry ? $",\"lo\":1,\"lks\":\"{leashCarrySkin}\"" : string.Empty).Append(SelfSpotState()).Append(PhoneState()).Append(SignState()).Append(FaceState()).Append(CrouchState()).Append(DangleState()).Append(FollowState()).Append(UndressState()).Append(FightState()).Append(DpsState()).Append(JiggleState()).Append(ReactState()).Append(PlapState()).Append(KnotState()).Append(MoanState()).Append('}').ToString();
     }
 
     private void SendHands() {
@@ -330,6 +338,12 @@ public sealed partial class Plugin {
         ReceiveSign(remote, d);
         ReceiveFace(remote, d);
         ReceiveCrouch(remote, d);
+        ReceiveDangle(remote, d);
+        ReceiveJiggle(remote, d);
+        ReceiveReact(remote, d);
+        ReceivePlap(remote, d);
+        ReceiveKnot(remote, d);
+        ReceiveMoan(remote, d);
         ReceiveUndress(remote, d);
         try { ReceiveDps(remote, d); } catch(Exception) { }
         try { ReceiveCarry(remote, d); } catch(Exception) { }
@@ -374,7 +388,7 @@ public sealed partial class Plugin {
                 // (on your leash: they slipped off it)
                 foreach(var line in leashLines.ToList())
                     if(RemoteFor(line.Actor) == remote) {
-                        Chat.Print($"[Slappy & Grabby] {NameOf(line.Actor)} let go of everything - off your leash.");
+                        Say($"[Slappy & Grabby] {NameOf(line.Actor)} let go of everything - off your leash.");
                         TakeLeashOff(line, quiet: true);
                     }
                 Log.Warning($"[let go] pair {remote.Uid} let go of everything - your hands on them let go");

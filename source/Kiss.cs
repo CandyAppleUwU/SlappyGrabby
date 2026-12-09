@@ -98,7 +98,7 @@ public sealed partial class Plugin {
         kissMine = null;
         kissByButton = false;
         kissLocked = kissHeldDown = false;
-        Chat.Print(kissMode
+        Say(kissMode
             ? $"[Slappy & Grabby] kissing on: hold {ComboLabel(config.GroupKey)} and the left mouse button on someone right by you (the middle button slides; {ComboLabel(config.Key)} still grabs). /slappy kiss again: off."
             : "[Slappy & Grabby] kissing off.");
     }
@@ -207,7 +207,7 @@ public sealed partial class Plugin {
             else if(theirs.KissDenies.Contains(mine)) {
                 kissNoFrom[theirs.Uid] = now.AddSeconds(20);
                 kissMine = null; kissLocked = false; kissByButton = false; kissTilt = default;
-                Chat.Print($"[Slappy & Grabby] {NameOf(mineNow.Actor)} said no to the kiss.");
+                Say($"[Slappy & Grabby] {NameOf(mineNow.Actor)} said no to the kiss.");
             } else if(theirs.KissAccepts.Contains(mine)) (all ??= new()).Add((self.Address, mineNow.Actor, mineNow.Vertex, kissTilt, KissHow));
         }
         foreach(var remote in remotes.Values) {

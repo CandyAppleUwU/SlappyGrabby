@@ -213,7 +213,7 @@ public sealed partial class Plugin {
                 if(!fightOn) FightStart();
                 fightGone.Remove(ident);
                 FightAdd(ident, now);
-                Chat.Print($"[Slappy & Grabby] you're fighting {name}! Keys 1-5 and F, or the fight bar. /slappy fight leave ends it for you.");
+                Say($"[Slappy & Grabby] you're fighting {name}! Keys 1-5 and F, or the fight bar. /slappy fight leave ends it for you.");
             }
             fightAsking = string.Empty;
         }

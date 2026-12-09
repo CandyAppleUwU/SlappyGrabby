@@ -14,7 +14,7 @@ namespace GrabbySlappy;
 // UI thread.
 public sealed partial class Plugin {
     private readonly Dictionary<string, float[]> soundClips = new();
-    private readonly ConcurrentQueue<(string Name, Vector3? At, float Volume, float Offset)> soundQueue = new();
+    private readonly ConcurrentQueue<(string Name, Vector3? At, float Volume, float Offset, bool Fx)> soundQueue = new();
     private WaveOutEvent? soundOut;
     private MixingSampleProvider? soundMixer;
     private bool soundBroken;
@@ -22,9 +22,9 @@ public sealed partial class Plugin {
 
     /// <summary>Play a sound (by file name, no extension) - at a spot in the world (null: as if in your ears), from
     /// <paramref name="offset"/> seconds into it.</summary>
-    private void PlaySound(string name, Vector3? at = null, float volume = 1, float offset = 0) {
+    private void PlaySound(string name, Vector3? at = null, float volume = 1, float offset = 0, bool fx = false) {
         if(!config.Sounds || soundBroken) return;
-        soundQueue.Enqueue((name, at, volume, offset));
+        soundQueue.Enqueue((name, at, volume, offset, fx));
     }
 
     /// <summary>One of several takes, at random (e.g. "chain_soft" -> chain_soft_1 .. _5).</summary>
@@ -33,32 +33,38 @@ public sealed partial class Plugin {
 
     /// <summary>Every frame (UI): what was asked for, started.</summary>
     private void UpdateSounds() {
+        UpdateSoundReverb();
         while(soundQueue.TryDequeue(out var s)) {
-            try { StartSound(s.Name, s.At, s.Volume, s.Offset); }
+            try { StartSound(s.Name, s.At, s.Volume, s.Offset, s.Fx); }
             catch(Exception ex) { soundBroken = true; Log.Error(ex, "Sound playback failed - sounds are off till the plugin's reloaded."); }
         }
     }
 
-    private void StartSound(string name, Vector3? at, float volume, float offset) {
+    private void StartSound(string name, Vector3? at, float volume, float offset, bool fx) {
         if(config.SoundsMutedTabbedOut && !GameInFront()) return;   // (tabbed out: not played at all - see WalkWithPair.cs)
         var clip = SoundClip(name);
         if(clip == null) return;
         EnsureSoundOut();
         var gain = volume * config.SoundVolume * GameSoundVolume();
         var pan = 0f;
+        float? heard = null;
         if(at is { } spot && CameraPosition(out var camera)) {
             // (quieter with distance: full within a tenth of the set distance, nothing past it - 1.5 m and 15 m by default)
             var distance = Vector3.Distance(camera, spot);
+            heard = distance;
             var far = Math.Clamp(config.SoundDistance, 5f, 35f);
             var near = far * 0.1f;
             gain *= Math.Clamp(1 - (distance - near) / (far - near), 0, 1);
             if(GameGui.WorldToScreen(spot, out var onScreen)) {
                 var width = Dalamud.Bindings.ImGui.ImGui.GetMainViewport().Size.X;
-                if(width > 0) pan = Math.Clamp((onScreen.X / width) * 2 - 1, -1, 1) * 0.7f;
+                if(width > 0) pan = Math.Clamp((onScreen.X / width) * 2 - 1, -1, 1) * Math.Clamp(config.SfxPan, 0f, 1f);
             }
         }
         if(gain <= 0.001f) return;
-        soundMixer!.AddMixerInput(new SoundVoice(clip, (int)(offset * SoundRate), gain, pan));
+        // (the room: duller and more reverb further off - the DPS impacts, or every sound)
+        var (smooth, send) = fx || (config.SfxAll && config.RoomEcho) ? SoundRoom(heard) : (1f, 0f);
+        soundMixer!.AddMixerInput(new SoundVoice(clip, (int)(offset * SoundRate), gain, pan, smooth));
+        if(send > 0f && soundReverb is { } reverb && reverb.Wet > 0f) reverb.Input.AddMixerInput(new SoundSend(clip, (int)(offset * SoundRate), gain * send, smooth));
     }
 
     /// <summary>The game's own sound effect loudness (master x effects, 0..1) - 1 if it can't be read.</summary>
@@ -74,6 +80,9 @@ public sealed partial class Plugin {
     private void EnsureSoundOut() {
         if(soundOut != null) return;
         soundMixer = new MixingSampleProvider(WaveFormat.CreateIeeeFloatWaveFormat(SoundRate, 2)) { ReadFully = true };
+        soundReverb = new SoundReverb();
+        UpdateSoundReverb();
+        soundMixer.AddMixerInput(soundReverb);
         soundOut = new WaveOutEvent { DesiredLatency = 90, NumberOfBuffers = 3 };
         soundOut.Init(soundMixer);
         soundOut.Play();
@@ -83,6 +92,7 @@ public sealed partial class Plugin {
         try { soundOut?.Stop(); soundOut?.Dispose(); } catch(Exception) { }
         soundOut = null;
         soundMixer = null;
+        soundReverb = null;
     }
 
     /// <summary>A clip's samples (mono, 44.1 kHz), read from the dll once.</summary>
@@ -111,21 +121,53 @@ public sealed partial class Plugin {
                 int read;
                 while((read = provider.Read(buffer, 0, buffer.Length)) > 0) for(var i = 0; i < read; i++) list.Add(buffer[i]);
                 samples = list.ToArray();
-            } else Log.Warning($"[sound] no sound called {name}");
+            } else samples = OggClip(name) ?? MoanSlice(name);
+            if(samples == null) Log.Warning($"[sound] no sound called {name}");
         }
         soundClips[name] = samples!;
         return samples;
+    }
+
+    /// <summary>A clip kept as .ogg in the dll (the longer ones - the moans): mono, 44.1 kHz.</summary>
+    private static float[]? OggClip(string name) {
+        using var stream = typeof(Plugin).Assembly.GetManifestResourceStream($"GrabbySlappy.Sounds.{name}.ogg");
+        if(stream == null) return null;
+        using var vorbis = new NVorbis.VorbisReader(stream, false);
+        var channels = Math.Max(vorbis.Channels, 1);
+        var list = new List<float>();
+        var buffer = new float[4096 * channels];
+        int read;
+        while((read = vorbis.ReadSamples(buffer, 0, buffer.Length)) > 0)
+            for(var i = 0; i + channels <= read; i += channels) {
+                var sum = 0f;
+                for(var c = 0; c < channels; c++) sum += buffer[i + c];
+                list.Add(sum / channels);
+            }
+        var samples = list.ToArray();
+        if(vorbis.SampleRate == SoundRate || vorbis.SampleRate <= 0 || samples.Length < 2) return samples;
+        // (another rate: stretched to ours, straight between samples)
+        var outLength = (int)((long)samples.Length * SoundRate / vorbis.SampleRate);
+        var resampled = new float[outLength];
+        for(var i = 0; i < outLength; i++) {
+            var at = i * (double)vorbis.SampleRate / SoundRate;
+            var j = Math.Min((int)at, samples.Length - 2);
+            var t = (float)(at - j);
+            resampled[i] = samples[j] + (samples[j + 1] - samples[j]) * t;
+        }
+        return resampled;
     }
 
     /// <summary>One clip playing: mono into stereo, with its loudness and pan.</summary>
     private sealed class SoundVoice : ISampleProvider {
         private readonly float[] clip;
         private int at;
-        private readonly float left, right;
+        private readonly float left, right, smooth;
+        private float low;
         public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(SoundRate, 2);
 
-        public SoundVoice(float[] clip, int start, float gain, float pan) {
+        public SoundVoice(float[] clip, int start, float gain, float pan, float smooth = 1f) {
             this.clip = clip;
+            this.smooth = smooth;
             at = Math.Clamp(start, 0, clip.Length);
             // (equal power pan)
             var angle = (pan + 1) * MathF.PI / 4;
@@ -136,7 +178,7 @@ public sealed partial class Plugin {
         public int Read(float[] buffer, int offset, int count) {
             var frames = Math.Min(count / 2, clip.Length - at);
             for(var i = 0; i < frames; i++) {
-                var s = clip[at + i];
+                var s = smooth >= 1f ? clip[at + i] : (low += (clip[at + i] - low) * smooth);
                 buffer[offset + i * 2] = s * left;
                 buffer[offset + i * 2 + 1] = s * right;
             }

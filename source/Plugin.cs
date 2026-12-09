@@ -19,6 +19,7 @@ public sealed class Settings : IPluginConfiguration {
     public int Key = (int)VirtualKey.MENU;      // hold this to grab / slap (Alt to start)
     public int GroupKey = (int)VirtualKey.CONTROL; // hold this instead to grab / slap both cheeks or both breasts at once
     public int HandLockKey = (int)VirtualKey.L;                     // press: your hands stay where they hold (again: let go). 0 = not set
+    public bool ChatMuted;                      // the plugin's own chat lines off (General tab: Turn off Slappy chat messages)
     public bool DebugLog;                       // logging on (/slappy debug, or the dev window) - off by default: nothing logged but errors
     public bool PerfLog;                        // (dev) the time each step takes, logged every few seconds
     public bool LegacyWasOn;                    // (legacy movement switched to standard while following - to put back)
@@ -114,6 +115,8 @@ public sealed class Settings : IPluginConfiguration {
     public int LeftHandKey = 0x01, RightHandKey = 0x02;   // which button is which hand's (grab / slap): the left and the right mouse button, unless changed
     public bool HideLockNote, HideMirrorNote;   // the "Hands locked" / "up / down mirrored" note at the top left: not shown
     public int CarryKey, LeashKey;              // pressed: /slappy carry on your target - the leash menu (0 = not set)
+    public float[] DangleStrength = { 0.5f, 0.6f, 1f, 1f, 1f };   // ...how limp each one is (arms, legs, head, torso, hips: 0 to 1)
+    public int DangleParts;                     // loose limbs on yourself (/slappy dangle): arms 1, legs 2, head 4, torso 8, hips 16
     public int CrouchKey;                       // held: the mouse wheel takes you down and back up (Crouch.cs). 0 = not set
     public int KissKey;                         // held: the mouse kisses (lips on a spot of skin) - whether kissing mode's on or not. 0 = not set
     public bool KissCrouch = true;              // a kiss too low for a lean: crouched, down on the knees to it
@@ -192,6 +195,34 @@ public sealed class Settings : IPluginConfiguration {
     public PhonePose PhoneSeen = PhonePose.SeenDefault();   // how pairs see you hold it from a selfie (and "Me" after one) - your selfie screen stays as Selfie
     public System.Collections.Generic.Dictionary<string, SignPlace> SignPlaces = new();   // (each hand sign: where it's held - HandSigns.cs)
     public bool DpsOn = true;                   // DPS: the shaft bent into a pair's spot (/slappy pussy | butthole | mouth)
+    // sound room (dev window, Sound FX): reverb and distance on the DPS impacts (or every sound)
+    public bool MoanOn;                         // DPS: your moans, in your voice...
+    public int MoanVoice;
+    public float MoanVolume = 1f;               // ...this loud (up to 2)
+    public float MoanRate = 0.5f;               // ...this often (0.1 to 2 - 0.5: a moan on about every other thrust)
+    public bool KnotOn;                         // DPS: a knot on your shaft...
+    public float KnotAtCm = 4f;                 // ...this far from the base
+    public float KnotGiveCm = 2.5f;             // ...held at the opening till pushed this much further, then it pops in
+    public bool RoomEcho;                       // DPS impacts (yours, as the one entered): the room around them - pairs hear it so
+    public bool SfxAll;
+    public float SfxReverb = 0.08f;
+    public float SfxRoom = 0.2f;
+    public float SfxDamp = 0.6f;
+    public float SfxWidth = 0.5f;
+    public float SfxPreDelayMs = 12f;
+    public float SfxFarReverb = 3f;
+    public float SfxMuffle = 0.61f;
+    public float SfxFarCutoff = 3500f;
+    public float SfxPan = 0.7f;
+    public bool PlapOn = true;                  // DPS impact sounds on at all
+    public float PlapBoost = 1f;                // ...how loud (1: twice the clips as they come - up to 2)
+    public int PlapSound;                       // DPS impact sound: which set (Plugin.PlapNames - the last: none)
+    public bool[] JiggleOn = { true, true, true, false };      // DPS jiggle: breasts, butt, thighs, belly - each on or off
+    public bool ReactOn = true;                 // DPS: the whole body takes each impact (hips jolt, upper body rocks)...
+    public float ReactStrength = 1.5f;           // ...this strongly
+    public float BellyDepthFrom = 0.02f;        // DPS belly: starts to swell with this much of the shaft in (m)...
+    public float BellyDepthTo = 0.15f;          // ...and is all the way out with this much
+    public float[] JiggleStrength = { 1f, 1f, 1f, 3f };      // ...and how strong (1: as it comes)
     public bool DpsShowSpots = true;            // your spots shown on you - while their settings are open in the DPS tab
     public DpsHole[]? DpsHoles;                 // your three spots: pussy, butthole, mouth (Dps.cs)
     public System.Numerics.Vector2? FightBarAt;                 // (the fight bar moved: its corner, as a share of the screen; null: bottom middle)
@@ -207,6 +238,7 @@ public sealed class Settings : IPluginConfiguration {
     // the limits, the guides, the size and the case are still used from here)
     // (counted on your own game only - never sent)
     public int StatSlapsGiven, StatSlapsTaken, StatHandsHeld, StatLeashesClipped, StatTimesLeashed, StatKissesGiven, StatKissesTaken;
+    public int StatImpactsGiven, StatImpactsTaken;   // (DPS impacts - saved now and then, not on each one)
     public bool PhoneGrid = true;               // the phone's grid (and black outside the shot) in Selfie / Back - the bar's "Grid"
     public bool PhoneRightHand;                 // the phone in the right hand: every mode's setup mirrored
     public bool PhoneNoticeOff;                 // the phone's "very unfinished" heads-up: don't show it again
@@ -281,6 +313,11 @@ public sealed partial class Plugin : IDalamudPlugin {
     public static readonly GatedLog Log = new(() => RawLog);
     /// <summary>Logging on (Settings.DebugLog) - off, the plugin logs nothing but errors.</summary>
     public static bool LoggingOn;
+    /// <summary>Settings.ChatMuted - the plugin's own chat lines (what a command did, and so on) not printed.</summary>
+    public static bool ChatQuiet;
+
+    /// <summary>A line in chat from the plugin - unless they're turned off (General tab).</summary>
+    internal static void Say(string text) { if(!ChatQuiet) Chat.Print(text); }
     [PluginService] public static IGameGui GameGui { get; private set; } = null!;
     [PluginService] public static IFramework Framework { get; private set; } = null!;
     [PluginService] public static IKeyState Keys { get; private set; } = null!;
@@ -333,6 +370,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             config.LeashHandleV2 = true;
         }
         LoggingOn = config.DebugLog;
+        ChatQuiet = config.ChatMuted;
         Log.Warning($"[NPC copy] Slappy & Grabby {typeof(Plugin).Assembly.GetName().Version} loaded (keep NPCs in view: {config.KeepNpcsInView})");
         // vanilla and soft-bone belly / thighs are one or the other
         if(config.RueBelly && config.Belly) { config.Belly = false; Save(); }
@@ -596,6 +634,12 @@ public sealed partial class Plugin : IDalamudPlugin {
         windows.AddWindow(leashWindow);
         carryWindow = new CarryWindow(this);
         windows.AddWindow(carryWindow);
+        dpsWindow = new DpsWindow(this);
+        windows.AddWindow(dpsWindow);
+        dpsConfigWindow = new DpsConfigWindow(this);
+        windows.AddWindow(dpsConfigWindow);
+        dangleWindow = new DangleWindow(this);
+        windows.AddWindow(dangleWindow);
         leashPickWindow = new LeashPickWindow(this);
         windows.AddWindow(leashPickWindow);
         // Dalamud hides plugin drawing in GPose by default - and the grab / slap overlay is drawing, so keep it on there
@@ -629,8 +673,9 @@ public sealed partial class Plugin : IDalamudPlugin {
                 else if(arg.Equals("stop", StringComparison.OrdinalIgnoreCase) || arg.Equals("letgo", StringComparison.OrdinalIgnoreCase) || arg.Equals("let go", StringComparison.OrdinalIgnoreCase) ||
                         arg.Equals("let go all", StringComparison.OrdinalIgnoreCase) || arg.Equals("letgoall", StringComparison.OrdinalIgnoreCase)) {
                     LetGoOfEverything("/slappy " + arg.ToLowerInvariant());
-                    Chat.Print("[Slappy & Grabby] let go of everything - hands, leashes, walking with anyone.");
+                    Say("[Slappy & Grabby] let go of everything - hands, leashes, walking with anyone.");
                 }
+                else if(arg.Equals("dangle", StringComparison.OrdinalIgnoreCase)) dangleWindow.Toggle();
                 else if(arg.Equals("redress", StringComparison.OrdinalIgnoreCase) || arg.Equals("dress", StringComparison.OrdinalIgnoreCase)) RedressCommand();
                 else if(arg.Equals("dress target", StringComparison.OrdinalIgnoreCase) || arg.Equals("redress target", StringComparison.OrdinalIgnoreCase)) RedressTargetCommand();
                 else if(DpsCommandText(arg)) { }
@@ -639,7 +684,7 @@ public sealed partial class Plugin : IDalamudPlugin {
                 else if(arg.Equals("hold", StringComparison.OrdinalIgnoreCase)) HoldCommand();
                 else if(arg.Equals("yank", StringComparison.OrdinalIgnoreCase)) YankCommand();
                 else if(arg.Equals("unleash", StringComparison.OrdinalIgnoreCase)) {
-                    Chat.Print(SlipLeashes() ? "[Slappy & Grabby] slipped off the leash - it can't go back on you for 30 seconds." : "[Slappy & Grabby] you aren't on anyone's leash.");
+                    Say(SlipLeashes() ? "[Slappy & Grabby] slipped off the leash - it can't go back on you for 30 seconds." : "[Slappy & Grabby] you aren't on anyone's leash.");
                 }
                 else if(arg.Equals("leash", StringComparison.OrdinalIgnoreCase)) LeashCommand(null);
                 else if(arg.StartsWith("leash ", StringComparison.OrdinalIgnoreCase)) LeashCommand(arg[6..].Trim());
@@ -649,14 +694,14 @@ public sealed partial class Plugin : IDalamudPlugin {
                 else if(arg.Equals("kiss", StringComparison.OrdinalIgnoreCase)) KissCommand();
                 else if(arg.Equals("carries", StringComparison.OrdinalIgnoreCase)) {
                     if(carries.Count > 0) carryWindow.Toggle();
-                    else Chat.Print("[Slappy & Grabby] you aren't carrying anyone.");
+                    else Say("[Slappy & Grabby] you aren't carrying anyone.");
                 }
                 else if(arg.Equals("leashes", StringComparison.OrdinalIgnoreCase)) {
                     if(leashLines.Count > 0) leashWindow.Toggle();
-                    else Chat.Print("[Slappy & Grabby] nobody's on your leash.");
+                    else Say("[Slappy & Grabby] nobody's on your leash.");
                 }
                 else if(arg.Length == 0) settingsWindow.Toggle();
-                else Chat.Print("[Slappy & Grabby] /slappy - settings. /slappy leash [type] - a leash in your hands. /slappy leashes - who's on them. /slappy phone - the phone. /slappy cpose - the leash pose, or (holding hands / carrying) the next way of it. /slappy carry - pick your target up (a pair, or an NPC; up to 4), on them again: put down. /slappy carries - who you carry. /slappy hold - hold hands with your target (again: let go). /slappy yank - yank your leash. /slappy stop (or letgo) - let go of everything. /slappy unleash - slip off a pair's leash. /slappy redress - back on, what the undress key took off. /slappy dress target - asks your target (a pair) to get dressed again. /slappy top <pussy | butthole | mouth> - DPS: yours into your target's (a pair); /slappy bot <...> - theirs into yours. /slappy dps - its settings (and, in GPose, who gives and receives). /slappy fight - invites your target (a pair) to a fight; /slappy fight leave - out of it. /slappy debug - logging for a bug report.");
+                else Chat.Print("[Slappy & Grabby] /slappy - settings. /slappy leash [type] - a leash in your hands. /slappy leashes - who's on them. /slappy phone - the phone. /slappy cpose - the leash pose, or (holding hands / carrying) the next way of it. /slappy carry - pick your target up (a pair, or an NPC; up to 4), on them again: put down. /slappy carries - who you carry. /slappy hold - hold hands with your target (again: let go). /slappy yank - yank your leash. /slappy stop (or letgo) - let go of everything. /slappy unleash - slip off a pair's leash. /slappy redress - back on, what the undress key took off. /slappy dangle - loose limbs on yourself. /slappy dress target - asks your target (a pair) to get dressed again. /slappy top <pussy | butthole | mouth> - DPS: yours into your target's (a pair); /slappy bot <...> - theirs into yours. /slappy dps - its settings (and, in GPose, who gives and receives). /slappy fight - invites your target (a pair) to a fight; /slappy fight leave - out of it. /slappy debug - logging for a bug report.");
             }) {
                 HelpMessage = "Open Slappy & Grabby settings. /slappy stop (or letgo): let go of everything. /slappy unleash: slip off a pair's leash.",
                 ShowInHelp = name == CommandNames[0],
@@ -682,6 +727,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         // (each step on its own: one that fails doesn't leave a hook or a handler behind in code that's gone)
         void Step(Action step) { try { step(); } catch(Exception ex) { try { Log.Warning($"[unload] {ex.Message}"); } catch(Exception) { } } }
         Step(() => { renderHook?.Disable(); renderHook?.Dispose(); });
+        Step(() => { if(statsUnsaved) Save(); });
         Step(StopWalkHook);
         Step(StopLookAtHook);
         Step(StopPhoneCameraHook);
@@ -786,6 +832,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         Step("leash reach", UpdateLeashReach);
         Step("leash window", UpdateLeashWindow);
         Step("rope grounds", UpdateRopeGrounds);
+        Step("moans", UpdateMoans);
         Step("sounds", UpdateSounds);
         Step("leash actors", UpdateLeashActors);
         Step("phone", UpdatePhone);
@@ -815,7 +862,9 @@ public sealed partial class Plugin : IDalamudPlugin {
             LegTrace("carry");
             using(Time("kiss")) ApplyKiss();
             LegTrace("kiss");
+            using(Time("dangle")) ApplyDangle();
             using(Time("dps")) { ApplyDps(); ApplyDpsProp(); }
+            using(Time("jiggle")) ApplyJiggle();
             LegTrace("dps");
             HoldFrozenFacing();
             HoldHeldFacing();

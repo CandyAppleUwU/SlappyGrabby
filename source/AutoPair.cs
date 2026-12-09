@@ -241,13 +241,13 @@ public sealed partial class Plugin {
             if(IconButton("settings", FontAwesomeIcon.Cog)) ImGui.OpenPopup("##autosettings");
             if(ImGui.BeginPopup("##autosettings")) {
                 var pref = AutoPrefMake(ident, name);
-                if(ImGui.Checkbox("Hands", ref pref.HandsOk)) changed = true;
-                if(ImGui.Checkbox("Leash", ref pref.LeashOk)) changed = true;
-                if(ImGui.Checkbox("Carry", ref pref.CarryOk)) changed = true;
-                if(ImGui.Checkbox("Kiss", ref pref.KissOk)) changed = true;
-                if(ImGui.Checkbox("Undress", ref pref.UndressOk)) changed = true;
-                if(ImGui.Checkbox("DPS", ref pref.DpsOk)) changed = true;
-                if(ImGui.Checkbox("Touch", ref pref.TouchOk)) changed = true;
+                if(ImGui.Checkbox("Hands", ref pref.HandsOk)) changed = true; ConsentTip("Hands");
+                if(ImGui.Checkbox("Leash", ref pref.LeashOk)) changed = true; ConsentTip("Leash");
+                if(ImGui.Checkbox("Carry", ref pref.CarryOk)) changed = true; ConsentTip("Carry");
+                if(ImGui.Checkbox("Kiss", ref pref.KissOk)) changed = true; ConsentTip("Kiss");
+                if(ImGui.Checkbox("Undress", ref pref.UndressOk)) changed = true; ConsentTip("Undress");
+                if(ImGui.Checkbox("DPS", ref pref.DpsOk)) changed = true; ConsentTip("DPS");
+                if(ImGui.Checkbox("Touch", ref pref.TouchOk)) changed = true; ConsentTip("Touch");
                 ImGui.Separator();
                 if(ImGui.Button("Reset to defaults##autoreset")) {
                     pref.HandsOk = config.DefHandsOk; pref.LeashOk = config.DefLeashOk; pref.CarryOk = config.DefCarryOk; pref.KissOk = config.DefKissOk;
