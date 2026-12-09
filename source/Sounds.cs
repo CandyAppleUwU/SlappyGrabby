@@ -14,17 +14,19 @@ namespace GrabbySlappy;
 // UI thread.
 public sealed partial class Plugin {
     private readonly Dictionary<string, float[]> soundClips = new();
-    private readonly ConcurrentQueue<(string Name, Vector3? At, float Volume, float Offset, bool Fx)> soundQueue = new();
-    private WaveOutEvent? soundOut;
+    private readonly ConcurrentQueue<(string Name, Vector3? At, float Volume, float Offset, bool Fx, bool Voice)> soundQueue = new();
+    private IWavePlayer? soundOut;
+    private volatile bool soundOutStopped;     // (the device changed or went away: opened again on the next sound)
     private MixingSampleProvider? soundMixer;
     private bool soundBroken;
     private const int SoundRate = 44100;
 
     /// <summary>Play a sound (by file name, no extension) - at a spot in the world (null: as if in your ears), from
-    /// <paramref name="offset"/> seconds into it.</summary>
-    private void PlaySound(string name, Vector3? at = null, float volume = 1, float offset = 0, bool fx = false) {
+    /// <paramref name="offset"/> seconds into it.
+    /// <paramref name="voice"/>: as loud as the game's voices are set (the moans) - anything else, its sound effects.</summary>
+    private void PlaySound(string name, Vector3? at = null, float volume = 1, float offset = 0, bool fx = false, bool voice = false) {
         if(!config.Sounds || soundBroken) return;
-        soundQueue.Enqueue((name, at, volume, offset, fx));
+        soundQueue.Enqueue((name, at, volume, offset, fx, voice));
     }
 
     /// <summary>One of several takes, at random (e.g. "chain_soft" -> chain_soft_1 .. _5).</summary>
@@ -35,17 +37,17 @@ public sealed partial class Plugin {
     private void UpdateSounds() {
         UpdateSoundReverb();
         while(soundQueue.TryDequeue(out var s)) {
-            try { StartSound(s.Name, s.At, s.Volume, s.Offset, s.Fx); }
+            try { StartSound(s.Name, s.At, s.Volume, s.Offset, s.Fx, s.Voice); }
             catch(Exception ex) { soundBroken = true; Log.Error(ex, "Sound playback failed - sounds are off till the plugin's reloaded."); }
         }
     }
 
-    private void StartSound(string name, Vector3? at, float volume, float offset, bool fx) {
+    private void StartSound(string name, Vector3? at, float volume, float offset, bool fx, bool voice) {
         if(config.SoundsMutedTabbedOut && !GameInFront()) return;   // (tabbed out: not played at all - see WalkWithPair.cs)
         var clip = SoundClip(name);
         if(clip == null) return;
         EnsureSoundOut();
-        var gain = volume * config.SoundVolume * GameSoundVolume();
+        var gain = volume * config.SoundVolume * GameSoundVolume(voice);
         var pan = 0f;
         float? heard = null;
         if(at is { } spot && CameraPosition(out var camera)) {
@@ -67,25 +69,48 @@ public sealed partial class Plugin {
         if(send > 0f && soundReverb is { } reverb && reverb.Wet > 0f) reverb.Input.AddMixerInput(new SoundSend(clip, (int)(offset * SoundRate), gain * send, smooth));
     }
 
-    /// <summary>The game's own sound effect loudness (master x effects, 0..1) - 1 if it can't be read.</summary>
-    private float GameSoundVolume() {
+    /// <summary>The game's own loudness (master x sound effects - or x voice, for the moans; 0..1, and nothing if either's
+    /// muted in the game) - 1 if it can't be read.</summary>
+    private float GameSoundVolume(bool voice = false) {
         try {
             float v = 1;
             if(GameConfig.System.TryGet("SoundMaster", out uint master)) v *= master / 100f;
-            if(GameConfig.System.TryGet("SoundSe", out uint effects)) v *= effects / 100f;
+            if(GameConfig.System.TryGet("IsSndMaster", out bool masterOff) && masterOff) return 0;
+            if(GameConfig.System.TryGet(voice ? "SoundVoice" : "SoundSe", out uint part)) v *= part / 100f;
+            if(GameConfig.System.TryGet(voice ? "IsSndVoice" : "IsSndSe", out bool partOff) && partOff) return 0;
             return Math.Clamp(v, 0, 1);
         } catch(Exception) { return 1; }
     }
 
     private void EnsureSoundOut() {
-        if(soundOut != null) return;
+        if(soundOut != null && !soundOutStopped) return;
+        if(soundOut != null) StopSounds();
+        soundOutStopped = false;
         soundMixer = new MixingSampleProvider(WaveFormat.CreateIeeeFloatWaveFormat(SoundRate, 2)) { ReadFully = true };
         soundReverb = new SoundReverb();
         UpdateSoundReverb();
         soundMixer.AddMixerInput(soundReverb);
-        soundOut = new WaveOutEvent { DesiredLatency = 90, NumberOfBuffers = 3 };
-        soundOut.Init(soundMixer);
-        soundOut.Play();
+        // (the low-delay way: one shared stream on the default device, ~30 ms - the old output lagged a tenth of a second
+        // behind the hit. Mixed at the device's own rate, so Windows needn't convert it. Can't be opened: the old way)
+        try {
+            using var devices = new NAudio.CoreAudioApi.MMDeviceEnumerator();
+            var device = devices.GetDefaultAudioEndpoint(NAudio.CoreAudioApi.DataFlow.Render, NAudio.CoreAudioApi.Role.Multimedia);
+            var rate = device.AudioClient.MixFormat.SampleRate;
+            ISampleProvider feed = soundMixer;
+            if(rate > 0 && rate != SoundRate) feed = new WdlResamplingSampleProvider(feed, rate);
+            var wasapi = new WasapiOut(device, NAudio.CoreAudioApi.AudioClientShareMode.Shared, true, 30);
+            wasapi.PlaybackStopped += (_, _) => { if(ReferenceEquals(soundOut, wasapi)) soundOutStopped = true; };
+            wasapi.Init(feed);
+            wasapi.Play();
+            soundOut = wasapi;
+            return;
+        } catch(Exception ex) {
+            if(LoggingOn) Log.Warning($"[sound] low-delay output couldn't open ({ex.Message}) - the plain one used");
+        }
+        var plain = new WaveOutEvent { DesiredLatency = 90, NumberOfBuffers = 3 };
+        plain.Init(soundMixer);
+        plain.Play();
+        soundOut = plain;
     }
 
     private void StopSounds() {

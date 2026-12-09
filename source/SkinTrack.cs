@@ -45,7 +45,11 @@ public sealed partial class Plugin {
         var pre = body.Pre;
         var pose = Pose(actor, out _);
         if(pre == null || pose == null || body.PreSkeleton != (nint)pose->Skeleton) { body.Delta = null; return; }
-        var model = pose->GetSyncedPoseModelSpace();
+        // (only read, never synced from here: asking the game to sync the bones from the UI put them back as just
+        // animated - everything posed on them (a crouch held after a kiss, say) gone for what reads them after: a click
+        // on them grabbed where they'd be without it. Not in sync now: last time's measure stands)
+        if(pose->ModelInSync == 0) return;
+        var model = &pose->ModelPose;
         if(model == null || model->Length != pre.Length) { body.Delta = null; return; }
         // (the bones exactly as drawn: next frame, a bone still just so wasn't posed again by the game)
         var drawnRaw = new hkQsTransformf[model->Length];
@@ -212,6 +216,17 @@ public sealed partial class Plugin {
         if(!inBody && (!CachedAnyBone(body.Actor, cloud.BoneNames[slot], out bonePose, out index) || bonePose == null)) return false;
         // (only read when in sync - this is asked from the UI too, see Read)
         hkQsTransformf boneNow;
+        // (posed by a kiss - crouched to reach, or a stance held after it: that's done after the hands in the frame, so
+        // the bones now are still without it - a grab on them went where they'd be standing. Taken as drawn last frame)
+        var drawn = body.Drawn;
+        if(inBody && body.KissPosedFrame >= renderFrame - 2 && drawn != null && index < drawn.Length) {
+            boneNow = drawn[index];
+            var was = ToMatrix(ToVector(boneNow.Translation), new Quaternion(boneNow.Rotation.X, boneNow.Rotation.Y, boneNow.Rotation.Z, boneNow.Rotation.W), ToVector(boneNow.Scale));
+            m = cloud.RestUndo[slot] * was;
+            cloud.FrameMats[slot] = m;
+            cloud.FrameOk[slot] = true;
+            return true;
+        }
         if(bonePose->ModelInSync == 0 || !PeekModel(bonePose, index, out boneNow)) {
             var bone = BoneAt(bonePose, index, hkaPose.PropagateOrNot.DontPropagate);
             if(bone == null) return false;

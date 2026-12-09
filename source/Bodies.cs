@@ -31,6 +31,7 @@ public sealed partial class Plugin {
                                                    // own per-bone change, whatever the pose - it carries down the chain
         public nint PreSkeleton;
         public hkQsTransformf[]? Drawn;            // (the bones exactly as drawn last frame - after Customize+ & co)
+        public int KissPosedFrame = -10;           // (the last frame a kiss - or its crouch, a stance held after it - posed them)
     }
 
     /// <summary>What was written onto a bone last frame, and what was there before: when the game didn't pose the

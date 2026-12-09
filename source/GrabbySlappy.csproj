@@ -5,7 +5,7 @@
 		<Authors>CandyApple</Authors>
 		<Product>Slappy &amp; Grabby</Product>
 		<Title>Slappy &amp; Grabby</Title>
-		<Version>0.1.793</Version>
+		<Version>0.1.802</Version>
 		<VersionComponents>3</VersionComponents>
 
 		<TargetFramework>net10.0-windows</TargetFramework>
@@ -32,6 +32,7 @@
 		<PackageReference Include="DalamudPackager" Version="15.0.0"/>
 		<PackageReference Include="NAudio.Core" Version="2.2.1"/>
 		<PackageReference Include="NAudio.WinMM" Version="2.2.1"/>
+		<PackageReference Include="NAudio.Wasapi" Version="2.2.1"/>
 		<PackageReference Include="NVorbis" Version="0.10.5"/>
 		<Reference Include="Dalamud">
 			<HintPath>$(DalamudLibPath)Dalamud.dll</HintPath>

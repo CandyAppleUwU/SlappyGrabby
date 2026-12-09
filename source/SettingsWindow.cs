@@ -76,9 +76,19 @@ public sealed partial class Plugin {
                 ImGui.TextUnformatted($"Kisses given: {config.StatKissesGiven}    Kisses received: {config.StatKissesTaken}");
                 ImGui.TextUnformatted($"Dick impacts given: {config.StatImpactsGiven}    Dick impacts taken: {config.StatImpactsTaken}");
                 ImGui.TextDisabled("Counted on your own game only - never sent anywhere.");
-                if(ImGui.SmallButton("Reset##stats")) {
-                    config.StatSlapsGiven = config.StatSlapsTaken = config.StatHandsHeld = config.StatLeashesClipped = config.StatTimesLeashed = config.StatKissesGiven = config.StatKissesTaken = config.StatImpactsGiven = config.StatImpactsTaken = 0;
-                    changed = true;
+                // (asked first: one stray click lost them all)
+                if(ImGui.SmallButton("Reset##stats")) ImGui.OpenPopup("##statsreset");
+                if(ImGui.BeginPopup("##statsreset")) {
+                    ImGui.TextUnformatted("Reset all your stats to 0? This can't be undone.");
+                    ImGui.Spacing();
+                    if(ImGui.Button("Reset##statsyes", new Vector2(90 * Scale, 0))) {
+                        config.StatSlapsGiven = config.StatSlapsTaken = config.StatHandsHeld = config.StatLeashesClipped = config.StatTimesLeashed = config.StatKissesGiven = config.StatKissesTaken = config.StatImpactsGiven = config.StatImpactsTaken = 0;
+                        changed = true;
+                        ImGui.CloseCurrentPopup();
+                    }
+                    ImGui.SameLine();
+                    if(ImGui.Button("Cancel##statsno", new Vector2(90 * Scale, 0))) ImGui.CloseCurrentPopup();
+                    ImGui.EndPopup();
                 }
             }
 
@@ -201,6 +211,7 @@ public sealed partial class Plugin {
             }
             if(Group("Body", "##keysbody")) {
                     changed |= KeyRow(8, "Kiss", ref config.KissKey, true, false, ref none, "Hold it and hold the left mouse button on someone's skin: your lips go there (on their mouth: a kiss on the lips).\nThe middle button slides them; the hand lock keeps them there. Kissing mode on or not.");
+                    changed |= KeyRow(15, "Target lip kiss", ref config.LipKissKey, true, false, ref none, "Hold it: you kiss your target on the lips - no click (nobody targeted: whoever's nearest). Let go: the kiss ends.\nKissing mode on or not.");
                     changed |= KeyRow(9, "Crouch", ref config.CrouchKey, true, false, ref none, "Hold it and turn the mouse wheel: down you go, a notch at a time - and back up.");
                     changed |= KeyRow(7, "Undress", ref config.UndressKey, true, false, ref none, "With a hand on someone: what they wear where your last-placed hand is comes off\n(head, top, gloves, legs, shoes) - through Glamourer; what it becomes is in the cog's Undress tab. A pair is asked first, and it's their game that does it.\nYourself: at once. /slappy redress puts everything back.");
                 ImGui.EndTable();
@@ -289,6 +300,7 @@ public sealed partial class Plugin {
             else if(which == 6) config.LetGoKey = combo;
             else if(which == 7) config.UndressKey = combo;
             else if(which == 8) config.KissKey = combo;
+            else if(which == 15) config.LipKissKey = combo;
             else if(which == 9) config.CrouchKey = combo;
             else if(which == 10) config.LeftHandKey = combo;
             else if(which == 11) config.RightHandKey = combo;

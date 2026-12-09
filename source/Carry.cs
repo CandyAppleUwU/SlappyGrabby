@@ -1279,6 +1279,91 @@ public sealed partial class Plugin {
         }
     }
 
+    private readonly HashSet<nint> carryAfterKissSeen = new();
+    private hkQsTransformf[] carryAfterKissWas = Array.Empty<hkQsTransformf>();
+
+    /// <summary>After a kiss bent either of a carrying two (done after the carry in the frame): each holding hand reaches
+    /// again for its spot on the other, as the bodies are now - the carried one's hands left on the air where the
+    /// carrier's shoulder had been, the carrier's hand off their body.</summary>
+    private unsafe void CarryHandsAfterKiss(HashSet<nint> moved) {
+        if(moved.Count == 0 || carryNow.Length == 0) return;
+        carryAfterKissSeen.Clear();
+        foreach(var c in carryNow) {
+            if(c.Weight <= 0.001f || c.Drag || !c.Loose || c.Kind < 0 || c.Kind >= CarryData.Poses.Length || c.Carrier == c.Carried) continue;
+            var first = carryAfterKissSeen.Add(c.Carrier);   // (carrying more than one: the hands are the first one's)
+            if(!moved.Contains(c.Carrier) && !moved.Contains(c.Carried)) continue;
+            var fit = c.Fit != null && c.Fit.Kind == c.Kind && CarryData.ByGrab[c.Kind] ? c.Fit : null;
+            if(fit == null) continue;
+            if(!Root(c.Carrier, out var kAt, out var kTurn, out var kScale) || !Root(c.Carried, out var cAt, out var cTurn, out var cScale)) continue;
+            var kPose = Pose(c.Carrier, out _);
+            var dPose = Pose(c.Carried, out _);
+            if(kPose == null || dPose == null || kPose->ModelInSync == 0 || dPose->ModelInSync == 0 || kPose->Skeleton == null || dPose->Skeleton == null) continue;
+            int kCount = Math.Min(kPose->Skeleton->Bones.Length, kPose->ModelPose.Length), dCount = Math.Min(dPose->Skeleton->Bones.Length, dPose->ModelPose.Length);
+            if(kCount <= 0 || dCount <= 0 || kCount > 4096 || dCount > 4096) continue;
+            var kInfo = CarrySkeletonOf(kPose, kCount);
+            var dInfo = CarrySkeletonOf(dPose, dCount);
+            Body kBody = HandBody(c.Carrier), dBody = HandBody(c.Carried);
+            var dUnit = dInfo.Hara >= 0 ? dPose->Skeleton->ReferencePose[dInfo.Hara].Translation.Y / CarryData.CarriedHipsHigh : 1f;
+            var toCarrier = Quaternion.Inverse(kTurn);
+            var toModel = Quaternion.Inverse(cTurn);
+            // the carrier's, onto the carried one
+            if(first) {
+                var s = carryScratchCarrier;
+                s.Touched.Clear();
+                Snapshot(kPose, kCount);
+                for(var side = 0; side < 2; side++) {
+                    if(fit.Joint[side].Length == 0 || !dInfo.Named.TryGetValue(fit.Joint[side], out var on) || on >= dCount) continue;
+                    if(CarryPhoneSide(c.Carrier) == side) continue;   // (the phone's in that hand)
+                    if(!Read(dPose, on, out var onAt, out var onTurn)) continue;
+                    var turned = Quaternion.Normalize(onTurn * Quaternion.Inverse(RestTransform(dPose, on).Turn));
+                    var skin = onAt + Vector3.Transform(fit.At[side] + fit.Out[side] * (CarryPalmDeep * dUnit), turned);
+                    var world = cAt + Vector3.Transform(skin * cScale, cTurn);
+                    var faces = Vector3.Transform(Vector3.Transform(Vector3.Transform(fit.Out[side], turned), cTurn), toCarrier);
+                    CarryReach(kPose, kBody, s, kInfo, kCount, side, Vector3.Transform(world - kAt, toCarrier) / kScale, faces, c.Weight);
+                }
+                CarryAfterKissNote(c.Carrier, kPose, kBody, s, kCount);
+            }
+            // the carried one's, onto the carrier - as the carrier is now
+            {
+                var s = carryScratchCarried;
+                s.Touched.Clear();
+                Snapshot(dPose, dCount);
+                for(var side = 0; side < 2; side++) {
+                    var which = 2 + side;
+                    if(fit.Joint[which].Length == 0 || !kInfo.Named.TryGetValue(fit.Joint[which], out var on) || on >= kCount) continue;
+                    if(CarryPhoneSide(c.Carried) == side) continue;
+                    if(!Read(kPose, on, out var onAt, out var onTurn)) continue;
+                    var turned = Quaternion.Normalize(onTurn * Quaternion.Inverse(RestTransform(kPose, on).Turn));
+                    var skin = onAt + Vector3.Transform(fit.At[which] + fit.Out[which] * (CarryRestDeep * c.Size), turned);
+                    var world = kAt + Vector3.Transform(skin * kScale, kTurn);
+                    var faces = Vector3.Transform(Vector3.Transform(Vector3.Transform(fit.Out[which], turned), kTurn), toModel);
+                    CarryReach(dPose, dBody, s, dInfo, dCount, side, Vector3.Transform(world - cAt, toModel) / cScale, faces, c.Weight, -1, CarryReachMost);
+                }
+                CarryAfterKissNote(c.Carried, dPose, dBody, s, dCount);
+            }
+        }
+
+        void Snapshot(hkaPose* pose, int count) {
+            if(carryAfterKissWas.Length < count) carryAfterKissWas = new hkQsTransformf[count];
+            for(var i = 0; i < count; i++) { var b = BoneAt(pose, i, hkaPose.PropagateOrNot.DontPropagate); if(b != null) carryAfterKissWas[i] = *b; }
+        }
+    }
+
+    /// <summary>The arms moved again after the kiss: noted (what the game had stays what it was), and the kiss's note
+    /// of these bones taken along, so its pose is measured from here next frame.</summary>
+    private unsafe void CarryAfterKissNote(nint actor, hkaPose* pose, Body body, CarryScratch s, int count) {
+        if(s.Touched.Count == 0) return;
+        foreach(var index in s.Touched) {
+            if(index < 0 || index >= count) continue;
+            var bone = BoneAt(pose, index, hkaPose.PropagateOrNot.DontPropagate);
+            if(bone == null) continue;
+            var basis = body.Last.TryGetValue(index, out var had) && had.Valid && Same(carryAfterKissWas[index], had.Result) ? had.Base : carryAfterKissWas[index];
+            body.Last[index] = new Written { Valid = true, Base = basis, Result = *bone };
+        }
+        kissDone.Add(actor);
+        s.Touched.Clear();
+    }
+
     private const float CarryPalmDeep = 0.018f;   // (how far off the skin the middle of a holding palm sits, metres of the pose's)
     private const float CarryRestDeep = 0.03f;    // (...and of the carried one's hands resting on the carrier: a little more room - they sank in)
     private const float CarryReachMost = 4f;    // (of the arm's length: further than this from where the pose has the hand, a spot isn't reached for)

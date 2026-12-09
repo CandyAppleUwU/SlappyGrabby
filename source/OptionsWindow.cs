@@ -226,7 +226,7 @@ public sealed partial class Plugin {
             ImGui.TextDisabled("Target a pair first. They're asked, unless they ticked DPS for you.");
 
             ImGui.Spacing();
-            if(ImGui.CollapsingHeader("Sound###dpssound")) {
+            if(ImGui.CollapsingHeader("Sound (Sound Effects volume)###dpssound")) {
                 ImGui.Indent();
                 const string offReceiver = "Impacts sound off the one being entered - their sound, as loud as they set it.\nThe mouth has none.";
                 changed |= ImGui.Checkbox("##plapon", ref config.PlapOn);
@@ -274,7 +274,7 @@ public sealed partial class Plugin {
                 if(ImGui.SliderFloat("##reactstrength", ref reactPercent, 0f, 300f, "%.0f%%")) { config.ReactStrength = Math.Clamp(reactPercent / 100f, 0f, 3f); changed = true; }
                 ImGui.Unindent();
             }
-            if(ImGui.CollapsingHeader("Moans###dpsmoans")) {
+            if(ImGui.CollapsingHeader("Moans (Voice volume)###dpsmoans")) {
                 ImGui.Indent();
                 changed |= plugin.DrawMoans();
                 ImGui.Unindent();

@@ -118,6 +118,7 @@ public sealed class Settings : IPluginConfiguration {
     public float[] DangleStrength = { 0.5f, 0.6f, 1f, 1f, 1f };   // ...how limp each one is (arms, legs, head, torso, hips: 0 to 1)
     public int DangleParts;                     // loose limbs on yourself (/slappy dangle): arms 1, legs 2, head 4, torso 8, hips 16
     public int CrouchKey;                       // held: the mouse wheel takes you down and back up (Crouch.cs). 0 = not set
+    public int LipKissKey;                      // held: you kiss your target on the lips (nobody targeted: whoever's nearest) - no click. 0 = not set
     public int KissKey;                         // held: the mouse kisses (lips on a spot of skin) - whether kissing mode's on or not. 0 = not set
     public bool KissCrouch = true;              // a kiss too low for a lean: crouched, down on the knees to it
     public bool GrabCrouchOn;                   // (experimental - off unless ticked) a grab out of the arms' reach: the legs take the body to it; was GrabCrouch

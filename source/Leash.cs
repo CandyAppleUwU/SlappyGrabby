@@ -470,6 +470,7 @@ public sealed partial class Plugin {
 
     private readonly Dictionary<(nint Pose, int Index), Written> leashFaceWritten = new();
     private readonly Dictionary<nint, int> hungMovedFrame = new();   // (each hung skeleton: the frame it was last moved in)
+    private readonly Dictionary<nint, hkQsTransformf> hungFollowed = new();   // (...and where its body bone was taken to be, after that move)
 
     /// <summary>The character's other skeletons - the face's, the hair's, a hat's, ears - each hung on a body bone: if
     /// that bone was moved here, the whole skeleton moved with it (they're placed off it before we pose, so they don't
@@ -487,17 +488,21 @@ public sealed partial class Plugin {
             if(now == null) continue;
             var partial = hung.GetHavokPose(0);
             if(partial == null || partial->Skeleton == null || partial->ModelInSync == 0) continue;
+            var key = (nint)partial;
+            // (moved already this frame - by an earlier stage, the dangling, say: this one's move goes on top of that, from
+            // where that one left the bone - not from what this stage was handed. Some hand over the bone as it was before
+            // the frame's first move (a kiss, its legs after: the same lot), and moved from there the head went twice as far:
+            // off the body)
+            var again = hungMovedFrame.TryGetValue(key, out var movedIn) && movedIn == renderFrame;
+            if(again && hungFollowed.TryGetValue(key, out var followed)) was = followed;
+            hungMovedFrame[key] = renderFrame;
+            hungFollowed[key] = *now;
             // the bone's move: from where it was to where it is now
             var wasTurn = Quaternion.Normalize(new Quaternion(was.Rotation.X, was.Rotation.Y, was.Rotation.Z, was.Rotation.W));
             var nowTurn = Quaternion.Normalize(new Quaternion(now->Rotation.X, now->Rotation.Y, now->Rotation.Z, now->Rotation.W));
             var turn = Quaternion.Normalize(nowTurn * Quaternion.Inverse(wasTurn));
             Vector3 pivot = ToVector(was.Translation), movedPivot = ToVector(now->Translation);
-            var key = (nint)partial;
             var count = partial->Skeleton->Bones.Length;
-            // (moved already this frame - by an earlier stage, the dangling, say: this one's move goes on top of that,
-            // and what it was before either of them is kept)
-            var again = hungMovedFrame.TryGetValue(key, out var movedIn) && movedIn == renderFrame;
-            hungMovedFrame[key] = renderFrame;
             for(var index = 0; index < count; index++) {
                 var bone = BoneAt(partial, index, hkaPose.PropagateOrNot.DontPropagate);
                 if(bone == null) continue;
@@ -510,7 +515,7 @@ public sealed partial class Plugin {
             }
         }
         if(leashFaceWritten.Count > 8192) leashFaceWritten.Clear();
-        if(hungMovedFrame.Count > 256) hungMovedFrame.Clear();
+        if(hungMovedFrame.Count > 256) { hungMovedFrame.Clear(); hungFollowed.Clear(); }
     }
 
     /// <summary>The back and neck bent toward a spot (world) - <paramref name="amount"/> of the furthest bend (never

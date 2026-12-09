@@ -93,7 +93,7 @@ public sealed partial class Plugin {
             // (how often they've set: shorter pauses, sooner the next one with nothing going on)
             v.BusyUntil = now + length + (0.25 + random.NextDouble() * 0.9) / often;
             v.NextIdle = v.BusyUntil + (2.0 + random.NextDouble() * 3.5) / often;
-            PlaySound(name, HeadWorld(actor), Math.Clamp(volume, 0f, 2f) * (0.85f + 0.3f * random.NextSingle()), fx: PlapSettingsOf(actor).Echo);
+            PlaySound(name, HeadWorld(actor), Math.Clamp(volume, 0f, 2f) * (0.85f + 0.3f * random.NextSingle()), fx: PlapSettingsOf(actor).Echo, voice: true);
         }
     }
 
@@ -135,7 +135,7 @@ public sealed partial class Plugin {
         if(ImGui.Button("Hear one##moantry") && SelfActor() is { } me) {
             var family = MoanFamilies[voice];
             var takes = MoanTakes(family);
-            if(takes > 0) PlaySound($"{family}_{random.Next(1, takes + 1)}", HeadWorld(me.Address), Math.Clamp(config.MoanVolume, 0f, 2f), fx: config.RoomEcho);
+            if(takes > 0) PlaySound($"{family}_{random.Next(1, takes + 1)}", HeadWorld(me.Address), Math.Clamp(config.MoanVolume, 0f, 2f), fx: config.RoomEcho, voice: true);
         }
         if(!config.MoanOn) ImGui.EndDisabled();
         return changed;

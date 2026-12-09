@@ -31,7 +31,9 @@ public sealed partial class Plugin {
     private static readonly (string Name, string Family, int Takes)[] KissPacks = { ("Regular", "kiss_regular", 7), ("Wet", "kiss_wet", 14), ("Suckles", "kiss_suckle", 22) };
 
     private void DrawKissWindow() {
-        if(!kissMode) return;
+        // (the target lip kiss key, held: the same as the window's button - kissing mode on or not)
+        var lipKey = CapturingKey == 0 && config.LipKissKey != 0 && config.Enabled && ComboDown(config.LipKissKey);
+        if(!kissMode) { KissButton(lipKey); return; }
         var open = true;
         ImGui.SetNextWindowPos(ImGuiHelpers.MainViewport.Pos + new Vector2(60, 240) * ImGuiHelpers.GlobalScale, ImGuiCond.FirstUseEver);
         if(ImGui.Begin("Kissing###GrabbySlappyKiss", ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoFocusOnAppearing)) {
@@ -42,13 +44,13 @@ public sealed partial class Plugin {
             if(ImGui.Checkbox("Crouch and kneel##kisscrouch", ref config.KissCrouch)) Save();
             ImGui.Separator();
             ImGui.Button("Kiss their lips (hold)##kisslips");
-            KissButton(ImGui.IsItemActive());
+            KissButton(ImGui.IsItemActive() || lipKey);
             if(picked != config.KissSounds) {
                 config.KissSounds = picked;
                 Save();
                 if(picked > 0) PlaySoundOf(KissPacks[picked - 1].Family, KissPacks[picked - 1].Takes);   // (what it sounds like)
             }
-        } else KissButton(false);
+        } else KissButton(lipKey);
         ImGui.End();
         if(!open) KissCommand();
     }
@@ -342,7 +344,7 @@ public sealed partial class Plugin {
 
     private unsafe void ApplyKiss() {
         var pairs = kissNow;
-        if(pairs.Length == 0 && kissWeight.Count == 0) { ApplyCrouch(); HandsBowsLeft(); KissStancesHold(); KissRecord(); return; }
+        if(pairs.Length == 0 && kissWeight.Count == 0) { ApplyCrouch(); HandsBowsLeft(); KissStancesHold(); CarryHandsAfterKiss(kissDone); KissRecord(); return; }
         var dt = Math.Clamp(lastDt, 0.001f, 0.1f);
         kissSeen.Clear();
         foreach(var k in pairs) {
@@ -395,6 +397,7 @@ public sealed partial class Plugin {
         ApplyCrouch();
         HandsBowsLeft();
         KissStancesHold();
+        CarryHandsAfterKiss(kissDone);
         KissRecord();
     }
 
@@ -781,6 +784,7 @@ public sealed partial class Plugin {
     /// again) - and the face's, the hair's, a hat's skeleton taken along with the head.</summary>
     private unsafe void KissDone(nint actor, Body body, hkaPose* pose, int count) {
         kissDone.Add(actor);
+        BodyFor(actor).KissPosedFrame = renderFrame;
         foreach(var index in kissTouched) {
             if(index < 0 || index >= count) continue;
             var bone = BoneAt(pose, index, hkaPose.PropagateOrNot.DontPropagate);
