@@ -10,16 +10,35 @@ namespace GrabbySlappy;
 
 // A weapon goes with the limb it's on: the game puts it on its bone (in the hand, on the back, at the hip) before we
 // move that bone - a dangling arm would leave the sword hanging in the air. So after the dangle, each weapon's moved by
-// the same turn and shift as the bone it sits nearest to (of the ones that moved).
+// the same turn and shift as the bone it sits nearest to (of the arms' and back's bones that moved - hips, legs and
+// the penis left out: a weapon's held in the hands or carried on the back).
 public sealed partial class Plugin {
     private readonly Dictionary<nint, (Vector3 At, Quaternion Turn, Vector3 BaseAt, Quaternion BaseTurn)> weaponWritten = new();
+
+    private static unsafe bool WeaponBone(hkaPose* pose, int index) {
+        if(index < 0 || index >= pose->Skeleton->Bones.Length) return false;
+        var name = pose->Skeleton->Bones[index].Name.String ?? string.Empty;
+        return name.StartsWith("j_te", StringComparison.Ordinal) || name.StartsWith("j_ude", StringComparison.Ordinal) ||
+               name.StartsWith("j_sebo", StringComparison.Ordinal) || (name.Contains("buki", StringComparison.Ordinal) && !name.Contains("kosi", StringComparison.Ordinal)) ||
+               name.StartsWith("j_sako", StringComparison.Ordinal) || name.StartsWith("j_kubi", StringComparison.Ordinal);
+    }
 
     private unsafe void WeaponsFollow(nint actor, hkaPose* pose, Dictionary<int, hkQsTransformf> before, Vector3 rootAt, Quaternion rootTurn, Vector3 rootScale) {
         if(before.Count == 0) return;
         var character = (GameCharacter*)actor;
-        foreach(var slot in character->DrawData.WeaponData) {
-            if(slot.Weapon == null) continue;
-            var model = &slot.Weapon->CharacterBase;
+        // (the weapons: in their slots - and whatever else is hung on the character's model, the same way)
+        var models = new List<nint>();
+        foreach(var slot in character->DrawData.WeaponData) if(slot.Weapon != null) models.Add((nint)(&slot.Weapon->CharacterBase));
+        if(character->GameObject.DrawObject != null) {
+            var owner = &character->GameObject.DrawObject->Object;
+            var seen = 0;
+            foreach(var child in owner->ChildObjects) {
+                if(++seen > 32) break;
+                if(child->ParentObject == owner && child->GetObjectType() == ObjectType.CharacterBase && !models.Contains((nint)child)) models.Add((nint)child);
+            }
+        }
+        foreach(var pointer in models) {
+            var model = (CharacterBase*)pointer;
             var skeleton = model->Skeleton;
             if(skeleton == null) continue;
             var key = (nint)model;
@@ -29,11 +48,18 @@ public sealed partial class Plugin {
             if(weaponWritten.TryGetValue(key, out var w) && Vector3.DistanceSquared(at, w.At) < 1e-10f && MathF.Abs(Quaternion.Dot(turn, w.Turn)) > 0.999999f) { at = w.BaseAt; turn = w.BaseTurn; }
             // (the moved bone it sits nearest to, where that bone was)
             var best = -1;
-            var bestFar = 0.2f;
+            var bestFar = 0.35f;
             foreach(var (index, was) in before) {
+                // (held in the hands, or carried on the back: only the arms' and the back's bones - not the hips, legs, penis)
+                if(!WeaponBone(pose, index)) continue;
                 var wasWorld = rootAt + Vector3.Transform(new Vector3(was.Translation.X, was.Translation.Y, was.Translation.Z) * rootScale, rootTurn);
                 var far = Vector3.Distance(wasWorld, at);
                 if(far < bestFar) { bestFar = far; best = index; }
+            }
+            if(LoggingOn && renderFrame % 120 == 0) {
+                var nearest = float.MaxValue;
+                foreach(var (index, was) in before) nearest = MathF.Min(nearest, Vector3.Distance(rootAt + Vector3.Transform(new Vector3(was.Translation.X, was.Translation.Y, was.Translation.Z) * rootScale, rootTurn), at));
+                Log.Debug($"[weapon] model {pointer:X} type {model->GetModelType()} at {at} - follows {(best >= 0 ? pose->Skeleton->Bones[best].Name.String : "nothing")} ({bestFar:0.000} m; nearest moved bone {nearest:0.000} m)");
             }
             if(best < 0) continue;
             var then = before[best];
