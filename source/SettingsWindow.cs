@@ -511,7 +511,7 @@ public sealed partial class Plugin {
             return width;
         }
 
-        internal static float Scale => Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale * zoom;
+        internal static float Scale => Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale * zoom * UiZoom;
 
         private static void Section(string title) {
             ImGui.Spacing();

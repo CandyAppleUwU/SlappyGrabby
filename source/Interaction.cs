@@ -251,7 +251,7 @@ public sealed partial class Plugin {
                 if(press.Grabbing) Log.Warning($"[hands] let go: the {press.Button} mouse button's not held any more (as ImGui sees it - wants mouse {ImGui.GetIO().WantCaptureMouse})");
                 Release(now);
             }
-            else if(!press.Grabbing && (now - press.StartTime > config.ClickTime || Vector2.Distance(mouse, press.StartMouse) > 8 * ImGuiHelpers.GlobalScale)) {
+            else if(!press.Grabbing && (now - press.StartTime > config.ClickTime || Vector2.Distance(mouse, press.StartMouse) > 8 * UiScale)) {
                 press.Grabbing = true;
                 // with hands on: your hand(s) take it, if they reach - otherwise the normal grab
                 // (one part: the hand of the button you clicked with - the other hand stays where it is)

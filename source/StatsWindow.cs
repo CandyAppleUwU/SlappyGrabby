@@ -10,14 +10,12 @@ namespace GrabbySlappy;
 public sealed partial class Plugin {
     internal Window statsWindow = null!;
 
-    private sealed class StatsWindow : Window {
-        private readonly Plugin plugin;
+    private sealed class StatsWindow : ZoomWindow {
 
-        public StatsWindow(Plugin plugin) : base("Slappy & Grabby - Stats###GrabbySlappyStats", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
-            this.plugin = plugin;
+        public StatsWindow(Plugin plugin) : base(plugin, "Slappy & Grabby - Stats###GrabbySlappyStats", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
         }
 
-        public override void Draw() {
+        protected override void DrawBody() {
             var config = plugin.config;
             var s = T.Scale;
             var rows = new (FontAwesomeIcon Icon, string What, Vector4 Colour, int Given, string GivenLabel, int Taken, string TakenLabel)[] {

@@ -349,7 +349,7 @@ public sealed partial class Plugin {
 
     /// <summary>The signs' bar: above the phone's.</summary>
     private void DrawSignBar(Vector2 phoneBarAt, float width) {
-        var scale = ImGuiHelpers.GlobalScale;
+        var scale = UiScale;
         var height = 34 * scale;
         var at = new Vector2(phoneBarAt.X, phoneBarAt.Y - height - 6 * scale);
         DrawExpressionBar(at, width);

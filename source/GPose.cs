@@ -217,18 +217,16 @@ public sealed partial class Plugin {
             $"\"Position\":\"{F3(at)}\",\"Rotation\":\"{Q4(turn)}\",\"Scale\":\"{F3(scale)}\"}}";
     }
 
-    private sealed class GposeWindow : Window {
-        private readonly Plugin plugin;
+    private sealed class GposeWindow : ZoomWindow {
 
-        public GposeWindow(Plugin plugin) : base("Slappy & Grabby - GPose###GrabbySlappyGpose", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
-            this.plugin = plugin;
+        public GposeWindow(Plugin plugin) : base(plugin, "Slappy & Grabby - GPose###GrabbySlappyGpose", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
         }
 
-        public override void Draw() {
+        protected override void DrawBody() {
             if(!Client.IsGPosing) { ImGui.TextDisabled("Only in GPose."); return; }
             // which actor: picked here, they're your GPose target (who grabs and kisses)
             var current = Targets.GPoseTarget is ICharacter t && t.ObjectIndex >= 200 ? t : null;
-            ImGui.SetNextItemWidth(240 * ImGuiHelpers.GlobalScale);
+            ImGui.SetNextItemWidth(240 * UiScale);
             if(ImGui.BeginCombo("Actor##gposeactor", current != null ? plugin.NameOf(current.Address) : "-")) {
                 foreach(var obj in Objects) {
                     if(obj.ObjectIndex < 200 || obj is not ICharacter) continue;

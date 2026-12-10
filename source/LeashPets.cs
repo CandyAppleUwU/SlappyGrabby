@@ -241,7 +241,7 @@ public sealed partial class Plugin {
                 if(Horizontal(obj.Position - self.Position).Length() > config.LeashReach + 0.5f) continue;
                 who.Add((obj.Address, null));
             }
-        var wide = 30 * ImGuiHelpers.GlobalScale;
+        var wide = 30 * UiScale;
         (nint Actor, LeashLine? Line, CreatureCloud Cloud, int Index, Vector3 World)? pick = null;
         var nearest = float.MaxValue;
         var candidates = new List<(nint Actor, LeashLine? Line, CreatureCloud Cloud, int Index, Vector3 World, float Depth, float Distance)>();
@@ -274,7 +274,7 @@ public sealed partial class Plugin {
         }
         if(GameGui.WorldToScreen(hit.World, out var dot)) {
             var draw = ImGui.GetForegroundDrawList();
-            var r = 4.5f * ImGuiHelpers.GlobalScale;
+            var r = 4.5f * UiScale;
             draw.AddCircleFilled(dot, r, 0xE0FFFFFF);
             draw.AddCircle(dot, r, 0xC0000000, 16, 1.5f);
         }

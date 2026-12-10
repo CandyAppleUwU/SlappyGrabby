@@ -240,6 +240,7 @@ public sealed class Settings : IPluginConfiguration {
     public bool ThroatOn = true;          // DPS mouth: the throat swells deep down
     public float ThroatStrength = 1f;     // ...this much (1: as the animation has it)
     public bool MouthDefaults2;
+    public Dictionary<string, float> WindowZooms = new();   // per window: how much bigger it was made (ZoomWindow.cs)
     public bool DpsDefaults3;                   // (the pussy's and butthole's defaults moved on once)
     public bool DpsStartNudge;                  // (the spots' tilt / turn put back to none once - nudged instead now)                 // (the mouth's defaults moved on to the new ones once)
     public float ThroatDepthFrom = 0.07f;       // DPS throat: starts to swell with this much of the shaft in the mouth (m)...

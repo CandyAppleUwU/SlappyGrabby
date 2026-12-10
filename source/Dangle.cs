@@ -228,7 +228,7 @@ public sealed partial class Plugin {
         return changed;
 
         bool Part(string label, int bit) {
-            var scale = Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+            var scale = UiScale;
             var on = (config.DangleParts & bit) != 0;
             var slot = System.Numerics.BitOperations.TrailingZeroCount(bit);
             var strengths = DangleStrengths(config);
@@ -248,14 +248,12 @@ public sealed partial class Plugin {
         }
     }
 
-    private sealed class DangleWindow : Window {
-        private readonly Plugin plugin;
+    private sealed class DangleWindow : ZoomWindow {
 
-        public DangleWindow(Plugin plugin) : base("Loose Limbs###GrabbySlappyDangle", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
-            this.plugin = plugin;
+        public DangleWindow(Plugin plugin) : base(plugin, "Loose Limbs###GrabbySlappyDangle", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
         }
 
-        public override void Draw() {
+        protected override void DrawBody() {
             if(plugin.DrawDangleParts()) plugin.Save();
         }
     }

@@ -131,7 +131,7 @@ public sealed partial class Plugin {
     /// <summary>The dev window's Sound FX tab.</summary>
     internal bool DrawSoundFx() {
         var changed = false;
-        var scale = Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+        var scale = UiScale;
         changed |= ImGui.Checkbox("Room echo (yours - the DPS window's)##sfx", ref config.RoomEcho);
         ImGui.SameLine(0, 16 * scale);
         changed |= ImGui.Checkbox("All sounds, with it on##sfx", ref config.SfxAll);

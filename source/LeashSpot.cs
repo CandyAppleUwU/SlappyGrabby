@@ -70,7 +70,7 @@ public sealed partial class Plugin {
         if(io.WantCaptureMouse && !grabOverlayUp) return false;   // (over a window - not our own see-through one, up while Ctrl's held)
         if(!CameraPosition(out var camera)) return false;
         var mouse = ImGui.GetMousePos();
-        var wide = 30 * ImGuiHelpers.GlobalScale;
+        var wide = 30 * UiScale;
         // Ctrl + the wheel anywhere over one whose clip has a spot of its own: the clip further out of the skin / in
         // closer - and how far out it is now, by the mouse (without a spot, the wheel's still the leash's length)
         foreach(var line in lines) {
@@ -83,7 +83,7 @@ public sealed partial class Plugin {
                 KeepCameraZoom(false);
             }
             var label = $"{NameOf(line.Actor)}'s clip: {line.SpotOut * 100:0} cm out  (Ctrl + wheel)";
-            var labelAt = mouse + new Vector2(16, -18) * ImGuiHelpers.GlobalScale;
+            var labelAt = mouse + new Vector2(16, -18) * UiScale;
             ImGui.GetForegroundDrawList().AddText(labelAt + new Vector2(1, 1), 0xE0000000, label);
             ImGui.GetForegroundDrawList().AddText(labelAt, 0xFFFFFFFF, label);
             if(io.MouseWheel != 0) return true;
@@ -120,7 +120,7 @@ public sealed partial class Plugin {
         }
         if(GameGui.WorldToScreen(hit.World, out var dot)) {
             var draw = ImGui.GetForegroundDrawList();
-            var r = 4.5f * ImGuiHelpers.GlobalScale;
+            var r = 4.5f * UiScale;
             draw.AddCircleFilled(dot, r, 0xE0FFFFFF);
             draw.AddCircle(dot, r, 0xC0000000, 16, 1.5f);
         }

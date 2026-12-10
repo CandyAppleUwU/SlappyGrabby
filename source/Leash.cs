@@ -406,7 +406,7 @@ public sealed partial class Plugin {
         var io = Dalamud.Bindings.ImGui.ImGui.GetIO();
         if(io.WantCaptureMouse && !grabOverlayUp) return false;   // (over a window - but not our own see-through one, up while the grab keys are held: Ctrl's one of them)
         var mouse = Dalamud.Bindings.ImGui.ImGui.GetMousePos();
-        var reach = 45 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+        var reach = 45 * UiScale;
         // which of the ones on your leashes the mouse is on: near their body, hips to neck
         LeashLine? hit = null;
         var best = float.MaxValue;
@@ -440,13 +440,13 @@ public sealed partial class Plugin {
                 hit.Relocating = true;
                 Log.Warning($"[leash] {NameOf(hit.Actor)}'s leash {hit.Length * 100:0}% (wheel {wheel})");
                 if(leashLengthShown is { } now)
-                    Dalamud.Bindings.ImGui.ImGui.GetForegroundDrawList().AddText(mouse + new Vector2(16, -18) * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale,
+                    Dalamud.Bindings.ImGui.ImGui.GetForegroundDrawList().AddText(mouse + new Vector2(16, -18) * UiScale,
                         0xFFFFFFFF, $"{NameOf(now.Line.Actor)}'s leash: {now.Line.Length * 100:0}%  (Ctrl + wheel)");
                 return true;   // (the wheel's the leash's - not turning a hand's elbow too)
             }
         }
         if(leashLengthShown is { } shown && (DateTime.UtcNow - shown.At).TotalSeconds < 1.2 && leashLines.Contains(shown.Line))
-            Dalamud.Bindings.ImGui.ImGui.GetForegroundDrawList().AddText(mouse + new Vector2(16, -18) * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale,
+            Dalamud.Bindings.ImGui.ImGui.GetForegroundDrawList().AddText(mouse + new Vector2(16, -18) * UiScale,
                 0xFFFFFFFF, $"{NameOf(shown.Line.Actor)}'s leash: {shown.Line.Length * 100:0}%  (Ctrl + wheel)");
         // (the grab keys held - Alt / Ctrl: a click's a grab or slap as ever, not a yank; only Ctrl + the wheel is the leash's)
         if(io.WantCaptureMouse) { yankMouseWas = (GetAsyncKeyState(0x01) & 0x8000) != 0; return false; }
@@ -965,7 +965,7 @@ public sealed partial class Plugin {
         if(!modifier) return false;
         var mouse = Dalamud.Bindings.ImGui.ImGui.GetMousePos();
         nint best = 0;
-        var bestDistance = 110f * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;   // (round the throat - nothing drawn)
+        var bestDistance = 110f * UiScale;   // (round the throat - nothing drawn)
         var bestStart = bestDistance;
         foreach(var obj in Objects) {
             // (event NPCs are the game's own client-side objects - their indices are past 200, so no index limit here)
@@ -991,7 +991,7 @@ public sealed partial class Plugin {
         nipplePicked = null;
         // (a throat leash clicked on their crotch: clipped on there - the chastity cage)
         crotchPicked = ThroatType(TypePart(leashCarrySkin)) && CrotchPoint(best, out var crotchAt, out _) && GameGui.WorldToScreen(crotchAt, out var crotchOn) &&
-            Vector2.Distance(crotchOn, mouse) < 45f * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale ? best : 0;
+            Vector2.Distance(crotchOn, mouse) < 45f * UiScale ? best : 0;
         StartLeashReach(best);
         return true;   // (the click is the leash's - not a grab)
     }

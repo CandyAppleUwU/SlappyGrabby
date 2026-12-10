@@ -88,17 +88,14 @@ public sealed partial class Plugin {
         dyes = dyeList;
     }
 
-    private sealed class OptionsWindow : Window {
-        private readonly Plugin plugin;
+    private sealed class OptionsWindow : ZoomWindow {
         private string itemFind = string.Empty, dyeFind = string.Empty;
         private const int MostShown = 250;
 
-        public OptionsWindow(Plugin plugin) : base("Slappy & Grabby - Settings###GrabbySlappyOptions") {
-            this.plugin = plugin;
-            Flags = ImGuiWindowFlags.AlwaysAutoResize;
+        public OptionsWindow(Plugin plugin) : base(plugin, "Slappy & Grabby - Settings###GrabbySlappyOptions") {
         }
 
-        private static float Scale => Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+        private static float Scale => UiScale;
 
         internal bool collapseSpots = true;
         private bool selectDps;
@@ -137,7 +134,7 @@ public sealed partial class Plugin {
         private nint poseGiver, poseReceiver;
         private int poseSpot;
 
-        public override void Draw() {
+        protected override void DrawBody() {
             var config = plugin.config;
             var changed = false;
             if(ImGui.BeginTabBar("##slappyoptions")) {

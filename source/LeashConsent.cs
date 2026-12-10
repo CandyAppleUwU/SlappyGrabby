@@ -177,7 +177,7 @@ public sealed partial class Plugin {
         ImGui.SameLine(0, 4);
         ImGui.TextUnformatted($"wants to put you on their {what} - on it they walk your character (/slappy unleash slips it off).");
         ImGui.Spacing();
-        var width = 120 * ImGuiHelpers.GlobalScale;
+        var width = 120 * UiScale;
         var row = width * 3 + ImGui.GetStyle().ItemSpacing.X * 2;
         var free = ImGui.GetContentRegionAvail().X - row;
         if(free > 0) ImGui.SetCursorPosX(ImGui.GetCursorPosX() + free / 2);

@@ -52,7 +52,7 @@ public sealed partial class Plugin {
     /// <summary>The DPS window's Knot section.</summary>
     internal bool DrawKnot() {
         var changed = false;
-        var scale = Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+        var scale = UiScale;
         changed |= ImGui.Checkbox("Knot##knot", ref config.KnotOn);
         if(ImGui.IsItemHovered()) ImGui.SetTooltip("On your shaft: at the opening it's held a moment - then it pops in.\nPairs see it on yours.");
         ImGui.SameLine();

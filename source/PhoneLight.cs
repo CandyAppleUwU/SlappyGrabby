@@ -99,7 +99,7 @@ public sealed partial class Plugin {
     /// <summary>The torch: a round button left of the faces' bar - click: the phone's light on / off; right click: how
     /// bright, how far it reaches, where, its colour.</summary>
     private void DrawTorchButton(Vector2 rowAt, float rowWidth, float facesWidth) {
-        var scale = ImGuiHelpers.GlobalScale;
+        var scale = UiScale;
         var size = 30 * scale;
         // (just left of the faces' bar - it's centred over the row; the same height)
         var at = new Vector2(rowAt.X + (rowWidth - facesWidth) / 2 - size - 6 * scale, rowAt.Y - size - 6 * scale);

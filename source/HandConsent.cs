@@ -203,7 +203,7 @@ public sealed partial class Plugin {
         ImGui.SameLine(0, 4);
         ImGui.TextUnformatted("wants to hold hands with you - holding hands, whoever moves last leads the other.");
         ImGui.Spacing();
-        var width = 120 * ImGuiHelpers.GlobalScale;
+        var width = 120 * UiScale;
         // (the three buttons in the middle, under the question)
         var row = width * 3 + ImGui.GetStyle().ItemSpacing.X * 2;
         var free = ImGui.GetContentRegionAvail().X - row;

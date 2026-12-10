@@ -169,7 +169,7 @@ public sealed partial class Plugin {
     private void DrawExpressionBar(Vector2 below, float rowWidth) {
         var list = Faces();
         if(list.Count == 0) return;
-        var scale = ImGuiHelpers.GlobalScale;
+        var scale = UiScale;
         var height = 30 * scale;
         var width = MathF.Min(rowWidth, 320 * scale);
         ImGui.SetNextWindowPos(new Vector2(below.X + (rowWidth - width) / 2, below.Y - height - 6 * scale), ImGuiCond.Always);

@@ -37,7 +37,7 @@ public sealed partial class Plugin {
 
     private void DrawFightBarOver(nint actor, FightSide side, double now, bool mine) {
         if(actor == 0 || !FightHeadOnScreen(actor, side, now, 0.34f, out var at)) return;
-        var scale = ImGuiHelpers.GlobalScale;
+        var scale = UiScale;
         var draw = ImGui.GetForegroundDrawList();
         var size = new Vector2(96, 9) * scale;
         var min = at - new Vector2(size.X / 2, size.Y);
@@ -59,7 +59,7 @@ public sealed partial class Plugin {
     private void DrawFightNumbers(double now) {
         if(fightNumbers.Count == 0) return;
         var draw = ImGui.GetForegroundDrawList();
-        var scale = ImGuiHelpers.GlobalScale;
+        var scale = UiScale;
         foreach(var (actor, text, colour, at, size) in fightNumbers) {
             var age = (float)(now - at);
             if(age < 0 || age > 1.1f) continue;
@@ -82,7 +82,7 @@ public sealed partial class Plugin {
 
     private void DrawFightBar(double now) {
         var viewport = ImGui.GetMainViewport();
-        var scale = ImGuiHelpers.GlobalScale;
+        var scale = UiScale;
         var style = ImGui.GetStyle();
         var button = new Vector2(62, 62) * scale;
         var small = new Vector2(24 * scale, button.Y);
@@ -131,7 +131,7 @@ public sealed partial class Plugin {
 
     /// <summary>One of the bar's buttons: what it is, its key, and its cooldown wiping off it.</summary>
     private bool FightButton(int which, Vector2 size, double now, out bool held) {
-        var scale = ImGuiHelpers.GlobalScale;
+        var scale = UiScale;
         var pressed = ImGui.InvisibleButton($"##fightbutton{which}", size);
         held = ImGui.IsItemActive();
         var hovered = ImGui.IsItemHovered();
@@ -204,7 +204,7 @@ public sealed partial class Plugin {
         ImGui.SameLine(0, 4);
         ImGui.TextUnformatted("wants to fight you - punches and kicks, a silly minigame (keys 1-5 and F while it lasts).");
         ImGui.Spacing();
-        var width = 120 * ImGuiHelpers.GlobalScale;
+        var width = 120 * UiScale;
         var row = width * 2 + ImGui.GetStyle().ItemSpacing.X;
         var free = ImGui.GetContentRegionAvail().X - row;
         if(free > 0) ImGui.SetCursorPosX(ImGui.GetCursorPosX() + free / 2);
@@ -236,7 +236,7 @@ public sealed partial class Plugin {
         ImGui.TextUnformatted("Getting up ends the fight for you.");
         ImGui.Spacing();
         var wait = fightReviveAt - now;
-        var width = 200 * ImGuiHelpers.GlobalScale;
+        var width = 200 * UiScale;
         if(wait > 0) {
             ImGui.BeginDisabled();
             ImGui.Button($"Get up ({Math.Ceiling(wait):0})###fightrevive", new Vector2(width, 0));

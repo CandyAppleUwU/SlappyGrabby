@@ -84,7 +84,7 @@ public sealed partial class Plugin {
 
     private void DrawPhoneNotice() {
         if(!phoneNoticeOpen) return;
-        var scale = Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+        var scale = UiScale;
         var view = ImGui.GetMainViewport();
         ImGui.SetNextWindowPos(view.Pos + view.Size * 0.5f, ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
         ImGui.SetNextWindowSize(new Vector2(340 * scale, 0), ImGuiCond.Always);
@@ -961,7 +961,7 @@ public sealed partial class Plugin {
         if(!config.PhoneGuideSquare && !config.PhoneGuideWide) return;
         var viewport = ImGui.GetMainViewport();
         var draw = ImGui.GetForegroundDrawList();
-        var scale = ImGuiHelpers.GlobalScale;
+        var scale = UiScale;
         void Frame(float aspect, Vector4 colour, string label) {
             var size = viewport.Size;
             var w = MathF.Min(size.X, size.Y * aspect);
@@ -1000,7 +1000,7 @@ public sealed partial class Plugin {
         // (the thirds - faint white, as a phone's grid; not with the game's UI hidden - the black stays)
         if(!lines) return;
         var line = ImGui.ColorConvertFloat4ToU32(new Vector4(1, 1, 1, 0.35f));
-        var thick = MathF.Max(1, ImGuiHelpers.GlobalScale);
+        var thick = MathF.Max(1, UiScale);
         for(var i = 1; i < 3; i++) {
             draw.AddLine(new Vector2(min.X + w * i / 3, min.Y), new Vector2(min.X + w * i / 3, max.Y), line, thick);
             draw.AddLine(new Vector2(min.X, min.Y + h * i / 3), new Vector2(max.X, min.Y + h * i / 3), line, thick);
@@ -1015,7 +1015,7 @@ public sealed partial class Plugin {
         if(!phoneUp) return;
         DrawPhoneShot(true);
         var viewport = ImGui.GetMainViewport();
-        var scale = ImGuiHelpers.GlobalScale;
+        var scale = UiScale;
         var case4 = new Vector4(config.PhoneCaseColor ?? new Vector3(1f, 0.74545455f, 0.9884299f), 1);
         var min = viewport.Pos + new Vector2(viewport.Size.X / 2 - 220 * scale, viewport.Size.Y - 100 * scale);
         var max = min + new Vector2(440 * scale, 70 * scale);

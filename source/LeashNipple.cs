@@ -109,7 +109,7 @@ public sealed partial class Plugin {
                 if(BodyUnderMouse(obj.Address, mouse) > 1.5f) continue;
                 who.Add((obj.Address, null));
             }
-        var wide = 40 * ImGuiHelpers.GlobalScale;
+        var wide = 40 * UiScale;
         // the breast skin points near the mouse - of the front layer (not the far side), the nearest the mouse
         var candidates = new List<(nint Actor, LeashLine? Line, SkinCloud Cloud, SkinVertex V, float Depth, float Distance)>();
         var nearest = float.MaxValue;
@@ -158,7 +158,7 @@ public sealed partial class Plugin {
         }
         // the dots: under the mouse, and its mirror
         var draw = ImGui.GetForegroundDrawList();
-        var r = 4.5f * ImGuiHelpers.GlobalScale;
+        var r = 4.5f * UiScale;
         for(var side = 0; side < 2; side++) {
             if(!NippleSpotNow(hit.Actor, rest, side, out var spot, out _, 0f) || !GameGui.WorldToScreen(spot, out var onScreen)) continue;
             var mine = hit.V.PartBone.EndsWith(side == 0 ? "_l" : "_r", StringComparison.Ordinal);

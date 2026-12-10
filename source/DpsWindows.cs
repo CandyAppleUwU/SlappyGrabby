@@ -10,28 +10,24 @@ public sealed partial class Plugin {
     internal Window dpsWindow = null!, dpsConfigWindow = null!;
     private bool dpsWindowWasIn;
 
-    private sealed class DpsWindow : Window {
-        private readonly Plugin plugin;
+    private sealed class DpsWindow : ZoomWindow {
 
-        public DpsWindow(Plugin plugin) : base("DPS###GrabbySlappyDpsWindow", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
-            this.plugin = plugin;
+        public DpsWindow(Plugin plugin) : base(plugin, "DPS###GrabbySlappyDpsWindow", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
         }
 
-        public override void Draw() {
+        protected override void DrawBody() {
             if(plugin.optionsWindow.Dps(plugin.config)) plugin.Save();
         }
     }
 
-    private sealed class DpsConfigWindow : Window {
-        private readonly Plugin plugin;
+    private sealed class DpsConfigWindow : ZoomWindow {
 
-        public DpsConfigWindow(Plugin plugin) : base("DPS configurations###GrabbySlappyDpsConfig", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
-            this.plugin = plugin;
+        public DpsConfigWindow(Plugin plugin) : base(plugin, "DPS configurations###GrabbySlappyDpsConfig", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
         }
 
         public override void OnOpen() { plugin.optionsWindow.collapseSpots = true; }
 
-        public override void Draw() {
+        protected override void DrawBody() {
             if(plugin.optionsWindow.DpsConfig(plugin.config)) plugin.Save();
         }
     }

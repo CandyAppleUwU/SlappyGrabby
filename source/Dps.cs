@@ -398,7 +398,7 @@ public sealed partial class Plugin {
         var spotName = DpsNames[Math.Clamp(dpsAskingHole, 0, 2)];
         ImGui.TextUnformatted(dpsAskingBottom ? $"wants yours in their {spotName} (DPS)." : $"wants to put theirs in your {spotName} (DPS).");
         ImGui.Spacing();
-        var width = 120 * ImGuiHelpers.GlobalScale;
+        var width = 120 * UiScale;
         var row = width * 3 + ImGui.GetStyle().ItemSpacing.X * 2;
         var free = ImGui.GetContentRegionAvail().X - row;
         if(free > 0) ImGui.SetCursorPosX(ImGui.GetCursorPosX() + free / 2);
@@ -1034,7 +1034,7 @@ public sealed partial class Plugin {
         // the skin under the mouse - of the layer nearest the camera, the point nearest the mouse
         RequestSkin(self.Address);
         if(skins.TryGetValue(self.Address, out var cloud) && cloud.Done && SkinNow(self.Address, cloud, dpsScratch)) {
-            var wide = 26 * ImGuiHelpers.GlobalScale;
+            var wide = 26 * UiScale;
             var nearest = float.MaxValue;
             var candidates = new List<(int Index, float Depth, float Distance)>();
             for(var i = 0; i < dpsScratch.Count; i++) {
@@ -1067,8 +1067,8 @@ public sealed partial class Plugin {
         }
         if(pick is not { } hit) return true;
         if(GameGui.WorldToScreen(ToWorld(hit.Model), out var dot)) {
-            draw.AddCircleFilled(dot, 5 * ImGuiHelpers.GlobalScale, 0xE0FFFFFF);
-            draw.AddCircle(dot, 5 * ImGuiHelpers.GlobalScale, 0xC0000000, 16, 1.5f);
+            draw.AddCircleFilled(dot, 5 * UiScale, 0xE0FFFFFF);
+            draw.AddCircle(dot, 5 * UiScale, 0xC0000000, 16, 1.5f);
         }
         if(pressed) {
             // kept against its bone: the place, and the way in (into the skin there)
@@ -1095,10 +1095,10 @@ public sealed partial class Plugin {
             // (the spot, the line in by the point between - a small dot - and, a ring, where inside the body it heads for)
             draw.AddLine(a, m, colours[i], 2f);
             draw.AddLine(m, b, colours[i], 2f);
-            draw.AddCircleFilled(m, 4.5f * ImGuiHelpers.GlobalScale, colours[i]);
-            draw.AddCircle(m, 4.5f * ImGuiHelpers.GlobalScale, 0xFF000000, 12, 1.5f);
-            draw.AddCircle(b, 5 * ImGuiHelpers.GlobalScale, colours[i], 16, 2f);
-            draw.AddCircleFilled(a, 4 * ImGuiHelpers.GlobalScale, colours[i]);
+            draw.AddCircleFilled(m, 4.5f * UiScale, colours[i]);
+            draw.AddCircle(m, 4.5f * UiScale, 0xFF000000, 12, 1.5f);
+            draw.AddCircle(b, 5 * UiScale, colours[i], 16, 2f);
+            draw.AddCircleFilled(a, 4 * UiScale, colours[i]);
             // (named: the start - the opening; the middle - as deep as it goes; the end - where it heads for)
             void Name(Vector2 p, string text) { draw.AddText(p + new Vector2(8, -7) + new Vector2(1, 1), 0xE0000000, text); draw.AddText(p + new Vector2(8, -7), colours[i], text); }
             Name(a, $"{DpsNames[i]}: start");

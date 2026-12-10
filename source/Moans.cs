@@ -138,7 +138,7 @@ public sealed partial class Plugin {
     /// <summary>The DPS window's Moans section.</summary>
     internal bool DrawMoans() {
         var changed = false;
-        var scale = Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+        var scale = UiScale;
         const string tip = "Your own moans while you're in a DPS - giving or taking: now and then, and more with the thrusts.\nFrom your head; pairs hear them.";
         changed |= ImGui.Checkbox("##moanon", ref config.MoanOn);
         if(ImGui.IsItemHovered()) ImGui.SetTooltip(tip);

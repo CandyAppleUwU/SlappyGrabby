@@ -288,7 +288,7 @@ public sealed partial class Plugin {
     /// <summary>The pairs table at its natural width (code, note, status, the three buttons with a gap before the bin).</summary>
     private float PairsNaturalWidth() {
         var style = ImGui.GetStyle();
-        var scale = Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+        var scale = UiScale;
         var status = MathF.Max(ImGui.CalcTextSize("Offline").X, ImGui.CalcTextSize("Paused").X);
         var buttons = IconButtonWidth(FontAwesomeIcon.Cog) + IconButtonWidth(FontAwesomeIcon.Pause) + IconButtonWidth(FontAwesomeIcon.Trash) + style.ItemSpacing.X + 12 * scale + 12 * scale;
         var scrollbar = config.SyncPairs.Count > 15 ? style.ScrollbarSize : 0;
@@ -298,7 +298,7 @@ public sealed partial class Plugin {
     /// <summary>(The settings window's width:) the sync section's widest row at its natural size.</summary>
     internal float SyncLayoutWidth() {
         var style = ImGui.GetStyle();
-        var scale = Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+        var scale = UiScale;
         var width = ImGui.GetFrameHeight() + style.ItemInnerSpacing.X + ImGui.CalcTextSize("Connect to sync").X;
         if(!config.SyncEnabled) return width;
         var auto = ImGui.GetFrameHeight() + style.ItemInnerSpacing.X + ImGui.CalcTextSize("Auto-pair with sync plugin pairs around you").X;
@@ -378,7 +378,7 @@ public sealed partial class Plugin {
         if(ImGui.IsItemHovered()) ImGui.SetTooltip("A pair leading you by the hand: your character walks beside them, through the game's own movement input.");
         if(ImGui.Checkbox("Slow-walk while holding hands", ref config.WalkWhenHolding)) changed = true;
         if(ImGui.IsItemHovered()) ImGui.SetTooltip("Holding someone's hand: your walk toggle goes on (back as it was once you let go).");
-        var width = 200 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+        var width = 200 * UiScale;
         var trail = config.LeadTrail * 100f;
         ImGui.SetNextItemWidth(width);
         if(ImGui.SliderFloat("Trail behind", ref trail, 0f, 100f, "%.0f%%")) { config.LeadTrail = trail / 100f; changed = true; }
@@ -432,7 +432,7 @@ public sealed partial class Plugin {
             if(ImGui.SmallButton("Copy##synccode")) ImGui.SetClipboardText(FormatUid(syncUid));
         } else ImGui.TextDisabled("(after connecting)");
 
-        ImGui.SetNextItemWidth(140 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(140 * UiScale);
         var enter = ImGui.InputTextWithHint("##addpair", "XXXXX-XXXXX", ref addPairText, 16, ImGuiInputTextFlags.EnterReturnsTrue);
         ImGui.SameLine();
         if(ImGui.IsItemHovered()) ImGui.SetTooltip("A friend's sync code. You both add each other's code - paired only once both have.");
@@ -459,7 +459,7 @@ public sealed partial class Plugin {
             ImGui.TextDisabled("No pairs yet.");
         } else if(PairsTable()) {
             ImGui.TableSetupColumn("Code", ImGuiTableColumnFlags.WidthFixed);
-            ImGui.TableSetupColumn("Note", ImGuiTableColumnFlags.WidthFixed, 150 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale);
+            ImGui.TableSetupColumn("Note", ImGuiTableColumnFlags.WidthFixed, 150 * UiScale);
             ImGui.TableSetupColumn("Status", ImGuiTableColumnFlags.WidthFixed);
             ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthStretch);   // (the buttons - the trash can at the far right)
             SyncPair? remove = null;
@@ -470,7 +470,7 @@ public sealed partial class Plugin {
                 ImGui.AlignTextToFramePadding();
                 ImGui.TextUnformatted(FormatUid(pair.Uid));
                 ImGui.TableNextColumn();
-                ImGui.SetNextItemWidth(150 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale);
+                ImGui.SetNextItemWidth(150 * UiScale);
                 if(ImGui.InputTextWithHint("##note", "name / note", ref pair.Note, 40)) changed = true;
                 ImGui.TableNextColumn();
                 ImGui.AlignTextToFramePadding();
@@ -517,16 +517,16 @@ public sealed partial class Plugin {
                 var trashWidth = ImGui.CalcTextSize(FontAwesomeIcon.Trash.ToIconString()).X + ImGui.GetStyle().FramePadding.X * 2;
                 ImGui.PopFont();
                 var trashFrom = ImGui.GetCursorPosX();
-                ImGui.SetCursorPosX(MathF.Max(trashFrom + 12 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale, trashFrom + ImGui.GetContentRegionAvail().X - trashWidth));
+                ImGui.SetCursorPosX(MathF.Max(trashFrom + 12 * UiScale, trashFrom + ImGui.GetContentRegionAvail().X - trashWidth));
                 if(IconButton("remove", Dalamud.Interface.FontAwesomeIcon.Trash, new Vector4(1f, 0.35f, 0.35f, 1f))) ImGui.OpenPopup("##removepair");
                 if(ImGui.IsItemHovered()) ImGui.SetTooltip("Remove this pair");
                 if(ImGui.BeginPopup("##removepair")) {
                     ImGui.TextUnformatted($"Remove {(pair.Note.Length > 0 ? pair.Note : FormatUid(pair.Uid))} from your pairs?");
                     ImGui.TextDisabled("You'd have to add each other's codes again.");
                     ImGui.Spacing();
-                    if(ImGui.Button("Remove##yes", new Vector2(90 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale, 0))) { remove = pair; ImGui.CloseCurrentPopup(); }
+                    if(ImGui.Button("Remove##yes", new Vector2(90 * UiScale, 0))) { remove = pair; ImGui.CloseCurrentPopup(); }
                     ImGui.SameLine();
-                    if(ImGui.Button("Cancel##no", new Vector2(90 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale, 0))) ImGui.CloseCurrentPopup();
+                    if(ImGui.Button("Cancel##no", new Vector2(90 * UiScale, 0))) ImGui.CloseCurrentPopup();
                     ImGui.EndPopup();
                 }
                 ImGui.PopID();

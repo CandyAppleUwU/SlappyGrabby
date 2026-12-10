@@ -28,17 +28,15 @@ public sealed partial class Plugin {
     };
 
     // The leash picker: /slappy leash - which leash to take out (its look); picked: out it comes.
-    private sealed class LeashPickWindow : Window {
-        private readonly Plugin plugin;
+    private sealed class LeashPickWindow : ZoomWindow {
         private Vector3? customDraft;   // (the any-colour picker being dragged about: its colour, not taken yet)
 
-        public LeashPickWindow(Plugin plugin) : base("Which leash?###GrabbySlappyLeashPick",
+        public LeashPickWindow(Plugin plugin) : base(plugin, "Which leash?###GrabbySlappyLeashPick",
             ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
-            this.plugin = plugin;
         }
 
-        public override void Draw() {
-            var scale = Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+        protected override void DrawBody() {
+            var scale = UiScale;
             // the kind of leash
             ImGui.TextUnformatted("Type");
             var typeColumn = 0;
@@ -176,13 +174,11 @@ public sealed partial class Plugin {
         Log.Warning($"[leash] unclipped from the window - {NameOf(line.Actor)}");
     }
 
-    private sealed class LeashWindow : Window {
-        private readonly Plugin plugin;
+    private sealed class LeashWindow : ZoomWindow {
         private LeashLine? dragging;
         private readonly Dictionary<(int Side, int Slot), (Vector2 Min, Vector2 Max)> spots = new();
 
-        public LeashWindow(Plugin plugin) : base("Leashes###GrabbySlappyLeashes", ImGuiWindowFlags.AlwaysAutoResize) {
-            this.plugin = plugin;
+        public LeashWindow(Plugin plugin) : base(plugin, "Leashes###GrabbySlappyLeashes", ImGuiWindowFlags.AlwaysAutoResize) {
         }
 
         public override void PreDraw() {
@@ -198,7 +194,7 @@ public sealed partial class Plugin {
         /// <summary>GPose: leashes put between any two of the characters there.</summary>
         private void DrawPose() {
             var config = plugin.config;
-            var scale = Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+            var scale = UiScale;
             var actors = plugin.DpsPoseActors();
             string NameOfActor(nint a) { foreach(var (address, name) in actors) if(address == a) return name; return "..."; }
             if(poseSkin.Length == 0) poseSkin = plugin.PickedLook();
@@ -285,10 +281,10 @@ public sealed partial class Plugin {
                 ImGui.TextDisabled("Ctrl + click / drag on the leashed one: where it's clipped on.\nCtrl + the mouse wheel: the clip out of their skin / in closer.");
         }
 
-        public override void Draw() {
+        protected override void DrawBody() {
             if(Client.IsGPosing) { DrawPose(); return; }
             var config = plugin.config;
-            var scale = Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+            var scale = UiScale;
             // the mode: pulled along behind you, walked in front, or free (/slappy cpose)
             if(ImGui.RadioButton("Pulled behind", config.LeashMode == 0) && config.LeashMode != 0) { config.LeashMode = 0; plugin.Save(); }
             ImGui.SameLine();

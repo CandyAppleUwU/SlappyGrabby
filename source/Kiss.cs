@@ -30,13 +30,15 @@ public sealed partial class Plugin {
     // (the kisses' sounds: which lot - picked in the little window that's up while kissing's on; 0: none)
     private static readonly (string Name, string Family, int Takes)[] KissPacks = { ("Regular", "kiss_regular", 7), ("Wet", "kiss_wet", 14), ("Suckles", "kiss_suckle", 22) };
 
+    private readonly Zoom kissZoom = new("###GrabbySlappyKiss");
+
     private void DrawKissWindow() {
         // (the target lip kiss key, held: the same as the window's button - kissing mode on or not)
         var lipKey = CapturingKey == 0 && config.LipKissKey != 0 && config.Enabled && ComboDown(config.LipKissKey);
         if(!kissMode) { KissButton(lipKey); return; }
         var open = true;
-        ImGui.SetNextWindowPos(ImGuiHelpers.MainViewport.Pos + new Vector2(60, 240) * ImGuiHelpers.GlobalScale, ImGuiCond.FirstUseEver);
-        if(ImGui.Begin("Kissing###GrabbySlappyKiss", ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoFocusOnAppearing)) {
+        ImGui.SetNextWindowPos(ImGuiHelpers.MainViewport.Pos + new Vector2(60, 240) * UiScale, ImGuiCond.FirstUseEver);
+        if(ImGui.Begin("Kissing###GrabbySlappyKiss", ref open, Zoom.Flags(ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoFocusOnAppearing))) kissZoom.Run(this, () => {
             var now = Math.Clamp(config.KissSounds, 0, KissPacks.Length);
             var picked = now;
             for(var i = 0; i < KissPacks.Length; i++) if(ImGui.RadioButton(KissPacks[i].Name + "##kisssounds", now == i + 1)) picked = i + 1;
@@ -50,7 +52,8 @@ public sealed partial class Plugin {
                 Save();
                 if(picked > 0) PlaySoundOf(KissPacks[picked - 1].Family, KissPacks[picked - 1].Takes);   // (what it sounds like)
             }
-        } else KissButton(lipKey);
+        });
+        else KissButton(lipKey);
         ImGui.End();
         if(!open) KissCommand();
     }
@@ -74,7 +77,7 @@ public sealed partial class Plugin {
         }
         if(kissByButton && kissMine is { } on && ObjectAlive(on.Actor)) {
             // (the mouse moved about with the button held: the head turns on their lips - as on a spot of skin)
-            var moved = (ImGui.GetMousePos() - kissPressMouse) / (4f * ImGuiHelpers.GlobalScale);
+            var moved = (ImGui.GetMousePos() - kissPressMouse) / (4f * UiScale);
             kissTilt = new Vector2(Math.Clamp(moved.X, -24f, 24f), 0f);   // (side to side only - no nodding)
             return;
         }
@@ -156,7 +159,7 @@ public sealed partial class Plugin {
                     var nearest = float.MaxValue;
                     foreach(var who in actors) {
                         if(!KissMouthWorld(who, out var mouth) || !GameGui.WorldToScreen(mouth, out var mouthScreen) || !GameGui.WorldToScreen(mouth + Vector3.UnitY * 0.035f, out var edge)) continue;
-                        var wide = MathF.Max(Vector2.Distance(mouthScreen, edge), 9f * ImGuiHelpers.GlobalScale);
+                        var wide = MathF.Max(Vector2.Distance(mouthScreen, edge), 9f * UiScale);
                         var off = Vector2.Distance(mouse, mouthScreen);
                         if(off <= wide && off < nearest) { nearest = off; lipsOf = who; }
                     }
@@ -180,11 +183,11 @@ public sealed partial class Plugin {
         kissHeldDown = down;
         // (the mouse moved about with the left button still down: the head turns on the spot - 4 pixels a degree; sliding: not)
         if(kissMine != null && left && !slide) {
-            var moved = (mouse - kissPressMouse) / (4f * ImGuiHelpers.GlobalScale);
+            var moved = (mouse - kissPressMouse) / (4f * UiScale);
             kissTilt = new Vector2(Math.Clamp(moved.X, -24f, 24f), 0f);   // (side to side only - no nodding)
         }
         var draw = ImGui.GetWindowDrawList();
-        draw.AddCircle(mouse, 7f * ImGuiHelpers.GlobalScale, kissMine != null ? 0xFFB469FFu : 0x80FFFFFFu, 24, 2f);
+        draw.AddCircle(mouse, 7f * UiScale, kissMine != null ? 0xFFB469FFu : 0x80FFFFFFu, 24, 2f);
         ImGui.End();
     }
 
@@ -263,7 +266,7 @@ public sealed partial class Plugin {
         ImGui.SameLine(0, 4);
         ImGui.TextUnformatted("wants to kiss you.");
         ImGui.Spacing();
-        var width = 120 * ImGuiHelpers.GlobalScale;
+        var width = 120 * UiScale;
         var row = width * 3 + ImGui.GetStyle().ItemSpacing.X * 2;
         var free = ImGui.GetContentRegionAvail().X - row;
         if(free > 0) ImGui.SetCursorPosX(ImGui.GetCursorPosX() + free / 2);

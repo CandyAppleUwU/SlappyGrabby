@@ -291,16 +291,14 @@ public sealed partial class Plugin {
         }
     }
 
-    private sealed class HoldHandsWindow : Window {
-        private readonly Plugin plugin;
+    private sealed class HoldHandsWindow : ZoomWindow {
         private int dragFrom = -1;
 
-        public HoldHandsWindow(Plugin plugin) : base("Holding hands###GrabbySlappyHoldHands", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
-            this.plugin = plugin;
+        public HoldHandsWindow(Plugin plugin) : base(plugin, "Holding hands###GrabbySlappyHoldHands", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
         }
 
-        public override void Draw() {
-            var scale = ImGuiHelpers.GlobalScale;
+        protected override void DrawBody() {
+            var scale = UiScale;
             if(SelfActor() is not { } self || plugin.HandPartner() == 0) { IsOpen = false; return; }
             var width = 170 * scale;
             var height = 26 * scale;

@@ -481,7 +481,7 @@ public sealed partial class Plugin {
         // (the note: not with the game's UI hidden, nor if you've ticked it away)
         if(!upDownMirror || config.HideMirrorNote || GameGui.GameUiHidden) return;
         var text = $"Group grab: up / down mirrored ({ComboLabel(config.UpDownMirrorKey)} to switch back)";
-        var at = ImGuiHelpers.MainViewport.Pos + new Vector2(20, 80) * ImGuiHelpers.GlobalScale;
+        var at = ImGuiHelpers.MainViewport.Pos + new Vector2(20, 80) * UiScale;
         ImGui.GetForegroundDrawList().AddText(at, ImGui.GetColorU32(new Vector4(0.6f, 0.85f, 1f, 1f)), text);
     }
 
@@ -524,7 +524,7 @@ public sealed partial class Plugin {
     private void DrawLockNote() {
         if(!handLock || config.HideLockNote || GameGui.GameUiHidden || Client.IsGPosing) return;   // (GPose: its window shows it)
         var text = $"Hands locked ({ComboLabel(config.HandLockKey)} to let go)";
-        var at = ImGuiHelpers.MainViewport.Pos + new Vector2(20, 60) * ImGuiHelpers.GlobalScale;
+        var at = ImGuiHelpers.MainViewport.Pos + new Vector2(20, 60) * UiScale;
         ImGui.GetForegroundDrawList().AddText(at, ImGui.GetColorU32(new Vector4(1f, 0.6f, 0.85f, 1f)), text);
     }
 

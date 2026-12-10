@@ -312,15 +312,13 @@ public sealed partial class Plugin {
 
     internal Window carryWindow = null!;
 
-    private sealed class CarryWindow : Window {
-        private readonly Plugin plugin;
+    private sealed class CarryWindow : ZoomWindow {
 
-        public CarryWindow(Plugin plugin) : base("Carrying###GrabbySlappyCarry", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
-            this.plugin = plugin;
+        public CarryWindow(Plugin plugin) : base(plugin, "Carrying###GrabbySlappyCarry", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
         }
 
-        public override void Draw() {
-            var scale = ImGuiHelpers.GlobalScale;
+        protected override void DrawBody() {
+            var scale = UiScale;
             if(plugin.carries.Count == 0) { IsOpen = false; return; }
             // four places, like the leashes' window: someone there - their name (a click: the next way of carrying
             // them) and a red x beside it (put down); nobody - a click picks your target up into it
@@ -415,13 +413,13 @@ public sealed partial class Plugin {
         if(count > 1) ImGui.NewLine();
         var keep = false;
         ref var off = ref CarryNudges[at];
-        ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(220 * UiScale);
         ImGui.SliderFloat("left / right##carrydevx", ref off.X, -0.5f, 0.5f, "%.3f m");
         keep |= ImGui.IsItemDeactivatedAfterEdit();
-        ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(220 * UiScale);
         ImGui.SliderFloat("up / down##carrydevy", ref off.Y, -0.5f, 0.5f, "%.3f m");
         keep |= ImGui.IsItemDeactivatedAfterEdit();
-        ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(220 * UiScale);
         ImGui.SliderFloat("forward / back##carrydevz", ref off.Z, -0.5f, 0.5f, "%.3f m");
         keep |= ImGui.IsItemDeactivatedAfterEdit();
         off = Vector3.Clamp(off, new Vector3(-0.5f), new Vector3(0.5f));
@@ -676,7 +674,7 @@ public sealed partial class Plugin {
         ImGui.SameLine(0, 4);
         ImGui.TextUnformatted("wants to pick you up and carry you - carried, they move your character (/slappy carry gets you down).");
         ImGui.Spacing();
-        var width = 120 * ImGuiHelpers.GlobalScale;
+        var width = 120 * UiScale;
         var row = width * 3 + ImGui.GetStyle().ItemSpacing.X * 2;
         var free = ImGui.GetContentRegionAvail().X - row;
         if(free > 0) ImGui.SetCursorPosX(ImGui.GetCursorPosX() + free / 2);

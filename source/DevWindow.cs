@@ -515,7 +515,7 @@ public sealed partial class Plugin {
                     if(yankFind.Length >= 2) {
                         // (EndChild always - even when the box is scrolled out of sight and BeginChild says no: skipped, it
                         // broke the window - it jumped back to the top, with an error, every frame)
-                        if(ImGui.BeginChild("##yankanims", new Vector2(0, 150 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale), true))
+                        if(ImGui.BeginChild("##yankanims", new Vector2(0, 150 * UiScale), true))
                             foreach(var (id, key) in plugin.FindAnimations(yankFind, 60)) {
                                 if(ImGui.SmallButton($"Try##t{id}")) plugin.TryAnimation(id);
                                 ImGui.SameLine();

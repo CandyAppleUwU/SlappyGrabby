@@ -214,7 +214,7 @@ public sealed partial class Plugin {
         var rowHeight = ImGui.GetFrameHeight() + ImGui.GetStyle().CellPadding.Y * 2;
         var flags = ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingFixedFit | (scroll ? ImGuiTableFlags.ScrollY : ImGuiTableFlags.None);
         if(!ImGui.BeginTable(id, 3, flags, new Vector2(layoutWidth > 0 ? layoutWidth : 400, scroll ? rowHeight * shown : 0))) return changed;
-        ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthFixed, 200 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale);
+        ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthFixed, 200 * UiScale);
         ImGui.TableSetupColumn("Status", ImGuiTableColumnFlags.WidthFixed);
         ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthStretch);
         string? reset = null;
@@ -268,9 +268,9 @@ public sealed partial class Plugin {
                 if(ImGui.BeginPopup("##autoreset")) {
                     ImGui.TextUnformatted($"Put {name} back to your default consent settings?");
                     ImGui.Spacing();
-                    if(ImGui.Button("Reset##yes", new Vector2(90 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale, 0))) { reset = ident; ImGui.CloseCurrentPopup(); }
+                    if(ImGui.Button("Reset##yes", new Vector2(90 * UiScale, 0))) { reset = ident; ImGui.CloseCurrentPopup(); }
                     ImGui.SameLine();
-                    if(ImGui.Button("Cancel##no", new Vector2(90 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale, 0))) ImGui.CloseCurrentPopup();
+                    if(ImGui.Button("Cancel##no", new Vector2(90 * UiScale, 0))) ImGui.CloseCurrentPopup();
                     ImGui.EndPopup();
                 }
             }

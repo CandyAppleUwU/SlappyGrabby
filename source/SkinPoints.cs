@@ -1096,10 +1096,10 @@ public sealed partial class Plugin {
         pickCalls++;
         // every skin point near the mouse; the front layer is the ones within a few cm of the nearest to the camera
         // (the far side of an arm / thigh / the body is further back than that); of those, the one nearest the mouse
-        var wide = Math.Clamp(config.PickDistance, 2f, 200f) * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+        var wide = Math.Clamp(config.PickDistance, 2f, 200f) * UiScale;
         pickCandidates.Clear();
         pickDepths.Clear();
-        var cell = 7f * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+        var cell = 7f * UiScale;
         void Cover(Vector2 screen, float depth) {
             var key = ((int)MathF.Floor(screen.X / cell), (int)MathF.Floor(screen.Y / cell));
             if(!pickDepths.TryGetValue(key, out var was) || depth < was) pickDepths[key] = depth;
@@ -1248,7 +1248,7 @@ public sealed partial class Plugin {
         if(!Read(pose, BoneIndex(body, pose, $"j_te_{s}"), out var wrist, out _) || !Read(pose, BoneIndex(body, pose, $"j_naka_a_{s}"), out var middle, out _)) return false;
         var world = at + Vector3.Transform(Vector3.Lerp(wrist, middle, 0.6f) * scale, turn);
         if(!GameGui.WorldToScreen(world, out var screen)) return false;
-        target = new Target(actor, ZoneDef.HandZone(side), world, screen, 10 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale,
+        target = new Target(actor, ZoneDef.HandZone(side), world, screen, 10 * UiScale,
             Vector3.UnitZ, Vector3.UnitZ, 1f, turn, scale, Vector3.Zero, Vector3.UnitY);
         return true;
     }
@@ -1281,7 +1281,7 @@ public sealed partial class Plugin {
         var world = at + Vector3.Transform(model * scale, turn);
         if(!GameGui.WorldToScreen(world, out var screen)) return false;
         var outward = SafeNormal(normal, Vector3.UnitZ);
-        target = new Target(actor, ZoneDef.SkinZone, world, screen, 8 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale,
+        target = new Target(actor, ZoneDef.SkinZone, world, screen, 8 * UiScale,
             outward, outward, 1f, turn, scale, Vector3.Zero, Vector3.UnitY);
         return true;
     }
