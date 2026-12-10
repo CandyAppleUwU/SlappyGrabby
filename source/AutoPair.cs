@@ -55,6 +55,7 @@ public sealed partial class Plugin {
     private void OnFrameworkUpdate(Dalamud.Plugin.Services.IFramework framework) {
         EnsurePhoneMouse();   // (the selfie's right mouse button kept from the game: put on from the window's own thread)
         FightKeysTick();      // (a fight's keys: read, and kept from the game, before it reads them)
+        ComboKeysTick();      // (a key combo held: its key kept from the game - KeyCombos.cs)
         CheckBoneUpdatesPerFrame();
         try {
             if(!config.AutoPair || sync == null || (DateTime.UtcNow - autoQueriedAt).TotalSeconds < 2) return;
