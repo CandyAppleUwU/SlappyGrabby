@@ -99,6 +99,7 @@ public sealed partial class Plugin {
         var now = clock.Elapsed.TotalSeconds;
         while(mouthStrokes.TryDequeue(out var s)) {
             MoanImpact(s.From, s.Speed);
+            FaceImpact(s.On, s.Speed * 0.7f);
             if(!ObjectAlive(s.On) || DrawnLalafell(s.On)) continue;
             var (sucks, gags, suckVolume, suckPick, gagPick, gagVolume) = BjSettingsOf(s.On);
             sucks &= suckVolume > 0.001f;
@@ -148,7 +149,7 @@ public sealed partial class Plugin {
             if(!ObjectAlive(who)) { (gone ??= new()).Add(who); continue; }
             try {
                 var thick = Math.Clamp((m.Girth - 1.2f) / 0.8f, 0f, 1f);
-                if(MouthOpensFor(who)) MouthPose(who, SmoothStep(Math.Clamp(m.Open, 0f, 1f)), SmoothStep(Math.Clamp(m.Hollow, 0f, 1f)), thick);
+                if(MouthOpensFor(who) && !FarFromCamera(who)) MouthPose(who, SmoothStep(Math.Clamp(m.Open, 0f, 1f)), SmoothStep(Math.Clamp(m.Hollow, 0f, 1f)), thick);
                 if(ThroatFor(who) > 0f) ThroatPose(who, SmoothStep(Math.Clamp(m.ThroatShown, 0f, 1f)) * ThroatFor(who) * (1f + 0.5f * thick));
             } catch(Exception ex) { Log.Warning($"[mouth] {ex.Message}"); }
         }

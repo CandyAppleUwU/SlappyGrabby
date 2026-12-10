@@ -379,6 +379,11 @@ public sealed partial class Plugin {
             // (the butthole, the pussy: they open round it - each lit while something's in it)
             changed |= HoleHeader("Butthole###dpsbutthole", 1, ref config.ButtholeOpens, ref config.ButtholeStrength);
             changed |= HoleHeader("Pussy###dpspussy", 0, ref config.PussyOpens, ref config.PussyStrength);
+            if(LitHeader("Facial expressions###dpsfaces", takingLow || givingLow || plugin.GivingIn(2))) {
+                ImGui.Indent();
+                changed |= plugin.DrawFaces();
+                ImGui.Unindent();
+            }
             if(LitHeader("Moans (Voice volume)###dpsmoans", takingLow || givingLow || plugin.GivingIn(2))) {
                 ImGui.Indent();
                 changed |= plugin.DrawMoans();

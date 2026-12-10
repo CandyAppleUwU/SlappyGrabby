@@ -96,6 +96,7 @@ public sealed partial class Plugin {
         public (bool Sucks, bool Gags, float Volume, int Suck, int Gag, float GagVolume)? Bj;   // (...and the sounds from their mouth: which)
         public (bool PussyOn, float Pussy, bool ButtOn, float Butt)? Holes;   // (DPS: their pussy, butthole open round it - how much)
         public (float From, float To)? BellyDepth;          // (where their belly starts to swell, and is all the way - m)
+        public (bool On, float Strength)? Faces;                       // (their reactive faces - Faces.cs)
         public (bool On, int Voice, float Volume, float Rate)? Moan;    // (their moans - Moans.cs)
         public (bool On, float At, float Give)? Knot;        // (their shaft's knot - Knot.cs)
         public (bool On, int Sound, float Boost, bool Echo)? Plap;     // (their impact sound - Plaps.cs)
@@ -266,7 +267,7 @@ public sealed partial class Plugin {
         if(holdPoseStep != 0 || holdPoseAt > 0) text.Append(",\"hps\":").Append(holdPoseStep);
         if(holdPoseAt > 0) text.Append(FormattableString.Invariant($",\"hpa\":{holdPoseAt:0.###}"));
         text.Append(HoldPosesState());   // (which way of holding hands: /slappy cpose)
-        return text.Append(LeadState()).Append(",\"lc\":").Append(claimCount).Append(HandConsentState()).Append(LeashConsentState()).Append(",\"lg\":").Append(letGoCount).Append(leashCarry ? $",\"lo\":1,\"lks\":\"{leashCarrySkin}\"" : string.Empty).Append(SelfSpotState()).Append(PhoneState()).Append(SignState()).Append(FaceState()).Append(CrouchState()).Append(DangleState()).Append(FollowState()).Append(UndressState()).Append(FightState()).Append(DpsState()).Append(JiggleState()).Append(ReactState()).Append(PlapState()).Append(KnotState()).Append(MoanState()).Append('}').ToString();
+        return text.Append(LeadState()).Append(",\"lc\":").Append(claimCount).Append(HandConsentState()).Append(LeashConsentState()).Append(",\"lg\":").Append(letGoCount).Append(leashCarry ? $",\"lo\":1,\"lks\":\"{leashCarrySkin}\"" : string.Empty).Append(SelfSpotState()).Append(PhoneState()).Append(SignState()).Append(FaceState()).Append(CrouchState()).Append(DangleState()).Append(FollowState()).Append(UndressState()).Append(FightState()).Append(DpsState()).Append(JiggleState()).Append(ReactState()).Append(PlapState()).Append(KnotState()).Append(MoanState()).Append(FaceMoodState()).Append('}').ToString();
     }
 
     private void SendHands() {
@@ -366,6 +367,7 @@ public sealed partial class Plugin {
         ReceivePlap(remote, d);
         ReceiveKnot(remote, d);
         ReceiveMoan(remote, d);
+        ReceiveFaceMood(remote, d);
         ReceiveUndress(remote, d);
         try { ReceiveDps(remote, d); } catch(Exception) { }
         try { ReceiveCarry(remote, d); } catch(Exception) { }

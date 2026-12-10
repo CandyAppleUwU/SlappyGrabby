@@ -212,6 +212,8 @@ public sealed class Settings : IPluginConfiguration {
     public int MoanVoiceMale;                   // ...the male one...
     public int MoanGender;                      // ...which: 0 as your character is, 1 female, 2 male
     public float MoanVolume = 1f;               // ...this loud (up to 2)
+    public bool FacesOn = true;                 // reactive faces in a DPS (Faces.cs)...
+    public float FaceStrength = 1f;             // ...this strong (0 to 1.5)
     public float MoanRate = 0.5f;               // ...this often (0.1 to 2 - 0.5: a moan on about every other thrust)
     public bool KnotOn;                         // DPS: a knot on your shaft...
     public float KnotAtCm = 4f;                 // ...this far from the base
@@ -740,6 +742,7 @@ public sealed partial class Plugin : IDalamudPlugin {
                 }
                 else if(arg.Equals("dangle", StringComparison.OrdinalIgnoreCase)) dangleWindow.Toggle();
                 else if(arg.Equals("emote record", StringComparison.OrdinalIgnoreCase)) { if(IsDev()) EmoteRecordCommand(); }
+                else if(arg.Equals("face record", StringComparison.OrdinalIgnoreCase)) { if(IsDev()) FaceRecordCommand(); }
                 else if(arg.Equals("redress", StringComparison.OrdinalIgnoreCase) || arg.Equals("dress", StringComparison.OrdinalIgnoreCase)) RedressCommand();
                 else if(arg.Equals("dress target", StringComparison.OrdinalIgnoreCase) || arg.Equals("redress target", StringComparison.OrdinalIgnoreCase)) RedressTargetCommand();
                 else if(DpsCommandText(arg)) { }
@@ -789,6 +792,9 @@ public sealed partial class Plugin : IDalamudPlugin {
     }
 
     public void Dispose() {
+        try { lineUp = null; if(lineUpFrozen.Count > 0) LineUpRelease(); } catch(Exception) { }
+        try { faceRecord?.Dispose(); } catch(Exception) { }
+        faceRecord = null;
         objectsGoing = true;   // (unloading: our objects go at once, not queued for a bone update that won't come)
         // (each step on its own: one that fails doesn't leave a hook or a handler behind in code that's gone)
         void Step(Action step) { try { step(); } catch(Exception ex) { try { Log.Warning($"[unload] {ex.Message}"); } catch(Exception) { } } }
@@ -919,6 +925,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         try {
             renderFrame++;
             EmoteRecordFrame();
+            FaceRecordFrame();
             LegTrace("start");
             using(Time("lineup")) LineUpRender();
             using(Time("dangle")) ApplyDangle(true);
@@ -937,6 +944,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             using(Time("limits")) ApplyJointLimits();
             using(Time("dps")) { ApplyDps(); ApplyDpsProp(); }
             using(Time("jiggle")) ApplyJiggle();
+            using(Time("faces")) ApplyFaceMoods();
             using(Time("mouth")) { ApplyMouths(); ApplyHoles(); }
             GposeExportFrame();
             WatchSnaps();

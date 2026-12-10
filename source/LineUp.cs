@@ -36,6 +36,7 @@ public sealed partial class Plugin {
     private readonly object lineUpGate = new();
     private (long Frame, bool Ok, Vector3 From, Vector3 To, float MyYaw, float TheirYaw, float MyRotation) lineUpSeen;
     private readonly Dictionary<nint, float> lineUpFrozen = new();   // (animation controls held still: their speed before)
+    private readonly HashSet<nint> lineUpFrozenActors = new();       // (whose they are - let go of once it's over)
 
     // (a DPS with you that's just kicked in: both your animations started over together, on your screen - theirs does the same)
     private readonly HashSet<(nint From, nint On, int Which)> dpsWereOn = new();
@@ -123,7 +124,7 @@ public sealed partial class Plugin {
         while(animSyncs.TryDequeue(out var pair)) { RestartAnimations(pair.A); RestartAnimations(pair.B); }
         var job = lineUp;
         var me = Objects.LocalPlayer?.Address ?? 0;
-        if(job == null || me == 0) { if(lineUpFrozen.Count > 0) LineUpRelease(me, job?.Partner ?? 0); return; }
+        if(job == null || me == 0) { if(lineUpFrozen.Count > 0) LineUpRelease(); return; }
         LineUpHold(me);
         LineUpHold(job.Partner);
         var ok = BonesCenter(me, job.Bottom ? LineUpHole(job.Which) : LineUpShaft(job.Which), out var from, out var myYaw) &
@@ -134,6 +135,8 @@ public sealed partial class Plugin {
 
     /// <summary>Every animation on them held at its start.</summary>
     private unsafe void LineUpHold(nint actor) {
+        if(actor == 0 || !ObjectAlive(actor)) return;
+        lineUpFrozenActors.Add(actor);
         foreach(var pointer in AnimationControls(actor)) {
             var control = (hkaDefaultAnimationControl*)pointer;
             if(!lineUpFrozen.ContainsKey(pointer)) {
@@ -146,10 +149,10 @@ public sealed partial class Plugin {
     }
 
     /// <summary>Let go: playing on from the start, together (only what's still the same animation, still held by us).</summary>
-    private unsafe void LineUpRelease(nint me, nint partner) {
+    private unsafe void LineUpRelease() {
         var live = new HashSet<nint>();
-        if(me != 0) live.UnionWith(AnimationControls(me));
-        if(partner != 0 && ObjectAlive(partner)) live.UnionWith(AnimationControls(partner));
+        foreach(var actor in lineUpFrozenActors) if(ObjectAlive(actor)) live.UnionWith(AnimationControls(actor));
+        lineUpFrozenActors.Clear();
         foreach(var (pointer, speed) in lineUpFrozen) {
             if(!live.Contains(pointer)) continue;
             var control = (hkaDefaultAnimationControl*)pointer;

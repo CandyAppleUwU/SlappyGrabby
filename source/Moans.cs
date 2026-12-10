@@ -78,7 +78,7 @@ public sealed partial class Plugin {
     }
 
     /// <summary>(The bone update) an impact on someone - giver or taken: maybe a moan from them.</summary>
-    private void MoanImpact(nint actor, float speed) => moanImpacts.Enqueue((actor, speed));
+    private void MoanImpact(nint actor, float speed) { moanImpacts.Enqueue((actor, speed)); FaceImpact(actor, speed); }
 
     /// <summary>Every frame (UI): whoever's in a DPS with moans on - now and then, and after impacts.</summary>
     private void UpdateMoans() {
