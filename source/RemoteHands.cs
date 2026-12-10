@@ -22,6 +22,8 @@ public sealed partial class Plugin {
         public string To = string.Empty;
         public float Grip = float.NaN, Wheel, Elbow;
         public int GripFrom;
+        public bool Stroking;
+        public float Tilt = float.NaN;
         public Vector2 Nudge;
         public float Thick;
         public bool ThumbToBase;
@@ -209,6 +211,7 @@ public sealed partial class Plugin {
                 if(hold.SlapId != 0) text.Append(",\"sl\":").Append(hold.SlapId).Append(hold.SlapGroup ? ",\"sg\":1" : string.Empty);   // (a slap by hand)
                 if(hold.HasChain) text.Append(",\"g\":").Append(F(MathF.Round(hold.GripT * 50) / 50));
                 if(hold.GripFrom != 0) text.Append(",\"gf\":").Append(hold.GripFrom);
+                if(hold.Stroking) text.Append(",\"st\":1,\"gl\":").Append(F(Math.Clamp(config.PenisGripTilt, 0f, 60f)));
                 if(hold.ThumbToBase) text.Append(",\"gb\":1");
                 if(hold.StrokeThick != 0) text.Append(",\"gk\":").Append(F(hold.StrokeThick));
                 if(hold.StrokeNudge != Vector2.Zero) text.Append(",\"gn\":[").Append(F(hold.StrokeNudge.X)).Append(',').Append(F(hold.StrokeNudge.Y)).Append(']');
@@ -312,6 +315,9 @@ public sealed partial class Plugin {
             var from = Num(h, "gf", 0f);
             w.GripFrom = from is 1f or 2f ? (int)from : 0;
             w.ThumbToBase = Num(h, "gb", 0f) == 1f;
+            w.Stroking = Num(h, "st", 0f) == 1f;
+            var tilt = Num(h, "gl", float.NaN);
+            w.Tilt = float.IsFinite(tilt) ? Math.Clamp(tilt, 0f, 60f) : float.NaN;
             var thickBy = Num(h, "gk", 0f);
             w.Thick = float.IsFinite(thickBy) ? Math.Clamp(thickBy, -0.02f, 0.04f) : 0f;
             if(h.TryGetProperty("gn", out var gn) && gn.ValueKind == JsonValueKind.Array && gn.GetArrayLength() == 2 &&
@@ -575,6 +581,8 @@ public sealed partial class Plugin {
                 hold.StrokeNudge = w.Nudge;
                 hold.StrokeThick = w.Thick;
                 hold.ThumbToBase = w.ThumbToBase;
+                if(w.Stroking) hold.Stroking = true;   // (stroking on their screen: stroking here too - not left to whether this DPS is known here)
+                hold.GripTilt = w.Tilt;
                 // the clicked spot: the nearest skin point of that part here (their skin and ours are the same models)
                 if(w.Clicked != hold.ClickedRest) { hold.ClickedRest = w.Clicked; hold.ClickedCloud = null; hold.ClickedVertex = -1; }
                 if(hold.ClickedRest is { } rest && hold.ClickedCloud == null && skins.TryGetValue(target, out var cloud) && cloud.Done) {

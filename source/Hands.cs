@@ -101,7 +101,8 @@ public sealed partial class Plugin {
         public Vector2 StrokeNudge;
         public float StrokeThick;
         public bool ThumbToBase;             // (a stroking hand: the thumb toward the base, not the tip)            // (a stroking hand: the shaft taken as this much thicker for the grip - metres, on its radius)          // (a stroking hand: moved off the shaft by its owner - left / right, up / down of it, metres)         // (the thumb's end GripFrom's way round was worked out for)                // the penis grip, a hand DPS's (as its owner set it): 0 where the arm comes from, 1 over the top (palm down onto it), 2 from underneath (palm up)
-        public bool Stroking;               // a hand DPS's (HandDps.cs): the shaft isn't stilled by it - it moves as animated and is tugged by the strokes
+        public bool Stroking;
+        public float GripTilt = float.NaN;  // (a pair's stroking hand: their own grip slant - the same on every screen; NaN: yours)               // a hand DPS's (HandDps.cs): the shaft isn't stilled by it - it moves as animated and is tugged by the strokes
         public bool World;                  // resting on the world (a wall, a table, the floor) - not on anyone: SurfaceWorld stays put
         public bool Loose;                  // an ear / the tail: GripPointWorld / ShaftDirWorld are where the hand holds it (not the penis's chain)
         public float Distance(Settings config) => HandDistanceLocked ? LockedHandDistance : float.IsNaN(Wheel) ? config.HandDistance : Wheel;
@@ -645,7 +646,9 @@ public sealed partial class Plugin {
             hold.Size = t.Size;
             if(!float.IsNaN(hold.GripGoal)) {
                 // middle-dragged along the shaft: slides there
-                var step = 1 - MathF.Exp(-Math.Clamp(ImGui.GetIO().DeltaTime, 0, 0.1f) * GlideSpeed);
+                // (a pair's stroking hand: quick - its spot comes ~10 times a second, a slow glide never got to the ends of
+                // a stroke: small, stuck-looking strokes)
+                var step = 1 - MathF.Exp(-Math.Clamp(ImGui.GetIO().DeltaTime, 0, 0.1f) * (hold.Stroking ? 30f : GlideSpeed));
                 hold.GripT += (hold.GripGoal - hold.GripT) * step;
                 if(MathF.Abs(hold.GripGoal - hold.GripT) < 0.002f) { hold.GripT = hold.GripGoal; hold.GripGoal = float.NaN; }
                 hold.StartT = hold.GripT;
@@ -705,7 +708,7 @@ public sealed partial class Plugin {
     private bool ShaftGripFromArm(HandHold hold, int side, Vector3 shaftAt, Vector3 z, Vector3 x, Vector3 y, Vector3 shoulder,
         out Vector3 radial, out Vector3 palmFace, out Vector3 fingerWay) {
         radial = palmFace = fingerWay = default;
-        if(!config.PenisAdaptiveGrip) return false;
+        if(!AdaptiveGrip(hold)) return false;
         var reach = shaftAt - shoulder;
         if(reach.LengthSquared() < 1e-8f) return false;
         var a = Vector3.Normalize(reach);
@@ -781,7 +784,7 @@ public sealed partial class Plugin {
         } else hold.GripWrongSince = null;
         var thumbWay = z * hold.GripThumb;
         palmFace = SafeNormal(Vector3.Cross(thumbWay * handed, hand), x);
-        var slant = Math.Clamp(config.PenisGripTilt + 10f * MathF.Abs(az), 0f, 30f) * MathF.PI / 180;   // (more and the fingers lie along it: no wrap)
+        var slant = Math.Clamp((float.IsNaN(hold.GripTilt) ? config.PenisGripTilt : hold.GripTilt) + 10f * MathF.Abs(az), 0f, 30f) * MathF.PI / 180;   // (more and the fingers lie along it: no wrap)
         fingerWay = SafeNormal(hand * MathF.Cos(slant) + thumbWay * MathF.Sin(slant), hand);
         // turning over: from how it held it to the new way, over about a third of a second (the palm swings round the shaft)
         if(hold.GripFlipping) {
@@ -1199,7 +1202,7 @@ public sealed partial class Plugin {
             // the penis grip (made for the arm): the thumb closes straight onto the shaft, round the line that takes it
             // there - and far enough to, whatever its thickness (from the example's few degrees it floated off a thin
             // one, and sank into a thick one)
-            if(thumb && tubeOn && config.PenisAdaptiveGrip && ZoneDef.All[hold.Zone].Kind == ZoneKind.Penis) {
+            if(thumb && tubeOn && AdaptiveGrip(hold) && ZoneDef.All[hold.Zone].Kind == ZoneKind.Penis) {
                 var thumbLine = SafeNormal(pivotB - pivotA, f);
                 var nearTip = pivotB + (pivotB - pivotA) * 0.9f;
                 var off = nearTip - tubeAt;
@@ -1385,6 +1388,10 @@ public sealed partial class Plugin {
     };
 
     /// <summary>Hands only grab these (the rest: the normal grab).</summary>
+    /// <summary>The penis grip made for the arm: as you've set it - always for a stroking hand (a hand DPS), so it's
+    /// the same on every screen whatever each one's own setting.</summary>
+    private bool AdaptiveGrip(HandHold hold) => config.PenisAdaptiveGrip || hold.Stroking;
+
     private static bool HandsGrab(ZoneDef def) => def.Kind is ZoneKind.Breasts or ZoneKind.Butt or ZoneKind.Skin or ZoneKind.Hand or ZoneKind.Penis
         or ZoneKind.Ears or ZoneKind.Tail or ZoneKind.Balls;
 
@@ -2288,7 +2295,7 @@ public sealed partial class Plugin {
             // (someone else held - a hug, a hand on their back: their body too, for your arm to go round)
             // (the penis grip made for the arm: theirs too - reaching round from beside / behind them, the arm went
             // through their hip)
-            var gripRound = grip && config.PenisAdaptiveGrip && hold.Actor != actor;
+            var gripRound = grip && AdaptiveGrip(hold) && hold.Actor != actor;
             if(torsoOn && hold.Actor != actor && def.Kind != ZoneKind.Hand && (!grip || gripRound)) AddTorsoOf(hold.Actor, rootAt, rootTurn, rootScale);
             // holding hands: the elbow back and a little out, like an arm hanging relaxed (not wherever the walk / idle
             // animation had it - near straight, that can be forward, and the arm looks broken)

@@ -110,8 +110,16 @@ public sealed partial class Plugin {
         }
         // strokes - each one coming back down to the base end: the giver's moan, their face (whoever's hand it is)
         var seen = new HashSet<(nint, nint, int)>();
-        foreach(var (from, on, which, _) in dpsNow) {
-            if(!DpsHand(which)) continue;
+        // (the DPS here - and pairs' stroking hands this game doesn't know the DPS of: on themselves, say)
+        var strokes = new List<(nint From, nint On, int Which)>();
+        foreach(var (from, on, which, _) in dpsNow) if(DpsHand(which)) strokes.Add((from, on, which));
+        foreach(var remote in remotes.Values) {
+            if(remote.Owner == 0) continue;
+            foreach(var h in remote.Hands)
+                if(h is { Stroking: true, Releasing: false } && h.Zone == PenisZone && !strokes.Contains((h.Actor, remote.Owner, h.Side == 0 ? DpsLeftHand : DpsRightHand)))
+                    strokes.Add((h.Actor, remote.Owner, h.Side == 0 ? DpsLeftHand : DpsRightHand));
+        }
+        foreach(var (from, on, which) in strokes) {
             var key = (from, on, which);
             seen.Add(key);
             var side = which == DpsLeftHand ? 0 : 1;
