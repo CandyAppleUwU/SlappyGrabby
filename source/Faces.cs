@@ -43,11 +43,11 @@ public sealed partial class Plugin {
     }
 
     private string FaceMoodState() => !config.DpsOn || SelfLalafell ? string.Empty :
-        FormattableString.Invariant($",\"fx\":[{(config.FacesOn ? 1 : 0)},{Math.Clamp(config.FaceStrength, 0f, 1.5f):0.##}]");
+        FormattableString.Invariant($",\"fm\":[{(config.FacesOn ? 1 : 0)},{Math.Clamp(config.FaceStrength, 0f, 1.5f):0.##}]");
 
     private static void ReceiveFaceMood(RemotePlayer remote, JsonElement d) {
         remote.Faces = null;
-        if(!d.TryGetProperty("fx", out var f) || f.ValueKind != JsonValueKind.Array || f.GetArrayLength() != 2) return;
+        if(!d.TryGetProperty("fm", out var f) || f.ValueKind != JsonValueKind.Array || f.GetArrayLength() != 2) return;
         if(!f[0].TryGetInt32(out var on) || !f[1].TryGetSingle(out var strength) || !float.IsFinite(strength)) return;
         remote.Faces = (on != 0, Math.Clamp(strength, 0f, 1.5f));
     }
