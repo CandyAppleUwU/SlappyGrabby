@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Text.Json;
@@ -105,7 +106,7 @@ public sealed partial class Plugin {
         if(!config.DpsOn || SelfLalafell) return string.Empty;
         var s = JiggleSettings(config);
         var (from, to) = BellyDepths(config);
-        return FormattableString.Invariant($",\"jg\":[{s[0]:0.##},{s[1]:0.##},{s[2]:0.##},{s[3]:0.##}],\"jgd\":[{from:0.###},{to:0.###}],\"jgs\":[{string.Join(",", JigglePartStyles(config))}]");
+        return FormattableString.Invariant($",\"jg\":[{s[0]:0.##},{s[1]:0.##},{s[2]:0.##},{s[3]:0.##}],\"jgd\":[{from:0.###},{to:0.###}],\"jgs\":[{string.Join(",", JigglePartStyles(config))}],\"mo\":[{(config.MouthOpens ? 1 : 0)},{Math.Clamp(config.MouthJaw, 0f, 40f):0.#},{(config.ThroatOn ? Math.Clamp(config.ThroatStrength, 0f, 3f) : 0f):0.##},{Math.Clamp(config.ThroatDepthFrom, 0f, ThroatDeepest):0.###},{Math.Clamp(config.ThroatDepthTo, 0f, ThroatDeepest):0.###},{(config.BjSucks ? 1 : 0)},{(config.BjGags ? 1 : 0)},{Math.Clamp(config.BjVolume, 0f, 2f):0.##},{Math.Clamp(config.BjSuckSound, 0, BjSuckNames.Length - 1)},{Math.Clamp(config.BjGagSound, 0, BjGagNames.Length - 1)},{Math.Clamp(config.BjGagVolume, 0f, 2f):0.##}],\"ho\":[{(config.PussyOpens ? 1 : 0)},{Math.Clamp(config.PussyStrength, 0f, 2f):0.##},{(config.ButtholeOpens ? 1 : 0)},{Math.Clamp(config.ButtholeStrength, 0f, 2f):0.##}]");
     }
 
     private static void ReceiveJiggle(RemotePlayer remote, JsonElement d) {
@@ -127,6 +128,24 @@ public sealed partial class Plugin {
                 remote.JiggleStyle = each;
             }
         }
+        remote.MouthOpens = null; remote.MouthJaw = null; remote.Throat = null; remote.ThroatDepth = null; remote.Bj = null;
+        if(d.TryGetProperty("mo", out var mouth) && mouth.ValueKind == JsonValueKind.Array && mouth.GetArrayLength() >= 2 &&
+           mouth[0].ValueKind == JsonValueKind.Number && mouth[1].ValueKind == JsonValueKind.Number &&
+           mouth[0].TryGetInt32(out var mouthOn) && mouth[1].TryGetSingle(out var mouthJaw) && float.IsFinite(mouthJaw)) {
+            remote.MouthOpens = mouthOn != 0;
+            remote.MouthJaw = Math.Clamp(mouthJaw, 0f, 40f);
+            if(mouth.GetArrayLength() >= 3 && mouth[2].ValueKind == JsonValueKind.Number && mouth[2].TryGetSingle(out var throat) && float.IsFinite(throat))
+                remote.Throat = Math.Clamp(throat, 0f, 3f);
+            float? At(int i) => mouth.GetArrayLength() > i && mouth[i].ValueKind == JsonValueKind.Number && mouth[i].TryGetSingle(out var v) && float.IsFinite(v) ? v : null;
+            if(At(3) is { } throatFrom && At(4) is { } throatTo) remote.ThroatDepth = (Math.Clamp(throatFrom, 0f, ThroatDeepest), Math.Clamp(throatTo, 0f, ThroatDeepest));
+            if(At(5) is { } sucks && At(6) is { } gags && At(7) is { } bjVolume)
+                remote.Bj = (sucks != 0, gags != 0, Math.Clamp(bjVolume, 0f, 2f), At(8) is { } suck ? Math.Clamp((int)suck, 0, BjSuckNames.Length - 1) : 0, At(9) is { } gag ? Math.Clamp((int)gag, 0, BjGagNames.Length - 1) : 0,
+                    At(10) is { } gagVolume ? Math.Clamp(gagVolume, 0f, 2f) : Math.Clamp(bjVolume, 0f, 2f));
+        }
+        remote.Holes = null;
+        if(d.TryGetProperty("ho", out var ho) && ho.ValueKind == JsonValueKind.Array && ho.GetArrayLength() == 4 && ho.EnumerateArray().All(v => v.ValueKind == JsonValueKind.Number) &&
+           ho[1].TryGetSingle(out var pussy) && float.IsFinite(pussy) && ho[3].TryGetSingle(out var butt) && float.IsFinite(butt))
+            remote.Holes = (ho[0].TryGetInt32(out var pOn) && pOn != 0, Math.Clamp(pussy, 0f, 2f), ho[2].TryGetInt32(out var bOn) && bOn != 0, Math.Clamp(butt, 0f, 2f));
         remote.BellyDepth = null;
         if(d.TryGetProperty("jgd", out var depth) && depth.ValueKind == JsonValueKind.Array && depth.GetArrayLength() == 2 &&
            depth[0].ValueKind == JsonValueKind.Number && depth[0].TryGetSingle(out var a) && float.IsFinite(a) &&
@@ -201,6 +220,11 @@ public sealed partial class Plugin {
                 CountImpact(from, on);
                 MoanImpact(from, t.Fastest);
                 if(LoggingOn) Log.Debug($"[jiggle] impact {t.Fastest:0.00} m/s at {deepest:0.000} of {length:0.000}");
+            }
+            // (the mouth: each stroke back out - the sounds of it, and the one giving's moans)
+            if(which == 2 && weight > 0.5f && t.Top - deepest > 0.01f && t.Fastest > 0.03f && now - t.LastImpact > 0.18) {
+                t.LastImpact = now;
+                MouthStroke(from, on, t.Fastest, length - deepest);
             }
             t.Top = far;
             t.Fastest = 0f;

@@ -89,6 +89,12 @@ public sealed partial class Plugin {
         public readonly HashSet<string> TouchDenies = new();   // (whose grabs and slaps they've turned off - HandConsent.cs)
         public bool KissCrouch = true;                       // (their legs take part in a kiss - on them, too: their own setting)
         public float[] DangleStrength = { 1f, 1f, 1f, 1f, 1f };
+        public bool? MouthOpens;                             // (DPS mouth: their face goes with it - and the jaw how far)
+        public float? MouthJaw;
+        public float? Throat;                                // (...and their throat's swell: 0 off)
+        public (float From, float To)? ThroatDepth;          // (...from how deep, to how deep)
+        public (bool Sucks, bool Gags, float Volume, int Suck, int Gag, float GagVolume)? Bj;   // (...and the sounds from their mouth: which)
+        public (bool PussyOn, float Pussy, bool ButtOn, float Butt)? Holes;   // (DPS: their pussy, butthole open round it - how much)
         public (float From, float To)? BellyDepth;          // (where their belly starts to swell, and is all the way - m)
         public (bool On, int Voice, float Volume, float Rate)? Moan;    // (their moans - Moans.cs)
         public (bool On, float At, float Give)? Knot;        // (their shaft's knot - Knot.cs)

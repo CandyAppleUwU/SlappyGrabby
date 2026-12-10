@@ -315,6 +315,61 @@ public sealed partial class Plugin {
                 if(ImGui.SliderFloat("Depth##bellyto", ref depthTo, 0f, BellyDeepest * 100f, "%.0f cm")) { config.BellyDepthTo = Math.Clamp(depthTo / 100f, 0f, BellyDeepest); if(config.BellyDepthFrom > config.BellyDepthTo - 0.01f) config.BellyDepthFrom = MathF.Max(config.BellyDepthTo - 0.01f, 0f); changed = true; }
                 ImGui.Unindent();
             }
+            // (the mouth's own: lit while something's in yours)
+            var mouthBusy = plugin.ReceivingMouth();
+            if(mouthBusy) {
+                ImGui.PushStyleColor(ImGuiCol.Header, new Vector4(0.75f, 0.25f, 0.55f, 0.85f));
+                ImGui.PushStyleColor(ImGuiCol.HeaderHovered, new Vector4(0.85f, 0.32f, 0.63f, 0.9f));
+            }
+            var blowjobOpen = ImGui.CollapsingHeader("Blowjob###dpsblowjob");
+            if(mouthBusy) ImGui.PopStyleColor(2);
+            if(blowjobOpen) {
+                ImGui.Indent();
+                // (the mouth: the face goes with it)
+                changed |= ImGui.Checkbox("Mouth opens##mouthopens", ref config.MouthOpens);
+                ImGui.SameLine(130 * Scale);
+                ImGui.SetNextItemWidth(160 * Scale);
+                // (how wide: 100% as the shape was made - kept as the jaw's degrees, 18 to the 100%)
+                var openPercent = Math.Clamp(config.MouthJaw / 18f, 0.25f, 2f) * 100f;
+                if(ImGui.SliderFloat("##mouthjaw", ref openPercent, 25f, 200f, "%.0f%%")) { config.MouthJaw = Math.Clamp(openPercent / 100f, 0.25f, 2f) * 18f; changed = true; }
+                changed |= ImGui.Checkbox("Throat bulge##throaton", ref config.ThroatOn);
+                ImGui.SameLine(130 * Scale);
+                ImGui.SetNextItemWidth(160 * Scale);
+                var throatPercent = config.ThroatStrength * 100f;
+                if(ImGui.SliderFloat("##throatstrength", ref throatPercent, 0f, 300f, "%.0f%%")) { config.ThroatStrength = Math.Clamp(throatPercent / 100f, 0f, 3f); changed = true; }
+                // (the throat: from how deep in it starts, to how deep it's all the way - its own, not the belly's)
+                var throatFrom = config.ThroatDepthFrom * 100f;
+                var throatTo = config.ThroatDepthTo * 100f;
+                ImGui.SetCursorPosX(130 * Scale);
+                ImGui.SetNextItemWidth(78 * Scale);
+                if(ImGui.SliderFloat("##throatfrom", ref throatFrom, 0f, ThroatDeepest * 100f, "%.0f cm")) { config.ThroatDepthFrom = Math.Clamp(throatFrom / 100f, 0f, ThroatDeepest); if(config.ThroatDepthTo < config.ThroatDepthFrom + 0.01f) config.ThroatDepthTo = MathF.Min(config.ThroatDepthFrom + 0.01f, ThroatDeepest); changed = true; }
+                ImGui.SameLine(0, 4 * Scale);
+                ImGui.SetNextItemWidth(78 * Scale);
+                if(ImGui.SliderFloat("Depth##throatto", ref throatTo, 0f, ThroatDeepest * 100f, "%.0f cm")) { config.ThroatDepthTo = Math.Clamp(throatTo / 100f, 0f, ThroatDeepest); if(config.ThroatDepthFrom > config.ThroatDepthTo - 0.01f) config.ThroatDepthFrom = MathF.Max(config.ThroatDepthTo - 0.01f, 0f); changed = true; }
+                // (its sounds: sucking, and gagging past where the throat starts - each on or off, which, how loud)
+                changed |= ImGui.Checkbox("Sucks##bjsucks", ref config.BjSucks);
+                ImGui.SameLine(130 * Scale);
+                ImGui.SetNextItemWidth(160 * Scale);
+                var suckPick = Math.Clamp(config.BjSuckSound, 0, BjSuckNames.Length - 1);
+                if(ImGui.Combo("##bjsuckpick", ref suckPick, BjSuckNames, BjSuckNames.Length)) { config.BjSuckSound = suckPick; changed = true; }
+                ImGui.SameLine(0, 4 * Scale);
+                ImGui.SetNextItemWidth(90 * Scale);
+                var suckPercent = Math.Clamp(config.BjVolume, 0f, 2f) * 100f;
+                if(ImGui.SliderFloat("##bjvolume", ref suckPercent, 0f, 200f, "%.0f%%")) { config.BjVolume = Math.Clamp(suckPercent / 100f, 0f, 2f); changed = true; }
+                changed |= ImGui.Checkbox("Gags##bjgags", ref config.BjGags);
+                ImGui.SameLine(130 * Scale);
+                ImGui.SetNextItemWidth(160 * Scale);
+                var gagPick = Math.Clamp(config.BjGagSound, 0, BjGagNames.Length - 1);
+                if(ImGui.Combo("##bjgagpick", ref gagPick, BjGagNames, BjGagNames.Length)) { config.BjGagSound = gagPick; changed = true; }
+                ImGui.SameLine(0, 4 * Scale);
+                ImGui.SetNextItemWidth(90 * Scale);
+                var gagPercent = Math.Clamp(config.BjGagVolume, 0f, 2f) * 100f;
+                if(ImGui.SliderFloat("##bjgagvolume", ref gagPercent, 0f, 200f, "%.0f%%")) { config.BjGagVolume = Math.Clamp(gagPercent / 100f, 0f, 2f); changed = true; }
+                ImGui.Unindent();
+            }
+            // (the butthole, the pussy: they open round it - each lit while something's in it)
+            changed |= HoleHeader("Butthole###dpsbutthole", 1, ref config.ButtholeOpens, ref config.ButtholeStrength);
+            changed |= HoleHeader("Pussy###dpspussy", 0, ref config.PussyOpens, ref config.PussyStrength);
             if(ImGui.CollapsingHeader("Moans (Voice volume)###dpsmoans")) {
                 ImGui.Indent();
                 changed |= plugin.DrawMoans();
@@ -331,6 +386,27 @@ public sealed partial class Plugin {
                 ImGui.Unindent();
             }
             DpsPose();
+            return changed;
+        }
+
+        /// <summary>A spot's own dropdown: whether it opens round it, and how much - lit while something's in it.</summary>
+        private bool HoleHeader(string label, int which, ref bool opens, ref float strength) {
+            var changed = false;
+            var busy = plugin.ReceivingIn(which);
+            if(busy) {
+                ImGui.PushStyleColor(ImGuiCol.Header, new Vector4(0.75f, 0.25f, 0.55f, 0.85f));
+                ImGui.PushStyleColor(ImGuiCol.HeaderHovered, new Vector4(0.85f, 0.32f, 0.63f, 0.9f));
+            }
+            var open = ImGui.CollapsingHeader(label);
+            if(busy) ImGui.PopStyleColor(2);
+            if(!open) return false;
+            ImGui.Indent();
+            changed |= ImGui.Checkbox($"Opens##holeopens{which}", ref opens);
+            ImGui.SameLine(130 * Scale);
+            ImGui.SetNextItemWidth(160 * Scale);
+            var percent = Math.Clamp(strength, 0f, 2f) * 100f;
+            if(ImGui.SliderFloat($"##holestrength{which}", ref percent, 0f, 200f, "%.0f%%")) { strength = Math.Clamp(percent / 100f, 0f, 2f); changed = true; }
+            ImGui.Unindent();
             return changed;
         }
 
@@ -361,7 +437,14 @@ public sealed partial class Plugin {
             foreach(var i in DpsOrder) {
                 var name = char.ToUpperInvariant(DpsNames[i][0]) + DpsNames[i][1..];
                 if(collapse) ImGui.SetNextItemOpen(false);   // (closed whenever the window's opened)
-                if(!ImGui.CollapsingHeader($"{name}###dpshole{i}")) continue;
+                var lit = plugin.ReceivingIn(i);   // (yours in use: lit)
+                if(lit) {
+                    ImGui.PushStyleColor(ImGuiCol.Header, new Vector4(0.75f, 0.25f, 0.55f, 0.85f));
+                    ImGui.PushStyleColor(ImGuiCol.HeaderHovered, new Vector4(0.85f, 0.32f, 0.63f, 0.9f));
+                }
+                var spotOpen = ImGui.CollapsingHeader($"{name}###dpshole{i}");
+                if(lit) ImGui.PopStyleColor(2);
+                if(!spotOpen) continue;
                 plugin.dpsShowMask |= 1 << i;   // (open: its points are shown on you)
                 var hole = plugin.MyHole(i);
                 ImGui.Indent();
@@ -378,10 +461,14 @@ public sealed partial class Plugin {
                 ImGui.SetNextItemWidth(width);
                 var centimetres = hole.InOut * 100;
                 if(ImGui.SliderFloat($"In / out##dps{i}", ref centimetres, -5f, 5f, "%.1f cm")) { hole.InOut = centimetres / 100; changed = true; }
+                // (the start moved a little: left / right, up / down, forward / back)
+                var start = hole.StartBy * 100;
                 ImGui.SetNextItemWidth(width);
-                changed |= ImGui.SliderFloat($"Tilt up / down##dps{i}", ref hole.Tilt, -45f, 45f, "%.0f deg");
+                if(ImGui.SliderFloat($"Left / right##dpsstart{i}", ref start.X, -5f, 5f, "%.1f cm")) { hole.StartBy = start / 100; changed = true; }
                 ImGui.SetNextItemWidth(width);
-                changed |= ImGui.SliderFloat($"Turn left / right##dps{i}", ref hole.Turn, -45f, 45f, "%.0f deg");
+                if(ImGui.SliderFloat($"Up / down##dpsstart{i}", ref start.Y, -5f, 5f, "%.1f cm")) { hole.StartBy = start / 100; changed = true; }
+                ImGui.SetNextItemWidth(width);
+                if(ImGui.SliderFloat($"Forward / back##dpsstart{i}", ref start.Z, -5f, 5f, "%.1f cm")) { hole.StartBy = start / 100; changed = true; }
 
                 // the middle: as deep as it goes - past it, it's pushed into itself
                 ImGui.TextColored(new Vector4(0.8f, 0.8f, 0.8f, 1f), "Middle (as deep as it goes - past it, it's pushed into itself)");

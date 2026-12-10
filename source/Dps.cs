@@ -19,7 +19,8 @@ public sealed class DpsHole {
     public Vector3 At;       // (against its bone: model units)
     public Vector3 Way;      // (the way in, against its bone)
     public float InOut;      // further in (+) / out (-) along the way, m
-    public float Tilt, Turn; // the way in tipped up / down, turned left / right - degrees
+    public float Tilt, Turn; // the way in tipped up / down, turned left / right - degrees (no longer set: 0)
+    public Vector3 StartBy;  // the start moved: left (+x) / up (+y) / forward (+z) in the body's own axes, m
     public float MidAlong = 0.5f;   // the point between the spot and the inside point: how far along from the one to the other...
     public Vector3 Mid;             // ...and moved off that line: left (+x) / up (+y) / forward (+z) in the body's own axes, m
     public Vector3 Inside;   // where inside the body the way in heads for, moved from where it is as it comes: left (+x) /
@@ -66,11 +67,10 @@ public sealed partial class Plugin {
 
     /// <summary>A pair's side of it, as they tell it.</summary>
     private sealed class DpsSide {
-        public string To = string.Empty;         // whom theirs is with (their character's hash)
-        public int Hole;
-        public bool Bottom;                      // (false: theirs into that one's spot - true: that one's into theirs)
-        public bool Fresh;                       // (just changed, and it's with you: it replaces what you had going with them)
-        public string Said = string.Empty;       // (what of it you've been told in chat)
+        // each one theirs is in: with whom (their character's hash), which spot, and which way round (false: theirs into
+        // that one's spot - true: that one's into theirs) - any number at once
+        public readonly List<(string To, int Hole, bool Bottom)> Links = new();
+        public readonly HashSet<string> Said = new();   // (what of it you've been told in chat)
         public DpsHole?[] Holes = new DpsHole?[3];
         public readonly HashSet<string> Accepts = new();   // whom they've said yes to, right now
         public double AskedAt = -100;
@@ -78,10 +78,10 @@ public sealed partial class Plugin {
 
     /// <summary>A spot as it comes (set up on one body - near enough on most; clicked / tuned on your own where not).</summary>
     internal static DpsHole DpsDefault(int which) => which switch {
-        0 => new DpsHole { Set = true, At = new(0.18637f, -0.0107f, 0.00021f), Way = new(-0.99694f, 0.03958f, -0.06738f), MidAlong = 0.19f, Mid = new(0f, 0f, -0.014f) },
-        1 => new DpsHole { Set = true, At = new(0.1739f, 0.04225f, -0.00756f), Way = new(-0.63795f, -0.18798f, -0.74678f), MidAlong = 0.05f, Mid = new(0f, 0f, 0.031f) },
-        _ => new DpsHole { Set = true, At = new(0.06193f, 0.01775f, 0.00254f), Way = new(-0.13414f, -0.97653f, -0.16851f), InOut = -0.003f,
-            Inside = new(0.008f, 0.223f, 0.044f), MidAlong = 0.05f, Mid = new(0f, -0.003f, -0.054f) },
+        0 => new DpsHole { Set = true, At = new(0.18637f, -0.0107f, 0.00021f), Way = new(-0.99694f, 0.03958f, -0.06738f), StartBy = new(0f, 0f, -0.025f), MidAlong = 0.13f, Mid = new(0f, 0f, -0.006f) },
+        1 => new DpsHole { Set = true, At = new(0.1739f, 0.04225f, -0.00756f), Way = new(-0.63795f, -0.18798f, -0.74678f), StartBy = new(0.007f, 0f, -0.005f), MidAlong = 0.13f, Mid = new(0f, 0f, 0.012f) },
+        _ => new DpsHole { Set = true, At = new(0.06193f, 0.01775f, 0.00254f), Way = new(-0.13414f, -0.97653f, -0.16851f), InOut = 0f,
+            Inside = new(0.008f, 0.164f, 0.060f), MidAlong = 0.05f, Mid = new(0f, 0.023f, -0.052f) },
     };
 
     /// <summary>One of your spots - as it comes until you've set it up yourself.</summary>
@@ -140,13 +140,16 @@ public sealed partial class Plugin {
     /// they are, used the frame after.</summary>
     internal int dpsShowMask;
 
-    // yours, going
-    private nint dpsTarget;
-    private string dpsTo = string.Empty;
-    private int dpsHole;
-    private bool dpsBottom;      // (false: yours into their spot - "top"; true: theirs into yours - "bottom")
-    private bool dpsWasOn;       // (they'd said yes: their yes gone again is them ending it)
-    private double dpsFarSince = -1;
+    // yours, going - any number at once: top with one, bottom with another (your one shaft in one place at a time)
+    private sealed class MyDps {
+        public nint Target;
+        public string To = string.Empty;
+        public int Hole;
+        public bool Bottom;      // (false: yours into their spot - "top"; true: theirs into yours - "bottom")
+        public bool WasOn;       // (they'd said yes: their yes gone again is them ending it)
+        public double FarSince = -1;
+    }
+    private readonly List<MyDps> myDps = new();
     // (consent, as whoever it's done to)
     private readonly HashSet<string> dpsOnce = new();
     private readonly Dictionary<string, DateTime> dpsDenied = new();
@@ -200,56 +203,60 @@ public sealed partial class Plugin {
     /// (bottom). The same again: stop.</summary>
     internal void DpsCommand(int which, bool bottom) {
         if(Objects.LocalPlayer is not { } self) return;
-        if(dpsTarget != 0) {
-            var same = which == dpsHole && bottom == dpsBottom && Targets.Target is { } t && (t.Address == dpsTarget || PairOfCopy(t.Address) == dpsTarget);
-            DpsStop(same ? "stopped." : string.Empty);
-            if(same) return;
-        }
         if(!config.DpsOn) { config.DpsOn = true; Save(); }   // (used: on)
         if(NoFollowHere || Client.IsGPosing) { Say("[Slappy & Grabby] not in a duty, PvP or GPose."); return; }
         if(SelfLalafell) return;
         if(Targets.Target is not { } target || target.Address == self.Address) { Say("[Slappy & Grabby] target who first."); return; }
         var who = PairOfCopy(target.Address) is var real and not 0 ? real : target.Address;
+        // (the same again with them: that one stops - the rest go on)
+        if(myDps.FirstOrDefault(m => m.Target == who && m.Hole == which && m.Bottom == bottom) is { } again) { DpsStop(again, "stopped."); return; }
         if(DrawnLalafell(who)) return;
         if(!bottom && !DpsChain(self.Address, out _)) { Say("[Slappy & Grabby] your body has no shaft bones to bend (it needs a body mod with them) - /slappy bot is theirs into yours."); return; }
         if(bottom && !DpsChain(who, out _)) { Say($"[Slappy & Grabby] {NameOf(who)}'s body has no shaft bones to bend - /slappy top is yours into theirs."); return; }
         var what = bottom ? $"{NameOf(who)}'s into your {DpsNames[which]}" : $"yours into {NameOf(who)}'s {DpsNames[which]}";
-        if(who == testClone && testClone != 0) {
-            dpsTarget = who; dpsTo = string.Empty; dpsHole = which; dpsBottom = bottom; dpsFarSince = -1; dpsWasOn = false;
-            Say($"[Slappy & Grabby] DPS: {what} (your copy). /slappy stop ends it.");
-            dpsWindow.IsOpen = true;
-            return;
+        string ident;
+        if(who == testClone && testClone != 0) ident = string.Empty;
+        else {
+            if(IdentOf(who) is not { Length: > 0 } id) { Say("[Slappy & Grabby] only your pairs (and your test copy)."); return; }
+            ident = id;
+            if(RemoteFor(who) is not { } remote) {
+                if(PairUidHere(ident, out var why) is not { } uid) { Say($"[Slappy & Grabby] can't with {NameOf(who)}: {why}"); return; }
+                if(!remotes.ContainsKey(uid)) remotes[uid] = new RemotePlayer { Uid = uid };
+                remote = remotes[uid];
+            }
+            if(!bottom && remote.Dps.Holes[which] is not { Set: true }) { Say($"[Slappy & Grabby] {NameOf(who)} has DPS off - or isn't on this version."); return; }
         }
-        if(IdentOf(who) is not { Length: > 0 } ident) { Say("[Slappy & Grabby] only your pairs (and your test copy)."); return; }
-        if(RemoteFor(who) is not { } remote) {
-            if(PairUidHere(ident, out var why) is not { } uid) { Say($"[Slappy & Grabby] can't with {NameOf(who)}: {why}"); return; }
-            if(!remotes.ContainsKey(uid)) remotes[uid] = new RemotePlayer { Uid = uid };
-            remote = remotes[uid];
-        }
-        if(!bottom && remote.Dps.Holes[which] is not { Set: true }) { Say($"[Slappy & Grabby] {NameOf(who)} has DPS off - or isn't on this version."); return; }
-        dpsTarget = who; dpsTo = ident; dpsHole = which; dpsBottom = bottom; dpsFarSince = -1; dpsWasOn = false;
-        remote.Dps.Fresh = false;   // (yours is the newer one now)
-        Say($"[Slappy & Grabby] DPS: {what} - they're asked first, unless they ticked DPS for you. /slappy stop ends it.");
+        // (your one shaft: in one place - a new top ends the one before; one of yours taken by one at a time - a new
+        // bottom in the same spot ends the one before)
+        foreach(var old in myDps.ToArray())
+            if((!bottom && !old.Bottom) || (bottom && old.Bottom && old.Hole == which) || old.Target == who) DpsStop(old, string.Empty);
+        if(myDps.Count >= 6) DpsStop(myDps[0], string.Empty);
+        myDps.Add(new MyDps { Target = who, To = ident, Hole = which, Bottom = bottom });
+        Say(ident.Length == 0 ? $"[Slappy & Grabby] DPS: {what} (your copy). /slappy stop ends it."
+            : $"[Slappy & Grabby] DPS: {what} - they're asked first, unless they ticked DPS for you. /slappy stop ends it.");
         dpsWindow.IsOpen = true;
     }
 
+    private void DpsStop(MyDps one, string why) {
+        if(!myDps.Remove(one)) return;
+        if(why.Length > 0) Say($"[Slappy & Grabby] DPS {why}");
+    }
+
+    /// <summary>All of yours over (said once).</summary>
     internal void DpsStop(string why) {
-        if(dpsTarget == 0) return;
-        dpsTarget = 0;
-        dpsTo = string.Empty;
-        dpsFarSince = -1;
-        dpsWasOn = false;
+        if(myDps.Count == 0) return;
+        myDps.Clear();
         if(why.Length > 0) Say($"[Slappy & Grabby] DPS {why}");
     }
 
     /// <summary>All of it over (/slappy stop, let go of all): yours - and whoever has theirs going with you is told no
     /// for a while (their game ends it).</summary>
     internal void DpsStopAll() {
-        var any = dpsTarget != 0;
+        var any = myDps.Count > 0;
         DpsStop(string.Empty);
         var mine = MyIdent();
         foreach(var remote in remotes.Values) {
-            if(remote.Dps.To.Length == 0 || remote.Dps.To != mine) continue;
+            if(!remote.Dps.Links.Any(l => l.To == mine)) continue;
             dpsDenied[remote.Uid] = DateTime.UtcNow.AddSeconds(20);
             dpsOnce.Remove(remote.Uid);
             any = true;
@@ -268,24 +275,23 @@ public sealed partial class Plugin {
         var small = SelfLalafell;
         if(small) dpsPicking = -1;
         var off = !config.DpsOn || NoFollowHere || Client.IsGPosing;
-        if((off || small) && dpsTarget != 0) DpsStop("stopped.");
+        if((off || small) && myDps.Count > 0) DpsStop("stopped.");
 
         // yours: gone, too far for a moment, or ended by them - over
-        if(dpsTarget != 0) {
-            if(!ObjectAlive(dpsTarget) || (dpsTarget != testClone && RemoteFor(dpsTarget) == null)) DpsStop("stopped - they're gone.");
-            else if(Root(self.Address, out var here, out _, out _) && Root(dpsTarget, out var there, out _, out _)) {
-                if(Vector3.Distance(here, there) > 5f) { if(dpsFarSince < 0) dpsFarSince = now; else if(now - dpsFarSince > 0.6) DpsStop("stopped - too far apart."); }
-                else dpsFarSince = -1;
+        foreach(var m in myDps.ToArray()) {
+            if(!ObjectAlive(m.Target) || (m.Target != testClone && RemoteFor(m.Target) == null)) { DpsStop(m, "stopped - they're gone."); continue; }
+            if(Root(self.Address, out var here, out _, out _) && Root(m.Target, out var there, out _, out _)) {
+                if(Vector3.Distance(here, there) > 5f) { if(m.FarSince < 0) m.FarSince = now; else if(now - m.FarSince > 0.6) { DpsStop(m, "stopped - too far apart."); continue; } }
+                else m.FarSince = -1;
             }
-        }
-        if(dpsTarget != 0 && !off) {
-            if(dpsTarget == testClone) active.Add(dpsBottom ? (testClone, self.Address, dpsHole, MyHole(dpsHole)) : (self.Address, testClone, dpsHole, MyHole(dpsHole)));
-            else if(RemoteFor(dpsTarget) is { } theirs) {
+            if(off) continue;
+            if(m.Target == testClone) active.Add(m.Bottom ? (testClone, self.Address, m.Hole, MyHole(m.Hole)) : (self.Address, testClone, m.Hole, MyHole(m.Hole)));
+            else if(RemoteFor(m.Target) is { } theirs) {
                 if(theirs.Dps.Accepts.Contains(mine)) {
-                    dpsWasOn = true;
-                    if(dpsBottom) active.Add((theirs.Owner, self.Address, dpsHole, MyHole(dpsHole)));
-                    else if(theirs.Dps.Holes[dpsHole] is { Set: true } hole) active.Add((self.Address, theirs.Owner, dpsHole, hole));
-                } else if(dpsWasOn) DpsStop("stopped - they ended it.");
+                    m.WasOn = true;
+                    if(m.Bottom) active.Add((theirs.Owner, self.Address, m.Hole, MyHole(m.Hole)));
+                    else if(theirs.Dps.Holes[m.Hole] is { Set: true } hole) active.Add((self.Address, theirs.Owner, m.Hole, hole));
+                } else if(m.WasOn) DpsStop(m, "stopped - they ended it.");
             }
         }
 
@@ -296,35 +302,31 @@ public sealed partial class Plugin {
         if(!off)
             foreach(var remote in remotes.Values) {
                 var d = remote.Dps;
-                if(remote.Owner == 0 || d.To.Length == 0 || d.Hole is < 0 or > 2 || DrawnLalafell(remote.Owner)) continue;
-                if(d.To == mine) {
-                    if(small) continue;
-                    // (what you have going with them yourself: theirs replaces it if it's the newer - else yours stands)
-                    if(dpsTarget != 0 && (dpsTarget == remote.Owner || RemoteFor(dpsTarget) == remote)) {
-                        if(!d.Fresh) continue;
-                        DpsStop(string.Empty);
-                    }
-                    d.Fresh = false;
-                    if(!DpsAccepted(remote.Uid)) {
-                        if(!(dpsDenied.TryGetValue(remote.Uid, out var until) && until > DateTime.UtcNow) && asking.Length == 0) { asking = remote.Uid; askingHole = d.Hole; askingBottom = d.Bottom; }
+                if(remote.Owner == 0 || d.Links.Count == 0 || DrawnLalafell(remote.Owner)) continue;
+                foreach(var (to, hole, bottom) in d.Links) {
+                    if(hole is < 0 or > 2) continue;
+                    if(to == mine) {
+                        if(small) continue;
+                        if(!DpsAccepted(remote.Uid)) {
+                            if(!(dpsDenied.TryGetValue(remote.Uid, out var until) && until > DateTime.UtcNow) && asking.Length == 0) { asking = remote.Uid; askingHole = hole; askingBottom = bottom; }
+                            continue;
+                        }
+                        // (their "top": theirs into yours; their "bottom": yours into theirs)
+                        if(!bottom) active.Add((remote.Owner, self.Address, hole, MyHole(hole)));
+                        else if(d.Holes[hole] is { Set: true } into) active.Add((self.Address, remote.Owner, hole, into));
+                        else continue;
+                        if(d.Said.Add($"{hole}{(bottom ? 'b' : 't')}"))
+                            Say(bottom ? $"[Slappy & Grabby] DPS: {NameOf(remote.Owner)} has yours going into their {DpsNames[hole]}. /slappy stop ends it."
+                                : $"[Slappy & Grabby] DPS: {NameOf(remote.Owner)}'s is going into your {DpsNames[hole]}. /slappy stop ends it.");
                         continue;
                     }
-                    // (their "top": theirs into yours; their "bottom": yours into theirs)
-                    if(!d.Bottom) active.Add((remote.Owner, self.Address, d.Hole, MyHole(d.Hole)));
-                    else if(d.Holes[d.Hole] is { Set: true } into) active.Add((self.Address, remote.Owner, d.Hole, into));
-                    else continue;
-                    var key = $"{d.Hole}{(d.Bottom ? 'b' : 't')}";
-                    if(d.Said != key) {
-                        d.Said = key;
-                        Say(d.Bottom ? $"[Slappy & Grabby] DPS: {NameOf(remote.Owner)} has yours going into their {DpsNames[d.Hole]}. /slappy stop ends it."
-                            : $"[Slappy & Grabby] DPS: {NameOf(remote.Owner)}'s is going into your {DpsNames[d.Hole]}. /slappy stop ends it.");
-                    }
-                    continue;
+                    if(!byIdent.TryGetValue(to, out var onWhom) || onWhom == 0 || DrawnLalafell(onWhom)) continue;
+                    if(RemoteFor(onWhom) is not { } other || other == remote || IdentOf(remote.Owner) is not { Length: > 0 } fromIdent || !other.Dps.Accepts.Contains(fromIdent)) continue;
+                    if(!bottom) { if(other.Dps.Holes[hole] is { Set: true } theirHole) active.Add((remote.Owner, other.Owner, hole, theirHole)); }
+                    else if(d.Holes[hole] is { Set: true } ownHole) active.Add((other.Owner, remote.Owner, hole, ownHole));
                 }
-                if(!byIdent.TryGetValue(d.To, out var onWhom) || onWhom == 0 || DrawnLalafell(onWhom)) continue;
-                if(RemoteFor(onWhom) is not { } other || other == remote || IdentOf(remote.Owner) is not { Length: > 0 } fromIdent || !other.Dps.Accepts.Contains(fromIdent)) continue;
-                if(!d.Bottom) { if(other.Dps.Holes[d.Hole] is { Set: true } theirHole) active.Add((remote.Owner, other.Owner, d.Hole, theirHole)); }
-                else if(d.Holes[d.Hole] is { Set: true } ownHole) active.Add((other.Owner, remote.Owner, d.Hole, ownHole));
+                // (what's no longer going with you: told again if it starts again)
+                d.Said.RemoveWhere(k => !d.Links.Any(l => l.To == mine && $"{l.Hole}{(l.Bottom ? 'b' : 't')}" == k));
             }
         // GPose: who's posed into whom there (picked in the DPS tab) - on your screen only, as all of GPose is
         if(!Client.IsGPosing) { if(dpsPose.Count > 0) dpsPose.Clear(); }
@@ -335,14 +337,15 @@ public sealed partial class Plugin {
                 if(DrawnLalafell(giver) || DrawnLalafell(receiver)) continue;
                 active.Add((giver, receiver, spot, DpsHoleFor(receiver, spot)));
             }
-        dpsNow = active.ToArray();
+        // (the same one twice - both sides started it: once)
+        dpsNow = active.Distinct().ToArray();
         DpsWindowFollow(self.Address);
         foreach(var (shaft, _, _, _) in active) { DpsLearnTip(shaft); DpsMeasureAfter(shaft); }
         DpsLogTick();
         if(dpsLeft.Count > 0) foreach(var key in dpsLeft.Keys.ToArray()) if(!active.Any(a => a.Item1 == key)) { dpsLeft.Remove(key); dpsAfter.Remove(key); }
         if(dpsWeight.Count > 0) foreach(var key in dpsWeight.Keys.ToArray()) if(!active.Any(a => a.Item1 == key)) dpsWeight.Remove(key);
         // (whoever stopped asking: their "once" is used up)
-        if(dpsOnce.Count > 0) dpsOnce.RemoveWhere(uid => !remotes.TryGetValue(uid, out var r) || r.Dps.To != mine);
+        if(dpsOnce.Count > 0) dpsOnce.RemoveWhere(uid => !remotes.TryGetValue(uid, out var r) || !r.Dps.Links.Any(l => l.To == mine));
 
         dpsAsking = asking;
         dpsAskingHole = askingHole;
@@ -411,11 +414,27 @@ public sealed partial class Plugin {
             }
             text.Append(']');
         }
-        if(dpsTarget != 0 && dpsTo.Length > 0) text.Append(",\"dp\":[\"").Append(dpsTo).Append("\",").Append(dpsHole).Append(',').Append(dpsBottom ? 1 : 0).Append(']');
+        // (each spot's start nudged - on its own, so a pair on an older version still takes the rest)
+        if(config.DpsOn && !SelfLalafell && config.DpsHoles is { Length: 3 } nudged && nudged.Any(h => h is { Set: true } && h.StartBy != Vector3.Zero)) {
+            text.Append(",\"dps2\":[");
+            for(var i = 0; i < 3; i++) {
+                var by = nudged[i] is { Set: true } h ? h.StartBy : Vector3.Zero;
+                text.Append(i > 0 ? ",[" : "[").Append(F(by.X)).Append(',').Append(F(by.Y)).Append(',').Append(F(by.Z)).Append(']');
+            }
+            text.Append(']');
+        }
+        // (yours going: the first as it always went - and all of them, for those on this version)
+        var links = myDps.Where(m => m.To.Length > 0).ToList();
+        if(links.Count > 0) {
+            text.Append(",\"dp\":[\"").Append(links[0].To).Append("\",").Append(links[0].Hole).Append(',').Append(links[0].Bottom ? 1 : 0).Append(']');
+            text.Append(",\"dpm\":[");
+            for(var i = 0; i < links.Count; i++) text.Append(i > 0 ? ",[\"" : "[\"").Append(links[i].To).Append("\",").Append(links[i].Hole).Append(',').Append(links[i].Bottom ? 1 : 0).Append(']');
+            text.Append(']');
+        }
         // (whom you've said yes to, of those asking now)
         var first = true;
         foreach(var remote in remotes.Values) {
-            if(remote.Owner == 0 || remote.Dps.To.Length == 0 || remote.Dps.To != MyIdent() || !DpsAccepted(remote.Uid)) continue;
+            if(remote.Owner == 0 || !remote.Dps.Links.Any(l => l.To == MyIdent()) || !DpsAccepted(remote.Uid)) continue;
             if(IdentOf(remote.Owner) is not { Length: > 0 } ident) continue;
             text.Append(first ? ",\"dpk\":[\"" : ",\"").Append(ident).Append('"');
             first = false;
@@ -426,8 +445,7 @@ public sealed partial class Plugin {
 
     private void ReceiveDps(RemotePlayer remote, JsonElement d) {
         var side = remote.Dps;
-        var (hadTo, hadHole, hadBottom) = (side.To, side.Hole, side.Bottom);
-        side.To = string.Empty;
+        side.Links.Clear();
         side.Accepts.Clear();
         for(var i = 0; i < 3; i++) side.Holes[i] = null;
         if(d.TryGetProperty("dph", out var holes) && holes.ValueKind == JsonValueKind.Array && holes.GetArrayLength() == 3)
@@ -442,15 +460,21 @@ public sealed partial class Plugin {
                     Inside = Vector3.Clamp(insideBy, new Vector3(-0.3f), new Vector3(0.3f)),
                     MidAlong = Math.Clamp(midAlong, 0.05f, 0.95f), Mid = Vector3.Clamp(midBy, new Vector3(-0.3f), new Vector3(0.3f)) };
             }
-        if(d.TryGetProperty("dp", out var dp) && dp.ValueKind == JsonValueKind.Array && dp.GetArrayLength() is 2 or 3 && dp[0].ValueKind == JsonValueKind.String &&
-           dp[1].ValueKind == JsonValueKind.Number && dp[1].TryGetInt32(out var which) && which is >= 0 and <= 2 && dp[0].GetString() is { Length: > 0 and <= 96 } to) {
-            side.To = to;
-            side.Hole = which;
-            side.Bottom = dp.GetArrayLength() == 3 && dp[2].ValueKind == JsonValueKind.Number && dp[2].TryGetInt32(out var role) && role == 1;
-            // (something new, and it's with you: it replaces what you had going with them)
-            if((to != hadTo || which != hadHole || side.Bottom != hadBottom) && to == MyIdent()) side.Fresh = true;
+        if(d.TryGetProperty("dps2", out var starts) && starts.ValueKind == JsonValueKind.Array && starts.GetArrayLength() == 3)
+            for(var i = 0; i < 3; i++)
+                if(side.Holes[i] is { } h && starts[i].ValueKind == JsonValueKind.Array && starts[i].GetArrayLength() == 3 && Vec(starts[i], 0, 3) is { } by)
+                    h.StartBy = Vector3.Clamp(by, new Vector3(-0.1f), new Vector3(0.1f));
+        static bool Link(JsonElement dp, out (string To, int Hole, bool Bottom) link) {
+            link = default;
+            if(dp.ValueKind != JsonValueKind.Array || dp.GetArrayLength() is not (2 or 3) || dp[0].ValueKind != JsonValueKind.String ||
+               dp[1].ValueKind != JsonValueKind.Number || !dp[1].TryGetInt32(out var which) || which is < 0 or > 2 || dp[0].GetString() is not { Length: > 0 and <= 96 } to) return false;
+            link = (to, which, dp.GetArrayLength() == 3 && dp[2].ValueKind == JsonValueKind.Number && dp[2].TryGetInt32(out var role) && role == 1);
+            return true;
         }
-        if(side.To.Length == 0) { side.Fresh = false; side.Said = string.Empty; }
+        if(d.TryGetProperty("dpm", out var many) && many.ValueKind == JsonValueKind.Array) {
+            foreach(var one in many.EnumerateArray()) if(side.Links.Count < 6 && Link(one, out var link) && !side.Links.Contains(link)) side.Links.Add(link);
+        } else if(d.TryGetProperty("dp", out var dp) && Link(dp, out var link)) side.Links.Add(link);
+        if(!side.Links.Any(l => l.To == MyIdent())) side.Said.Clear();
         if(d.TryGetProperty("dpk", out var ok) && ok.ValueKind == JsonValueKind.Array)
             foreach(var one in ok.EnumerateArray())
                 if(one.ValueKind == JsonValueKind.String && one.GetString() is { Length: > 0 and <= 96 } ident && side.Accepts.Count < 8) side.Accepts.Add(ident);
@@ -476,6 +500,8 @@ public sealed partial class Plugin {
         const float deg = MathF.PI / 180;
         var body = HandBody(actor);
         var spot = boneAt + Vector3.Transform(hole.At, boneTurn);
+        // (the mouth: the middle of it, as it opens round the shaft - found from its lips, wherever they are on this face)
+        if(which == 2 && MouthMiddle(actor, out var mouthMiddle) && Vector3.Distance(mouthMiddle, boneAt) < 0.3f) spot = mouthMiddle;
         // the way in: from the spot toward the middle of the body - a spine bone inside it (the belly's; the mouth: the
         // neck's), so the tip heads up inside along the spine instead of straight through. (No such bone: as clicked.)
         var modelWay = SafeNormal(Vector3.Transform(hole.Way, boneTurn), Vector3.UnitZ);
@@ -484,6 +510,8 @@ public sealed partial class Plugin {
         var anchor = BoneIndex(body, pose, DpsBone(which));
         var lean = ReferenceModelTurn(pose, anchor, out var anchorRest) ? Quaternion.Normalize(boneTurn * Quaternion.Inverse(anchorRest)) : Quaternion.Identity;
         if(!float.IsFinite(lean.W)) lean = Quaternion.Identity;
+        // (the start nudged as set: left / right, up / down, forward / back - in the body's own directions)
+        if(hole.StartBy.LengthSquared() > 1e-10f) spot += Vector3.Transform(hole.StartBy, lean);
         var insideBone = BoneIndex(body, pose, DpsInside(which));
         var hasInside = Read(pose, insideBone, out var inside, out var insideTurn);
         if(hasInside) {
@@ -611,6 +639,18 @@ public sealed partial class Plugin {
         dpsWeight[from] = eased;
         var weight = SmoothStep(reach) * SmoothStep(eased);
         JiggleNote(from, on, which, far * size, length * size, weight, Vector3.Transform(toEntry, rootTurn), holeAt, (Vector3.Distance(entry, between) + Vector3.Distance(between, deepest)) * size);
+        {
+            // (the mouth: the face goes with it - MouthFace.cs; the others: they open round it - HoleOpen.cs. How thick
+            // it is: the shaft's middle as scaled, across)
+            var mid = chain[chain.Length / 2];
+            var girth = 1f;
+            if(mid >= 0 && mid < pose->ModelPose.Length) {
+                var sc = pose->ModelPose[mid].Scale;
+                girth = Math.Clamp((MathF.Abs(sc.X) + MathF.Abs(sc.Y) + MathF.Abs(sc.Z) - MathF.Max(MathF.Abs(sc.X), MathF.Max(MathF.Abs(sc.Y), MathF.Abs(sc.Z)))) / 2f / size, 0.3f, 4f);
+            }
+            if(which == 2) MouthNote(on, (length - far) * size, weight, girth);
+            else HoleNote(on, which, (length - far) * size, weight, girth);
+        }
         var keptAll = new float[count];
         Array.Fill(keptAll, 1f);
         if(DpsLogging(from, on)) {

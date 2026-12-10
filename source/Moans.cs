@@ -11,8 +11,35 @@ namespace GrabbySlappy;
 // thrust: an impact makes one likely - harder, likelier - after a breath; none over another still playing, a pause
 // after each; and with no impacts (slow, or the mouth) one now and then anyway. Never the same take twice running.
 public sealed partial class Plugin {
-    internal static readonly string[] MoanNames = { "Deep", "Erotic", "Sexy", "Sexier", "Kinky", "Hentai", "Mommy", "Shy", "Soft", "Laughing", "Gagged" };
-    private static readonly string[] MoanFamilies = { "moan_deep", "moan_erotic", "moan_sexy2", "moan_sexy3", "moan_kinky", "moan_hentai", "moan_mommy", "moan_shy", "moan_soft", "moan_laughing", "moan_gagged" };
+    // (the female voices first, then the male ones - a voice sent to pairs is its place in the whole list)
+    internal static readonly string[] MoanNames = { "Deep", "Erotic", "Sexy", "Sexier", "Kinky", "Hentai", "Mommy", "Shy", "Soft", "Laughing", "Gagged",
+        "Male Medium Moan", "Male Deep Moan", "Femboy Moan", "Femboy Closed Mouth", "Softboy Moans", "Softboy Closed Mouth", "Male Grunt" };
+    private static readonly string[] MoanFamilies = { "moan_deep", "moan_erotic", "moan_sexy2", "moan_sexy3", "moan_kinky", "moan_hentai", "moan_mommy", "moan_shy", "moan_soft", "moan_laughing", "moan_gagged",
+        "moan_male_medium", "moan_male_deep", "moan_femboy", "moan_femboy_closed", "moan_softboy", "moan_softboy_closed", "moan_male_grunt" };
+    private const int MoanFemaleCount = 11;
+    internal static readonly string[] MoanGenderNames = { "As my character", "Female", "Male" };
+
+    /// <summary>Whether someone's body is a woman's (as drawn).</summary>
+    private static unsafe bool DrawnFemale(nint actor) {
+        if(actor == 0) return true;
+        var character = (FFXIVClientStructs.FFXIV.Client.Game.Character.Character*)actor;
+        var draw = character->GameObject.DrawObject;
+        if(draw != null && draw->Object.GetObjectType() == FFXIVClientStructs.FFXIV.Client.Graphics.Scene.ObjectType.CharacterBase) {
+            var characterBase = (FFXIVClientStructs.FFXIV.Client.Graphics.Scene.CharacterBase*)draw;
+            if(characterBase->GetModelType() == FFXIVClientStructs.FFXIV.Client.Graphics.Scene.CharacterBase.ModelType.Human)
+                return ((FFXIVClientStructs.FFXIV.Client.Graphics.Scene.Human*)characterBase)->Customize.Sex == 1;
+        }
+        return character->DrawData.CustomizeData.Sex == 1;
+    }
+
+    /// <summary>Your voice as it's picked: the female or the male one - as your character is, unless you've said which.</summary>
+    private bool MyVoiceMale() => config.MoanGender switch { 1 => false, 2 => true, _ => SelfActor() is { } me && !DrawnFemale(me.Address) };
+    private int MyMoanVoice() => MyVoiceMale() ? MoanFemaleCount + Math.Clamp(config.MoanVoiceMale, 0, MoanFamilies.Length - MoanFemaleCount - 1) : Math.Clamp(config.MoanVoice, 0, MoanFemaleCount - 1);
+    /// <summary>Whether someone's voice is a man's: yours as picked, a pair's by the voice they've picked (or their body).</summary>
+    private bool VoiceMaleOf(nint actor) {
+        if(SelfActor() is { } me && me.Address == actor) return MyVoiceMale();
+        return RemoteFor(actor)?.Moan is { } theirs ? theirs.Voice >= MoanFemaleCount : !DrawnFemale(actor);
+    }
 
     private sealed class MoanVoice {
         public double BusyUntil, NextIdle, PlayAt = -1;
@@ -22,12 +49,12 @@ public sealed partial class Plugin {
     private readonly ConcurrentQueue<(nint Actor, float Speed)> moanImpacts = new();
 
     private (bool On, int Voice, float Volume, float Rate) MoanSettingsOf(nint actor) {
-        if(SelfActor() is { } me && me.Address == actor) return (config.MoanOn, config.MoanVoice, config.MoanVolume, config.MoanRate);
+        if(SelfActor() is { } me && me.Address == actor) return (config.MoanOn, MyMoanVoice(), config.MoanVolume, config.MoanRate);
         return RemoteFor(actor)?.Moan ?? (false, 0, 1f, 0.5f);
     }
 
     private string MoanState() => !config.DpsOn || SelfLalafell || !config.MoanOn ? string.Empty :
-        FormattableString.Invariant($",\"mn\":[{Math.Clamp(config.MoanVoice, 0, MoanFamilies.Length - 1)},{Math.Clamp(config.MoanVolume, 0f, 2f):0.##},{Math.Clamp(config.MoanRate, 0.1f, 2f):0.##}]");
+        FormattableString.Invariant($",\"mn\":[{MyMoanVoice()},{Math.Clamp(config.MoanVolume, 0f, 2f):0.##},{Math.Clamp(config.MoanRate, 0.1f, 2f):0.##}]");
 
     private static void ReceiveMoan(RemotePlayer remote, JsonElement d) {
         remote.Moan = null;
@@ -117,9 +144,16 @@ public sealed partial class Plugin {
         if(ImGui.IsItemHovered()) ImGui.SetTooltip(tip);
         ImGui.SameLine();
         if(!config.MoanOn) ImGui.BeginDisabled();
+        // (whose voice: as your character is - or the one you've said)
         ImGui.SetNextItemWidth(160 * scale);
-        var voice = Math.Clamp(config.MoanVoice, 0, MoanNames.Length - 1);
-        if(ImGui.Combo("Voice##moanvoice", ref voice, MoanNames, MoanNames.Length)) { config.MoanVoice = voice; changed = true; }
+        var gender = Math.Clamp(config.MoanGender, 0, 2);
+        if(ImGui.Combo("Gender##moangender", ref gender, MoanGenderNames, MoanGenderNames.Length)) { config.MoanGender = gender; changed = true; }
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetFrameHeight() + ImGui.GetStyle().ItemSpacing.X);
+        ImGui.SetNextItemWidth(160 * scale);
+        var male = MyVoiceMale();
+        var names = male ? MoanNames[MoanFemaleCount..] : MoanNames[..MoanFemaleCount];
+        var voice = male ? Math.Clamp(config.MoanVoiceMale, 0, names.Length - 1) : Math.Clamp(config.MoanVoice, 0, names.Length - 1);
+        if(ImGui.Combo("Voice##moanvoice", ref voice, names, names.Length)) { if(male) config.MoanVoiceMale = voice; else config.MoanVoice = voice; changed = true; }
         if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(tip);
         ImGui.SameLine();
         ImGui.SetNextItemWidth(110 * scale);
@@ -133,7 +167,7 @@ public sealed partial class Plugin {
         if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("Higher: moans come more often - lower: less.");
         ImGui.SameLine();
         if(ImGui.Button("Hear one##moantry") && SelfActor() is { } me) {
-            var family = MoanFamilies[voice];
+            var family = MoanFamilies[MyMoanVoice()];
             var takes = MoanTakes(family);
             if(takes > 0) PlaySound($"{family}_{random.Next(1, takes + 1)}", HeadWorld(me.Address), Math.Clamp(config.MoanVolume, 0f, 2f), fx: config.RoomEcho, voice: true);
         }

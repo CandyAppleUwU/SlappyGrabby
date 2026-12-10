@@ -208,7 +208,9 @@ public sealed class Settings : IPluginConfiguration {
     public bool DpsOn = true;                   // DPS: the shaft bent into a pair's spot (/slappy pussy | butthole | mouth)
     // sound room (dev window, Sound FX): reverb and distance on the DPS impacts (or every sound)
     public bool MoanOn;                         // DPS: your moans, in your voice...
-    public int MoanVoice;
+    public int MoanVoice;                       // ...the female voice...
+    public int MoanVoiceMale;                   // ...the male one...
+    public int MoanGender;                      // ...which: 0 as your character is, 1 female, 2 male
     public float MoanVolume = 1f;               // ...this loud (up to 2)
     public float MoanRate = 0.5f;               // ...this often (0.1 to 2 - 0.5: a moan on about every other thrust)
     public bool KnotOn;                         // DPS: a knot on your shaft...
@@ -233,6 +235,25 @@ public sealed class Settings : IPluginConfiguration {
     public bool[] JiggleOn = { true, true, true, false };      // DPS jiggle: breasts, butt, thighs, belly - each on or off
     public bool ReactOn = true;                 // DPS: the whole body takes each impact (hips jolt, upper body rocks)...
     public float ReactStrength = 1.5f;           // ...this strongly
+    public bool MouthOpens = true;        // DPS mouth: the jaw drops, the lips part round it, the cheeks draw in
+    public float MouthJaw = 18f;          // ...the jaw open this far all the way in (degrees)
+    public bool ThroatOn = true;          // DPS mouth: the throat swells deep down
+    public float ThroatStrength = 1f;     // ...this much (1: as the animation has it)
+    public bool MouthDefaults2;
+    public bool DpsDefaults3;                   // (the pussy's and butthole's defaults moved on once)
+    public bool DpsStartNudge;                  // (the spots' tilt / turn put back to none once - nudged instead now)                 // (the mouth's defaults moved on to the new ones once)
+    public float ThroatDepthFrom = 0.07f;       // DPS throat: starts to swell with this much of the shaft in the mouth (m)...
+    public float ThroatDepthTo = 0.13f;         // ...and is all the way out with this much
+    public bool ButtholeOpens = true;           // DPS: your butthole opens round it...
+    public float ButtholeStrength = 1f;         // ...this much (1: as made)
+    public bool PussyOpens = true;              // DPS: your pussy opens round it...
+    public float PussyStrength = 1f;            // ...this much
+    public int BjSuckSound;                     // DPS mouth: which sucks (0: picked by the stroke)...
+    public int BjGagSound;                      // ...which gags (0: picked by the stroke)
+    public bool BjSucks = true;                 // DPS mouth: the sucking sounds...
+    public bool BjGags = true;                  // ...and the gagging ones (yours, as the one with it in their mouth)...
+    public float BjVolume = 1f;                 // ...the sucks this loud (up to 2)...
+    public float BjGagVolume = 1f;              // ...and the gags this loud
     public float BellyDepthFrom = 0.02f;        // DPS belly: starts to swell with this much of the shaft in (m)...
     public float BellyDepthTo = 0.15f;          // ...and is all the way out with this much
     public float[] JiggleStrength = { 1f, 1f, 1f, 3f };      // ...and how strong (1: as it comes)
@@ -371,6 +392,27 @@ public sealed partial class Plugin : IDalamudPlugin {
         config.VanillaFollow = false;   // (its tick's gone: the plugin does the walking)
         // (the old address typed in by hand: the default again - the same server, under its new name)
         if(config.SyncServer.Trim().Contains("sync.slappygrabby.top", StringComparison.OrdinalIgnoreCase)) config.SyncServer = string.Empty;
+        // (the mouth as it now comes: the jaw at 18, and the mouth's spot's way in as it's now set up - for whoever still
+        // had them as they came before, once)
+        if(!config.MouthDefaults2) {
+            if(MathF.Abs(config.MouthJaw - 20f) < 0.01f) config.MouthJaw = 18f;
+            if(config.DpsHoles is { Length: 3 } holes && holes[2] is { } mouth && System.Numerics.Vector3.Distance(mouth.Inside, new System.Numerics.Vector3(0.008f, 0.223f, 0.044f)) < 0.0005f &&
+               System.Numerics.Vector3.Distance(mouth.Mid, new System.Numerics.Vector3(0f, -0.003f, -0.054f)) < 0.0005f) holes[2] = DpsDefault(2);
+            config.MouthDefaults2 = true;
+        }
+        // (a spot's start is nudged now, not tipped or turned: whatever was tipped or turned, straight again - once)
+        // (the pussy's and butthole's middle as they now come - for whoever still had them as they came before, once)
+        if(!config.DpsDefaults3) {
+            if(config.DpsHoles is { Length: 3 } spots) {
+                if(spots[0] is { } p && MathF.Abs(p.MidAlong - 0.19f) < 0.001f && MathF.Abs(p.Mid.Z + 0.014f) < 0.0005f && p.StartBy == default) spots[0] = DpsDefault(0);
+                if(spots[1] is { } b && MathF.Abs(b.MidAlong - 0.05f) < 0.001f && MathF.Abs(b.Mid.Z - 0.031f) < 0.0005f && b.StartBy == default) spots[1] = DpsDefault(1);
+            }
+            config.DpsDefaults3 = true;
+        }
+        if(!config.DpsStartNudge) {
+            if(config.DpsHoles != null) foreach(var h in config.DpsHoles) if(h != null) { h.Tilt = 0; h.Turn = 0; }
+            config.DpsStartNudge = true;
+        }
         if(config.LeftHandKey == 0) config.LeftHandKey = 0x01;
         if(config.RightHandKey == 0) config.RightHandKey = 0x02;
         if(config.SlideKey == 0) config.SlideKey = 0x04;
@@ -852,6 +894,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         Step("leash window", UpdateLeashWindow);
         Step("rope grounds", UpdateRopeGrounds);
         Step("moans", UpdateMoans);
+        Step("mouth sounds", UpdateMouthSounds);
         Step("sounds", UpdateSounds);
         Step("leash actors", UpdateLeashActors);
         Step("phone", UpdatePhone);
@@ -886,6 +929,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             using(Time("limits")) ApplyJointLimits();
             using(Time("dps")) { ApplyDps(); ApplyDpsProp(); }
             using(Time("jiggle")) ApplyJiggle();
+            using(Time("mouth")) { ApplyMouths(); ApplyHoles(); }
             GposeExportFrame();
             WatchSnaps();
             LegTrace("dps");
