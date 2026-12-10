@@ -163,7 +163,8 @@ public sealed partial class Plugin {
         // ears / tail (no skin dots of their own yet): their circle under the mouse wins over the skin round them (hair, butt)
         var looseHovered = hovered >= 0 && ZoneDef.All[targets[hovered].Zone].Kind is ZoneKind.Ears or ZoneKind.Tail;
         if(config.MeshPick && !looseHovered && CameraPosition(out var pickCamera)) {
-            var actors = new List<nint>();
+            // (anyone in reach - not only those with a circle: a Lalafell has few of them, the skin's what's picked)
+            var actors = new List<nint>(pickActors);
             foreach(var t in targets) if(!actors.Contains(t.Actor)) actors.Add(t.Actor);
             bool picked;
             int pickedVertex, pickedSide;
@@ -373,8 +374,11 @@ public sealed partial class Plugin {
     }
 
     /// <summary>The circles of every part in reach: on screen, not too far from the camera, sized to the character.</summary>
+    private readonly List<nint> pickActors = new();   // (everyone whose skin the mouse can land on - circles or not)
+
     private void FindTargets() {
         targets.Clear();
+        pickActors.Clear();
         if(!CameraPosition(out var camera)) return;
         var self = Objects.LocalPlayer;
         foreach(var obj in Objects) {
@@ -388,6 +392,7 @@ public sealed partial class Plugin {
             if(!isSelf && obj is Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter &&
                !(Client.IsGPosing && obj.ObjectIndex >= 200) && !IsPair(obj.Address) && !StrangersTest && obj.Address != testClone) continue;   // (test: anyone; your test copy)
             if(Vector3.Distance(camera, obj.Position) > config.MaxDistance * 2.5f + 2) continue;
+            pickActors.Add(obj.Address);
             AddTargets(obj.Address, camera, targets);
         }
     }
