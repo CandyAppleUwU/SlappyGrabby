@@ -1088,6 +1088,23 @@ public sealed partial class Plugin {
         return front;
     }
 
+    private const float PickNearYou = 5f;
+    private static readonly string[] OnScreenBones = { "j_kao", "j_sebo_c", "j_kosi", "j_te_l", "j_te_r", "j_asi_c_l", "j_asi_c_r", "j_asi_d_l", "j_asi_d_r" };
+
+    /// <summary>Whether any of their body's main bones (head, chest, hips, hands, knees, feet) is on the screen.</summary>
+    private bool BodyOnScreen(nint who, Vector3 at, Quaternion turn, Vector3 scale) {
+        var body = BodyFor(who);
+        var view = ImGui.GetMainViewport();
+        Vector2 from = view.Pos - new Vector2(50), to = view.Pos + view.Size + new Vector2(50);
+        var any = false;
+        foreach(var bone in OnScreenBones) {
+            if(!ModelPoint(who, body, bone, out var model)) continue;
+            any = true;
+            if(GameGui.WorldToScreen(at + Vector3.Transform(model * scale, turn), out var screen) &&
+               screen.X >= from.X && screen.Y >= from.Y && screen.X <= to.X && screen.Y <= to.Y) return true;
+        }
+        return !any;   // (no bones to tell by: looked at as ever)
+    }   // (metres from your character: further off, their skin isn't picked under the mouse)
     private long pickPatchesAll, pickPatchesNear;
     private long pickPointsSeen, pickBodiesSeen, pickCalls;   // (for the timing log: how much a pick looks at)
 
@@ -1109,12 +1126,22 @@ public sealed partial class Plugin {
         // nearest first: once one's skin is found there, in front of anything the ones behind could have, those aren't
         // looked at at all (the one in front is the one picked - two close together cost one, not two)
         pickBodies.Clear();
+        // (only those near you: in a crowd, everyone on the screen near the mouse was looked at - the skin of thirty bodies,
+        // a pick at a time. Yourself always; others within this far of you)
+        var pickSelf = SelfActor()?.Address ?? 0;
+        Vector3? meAt = null;
+        var nearYou = PickNearYou;
+        if(pickSelf != 0 && Root(pickSelf, out var selfAt, out _, out var selfScale)) { meAt = selfAt; nearYou *= MathF.Max(selfScale.Y, 1f); }
         foreach(var who in actors) {
+            if(who != pickSelf && meAt is { } mine && ActorAt(who) is var there && Vector3.DistanceSquared(there, mine) > nearYou * nearYou) continue;
             RequestSkin(who);
             if(!skins.TryGetValue(who, out var cloud) || !cloud.Done || !Root(who, out var at, out var turn, out var scale)) continue;
             // (nowhere near the mouse: not looked at at all - every one of their skin points worked out and put on the
             // screen, for everyone in reach, was most of what a held grab key cost in a crowd. All of a body's within
             // this far of its hips, whatever its pose; hips or that edge off the screen - a close-up: looked at as ever)
+            // (off the screen altogether - behind the camera, or out to the side: none of their body's main bones on it -
+            // not looked at)
+            if(who != pickSelf && !BodyOnScreen(who, at, turn, scale)) continue;
             if(ModelPoint(who, BodyFor(who), "j_kosi", out var hipsModel)) {
                 var hips = at + Vector3.Transform(hipsModel * scale, turn);
                 var around = 1.7f * MathF.Max(scale.Y, 0.3f);
