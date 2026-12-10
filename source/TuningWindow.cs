@@ -185,6 +185,8 @@ public sealed partial class Plugin {
             changed |= Slider("Thumb curl (deg)", ref config.ThumbCurl, -45f, 90f, "%.0f", "Per thumb joint.");
             changed |= Slider("Palm turn (deg)", ref config.PalmTurn, -180f, 180f, "%.0f", "Extra turn on every part's finger direction (set each part's own one above).");
             changed |= Slider("Elbow drop", ref config.ElbowDrop, -1f, 2f, "%.2f", "How much the elbow sinks (negative: lifts it).");
+            changed |= ImGui.Checkbox("Move iv breast bones", ref config.MoveCarriedBones);
+            changed |= Slider("Squeeze while held", ref config.GrabSqueeze, 0f, 2f, "%.2f", "How much a grabbed part is squashed while held (0: not at all).");
             changed |= Slider("Shoulder help", ref config.ShoulderHelp, 0f, 1f, "%.2f", "How much the shoulder (collarbone) turns toward where the hand reaches\n(0: not at all; it never turns more than 10 degrees).");
             if(ImGui.TreeNode("Grabbing others")) {
                 ImGui.TextDisabled("Someone else's part below this height: your fingers point down; above it: up.");

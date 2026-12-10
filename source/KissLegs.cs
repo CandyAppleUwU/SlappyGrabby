@@ -31,6 +31,8 @@ public sealed partial class Plugin {
         public bool Held;              // (no kiss on, still down on the knees)
         public Vector3 At;             // (where they were when the kiss ended: walked off from there, they get up)
         public int KissedFrame = -1, DoneFrame = -1;
+        public int SolvedFrame = -1;   // (debug: the last frame a new way of standing was worked out)
+        public KissLegs Before;        // (debug: ...and the one before it)
         // (where the legs are drawn: gliding after where the spot wants them - a hand slid down a body takes them down smoothly)
         public bool Shown;
         public float BowShown;
@@ -290,6 +292,8 @@ public sealed partial class Plugin {
                     if(stance == null) return false;   // (out of reach, and no legs of theirs to keep as they are)
                 } else {
                     if(stance == null) kissStances[actor] = stance = new KissStance();
+                    stance.Before = stance.To;
+                    stance.SolvedFrame = renderFrame;
                     stance.From = stance.To = found;
                 }
             }

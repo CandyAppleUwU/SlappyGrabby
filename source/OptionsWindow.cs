@@ -166,14 +166,21 @@ public sealed partial class Plugin {
             ImGui.TextUnformatted("Default consent setting for everyone");
             ImGui.TextDisabled("Ticked: allowed without asking. Used for anyone you haven't set anything for yet.");
             ImGui.Spacing();
-            var changed = ImGui.Checkbox("Hands##defconsent", ref config.DefHandsOk); ConsentTip("Hands");
-            changed |= ImGui.Checkbox("Leash##defconsent", ref config.DefLeashOk); ConsentTip("Leash");
-            changed |= ImGui.Checkbox("Carry##defconsent", ref config.DefCarryOk); ConsentTip("Carry");
-            changed |= ImGui.Checkbox("Kiss##defconsent", ref config.DefKissOk); ConsentTip("Kiss");
-            changed |= ImGui.Checkbox("Undress##defconsent", ref config.DefUndressOk); ConsentTip("Undress");
-            changed |= ImGui.Checkbox("DPS##defconsent", ref config.DefDpsOk); ConsentTip("DPS");
+            var changed = ImGui.Checkbox("Hands##defconsent", ref config.DefHandsOk); ConsentTip("Hands"); changed |= AutoDeny(config.DefHandsOk, "hands", ref config.AutoDenyHands);
+            changed |= ImGui.Checkbox("Leash##defconsent", ref config.DefLeashOk); ConsentTip("Leash"); changed |= AutoDeny(config.DefLeashOk, "leash", ref config.AutoDenyLeash);
+            changed |= ImGui.Checkbox("Carry##defconsent", ref config.DefCarryOk); ConsentTip("Carry"); changed |= AutoDeny(config.DefCarryOk, "carry", ref config.AutoDenyCarry);
+            changed |= ImGui.Checkbox("Kiss##defconsent", ref config.DefKissOk); ConsentTip("Kiss"); changed |= AutoDeny(config.DefKissOk, "kiss", ref config.AutoDenyKiss);
+            changed |= ImGui.Checkbox("Undress##defconsent", ref config.DefUndressOk); ConsentTip("Undress"); changed |= AutoDeny(config.DefUndressOk, "undress", ref config.AutoDenyUndress);
+            changed |= ImGui.Checkbox("DPS##defconsent", ref config.DefDpsOk); ConsentTip("DPS"); changed |= AutoDeny(config.DefDpsOk, "dps", ref config.AutoDenyDps);
             changed |= ImGui.Checkbox("Touch##defconsent", ref config.DefTouchOk); ConsentTip("Touch");
             return changed;
+        }
+
+        /// <summary>On the right of an unticked default: its requests said no to at once, no prompt shown.</summary>
+        private static bool AutoDeny(bool allowed, string id, ref bool on) {
+            if(allowed) return false;
+            ImGui.SameLine(110 * Scale);
+            return ImGui.Checkbox($"Auto deny##autodeny{id}", ref on);
         }
 
         // ---------------------------------------------------------------- grabbing
@@ -185,6 +192,9 @@ public sealed partial class Plugin {
             ImGui.TextDisabled("A grab too low or too far for the arms: the body steps in, crouches\nor goes down on its knees to get there.");
             changed |= ImGui.Checkbox("Crouch and kneel to kiss##kisscrouch", ref config.KissCrouch);
             changed |= ImGui.Checkbox("Walk over to grab someone out of reach##grabapproach", ref config.GrabApproach);
+            changed |= ImGui.Checkbox("Turn toward what you're grabbing##grabtwist", ref config.GrabTwist);
+            changed |= ImGui.Checkbox("Ignore my hair##hairoff", ref config.HairOff);
+            ImGui.TextDisabled("No one can grab your hair - hands go to the head under it.");
             return changed;
         }
 
@@ -208,22 +218,24 @@ public sealed partial class Plugin {
             var configWidth = ImGui.CalcTextSize(configLabel).X + ImGui.GetStyle().FramePadding.X * 2;
             ImGui.SetCursorPosX(MathF.Max(ImGui.GetCursorPosX(), ImGui.GetWindowContentRegionMax().X - configWidth));
             if(ImGui.Button(configLabel + "##dpsconfig")) plugin.dpsConfigWindow.Toggle();
-            // with your target: yours into theirs (top), theirs into yours (bottom) - the same as the commands
-            ImGui.TextColored(new Vector4(1f, 0.6f, 0.85f, 1f), "With your target");
-            ImGui.Separator();
-            for(var role = 0; role < 2; role++) {
-                ImGui.AlignTextToFramePadding();
-                ImGui.TextUnformatted(role == 0 ? "Top" : "Bot");
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip(role == 0 ? "Yours into your target's - /slappy top <spot>" : "Your target's into yours - /slappy bot <spot>");
-                foreach(var i in DpsOrder) {
-                    ImGui.SameLine(i == DpsOrder[0] ? 50 * Scale : 0);
-                    if(ImGui.Button($"{char.ToUpperInvariant(DpsNames[i][0]) + DpsNames[i][1..]}##dpsgo{role}{i}", new Vector2(90 * Scale, 0))) plugin.DpsCommand(i, role == 1);
+            // with your target: yours into theirs (top), theirs into yours (bottom) - the same as the commands (not in GPose)
+            if(!Client.IsGPosing) {
+                ImGui.TextColored(new Vector4(1f, 0.6f, 0.85f, 1f), "With your target");
+                ImGui.Separator();
+                for(var role = 0; role < 2; role++) {
+                    ImGui.AlignTextToFramePadding();
+                    ImGui.TextUnformatted(role == 0 ? "Top" : "Bot");
+                    if(ImGui.IsItemHovered()) ImGui.SetTooltip(role == 0 ? "Yours into your target's - /slappy top <spot>" : "Your target's into yours - /slappy bot <spot>");
+                    foreach(var i in DpsOrder) {
+                        ImGui.SameLine(i == DpsOrder[0] ? 50 * Scale : 0);
+                        if(ImGui.Button($"{char.ToUpperInvariant(DpsNames[i][0]) + DpsNames[i][1..]}##dpsgo{role}{i}", new Vector2(90 * Scale, 0))) plugin.DpsCommand(i, role == 1);
+                    }
                 }
+                if(ImGui.Button("Stop##dpsstop", new Vector2(70 * Scale, 0))) plugin.DpsStopAll();
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("Ends it - yours, and anyone's with you. Also: /slappy stop, or walking 5 m away.");
+                ImGui.SameLine();
+                ImGui.TextDisabled("Target a pair first. They're asked, unless they ticked DPS for you.");
             }
-            if(ImGui.Button("Stop##dpsstop", new Vector2(70 * Scale, 0))) plugin.DpsStopAll();
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Ends it - yours, and anyone's with you. Also: /slappy stop, or walking 5 m away.");
-            ImGui.SameLine();
-            ImGui.TextDisabled("Target a pair first. They're asked, unless they ticked DPS for you.");
 
             ImGui.Spacing();
             if(ImGui.CollapsingHeader("Sound (Sound Effects volume)###dpssound")) {
@@ -253,7 +265,7 @@ public sealed partial class Plugin {
                 JiggleSettings(config);
                 var styles = JigglePartStyles(config);
                 // (every part's style at once - each can still be changed on its own, on its row)
-                var same = styles[0] == styles[1] && styles[1] == styles[2] && styles[2] == styles[3];
+                var same = styles[0] == styles[1] && styles[1] == styles[2];   // (the belly's in Bulge)
                 // (the word over the sliders, the dropdown over the parts' own dropdowns)
                 ImGui.SetCursorPosX(110 * Scale);
                 ImGui.AlignTextToFramePadding();
@@ -262,10 +274,10 @@ public sealed partial class Plugin {
                 ImGui.SetNextItemWidth(90 * Scale);
                 if(ImGui.BeginCombo("##jigglestyleall", same ? JiggleStyleNames[styles[0]] : "Mixed")) {
                     for(var n = 0; n < JiggleStyleNames.Length; n++)
-                        if(ImGui.Selectable(JiggleStyleNames[n], same && styles[0] == n)) { for(var j = 0; j < 4; j++) styles[j] = n; changed = true; }
+                        if(ImGui.Selectable(JiggleStyleNames[n], same && styles[0] == n)) { for(var j = 0; j < 3; j++) styles[j] = n; changed = true; }
                     ImGui.EndCombo();
                 }
-                for(var j = 0; j < 4; j++) {
+                for(var j = 0; j < 3; j++) {
                     changed |= ImGui.Checkbox($"{JiggleNames[j]}##jiggle{j}", ref config.JiggleOn![j]);
                     ImGui.SameLine(110 * Scale);
                     ImGui.SetNextItemWidth(160 * Scale);
@@ -277,6 +289,21 @@ public sealed partial class Plugin {
                     var style = styles[j];
                     if(ImGui.Combo($"##jigglestyle{j}", ref style, JiggleStyleNames, JiggleStyleNames.Length)) { styles[j] = style; changed = true; }
                 }
+                changed |= ImGui.Checkbox("Body##react", ref config.ReactOn);
+                ImGui.SameLine(110 * Scale);
+                ImGui.SetNextItemWidth(160 * Scale);
+                var reactPercent = config.ReactStrength * 100f;
+                if(ImGui.SliderFloat("##reactstrength", ref reactPercent, 0f, 300f, "%.0f%%")) { config.ReactStrength = Math.Clamp(reactPercent / 100f, 0f, 3f); changed = true; }
+                ImGui.Unindent();
+            }
+            if(ImGui.CollapsingHeader("Bulge###dpsbulge")) {
+                ImGui.Indent();
+                const int belly = 3;
+                changed |= ImGui.Checkbox($"{JiggleNames[belly]}##jiggle{belly}", ref config.JiggleOn![belly]);
+                ImGui.SameLine(110 * Scale);
+                ImGui.SetNextItemWidth(160 * Scale);
+                var bellyPercent = config.JiggleStrength![belly] * 100f;
+                if(ImGui.SliderFloat($"##jigglestrength{belly}", ref bellyPercent, 0f, JiggleMostOf(belly) * 100f, "%.0f%%")) { config.JiggleStrength[belly] = Math.Clamp(bellyPercent / 100f, 0f, JiggleMostOf(belly)); changed = true; }
                 // (the belly: from how deep in it starts, to how deep it's all the way)
                 var depthFrom = config.BellyDepthFrom * 100f;
                 var depthTo = config.BellyDepthTo * 100f;
@@ -286,11 +313,6 @@ public sealed partial class Plugin {
                 ImGui.SameLine(0, 4 * Scale);
                 ImGui.SetNextItemWidth(78 * Scale);
                 if(ImGui.SliderFloat("Depth##bellyto", ref depthTo, 0f, BellyDeepest * 100f, "%.0f cm")) { config.BellyDepthTo = Math.Clamp(depthTo / 100f, 0f, BellyDeepest); if(config.BellyDepthFrom > config.BellyDepthTo - 0.01f) config.BellyDepthFrom = MathF.Max(config.BellyDepthTo - 0.01f, 0f); changed = true; }
-                changed |= ImGui.Checkbox("Body##react", ref config.ReactOn);
-                ImGui.SameLine(110 * Scale);
-                ImGui.SetNextItemWidth(160 * Scale);
-                var reactPercent = config.ReactStrength * 100f;
-                if(ImGui.SliderFloat("##reactstrength", ref reactPercent, 0f, 300f, "%.0f%%")) { config.ReactStrength = Math.Clamp(reactPercent / 100f, 0f, 3f); changed = true; }
                 ImGui.Unindent();
             }
             if(ImGui.CollapsingHeader("Moans (Voice volume)###dpsmoans")) {
@@ -391,7 +413,7 @@ public sealed partial class Plugin {
         }
 
         /// <summary>GPose: givers and receivers picked by hand - any number of givers on a receiver, a giver a receiver too.</summary>
-        private void DpsPose() {
+        internal void DpsPose() {
             ImGui.Spacing();
             ImGui.TextColored(new Vector4(1f, 0.6f, 0.85f, 1f), "GPose");
             ImGui.Separator();

@@ -202,15 +202,16 @@ public sealed partial class Plugin {
         var mine = MyIdent();
         var asking = string.Empty;
         var now = DateTime.UtcNow;
+        var kisser = SelfActor()?.Address ?? self.Address;   // (GPose: your GPose copy - or your GPose target: GPose.cs)
         if(kissMine is { } mineNow && !SelfLalafell) {
             // (a pair: only once they've said yes - asked on their side as your lips go for them; said no: off, and not
             // tried again for a while. An NPC, your test copy: nobody to ask)
-            if(RemoteFor(mineNow.Actor) is not { } theirs) (all ??= new()).Add((self.Address, mineNow.Actor, mineNow.Vertex, kissTilt, KissHow));
+            if(RemoteFor(mineNow.Actor) is not { } theirs) (all ??= new()).Add((kisser, mineNow.Actor, mineNow.Vertex, kissTilt, KissHow));
             else if(theirs.KissDenies.Contains(mine)) {
                 kissNoFrom[theirs.Uid] = now.AddSeconds(20);
                 kissMine = null; kissLocked = false; kissByButton = false; kissTilt = default;
                 Say($"[Slappy & Grabby] {NameOf(mineNow.Actor)} said no to the kiss.");
-            } else if(theirs.KissAccepts.Contains(mine)) (all ??= new()).Add((self.Address, mineNow.Actor, mineNow.Vertex, kissTilt, KissHow));
+            } else if(theirs.KissAccepts.Contains(mine)) (all ??= new()).Add((kisser, mineNow.Actor, mineNow.Vertex, kissTilt, KissHow));
         }
         foreach(var remote in remotes.Values) {
             if(remote.Owner == 0 || remote.KissTo.Length == 0 || (remote.KissVertex < 0 && remote.KissVertex != KissLipsVertex) || DrawnLalafell(remote.Owner)) continue;
@@ -252,6 +253,7 @@ public sealed partial class Plugin {
     private void DrawKissPrompt() {
         if(!remotes.TryGetValue(kissAsking, out var remote) || remote.Owner == 0) return;
         var name = NameOf(remote.Owner);
+        if(config.AutoDenyKiss && !config.DefKissOk) { kissDenied[kissAsking] = DateTime.UtcNow.AddSeconds(20); kissAsking = string.Empty; return; }
         var viewport = ImGui.GetMainViewport();
         ImGui.SetNextWindowPos(viewport.Pos + viewport.Size / 2, ImGuiCond.Always, new Vector2(0.5f, 0.5f));
         var flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoMove |

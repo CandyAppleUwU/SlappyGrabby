@@ -14,6 +14,7 @@ internal sealed class MdlReader {
     internal sealed class MeshData {
         public string[] Bones = Array.Empty<string>();          // a vertex's bone index points into these
         public string Material = string.Empty;                   // its material's name (hair meshes say so)
+        public int Total;                                        // (how many vertices it has - Vertices: only those drawn, when told what's shown)
         public List<(Vector3 Position, Vector3 Normal, byte[] Indices, float[] Weights)> Vertices = new();
     }
 
@@ -23,7 +24,10 @@ internal sealed class MdlReader {
 
     private struct Element { public byte Stream, Offset, Type, Usage, UsageIndex; }
 
-    public static MdlReader Read(byte[] data, bool rigidToo = false) {
+    /// <param name="shown">The model's attributes and shape keys switched on as it's drawn: then only the vertices the
+    /// shown parts are drawn with are kept - a part hidden (an attribute off) left out, a shape key on (a flat chest made of
+    /// the big one, say) as that shape. Without it: every vertex.</param>
+    public static MdlReader Read(byte[] data, bool rigidToo = false, (uint Attributes, uint Shapes)? shown = null) {
         var result = new MdlReader();
         using var stream = new MemoryStream(data);
         using var r = new BinaryReader(stream);
@@ -34,7 +38,8 @@ internal sealed class MdlReader {
         var declarationCount = r.ReadUInt16();
         r.ReadUInt16();                                        // material count
         var vertexOffset = new[] { r.ReadUInt32(), r.ReadUInt32(), r.ReadUInt32() };
-        stream.Position += 12 + 12 + 12;                       // index offsets, vertex buffer sizes, index buffer sizes
+        var indexOffset = new[] { r.ReadUInt32(), r.ReadUInt32(), r.ReadUInt32() };
+        stream.Position += 12 + 12;                            // vertex buffer sizes, index buffer sizes
         r.ReadByte(); r.ReadByte(); r.ReadByte(); r.ReadByte(); // lod count, streaming, edge geometry, padding
 
         // --- vertex declarations (one per mesh, 17 elements of 8 bytes)
@@ -64,7 +69,9 @@ internal sealed class MdlReader {
         var materialCount = r.ReadUInt16();
         var boneCount = r.ReadUInt16();
         var boneTableCount = r.ReadUInt16();
-        r.ReadUInt16(); r.ReadUInt16(); r.ReadUInt16();        // shapes
+        var shapeCount = r.ReadUInt16();
+        var shapeMeshCount = r.ReadUInt16();
+        var shapeValueCount = r.ReadUInt16();
         r.ReadByte();                                          // lod count
         r.ReadByte();                                          // flags 1
         var elementIdCount = r.ReadUInt16();
@@ -88,24 +95,29 @@ internal sealed class MdlReader {
         if((flags2 & 0x10) != 0) stream.Position += 3 * 40L;  // extra lods
 
         // --- meshes (36 bytes)
-        var meshes = new List<(ushort VertexCount, ushort BoneTable, uint[] BufferOffset, byte[] Stride, ushort Material)>();
+        var meshes = new List<(ushort VertexCount, ushort BoneTable, uint[] BufferOffset, byte[] Stride, ushort Material, uint IndexCount, ushort SubmeshIndex, ushort SubmeshCount, uint StartIndex)>();
         for(var m = 0; m < meshCount; m++) {
             var vertexCount = r.ReadUInt16();
             r.ReadUInt16();
-            r.ReadUInt32();                                    // index count
+            var indexCount = r.ReadUInt32();
             var materialIndex = r.ReadUInt16();
-            r.ReadUInt16(); r.ReadUInt16();                    // submesh index, submesh count
+            var submeshIndex = r.ReadUInt16();
+            var submeshCountOf = r.ReadUInt16();
             var boneTable = r.ReadUInt16();
-            r.ReadUInt32();                                    // start index
+            var startIndex = r.ReadUInt32();
             var offsets = new[] { r.ReadUInt32(), r.ReadUInt32(), r.ReadUInt32() };
             var stride = new[] { r.ReadByte(), r.ReadByte(), r.ReadByte() };
             r.ReadByte();                                      // stream count
-            meshes.Add((vertexCount, boneTable, offsets, stride, materialIndex));
+            meshes.Add((vertexCount, boneTable, offsets, stride, materialIndex, indexCount, submeshIndex, submeshCountOf, startIndex));
         }
 
         stream.Position += attributeCount * 4L;
         stream.Position += terrainShadowMeshCount * 20L;
-        stream.Position += submeshCount * 16L;
+        var submeshes = new (uint IndexOffset, uint IndexCount, uint Attributes)[submeshCount];
+        for(var s = 0; s < submeshCount; s++) {
+            submeshes[s] = (r.ReadUInt32(), r.ReadUInt32(), r.ReadUInt32());
+            r.ReadUInt16(); r.ReadUInt16();                    // bone start, bone count
+        }
         stream.Position += terrainShadowSubmeshCount * 12L;
         var materialNames = new string[materialCount];
         for(var m = 0; m < materialCount; m++) materialNames[m] = ReadString(strings, r.ReadUInt32());
@@ -142,6 +154,20 @@ internal sealed class MdlReader {
             }
         }
 
+        // --- shapes: each a name and, per lod, its meshes; each shape mesh: its mesh (by where its indices start) and
+        // the indices it swaps for other vertices
+        var shapes = new (ushort Start, ushort Count)[shapeCount];
+        for(var s = 0; s < shapeCount; s++) {
+            r.ReadUInt32();                                    // name
+            var starts = new[] { r.ReadUInt16(), r.ReadUInt16(), r.ReadUInt16() };
+            var counts = new[] { r.ReadUInt16(), r.ReadUInt16(), r.ReadUInt16() };
+            shapes[s] = (starts[0], counts[0]);
+        }
+        var shapeMeshes = new (uint MeshIndexOffset, uint ValueCount, uint ValueOffset)[shapeMeshCount];
+        for(var s = 0; s < shapeMeshCount; s++) shapeMeshes[s] = (r.ReadUInt32(), r.ReadUInt32(), r.ReadUInt32());
+        var shapeValues = new (ushort BaseIndex, ushort Replacing)[shapeValueCount];
+        for(var s = 0; s < shapeValueCount; s++) shapeValues[s] = (r.ReadUInt16(), r.ReadUInt16());
+
         // --- the highest-detail meshes' vertices
         var first = lodMeshIndex[0];
         var last = Math.Min(meshCount, first + lodMeshCount[0]);
@@ -162,7 +188,11 @@ internal sealed class MdlReader {
                 else if(el.Usage == 3 && normal == null) normal = el;
             }
             if(position == null || (!rigidToo && (weights == null || indices == null))) { result.Meshes.Add(data0); continue; }
+            data0.Total = mesh.VertexCount;
+            var used = shown is { } on ? UsedVertices(data, indexOffset[0], mesh.StartIndex, mesh.IndexCount, mesh.VertexCount, mesh.SubmeshIndex, mesh.SubmeshCount,
+                submeshes, shapes, shapeMeshes, shapeValues, on.Attributes, on.Shapes) : null;
             for(var v = 0; v < mesh.VertexCount; v++) {
+                if(used != null && !used[v]) continue;
                 var p = ReadPosition(data, VertexAt(vertexOffset[0], mesh.BufferOffset, mesh.Stride, position.Value, v), position.Value.Type);
                 // (no weights - a rigid mesh: all on its bone table's first bone)
                 var wBytes = weights is { } we ? ReadBytes(data, VertexAt(vertexOffset[0], mesh.BufferOffset, mesh.Stride, we, v), we.Type) : new byte[] { 255, 0, 0, 0 };
@@ -176,6 +206,47 @@ internal sealed class MdlReader {
             result.Meshes.Add(data0);
         }
         return result;
+    }
+
+    /// <summary>The vertices the mesh is drawn with: those its shown submeshes' triangles use (a submesh shows when all of
+    /// its attributes are on), with the indices each shape key that's on swaps in. Null: can't tell (all kept).</summary>
+    private static bool[]? UsedVertices(byte[] data, uint lodIndexOffset, uint startIndex, uint indexCount, int vertexCount, int submeshFirst, int submeshCount,
+        (uint IndexOffset, uint IndexCount, uint Attributes)[] submeshes, (ushort Start, ushort Count)[] shapes,
+        (uint MeshIndexOffset, uint ValueCount, uint ValueOffset)[] shapeMeshes, (ushort BaseIndex, ushort Replacing)[] shapeValues,
+        uint attributesOn, uint shapesOn) {
+        if(indexCount == 0 || vertexCount == 0) return null;
+        long IndexAt(uint i) => lodIndexOffset + i * 2L;
+        if(IndexAt(startIndex + indexCount) > data.Length) return null;
+        // the mesh's indices, with the shapes on swapped in
+        var index = new ushort[indexCount];
+        for(uint i = 0; i < indexCount; i++) index[i] = BitConverter.ToUInt16(data, (int)IndexAt(startIndex + i));
+        for(var s = 0; s < shapes.Length && s < 32; s++) {
+            if((shapesOn & (1u << s)) == 0) continue;
+            for(var k = shapes[s].Start; k < shapes[s].Start + shapes[s].Count && k < shapeMeshes.Length; k++) {
+                var shapeMesh = shapeMeshes[k];
+                if(shapeMesh.MeshIndexOffset != startIndex) continue;
+                for(var v = shapeMesh.ValueOffset; v < shapeMesh.ValueOffset + shapeMesh.ValueCount && v < shapeValues.Length; v++) {
+                    var (baseIndex, replacing) = shapeValues[v];
+                    if(baseIndex < indexCount && replacing < vertexCount) index[baseIndex] = replacing;
+                }
+            }
+        }
+        var used = new bool[vertexCount];
+        var any = false;
+        if(submeshCount <= 0) {
+            foreach(var v in index) if(v < vertexCount) { used[v] = true; any = true; }
+            return any ? used : null;
+        }
+        for(var s = submeshFirst; s < submeshFirst + submeshCount && s < submeshes.Length; s++) {
+            var sub = submeshes[s];
+            if((sub.Attributes & ~attributesOn) != 0) continue;   // (one of its attributes off: hidden)
+            for(var i = sub.IndexOffset; i < sub.IndexOffset + sub.IndexCount; i++) {
+                if(i < startIndex || i - startIndex >= indexCount) continue;
+                var v = index[i - startIndex];
+                if(v < vertexCount) { used[v] = true; any = true; }
+            }
+        }
+        return any ? used : null;
     }
 
     private static long VertexAt(uint lodOffset, uint[] bufferOffset, byte[] stride, Element el, int v) =>

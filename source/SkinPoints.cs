@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Dalamud.Bindings.ImGui;
@@ -60,6 +61,7 @@ public sealed partial class Plugin {
         public readonly List<string> BoneNames = new();
         public readonly Dictionary<string, (Vector3 At, Quaternion Turn, Vector3 Scale)> Rest = new();   // every skeleton bone
         public readonly List<SkinVertex> Vertices = new();
+        public readonly Dictionary<string, (uint Attributes, uint Shapes)> Masks = new();   // (each model's shapes / attributes on, as read)
         // the skin in small patches, each following one bone: where its middle is against that bone (the bone's own
         // space, rest pose) and how far from it its furthest point is - to tell which of the skin is near the mouse
         // without working every point of it out
@@ -152,7 +154,11 @@ public sealed partial class Plugin {
     }
 
     /// <summary>Every model file the character is drawn with (disk paths for mods, game paths otherwise).</summary>
-    private static unsafe List<string> ModelFiles(nint actor) {
+    private static unsafe List<string> ModelFiles(nint actor) => ModelFiles(actor, null);
+
+    /// <summary>The same - and each one's shape keys and attributes switched on as drawn now (a modded body's flat chest
+    /// is often a shape of its big one; a part hidden, an attribute off).</summary>
+    private static unsafe List<string> ModelFiles(nint actor, Dictionary<string, (uint Attributes, uint Shapes)>? masks) {
         var files = new List<string>();
         var draw = ((GameCharacter*)actor)->GameObject.DrawObject;
         if(draw == null || draw->Object.GetObjectType() != ObjectType.CharacterBase) return files;
@@ -163,7 +169,10 @@ public sealed partial class Plugin {
             var name = FixPath(model->ModelResourceHandle->ResourceHandle.FileName.ToString());
             var bar = name.LastIndexOf('|');
             if(bar >= 0) name = name[(bar + 1)..];
-            if(name.EndsWith(".mdl", StringComparison.OrdinalIgnoreCase) && !files.Contains(name)) files.Add(name);
+            if(name.EndsWith(".mdl", StringComparison.OrdinalIgnoreCase) && !files.Contains(name)) {
+                files.Add(name);
+                if(masks != null) masks[name] = (model->EnabledAttributeIndexMask, model->EnabledShapeKeyIndexMask);
+            }
         }
         return files;
     }
@@ -202,7 +211,7 @@ public sealed partial class Plugin {
         if(!skins.TryAdd(actor, cloud)) return;
         try {
             var pose = Pose(actor, out _);
-            var files = ModelFiles(actor);
+            var files = ModelFiles(actor, cloud.Masks);
             if(pose != null) {
                 var bones = pose->Skeleton->Bones;
                 var parents = pose->Skeleton->ParentIndices;
@@ -314,7 +323,7 @@ public sealed partial class Plugin {
                 try {
                     var bytes = ReadModelBytes(file);
                     if(bytes == null) { report.Add($"{shortName}: not found ({file})"); continue; }
-                    mdl = MdlReader.Read(bytes);
+                    mdl = cloud.Masks.TryGetValue(file, out var mask) ? MdlReader.Read(bytes, shown: mask) : MdlReader.Read(bytes);
                 } catch(Exception ex) {
                     report.Add($"{shortName}: unreadable ({ex.GetType().Name}: {file})");
                     Log.Warning($"[skin] couldn't read {file}: {ex}");
@@ -423,8 +432,8 @@ public sealed partial class Plugin {
                 var parts2 = new List<string>();
                 foreach(var (k, c) in counts) parts2.Add($"{k} {c}");
                 if(handCount > 0) parts2.Add($"Hands {handCount}");
-                report.Add($"{shortName} (v{mdl.Version & 0xFF}, race {modelRace:0000}{(named == 0 ? " (guessed)" : string.Empty)}{(reshape != null ? $" -> {cloud.Race:0000}" : string.Empty)}): {mdl.Meshes.Count} meshes, {vertices} verts{(parts2.Count > 0 ? ", " + string.Join(", ", parts2) : string.Empty)}");
-                Log.Information($"[skin] {file}: {report[^1]}");
+                report.Add($"{shortName} (v{mdl.Version & 0xFF}, race {modelRace:0000}{(named == 0 ? " (guessed)" : string.Empty)}{(reshape != null ? $" -> {cloud.Race:0000}" : string.Empty)}): {mdl.Meshes.Count} meshes, {vertices} verts{(cloud.Masks.TryGetValue(file, out var shownMask) ? $" (drawn: {mdl.Meshes.Sum(m => m.Vertices.Count)} of {mdl.Meshes.Sum(m => m.Total)}; attributes {shownMask.Attributes:x}, shapes {shownMask.Shapes:x})" : string.Empty)}{(parts2.Count > 0 ? ", " + string.Join(", ", parts2) : string.Empty)}");
+                if(LoggingOn) Log.Warning($"[skin] {Path.GetFileName(file)}: {report[^1]}"); else Log.Information($"[skin] {file}: {report[^1]}");
             }
             var kept = new List<string>();
             for(var side = 0; side < 2; side++) {
@@ -798,7 +807,9 @@ public sealed partial class Plugin {
     /// <summary>What a character is drawn with: race + model files (the models change with outfits, race, mods).</summary>
     private static unsafe string Signature(nint actor) {
         try {
-            return $"{DrawnRace(actor, out _)}|{string.Join("|", ModelFiles(actor))}";
+            var masks = new Dictionary<string, (uint Attributes, uint Shapes)>();
+            var files = ModelFiles(actor, masks);
+            return $"{DrawnRace(actor, out _)}|{string.Join("|", files.Select(f => masks.TryGetValue(f, out var m) ? $"{f}#{m.Attributes:x}#{m.Shapes:x}" : f))}";
         } catch {
             return string.Empty;
         }
@@ -889,6 +900,12 @@ public sealed partial class Plugin {
     private readonly Dictionary<(int, int), float> pickDepths = new();
 
     /// <summary>Whether a character's skin for that part is known (then it's picked on the body, not by its circle).</summary>
+    /// <summary>Their skin read, and none of it is this part (a flat chest: no breasts): nothing to grab there - not
+    /// the circle round where the part's bones are. Only the parts that are skin (not ears, a tail, a prop).</summary>
+    private bool SkinLacks(nint actor, ZoneKind kind) =>
+        kind is ZoneKind.Breasts or ZoneKind.Butt or ZoneKind.Thighs or ZoneKind.Belly &&
+        skins.TryGetValue(actor, out var cloud) && cloud.Done && cloud.Vertices.Count > 0 && !SkinCovers(actor, kind);
+
     private bool SkinCovers(nint actor, ZoneKind kind) {
         if(!skins.TryGetValue(actor, out var cloud) || !cloud.Done) return false;
         foreach(var v in cloud.Vertices) if(v.Kind == kind) return true;
@@ -1002,9 +1019,12 @@ public sealed partial class Plugin {
         output.Clear();
         which.Clear();
         var body = BodyFor(who);
+        var noHair = pickNoHair || HairRefused(who);
+        var lala = LalaGuard(who);
         void One(int n) {
             var v = cloud.Vertices[n];
-            if(pickNoHair && v.Area == TouchArea.Hair) return;   // (a kiss: the hair isn't there - the skin behind it is what's picked)
+            if(noHair && v.Area == TouchArea.Hair) return;   // (a kiss: the hair isn't there - the skin behind it is what's picked; or their hair's off)
+            if(lala && (LalaOff(v.Kind) || v.Area == TouchArea.Hips)) return;   // (a Lalafell's - or yours one: not these)
             var sum = Vector3.Zero;
             var total = 0f;
             for(var k = 0; k < v.Bones.Length; k++) {
@@ -1139,17 +1159,15 @@ public sealed partial class Plugin {
                 if(!pickNoHair) {
                     var touch = config.UseHands && ZoneDef.Touchable(partKind);
                     if(!touch && (partKind is ZoneKind.Body or ZoneKind.Skin || !config.ZoneOn(partKind))) continue;
-                    // only the zones: skin to rest a hand on only where it's one of the touch zones (hair, throat, feet,
-                    // hips); the belly isn't one
-                    if(partKind is ZoneKind.Body or ZoneKind.Skin && pickWhich[i].Area == TouchArea.None) continue;
+                    // (anywhere on the skin a hand can rest - the arms, the face, the hands, all of it; the belly's its own part)
                     if(partKind == ZoneKind.Belly) continue;
                 }
                 if(distance >= wide) continue;
                 nearestDepth = MathF.Min(nearestDepth, depth);
                 pickCandidates.Add((who, pickWhich[i], -1, depth, distance, screen));
             }
-            // someone else's hands (with hands on: to hold them)
-            if(HoldsHandsWith(who) && SelfActor() is { } me && who != me.Address) PickHands(who, cloud, at, turn, scale, mouse, camera, wide, ref nearestDepth);
+            // someone else's hands: picked too - grabbed at the wrist (holding hands is the hold hands key's only)
+            if(SelfActor() is { } me && who != me.Address) PickHands(who, cloud, at, turn, scale, mouse, camera, wide, ref nearestDepth);
         }
         // (hands: they cover what's behind them too)
         foreach(var c in pickCandidates) if(c.V == null) Cover(c.Screen, c.Depth);
@@ -1236,6 +1254,24 @@ public sealed partial class Plugin {
     }
 
     /// <summary>A spot on a character's skin as a target (the "anywhere on the body" zone): where it is now, its facing.</summary>
+    private readonly Dictionary<(SkinCloud Cloud, int Side), int> wristSkin = new();
+
+    /// <summary>The skin point at someone's wrist (the hand's own skin isn't one a hand rests on): nearest the hand's
+    /// joint in the rest pose - found once a body. -1: none.</summary>
+    private int WristSkin(SkinCloud cloud, int side) {
+        if(wristSkin.TryGetValue((cloud, side), out var known)) return known;
+        var best = -1;
+        if(cloud.Rest.TryGetValue(side == 0 ? "j_te_l" : "j_te_r", out var wrist)) {
+            var nearest = float.MaxValue;
+            for(var i = 0; i < cloud.Vertices.Count; i++) {
+                var d = Vector3.DistanceSquared(cloud.Vertices[i].Rest, wrist.At);
+                if(d < nearest) { nearest = d; best = i; }
+            }
+        }
+        if(wristSkin.Count > 64) wristSkin.Clear();
+        return wristSkin[(cloud, side)] = best;
+    }
+
     private unsafe bool SkinTarget(nint actor, int vertex, out Target target) {
         target = default;
         if(!skins.TryGetValue(actor, out var cloud) || !cloud.Done || vertex < 0 || vertex >= cloud.Vertices.Count) return false;

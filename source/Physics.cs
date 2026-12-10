@@ -128,6 +128,10 @@ public sealed class BoneSpring {
     public void Step(float dt, float softness) {
         var w = 2 * MathF.PI * Zone.Frequency * softness;
         var c = 2 * Zone.Damping * w;
+        // (the squeeze / swell: its own quicker spring, near enough not bouncing - on the part's own, a breast let go of
+        // took seconds to come back to size, wobbling bigger and smaller on the way)
+        var bw = w * 2.5f;
+        var bc = 2 * MathF.Max(Zone.Damping, 0.8f) * bw;
         var steps = Math.Clamp((int)MathF.Ceiling(dt / (1f / 240)), 1, 16);
         var h = dt / steps;
         // (a chain's bend has its own up / down / side limits instead)
@@ -137,7 +141,7 @@ public sealed class BoneSpring {
             Offset += Velocity * h;
             Spin += (-w * w * (Turn - TurnTarget) - c * Spin) * h;
             Turn += Spin * h;
-            BulgeSpeed += (-w * w * (Bulge - BulgeTarget) - c * BulgeSpeed) * h;
+            BulgeSpeed += (-bw * bw * (Bulge - BulgeTarget) - bc * BulgeSpeed) * h;
             Bulge += BulgeSpeed * h;
         }
         // hard stops well past the soft limit, so nothing can ever fly off

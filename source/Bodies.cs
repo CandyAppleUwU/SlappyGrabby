@@ -26,6 +26,7 @@ public sealed partial class Plugin {
         public readonly Dictionary<int, hkQsTransformf>?[] PinLocal = new Dictionary<int, hkQsTransformf>?[ZoneDef.All.Length];
         public readonly float[] PinWeight = new float[ZoneDef.All.Length];   // 0..1: eased in when taken, out when let go
         public readonly Dictionary<int, int[]> Subtrees = new();  // a bone and everything under it (hands)
+        public readonly Dictionary<string, int[]> Carried = new(); // a part's bone: the other bones that go with it (CarriedBones)
         public Matrix4x4[]? Pre, Delta, Post;      // (Post: the bones as drawn, last frame)            // bones as we left them / what Customize+ & co did to them after us
         public Matrix4x4[]? LocalDelta;            // the same in each bone's own space (against its parent): Customize+'s
                                                    // own per-bone change, whatever the pose - it carries down the chain
@@ -79,6 +80,7 @@ public sealed partial class Plugin {
             body.Index.Clear();
             body.Last.Clear();
             body.Subtrees.Clear();
+            body.Carried.Clear();
         }
         if(body.Index.TryGetValue(name, out var index)) return index;
         index = -1;
@@ -154,9 +156,12 @@ public sealed partial class Plugin {
                 if(!spring.Held && spring.Resting && body.PinWeight[z] <= 0) { body.Springs[z] = null; body.PinLocal[z] = null; continue; }
                 var bone = BoneAt(pose, index, hkaPose.PropagateOrNot.DontPropagate);
                 if(bone == null) continue;
+                var rawBefore = *bone;   // (debug: as found, before this frame's change - and whether still as we left it)
+                var rawFrozen = body.Last.TryGetValue(index, out var rawLast) && rawLast.Valid && Same(rawBefore, rawLast.Result);
                 // where it and the bones it carries start: as animated - held, as they were when taken (see Pin)
                 var pinBones = new List<int> { index };
-                foreach(var name in spring.Zone.Carry) { var ci = BoneIndex(body, pose, name); if(ci >= 0 && !pinBones.Contains(ci)) pinBones.Add(ci); }
+                var carried = CarriedBones(body, pose, spring.Zone);
+                foreach(var ci in carried) if(!pinBones.Contains(ci)) pinBones.Add(ci);
                 pinBones.Sort();
                 var animated = new Dictionary<int, hkQsTransformf>();
                 foreach(var b in pinBones) { var pb = BoneAt(pose, b, hkaPose.PropagateOrNot.DontPropagate); if(pb != null) animated[b] = StartOf(body, b, *pb); }
@@ -172,16 +177,20 @@ public sealed partial class Plugin {
                 var result = Moved(start, pivot, pivot + spring.Offset, turn, grow);
                 *bone = result;
                 body.Last[index] = new Written { Valid = true, Base = animated[index], Result = result };
+                var sizeLog = LoggingOn && spring.Zone.Kind == ZoneKind.Breasts && renderFrame - zoneScaleLogFrame >= 10;
+                if(sizeLog) { zoneScaleLogFrame = renderFrame; ZoneScaleLog(actor, spring.Zone.Bone, body, index, spring, rawBefore, rawFrozen, animated[index], result, body.PinWeight[z]); MuneBonesLog(actor); }
                 // the bones hanging off it go along, turning round the same point
-                foreach(var name in spring.Zone.Carry) {
-                    var childIndex = BoneIndex(body, pose, name);
-                    if(childIndex < 0) continue;   // not every skeleton has every soft bone
+                if(config.MoveCarriedBones) foreach(var childIndex in carried) {
+                    var name = pose->Skeleton->Bones[childIndex].Name.String ?? string.Empty;
                     var child = BoneAt(pose, childIndex, hkaPose.PropagateOrNot.DontPropagate);
                     if(child == null) continue;
+                    var childFound = *child;
+                    var childFrozen = body.Last.TryGetValue(childIndex, out var childLast) && childLast.Valid && Same(childFound, childLast.Result);
                     var childAnimated = StartOf(body, childIndex, *child);
                     var childStart = starts.TryGetValue(childIndex, out var pinnedChild) ? pinnedChild : childAnimated;
                     var childResult = Moved(childStart, pivot, pivot + spring.Offset, turn, grow);
                     *child = childResult;
+                    if(sizeLog) ZoneScaleLog(actor, name, body, childIndex, spring, childFound, childFrozen, childStart, childResult, body.PinWeight[z]);
                     body.Last[childIndex] = new Written { Valid = true, Base = childAnimated, Result = childResult };
                 }
             }
@@ -320,6 +329,72 @@ public sealed partial class Plugin {
         }
         if(grip != null) grip.LastBend = gripBend;
         return moving;
+    }
+
+    private int zoneScaleLogFrame;
+
+    /// <summary>Debug: a breast's size through the frame - as found, where it started, as written, as drawn after
+    /// Customize+ & co last frame, and what they were taken to do to it.</summary>
+    /// <summary>The bones that go with a part's bone: its listed soft bones (the breasts' iv bones), any other bone named
+    /// for it (a modded top's own breast bones - nf_shrt_j_mune_l, nf_bra_j_mune_l...: left behind, that top stayed put while
+    /// the breast moved) and everything hanging under all of those. Worked out once per skeleton.</summary>
+    private static unsafe int[] CarriedBones(Body body, hkaPose* pose, ZoneDef zone) {
+        BoneIndex(body, pose, zone.Bone);   // (checks the skeleton's the same - else the cache is cleared)
+        if(body.Carried.TryGetValue(zone.Bone, out var cached)) return cached;
+        var list = new List<int>();
+        var own = BoneIndex(body, pose, zone.Bone);
+        foreach(var name in zone.Carry) { var i = BoneIndex(body, pose, name); if(i >= 0 && i != own && !list.Contains(i)) list.Add(i); }
+        // (the breasts only: other parts' bones have whole limbs under them)
+        if(zone.Kind != ZoneKind.Breasts) return body.Carried[zone.Bone] = list.ToArray();
+        var bones = pose->Skeleton->Bones;
+        for(var i = 0; i < bones.Length; i++) {
+            if(i == own || list.Contains(i)) continue;
+            var name = bones[i].Name.String;
+            if(name != null && name.Length > zone.Bone.Length && name.EndsWith("_" + zone.Bone, StringComparison.Ordinal)) list.Add(i);
+        }
+        // (and what hangs under them - and under the part's own bone: posed in place, nothing follows by itself)
+        var parents = pose->Skeleton->ParentIndices;
+        var inTree = new HashSet<int>(list);
+        if(own >= 0) inTree.Add(own);
+        for(var i = 0; i < parents.Length; i++)
+            if(i != own && !inTree.Contains(i) && parents[i] >= 0 && inTree.Contains(parents[i])) { inTree.Add(i); list.Add(i); }
+        list.Sort();
+        return body.Carried[zone.Bone] = list.ToArray();
+    }
+
+    private void ZoneScaleLog(nint actor, string bone, Body body, int index, BoneSpring spring, hkQsTransformf found, bool frozen, hkQsTransformf start, hkQsTransformf written, float pin) {
+        static string S(hkQsTransformf t) => FormattableString.Invariant($"{t.Scale.X:0.000}/{t.Scale.Y:0.000}/{t.Scale.Z:0.000}");
+        var drawn = body.Drawn is { } d && index < d.Length ? S(d[index]) + FormattableString.Invariant($" at {d[index].Translation.X:0.000}/{d[index].Translation.Y:0.000}/{d[index].Translation.Z:0.000}") : "-";
+        var delta = body.Delta is { } dl && index < dl.Length ? FormattableString.Invariant($"{new Vector3(dl[index].M11, dl[index].M12, dl[index].M13).Length():0.000}") : "-";
+        var post = body.Post is { } p && index < p.Length ? FormattableString.Invariant($"{new Vector3(p[index].M11, p[index].M12, p[index].M13).Length():0.000}") : "-";
+        Log.Warning(FormattableString.Invariant($"[zone size] {(Objects.LocalPlayer is { } me && me.Address == actor ? "YOU" : "THEM")} {ZoneDefName(spring)} {bone}: found {S(found)}{(frozen ? " (as we left it)" : "")} at {found.Translation.X:0.000}/{found.Translation.Y:0.000}/{found.Translation.Z:0.000}, start {S(start)}, written {S(written)} at {written.Translation.X:0.000}/{written.Translation.Y:0.000}/{written.Translation.Z:0.000}, drawn last frame {drawn}; Customize+ taken as x{delta} (post {post}); held {spring.Held}, squeeze {spring.Bulge:0.000} -> {spring.BulgeTarget:0.000}, pin {pin:0.00}"));
+    }
+
+    private static string ZoneDefName(BoneSpring spring) => spring.Zone.Name;
+
+    /// <summary>Debug: every skeleton on them with breast bones (a modded body's iv bones may be in one of its own) -
+    /// which, hung on what, and each such bone's size and place now.</summary>
+    private static unsafe void MuneBonesLog(nint actor) {
+        var draw = ((GameCharacter*)actor)->GameObject.DrawObject;
+        if(draw == null || draw->Object.GetObjectType() != ObjectType.CharacterBase) return;
+        var skeleton = ((CharacterBase*)draw)->Skeleton;
+        if(skeleton == null || skeleton->PartialSkeletons == null) return;
+        var line = new System.Text.StringBuilder($"[zone size] {(Objects.LocalPlayer is { } me && me.Address == actor ? "YOU" : "THEM")} skeletons:");
+        for(var p = 0; p < skeleton->PartialSkeletonCount; p++) {
+            var partial = skeleton->PartialSkeletons[p];
+            var pose = partial.GetHavokPose(0);
+            if(pose == null || pose->Skeleton == null) continue;
+            var bones = pose->Skeleton->Bones;
+            var count = Math.Min(bones.Length, pose->ModelPose.Length);
+            line.Append(FormattableString.Invariant($" | #{p} ({bones.Length} bones, hung on main bone {partial.ConnectedParentBoneIndex} by its {partial.ConnectedBoneIndex}, in sync {pose->ModelInSync})"));
+            for(var i = 0; i < count; i++) {
+                var name = bones[i].Name.String ?? string.Empty;
+                if(!name.Contains("mune", StringComparison.Ordinal)) continue;
+                var t = pose->ModelPose[i];
+                line.Append(FormattableString.Invariant($" {name}[{i}] {t.Scale.X:0.000}/{t.Scale.Y:0.000}/{t.Scale.Z:0.000} at {t.Translation.X:0.000}/{t.Translation.Y:0.000}/{t.Translation.Z:0.000}"));
+            }
+        }
+        Log.Warning(line.ToString());
     }
 
     // ---------------------------------------------------------------- held parts keep still
@@ -489,9 +564,14 @@ public sealed partial class Plugin {
 
     /// <summary>Lalafell are left out (they look like children) - as they're drawn: a Lalafell made another race with
     /// Glamourer / Mare is drawn as that race (allowed); anyone made a Lalafell that way is drawn as one (left out).</summary>
-    /// <summary>You're drawn as a Lalafell: no grabbing, slapping, hand holding or leashing anyone - the phone and a
+    /// <summary>You're drawn as a Lalafell: grabbing, slapping and hand holding only as LalaGuard allows; no leashing anyone - the phone and a
     /// leash on a minion only.</summary>
     private static bool SelfLalafell => Objects.LocalPlayer is { } me && DrawnLalafell(me.Address);
+
+    /// <summary>Lalafell (as they're drawn) - or you one: grabs, slaps and hand holding, yes; but nothing of the breasts,
+    /// butt, thighs, penis or balls, or the skin round the hips.</summary>
+    private static bool LalaGuard(nint actor) => SelfLalafell || DrawnLalafell(actor);
+    private static bool LalaOff(ZoneKind kind) => kind is ZoneKind.Butt or ZoneKind.Breasts or ZoneKind.Thighs or ZoneKind.Penis or ZoneKind.Balls;
 
     private static unsafe bool Allowed(IGameObject obj) {
         if(obj is not ICharacter) return false;

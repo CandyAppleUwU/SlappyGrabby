@@ -445,7 +445,7 @@ public sealed partial class Plugin {
             return;
         }
         var mine = MyIdent();
-        var off = !config.Enabled || NoFollowHere || Client.IsGPosing;
+        var off = !config.Enabled || NoFollowHere;   // (GPose: carried on, on the GPose actors - CarryShown)
         if(off && carries.Count > 0) CarryStop("everyone put down.");
 
         // yours: each one - gone, or far off for a while: over; a pair: once they've said yes
@@ -653,6 +653,7 @@ public sealed partial class Plugin {
     /// <summary>The one drawn for a character: the copy standing in for them (a pair led by the hand, the one leading you), else them.</summary>
     private nint CarryShown(nint actor) {
         var real = PairOfCopy(actor) is var r and not 0 ? r : actor;
+        if(Client.IsGPosing && GposeCopyOf(real) is var inGpose and not 0) return inGpose;   // (GPose: its actor for them)
         foreach(var c in npcClones) if(c.Swapped && c.Original == real && c.Clone != 0) return c.Clone;
         return real;
     }
@@ -660,6 +661,12 @@ public sealed partial class Plugin {
     private void DrawCarryPrompt() {
         if(!remotes.TryGetValue(carryAsking, out var remote) || remote.Owner == 0) return;
         var name = NameOf(remote.Owner);
+        if(config.AutoDenyCarry && !config.DefCarryOk) {
+            carryDenied[carryAsking] = DateTime.UtcNow.AddSeconds(20);
+            if(LoggingOn) Log.Warning($"[carry] {remote.Uid}: denied (auto)");
+            carryAsking = string.Empty;
+            return;
+        }
         var viewport = ImGui.GetMainViewport();
         ImGui.SetNextWindowPos(viewport.Pos + viewport.Size / 2, ImGuiCond.Always, new Vector2(0.5f, 0.5f));
         var flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoMove |
@@ -1410,7 +1417,7 @@ public sealed partial class Plugin {
         float upperLong = Vector3.Distance(shoulder, elbow), foreLong = Vector3.Distance(elbow, wrist);
         if(upperLong < 0.02f || foreLong < 0.02f || !float.IsFinite(goal.X) || !float.IsFinite(goal.Y) || !float.IsFinite(goal.Z)) return;
         // (a spot out of the arm's reach: the arm straight out at it, as far as it goes)
-        var far = Math.Clamp(Vector3.Distance(shoulder, goal), MathF.Abs(upperLong - foreLong) + 0.01f, (upperLong + foreLong) * 0.995f);
+        var far = Math.Clamp(Vector3.Distance(shoulder, goal), ElbowNearest(upperLong, foreLong), (upperLong + foreLong) * 0.995f);
         var bendTo = MathF.Acos(Math.Clamp((upperLong * upperLong + foreLong * foreLong - far * far) / (2 * upperLong * foreLong), -1f, 1f));
         Vector3 toShoulder = shoulder - elbow, toWrist = wrist - elbow;
         var bendNow = MathF.Acos(Math.Clamp(Vector3.Dot(Vector3.Normalize(toShoulder), Vector3.Normalize(toWrist)), -1f, 1f));
@@ -1496,7 +1503,7 @@ public sealed partial class Plugin {
             float upperLong = Vector3.Distance(shoulder, elbow), foreLong = Vector3.Distance(elbow, wrist);
             if(upperLong < 0.02f || foreLong < 0.02f || !float.IsFinite(goal.X) || !float.IsFinite(goal.Y) || !float.IsFinite(goal.Z)) continue;
             // the elbow bent as far as the distance takes
-            var far = Math.Clamp(Vector3.Distance(shoulder, goal), MathF.Abs(upperLong - foreLong) + 0.01f, (upperLong + foreLong) * 0.995f);
+            var far = Math.Clamp(Vector3.Distance(shoulder, goal), ElbowNearest(upperLong, foreLong), (upperLong + foreLong) * 0.995f);
             var bendTo = MathF.Acos(Math.Clamp((upperLong * upperLong + foreLong * foreLong - far * far) / (2 * upperLong * foreLong), -1f, 1f));
             Vector3 toShoulder = shoulder - elbow, toWrist = wrist - elbow;
             var bendNow = MathF.Acos(Math.Clamp(Vector3.Dot(Vector3.Normalize(toShoulder), Vector3.Normalize(toWrist)), -1f, 1f));

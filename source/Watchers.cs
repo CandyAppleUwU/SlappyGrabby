@@ -155,6 +155,7 @@ public sealed partial class Plugin {
         DpsStopAll();
         CarryStopAll();
         foreach(var h in hands) if(h != null) h.Releasing = true;
+        parkedHands[0] = parkedHands[1] = null;
         handLock = false;
         foreach(var l in led.Values) if(!l.Watch) l.Releasing = true;
         holdHandsMode.On = false;

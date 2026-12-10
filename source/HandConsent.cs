@@ -119,6 +119,13 @@ public sealed partial class Plugin {
         return RemoteFor(real) is { } theirs && MyIdent() is { Length: > 0 } mine && theirs.TouchDenies.Contains(mine);
     }
 
+    /// <summary>Their hair (or yours) set not to be grabbed: no hand lands on it.</summary>
+    private bool HairRefused(nint actor) {
+        var real = PairOfCopy(actor) is var r and not 0 ? r : actor;
+        if(Objects.LocalPlayer is { } self && self.Address == real) return config.HairOff;
+        return RemoteFor(real) is { HairOff: true };
+    }
+
     private string TouchState() {
         List<string>? no = null;
         foreach(var remote in remotes.Values) {
@@ -148,6 +155,8 @@ public sealed partial class Plugin {
     private void ReleaseHandsOn(nint actor) {
         var real = PairOfCopy(actor) is var r and not 0 ? r : actor;
         var copy = PairCopyOf(real);
+        for(var s = 0; s < parkedHands.Length; s++)
+            if(parkedHands[s] is { } p && (p.Actor == real || (copy != 0 && p.Actor == copy))) parkedHands[s] = null;
         foreach(var h in hands)
             if(h is { Releasing: false } && ZoneDef.All[h.Zone].Kind == ZoneKind.Hand && (h.Actor == real || (copy != 0 && h.Actor == copy)))
                 h.Releasing = true;
@@ -177,6 +186,14 @@ public sealed partial class Plugin {
     private void DrawHandsPrompt() {
         if(!remotes.TryGetValue(handsAsking, out var remote) || remote.Owner == 0) return;
         var name = NameOf(remote.Owner);
+        // (auto deny: said no to at once - nothing shown)
+        if(config.AutoDenyHands && !config.DefHandsOk) {
+            handsDenied[handsAsking] = DateTime.UtcNow.AddSeconds(15);
+            ReleaseHandsOn(remote.Owner);
+            if(LoggingOn) Log.Warning($"[hands] {name}: denied (auto)");
+            handsAsking = string.Empty;
+            return;
+        }
         var viewport = ImGui.GetMainViewport();
         ImGui.SetNextWindowPos(viewport.Pos + viewport.Size / 2, ImGuiCond.Always, new Vector2(0.5f, 0.5f));
         var flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoMove |

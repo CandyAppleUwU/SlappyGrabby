@@ -386,6 +386,7 @@ public sealed partial class Plugin {
             }
             changed |= ImGui.Checkbox("Show circles", ref config.ShowCircles);
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("Off: nothing is drawn, but you can still grab and slap the same spots.");
+            changed |= ImGui.Checkbox("Grab surfaces (test)", ref config.WorldGrabTest);
             changed |= ImGui.Checkbox("Grab with hands", ref config.UseHands);
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("Holding a part makes your character grab it with a hand (both with the group key).\n" +
                 "Too far for your arm: the normal grab instead.");

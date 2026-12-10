@@ -40,7 +40,7 @@ public sealed partial class Plugin {
         var copy = PairCopyOf(real);
         foreach(var h in hands)
             if(h is { Releasing: false } && ZoneDef.All[h.Zone].Kind == ZoneKind.Hand && (h.Actor == real || (copy != 0 && h.Actor == copy))) return true;
-        return false;
+        return ParkedOn(actor);
     }
 
     /// <summary>This pair's hand holds yours - or you're on one of their leashes.</summary>

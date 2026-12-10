@@ -215,6 +215,13 @@ public sealed partial class Plugin {
     private void DrawUndressPrompt() {
         if(undressAsking is not { } asking || !remotes.TryGetValue(asking.Uid, out var remote) || remote.Owner == 0) return;
         var name = NameOf(remote.Owner);
+        if(config.AutoDenyUndress && !config.DefUndressOk) {
+            undressDenied[asking.Uid] = DateTime.UtcNow.AddSeconds(15);
+            remote.UndressWanted = 0;
+            if(LoggingOn) Log.Warning($"[undress] {name}: denied (auto)");
+            undressAsking = null;
+            return;
+        }
         var viewport = ImGui.GetMainViewport();
         ImGui.SetNextWindowPos(viewport.Pos + viewport.Size / 2, ImGuiCond.Always, new Vector2(0.5f, 0.5f));
         var flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoMove |

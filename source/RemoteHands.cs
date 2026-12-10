@@ -44,6 +44,13 @@ public sealed partial class Plugin {
 
     private sealed class RemotePlayer {
         public string Uid = string.Empty;                    // their sync code
+        public bool HairOff;                                 // (their hair can't be grabbed)
+        public bool GrabTwist = true;                        // (they turn toward what they grab)
+        public float[]? HoldNudges;                          // (holding hands: where they'd have you stand - hand in hand x/z, face to face x/z)
+        public double HoldNudgeAt;                           // (...when they last moved it: unix seconds)
+        public double HoldPoseAt;                            // (when they last picked a way of holding hands)
+        public Dictionary<string, (int Step, double At)>? HoldPoses;   // (...and per hand they hold: by whose)
+        public int HoldChainCount = -1;                      // (their swaps of places along a chain: a new one acted on)
         public bool AcceptsMe, DeniesMe;                     // hand holding: they accepted you / just denied you (HandConsent.cs)
         public bool AlwaysMe, HeardConsent;
         public bool AsksHands;                               // (their hold hands key on you, not agreed yet: you're asked)                  // (they whitelisted you; heard from them at least once)
@@ -181,7 +188,7 @@ public sealed partial class Plugin {
         var first = true;
         if(self != null && !Client.IsGPosing)
             foreach(var hold in hands) {
-                if(hold == null || hold.Releasing || hold.Test) continue;
+                if(hold == null || hold.Releasing || hold.Test || hold.World) continue;   // (a hand on a wall: yours only, for now)
                 var to = hold.Actor == self.Address ? "self" : IdentOf(hold.Actor);
                 if(to.Length == 0) continue;
                 if(!first) text.Append(',');
@@ -244,9 +251,15 @@ public sealed partial class Plugin {
         text.Append(CarryState());
         text.Append(KissState());
         text.Append(TouchState());
+        if(config.HairOff) text.Append(",\"nh\":1");
+        if(!config.GrabTwist) text.Append(",\"gt\":0");
+        text.Append(HoldNudgeState());
+        text.Append(HoldChainState());   // (your hair: not to be grabbed)
         if(!config.KissCrouch) text.Append(",\"kc\":0");   // (your legs take no part in a kiss on your lips)
         if(config.GrabCrouchOn) text.Append(",\"gc\":1");   // (you crouch and kneel to reach a grab: pairs see you do it)
-        if(holdPoseStep != 0) text.Append(",\"hps\":").Append(holdPoseStep);   // (which way of holding hands: /slappy cpose)
+        if(holdPoseStep != 0 || holdPoseAt > 0) text.Append(",\"hps\":").Append(holdPoseStep);
+        if(holdPoseAt > 0) text.Append(FormattableString.Invariant($",\"hpa\":{holdPoseAt:0.###}"));
+        text.Append(HoldPosesState());   // (which way of holding hands: /slappy cpose)
         return text.Append(LeadState()).Append(",\"lc\":").Append(claimCount).Append(HandConsentState()).Append(LeashConsentState()).Append(",\"lg\":").Append(letGoCount).Append(leashCarry ? $",\"lo\":1,\"lks\":\"{leashCarrySkin}\"" : string.Empty).Append(SelfSpotState()).Append(PhoneState()).Append(SignState()).Append(FaceState()).Append(CrouchState()).Append(DangleState()).Append(FollowState()).Append(UndressState()).Append(FightState()).Append(DpsState()).Append(JiggleState()).Append(ReactState()).Append(PlapState()).Append(KnotState()).Append(MoanState()).Append('}').ToString();
     }
 
@@ -332,6 +345,8 @@ public sealed partial class Plugin {
         }
         remote.LeashMode = Int(d, "lm", 0);
         remote.HoldPoseStep = Math.Clamp(Int(d, "hps", 0), 0, 1000);
+        try { ReceiveHoldPoses(remote, d); } catch(Exception) { remote.HoldPoses = null; }
+        remote.HoldPoseAt = d.TryGetProperty("hpa", out var hpa) && hpa.ValueKind == JsonValueKind.Number && hpa.TryGetDouble(out var hpaAt) && double.IsFinite(hpaAt) ? hpaAt : 0;
         remote.LeashClearance = d.TryGetProperty("lkb", out var lkb) && lkb.TryGetSingle(out var lkbValue) && float.IsFinite(lkbValue) ? Math.Clamp(lkbValue, 0f, 0.5f) : float.NaN;
         remote.LeashChainScale = d.TryGetProperty("lsc", out var lsc) && lsc.TryGetSingle(out var lscValue) && float.IsFinite(lscValue) ? Math.Clamp(lscValue, 0.5f, 2f) : 1f;
         remote.LeashFrontMode = remote.LeashMode == 1;
@@ -351,6 +366,10 @@ public sealed partial class Plugin {
         try { ReceiveKiss(remote, d); } catch(Exception) { }
         try { ReceiveTouch(remote, d); } catch(Exception) { }
         remote.GrabCrouch = Int(d, "gc", 0) == 1;
+        remote.HairOff = Int(d, "nh", 0) == 1;
+        remote.GrabTwist = Int(d, "gt", 1) != 0;
+        try { ReceiveHoldNudge(remote, d); } catch(Exception) { }
+        try { ReceiveHoldChain(remote, d); } catch(Exception ex) { Log.Warning($"[hands] a chain swap couldn't be read ({ex.Message})"); }
         remote.KissCrouch = Int(d, "kc", 1) != 0;
         try { ReceiveFight(remote, d); } catch(Exception) { }   // (a fight state that can't be read: not taken)
         var theirYanks = Int(d, "yk", 0);
@@ -480,7 +499,8 @@ public sealed partial class Plugin {
                 }
                 nint target = 0;
                 if(w != null) target = w.To == "self" ? remote.Owner : byIdent.TryGetValue(w.To, out var found) ? found : 0;
-                if(target != 0 && (DrawnLalafell(target) || (owner != 0 && DrawnLalafell(owner)))) target = 0;   // (left out - whatever their side sends)
+                // (a Lalafell - holding or held: not the breasts, butt, thighs, penis or balls - whatever their side sends)
+                if(target != 0 && w != null && LalaOff(ZoneDef.All[w.Zone].Kind) && (DrawnLalafell(target) || (owner != 0 && DrawnLalafell(owner)))) target = 0;
                 // (their Touch tick off: their grabs / slaps don't land on you - hand holding has its own asking)
                 if(target != 0 && target == self && w != null && ZoneDef.All[w.Zone].Kind != ZoneKind.Hand && !PairTouchAllowed(remote.Uid)) target = 0;
                 // (someone else's Touch off for this one: not shown here either)
@@ -532,8 +552,10 @@ public sealed partial class Plugin {
                     var sideOfPart = SideOf(hold.Zone);
                     var best = -1;
                     var bestDistance = float.MaxValue;
+                    var lalaSkin = DrawnLalafell(target) || (owner != 0 && DrawnLalafell(owner));
                     foreach(var v in cloud.Vertices) {
                         if(kind == ZoneKind.Skin ? !ZoneDef.Touchable(v.Kind) : v.Kind != kind) continue;
+                        if(lalaSkin && (LalaOff(v.Kind) || v.Area == TouchArea.Hips)) continue;
                         if(sideOfPart >= 0 && !v.PartBone.EndsWith(sideOfPart == 0 ? "_l" : "_r", StringComparison.Ordinal)) continue;
                         var dist = Vector3.DistanceSquared(v.Rest, rest);
                         if(dist < bestDistance) { bestDistance = dist; best = v.Index; }

@@ -10,16 +10,67 @@ namespace GrabbySlappy;
 public sealed partial class Plugin {
     private int holdPoseStep;
 
+    private double holdPoseAt;   // (old: one way for everyone - kept for pairs on older versions)
+    // the way you hold each one's hand: your pick for them (step, when) - each hand its own; the last one picked,
+    // yours or theirs, is the one
+    private readonly Dictionary<nint, (int Step, double At)> myHoldPoses = new();
+
     private int HoldStepOf(nint actor) {
         if(SelfActor() is { } self && self.Address == actor) return holdPoseStep;
         return RemoteFor(actor)?.HoldPoseStep ?? 0;   // (a pair - or their copy)
     }
 
-    /// <summary>The way these two hold hands: an index into HoldKinds, or -1 for the plain one.</summary>
+    /// <summary>What <paramref name="a"/> picked for holding <paramref name="b"/>'s hand (At 0: nothing picked).</summary>
+    private (int Step, double At) HoldPickOf(nint a, nint b) {
+        if(Client.IsGPosing) { a = GposeOriginalOf(a); b = GposeOriginalOf(b); }
+        if(Objects.LocalPlayer is { } meReal && a == meReal.Address) a = SelfActor()?.Address ?? a;
+        var realB = PairOfCopy(b) is var rb and not 0 ? rb : b;
+        if(SelfActor() is { } self && (self.Address == a || PairOfCopy(a) == self.Address))
+            return myHoldPoses.TryGetValue(realB, out var mine) ? mine : (holdPoseStep, 0);
+        var realA = PairOfCopy(a) is var ra and not 0 ? ra : a;
+        if(RemoteFor(realA) is { } remote) {
+            if(remote.HoldPoses != null && IdentOf(realB) is { Length: > 0 } ident && remote.HoldPoses.TryGetValue(ident, out var theirs)) return theirs;
+            return (remote.HoldPoseStep, remote.HoldPoseAt);
+        }
+        return (0, 0);
+    }
+
+    /// <summary>The way these two hold hands: an index into HoldKinds, or -1 for the plain one. Whoever picked last has
+    /// it; nobody picked yet: the two counts together.</summary>
     private int HoldKindFor(nint a, nint b, bool facing) {
         var list = facing ? FaceKinds : SideKinds;
-        var step = HoldStepOf(a) + HoldStepOf(b);
+        var (stepA, atA) = HoldPickOf(a, b);
+        var (stepB, atB) = HoldPickOf(b, a);
+        var step = atA <= 0 && atB <= 0 ? stepA + stepB : atA >= atB ? stepA : stepB;
         return list[((step % list.Length) + list.Length) % list.Length];
+    }
+
+    private void PickHoldStep(nint partner, int step) {
+        var real = PairOfCopy(partner) is var r and not 0 ? r : partner;
+        if(myHoldPoses.Count > 16) myHoldPoses.Clear();
+        myHoldPoses[real] = (step, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0);
+    }
+
+    private string HoldPosesState() {
+        if(myHoldPoses.Count == 0) return string.Empty;
+        var text = new System.Text.StringBuilder();
+        foreach(var (who, pick) in myHoldPoses) {
+            if(IdentOf(who) is not { Length: > 0 } ident) continue;
+            text.Append(text.Length == 0 ? "" : ",").Append(FormattableString.Invariant($"\"{ident}\":[{pick.Step},{pick.At:0.###}]"));
+        }
+        return text.Length == 0 ? string.Empty : ",\"hpp\":{" + text + "}";
+    }
+
+    private static void ReceiveHoldPoses(RemotePlayer remote, System.Text.Json.JsonElement d) {
+        remote.HoldPoses = null;
+        if(!d.TryGetProperty("hpp", out var all) || all.ValueKind != System.Text.Json.JsonValueKind.Object) return;
+        var got = new Dictionary<string, (int, double)>();
+        foreach(var one in all.EnumerateObject()) {
+            if(got.Count >= 8 || one.Name.Length is 0 or > 96 || one.Value.ValueKind != System.Text.Json.JsonValueKind.Array || one.Value.GetArrayLength() != 2) continue;
+            if(!one.Value[0].TryGetInt32(out var step) || !one.Value[1].TryGetDouble(out var at) || !double.IsFinite(at)) continue;
+            got[one.Name] = (Math.Clamp(step, 0, 1000), at);
+        }
+        remote.HoldPoses = got;
     }
 
     /// <summary>These two hold each other with an arm round (a hand on the other's body), not hand in hand.</summary>
@@ -30,28 +81,45 @@ public sealed partial class Plugin {
         if(SelfActor() is not { } self) return 0;
         foreach(var h in hands)
             if(h is { Releasing: false, Leash: false } && ZoneDef.All[h.Zone].Kind == ZoneKind.Hand && h.Actor != self.Address) return h.Actor;
+        foreach(var p in parkedHands) if(p != null && p.Actor != self.Address) return p.Actor;
         foreach(var remote in remotes.Values) if(remote.Owner != 0 && HoldsMyHandOnly(remote, self.Address)) return remote.Owner;
         return 0;
     }
 
     /// <summary>(Every frame.) No hand held any more: the next one starts from the first way again.</summary>
     private void HoldPoseTick() {
-        if(holdPoseStep != 0 && HandPartner() == 0) holdPoseStep = 0;
+        if((holdPoseStep != 0 || holdPoseAt > 0) && HandPartner() == 0) { holdPoseStep = 0; holdPoseAt = 0; }
+        // (a pick for someone whose hand you don't hold any more: gone - the next time starts from the first way)
+        if(myHoldPoses.Count > 0) {
+            List<nint>? gone = null;
+            foreach(var who in myHoldPoses.Keys) if(HoldSideOf(who) < 0) (gone ??= new()).Add(who);
+            if(gone != null) foreach(var who in gone) myHoldPoses.Remove(who);
+        }
     }
 
     /// <summary>/slappy cpose with a hand held: the next way of holding it. False: no hand held.</summary>
-    private bool NextHoldPose() {
-        if(SelfActor() is not { } self || HandPartner() is var partner && partner == 0) return false;
+    private bool NextHoldPose() => HandPartner() is var partner and not 0 && NextHoldPose(partner);
+
+    /// <summary>The next way of holding this one's hand (the window: a click on their name).</summary>
+    private bool NextHoldPose(nint partner) {
+        if(SelfActor() is not { } self || partner == 0) return false;
         var facing = FacingPair(self.Address, partner);
-        if((facing ? FaceKinds : SideKinds).Length < 2) {
-            Say("[Slappy & Grabby] holding both hands: there's only the one way for now.");
+        // (hand in hand's ways, then both hands, then back round: the last of a list goes on to the other)
+        var list = facing ? FaceKinds : SideKinds;
+        var at = Array.IndexOf(list, HoldKindFor(self.Address, partner, facing));
+        // (both hands: only with your other hand free - else straight round to the first way)
+        var bothFree = MyHandOn(partner) is var on and >= 0 && (HoldSlotOf(1 - on) is var otherHand && (otherHand == 0 || otherHand == partner));
+        if(at == list.Length - 1 && MyHandOn(partner) >= 0 && (facing || bothFree)) {
+            if(!facing) { if(SetBothHands(partner, true)) Say("[Slappy & Grabby] holding hands: both hands."); return true; }
+            if(SetBothHands(partner, false)) { SetHoldPose(partner, 0, false); Say($"[Slappy & Grabby] holding hands: {HoldName(SideKinds[0], false).ToLowerInvariant()}."); }
             return true;
         }
-        holdPoseStep = (holdPoseStep + 1) % (SideKinds.Length * FaceKinds.Length);   // (a multiple of both lists: wraps cleanly in either)
+        if(list.Length < 2) { Say("[Slappy & Grabby] holding both hands: there's only the one way for now."); return true; }
+        PickHoldStep(partner, (at + 1) % list.Length);
         var kind = HoldKindFor(self.Address, partner, facing);
         var name = kind >= 0 ? HoldKinds[kind].Name : facing ? "both hands held, the plain way" : "hand in hand";
         Say($"[Slappy & Grabby] holding hands: {name}.");
-        Log.Warning($"[hands] hold pose: {name} (step {holdPoseStep})");
+        Log.Warning($"[hands] hold pose: {name}");
         return true;
     }
 

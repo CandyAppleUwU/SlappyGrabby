@@ -433,6 +433,9 @@ public sealed partial class Plugin {
     private unsafe void UpdateWalkWithPair() {
         SelfShownTick();
         HoldPoseTick();
+        HoldHandsWindowTick();
+        ParkedHandsTick();
+        GposeTick();
         LateHandsTick();
         {
             // (a leash in free mode: you're on it, but it doesn't move you or take your keys)

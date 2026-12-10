@@ -111,7 +111,7 @@ public sealed partial class Plugin {
         var grabOn = ComboDown(config.Key);
         var kissKey = CapturingKey == 0 && config.KissKey != 0 && ComboDown(config.KissKey);
         var held = config.Enabled && renderHook != null && renderHook.IsEnabled && CapturingKey == 0 &&
-            Client.IsLoggedIn && (grabOn || group || kissKey) && !SelfLalafell &&
+            Client.IsLoggedIn && (grabOn || group || kissKey) && !(SelfLalafell && kissKey) &&
             !Conditions[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat] && !Client.IsPvP &&   // never in combat / PvP
             (config.InGpose || !Client.IsGPosing) && (config.InDuty || !InDuty || InCutscene);
         // (the kiss key held - or, kissing on, the group key: the mouse is the lips'; the grab key still grabs)
@@ -182,16 +182,19 @@ public sealed partial class Plugin {
                 lastPickMouse = mouse;
                 lastPickAt = pickNow;
             }
-            if(picked && pickedKind != ZoneKind.Hand && TouchRefused(pickedActor)) picked = false;   // (their Touch off for you: nothing of theirs to grab)
+            // (someone's hand: grabbed at the wrist, like any skin - holding hands is the hold hands key's only)
+            if(picked && pickedKind == ZoneKind.Hand && pickedSide is 0 or 1 && skins.TryGetValue(pickedActor, out var handCloud) && handCloud.Done &&
+               WristSkin(handCloud, pickedSide) is var wristAt and >= 0) {
+                pickedKind = ZoneKind.Skin;
+                pickedVertex = wristAt;
+            }
+            if(picked && TouchRefused(pickedActor)) picked = false;   // (their Touch off for you: nothing of theirs to grab)
             if(picked) {
                 meshVertex = pickedVertex;
                 // middle mouse held: the hand already on that part slides to this spot (the group key: both, mirrored)
                 if(slideDown) MoveHandTo(pickedActor, pickedKind, pickedSide, pickedVertex, group);
-                if(HoldsHandsWith(pickedActor) && pickedKind == ZoneKind.Hand) {
-                    // someone's hand: hold it
-                    hovered = -1;
-                    if(HandTarget(pickedActor, pickedSide, out var handTarget)) { targets.Add(handTarget); hovered = targets.Count - 1; }
-                } else if(config.UseHands && ZoneDef.Touchable(pickedKind)) {
+                if(pickedKind == ZoneKind.Hand) hovered = -1;
+                else if(config.UseHands && ZoneDef.Touchable(pickedKind)) {
                     // anywhere else on the body (with hands): the hand rests there - and slides along while held
                     hovered = -1;
                     if(SkinTarget(pickedActor, pickedVertex, out var skinTarget)) { targets.Add(skinTarget); hovered = targets.Count - 1; }
@@ -214,9 +217,11 @@ public sealed partial class Plugin {
                 } else
                 hovered = targets.FindIndex(t => t.Actor == pickedActor && ZoneDef.All[t.Zone].Kind == pickedKind &&
                     (pickedSide < 0 || SideOf(t.Zone) == pickedSide));
-            } else if(hovered >= 0 && SkinCovers(targets[hovered].Actor, ZoneDef.All[targets[hovered].Zone].Kind)) hovered = -1;
+            } else if(hovered >= 0 && (SkinCovers(targets[hovered].Actor, ZoneDef.All[targets[hovered].Zone].Kind) ||
+                       SkinLacks(targets[hovered].Actor, ZoneDef.All[targets[hovered].Zone].Kind))) hovered = -1;
         }
-        if(hovered >= 0 && ZoneDef.All[targets[hovered].Zone].Kind != ZoneKind.Hand && TouchRefused(targets[hovered].Actor)) hovered = -1;
+        if(hovered >= 0 && TouchRefused(targets[hovered].Actor)) hovered = -1;
+        if(hovered >= 0 && ZoneDef.All[targets[hovered].Zone].Kind == ZoneKind.Hand) hovered = -1;   // (hands: the hold hands key's only)
         ImGui.InvisibleButton("##GrabbySlappyArea", viewport.Size, ImGuiButtonFlags.MouseButtonLeft | ImGuiButtonFlags.MouseButtonRight);
         // group: the other cheek / breast of the same character goes with it (belly and thighs stay solo)
         var pair = -1;
@@ -231,6 +236,15 @@ public sealed partial class Plugin {
                     ? ImGuiMouseButton.Right : ImGuiMouseButton.Left,
                 Vertex = meshVertex,
             };
+        // nobody under the mouse: a hand on the world there (a wall, a table, the floor - the game's collision), if it reaches
+        if((handClicked[0] || handClicked[1]) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem) && hovered < 0 && press == null &&
+           worldGrabSide < 0 && config.UseHands && grabOn && config.WorldGrabTest && IsDev())
+            WorldGrab(mouse, handClicked[1] && !handClicked[0] ? 1 : 0);
+        if(worldGrabSide >= 0 && !handDown[worldGrabSide]) {
+            // (the button let go: the hand comes away - hand lock: it stays till the lock's let go)
+            if(!handLock && hands[worldGrabSide] is { World: true, Releasing: false } onWorld) onWorld.Releasing = true;
+            worldGrabSide = -1;
+        }
         if(press != null) {
             if(!handDown[press.Button == ImGuiMouseButton.Right ? 1 : 0]) {
                 if(press.Grabbing) Log.Warning($"[hands] let go: the {press.Button} mouse button's not held any more (as ImGui sees it - wants mouse {ImGui.GetIO().WantCaptureMouse})");
@@ -260,7 +274,7 @@ public sealed partial class Plugin {
                 foreach(var t in press.Pair is { } both ? new[] { press.Target, both } : new[] { press.Target }) {
                     var spring = SpringFor(BodyFor(t.Actor), t.Zone);
                     spring.Held = true;
-                    spring.BulgeTarget = -spring.Zone.Squeeze * Strength;
+                    spring.BulgeTarget = -spring.Zone.Squeeze * Strength * config.GrabSqueeze;
                 }
             }
             // (with hands too: the part follows the mouse and the hand follows the part - except the penis in a hand:
@@ -364,7 +378,7 @@ public sealed partial class Plugin {
         if(!CameraPosition(out var camera)) return;
         var self = Objects.LocalPlayer;
         foreach(var obj in Objects) {
-            if(!Allowed(obj)) continue;
+            if(obj is not Dalamud.Game.ClientState.Objects.Types.ICharacter) continue;   // (Lalafell too: only some parts - LalaGuard)
             // in GPose the world's characters stay behind, hidden, under the GPose copies: only the copies count
             if(Client.IsGPosing && obj.ObjectIndex < 200) continue;
             if(HiddenForClone(obj.Address)) continue;   // (an NPC hidden while its copy walks with you)
@@ -410,6 +424,7 @@ public sealed partial class Plugin {
             for(var z = 0; z < ZoneDef.All.Length; z++) {
                 var zone = ZoneDef.All[z];
                 if(!everything && !config.ZoneOn(zone.Kind)) continue;
+                if(LalaOff(zone.Kind) && LalaGuard(actor)) continue;
                 if(zone.Kind is ZoneKind.Skin or ZoneKind.Hand) continue;   // (by the skin itself, no circle)
                 if(zone.Chains != null) {
                     // one circle, near the tip of the first chain the skeleton has (the erect one; the flaccid one if
@@ -542,6 +557,38 @@ public sealed partial class Plugin {
         }
         spring.OffsetTarget = offset;
         spring.TurnTarget = turn;
+    }
+
+    private int worldGrabSide = -1;   // (the hand put on the world by the button held now)
+
+    /// <summary>The hand of this button flat on whatever's under the mouse (the collision there), within reach.</summary>
+    private void WorldGrab(Vector2 mouse, int side) {
+        if(SelfActor() is not { } self || !CameraPosition(out var camera)) return;
+        if(!GameGui.ScreenToWorld(mouse, out var hit, 30f)) return;
+        // (its facing: from two more points just beside it - toward the camera)
+        var normal = Vector3.Zero;
+        if(GameGui.ScreenToWorld(mouse + new Vector2(4, 0), out var right, 30f) && GameGui.ScreenToWorld(mouse + new Vector2(0, 4), out var down, 30f))
+            normal = Vector3.Cross(right - hit, down - hit);
+        if(normal.LengthSquared() < 1e-10f || !float.IsFinite(normal.X)) normal = camera - hit;
+        normal = Vector3.Normalize(normal);
+        if(Vector3.Dot(normal, camera - hit) < 0) normal = -normal;
+        var aimAt = hit + normal * (0.03f + config.HandDistance);
+        if(!HandReaches(self.Address, side, aimAt, out var reach, out var distance)) {
+            Log.Warning(FormattableString.Invariant($"[hands] the {SideName[side]} hand doesn't reach that ({distance:0.00} m, reaches {reach:0.00})"));
+            return;
+        }
+        // the fingers: up a wall; on a table / the floor, away from you
+        var up = MathF.Abs(normal.Y) > 0.7f ? SafeNormal(new Vector3(hit.X - self.Position.X, 0, hit.Z - self.Position.Z), Vector3.UnitZ) : Vector3.UnitY;
+        // (holding someone's hand with it: put aside till this one's let go - ParkedHandsTick)
+        if(hands[side] is { Releasing: false, Leash: false } holdingHand && ZoneDef.All[holdingHand.Zone].Kind == ZoneKind.Hand && holdingHand.Actor != self.Address)
+            parkedHands[side] = holdingHand;
+        else if(hands[side] is { } before) LetPartGo(before);
+        hands[side] = new HandHold {
+            Side = side, Actor = self.Address, Zone = ZoneDef.SkinZone, World = true, HasTarget = true, Size = 1,
+            SurfaceWorld = hit, OutwardWorld = normal, UpWorld = up, Weight = hands[side]?.Weight ?? 0,
+        };
+        worldGrabSide = side;
+        Log.Warning(FormattableString.Invariant($"[hands] {SideName[side]} hand on the world at {hit.X:0.00}/{hit.Y:0.00}/{hit.Z:0.00}, facing {normal.X:0.00}/{normal.Y:0.00}/{normal.Z:0.00}"));
     }
 
     private void Release(double now) {

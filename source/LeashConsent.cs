@@ -162,6 +162,12 @@ public sealed partial class Plugin {
         if(!remotes.TryGetValue(leashAsking, out var remote) || remote.Owner == 0) return;
         var name = NameOf(remote.Owner);
         var what = remote.WantedLeashes.FirstOrDefault(w => w.To == mine) is { } w ? LeashTypeName(w.Skin).ToLowerInvariant() : "leash";
+        if(config.AutoDenyLeash && !config.DefLeashOk) {
+            leashDenied[leashAsking] = DateTime.UtcNow.AddSeconds(15);
+            if(LoggingOn) Log.Warning($"[leash] {name}: denied (auto)");
+            leashAsking = string.Empty;
+            return;
+        }
         var viewport = ImGui.GetMainViewport();
         ImGui.SetNextWindowPos(viewport.Pos + viewport.Size / 2, ImGuiCond.Always, new Vector2(0.5f, 0.5f));
         var flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoMove |

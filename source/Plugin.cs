@@ -36,6 +36,8 @@ public sealed class Settings : IPluginConfiguration {
     // what someone you haven't set anything for starts with (the cog's Consent tab): asked each time unless ticked - grabs and slaps shown unless unticked
     public bool DefHandsOk, DefLeashOk, DefCarryOk, DefKissOk, DefUndressOk, DefDpsOk;
     public bool DefTouchOk = true;
+    // (a default left unticked: its requests said no to at once - no prompt shown. Only while that default's unticked)
+    public bool AutoDenyHands, AutoDenyLeash, AutoDenyCarry, AutoDenyKiss, AutoDenyUndress, AutoDenyDps;
     public float MaxDistance = 8f;            // camera to body, metres (times the character's size)
     public float Strength = 1f;                 // slap and grab size
     public float PullLimit = 1f;                // how far a grab may drag (times each part's limit)
@@ -50,6 +52,11 @@ public sealed class Settings : IPluginConfiguration {
     // grab with hands: your character reaches out with a hand (out of reach: the normal grab)
     public bool UseHands = true;
     public bool GrabApproach;
+    public bool GposePuppet = true;       // (GPose: your GPose target grabs and kisses)
+    public bool GposeWindowOpens = true;  // (GPose: its window opens on going in)
+    public bool WorldGrabTest;    // (dev: a hand on walls / tables / the floor - your screen only, not sent)
+    public bool GrabTwist = true; // (the upper body turns toward someone held off to the side / behind)
+    public bool HairOff;          // (your hair can't be grabbed - by anyone, you too)
     public bool HandSlaps = true;              // a click (a slap) with hands on: your hand swings in and slaps it (if it reaches)           // grabbing someone out of your hand's reach: you walk over to them (the button held), then grab
     public float HandDistance = 0.001f;         // closer (-) / further (+) than the example grip, metres (dev setting: the dev / tuning window)
     public float FingerCurl = 35f, ThumbCurl = 20f;   // degrees per joint
@@ -70,6 +77,8 @@ public sealed class Settings : IPluginConfiguration {
     public float ThumbBaseBend = 20f, ThumbTipBend = 40f;          // degrees at full curl                      // if the elbow bends backwards (a skeleton set up the other way)
     public float ArmClearance = 1f;             // times the arm's thickness used to keep it out of the body
     public float ElbowEase = 6f;                // how quickly the elbow follows (higher: snappier)
+    public float GrabSqueeze = 1f;
+    public bool MoveCarriedBones = true;        // (tuning) a part's soft bones moved along with it (the breasts' iv bones): off, left as the game has them              // (tuning) how much of a part's squeeze while held (0: none)
     public float ShoulderHelp = 0.12f;          // how much the collarbone turns toward the reach (0: not at all)
     public float PenisRadius = 0.018f;
     public float TailRadius = 0.025f;          // how thick a held tail / ear is (metres, on a usual body): the fingers wrap round it
@@ -123,7 +132,8 @@ public sealed class Settings : IPluginConfiguration {
     public bool KissCrouch = true;              // a kiss too low for a lean: crouched, down on the knees to it
     public bool GrabCrouchOn;                   // (experimental - off unless ticked) a grab out of the arms' reach: the legs take the body to it; was GrabCrouch
     public int KissSounds = 1;                  // (which kisses are heard: 0 none, 1 regular, 2 wet, 3 suckles)
-    public float[] CarryNudges = System.Array.Empty<float>();   // (per way of carrying: the carried one moved left, up, forward - metres)
+    public float[] CarryNudges = System.Array.Empty<float>();
+    public float[] HoldNudges = System.Array.Empty<float>();    // (holding hands: where they stand - left, up, forward of you; hand in hand, then face to face)   // (per way of carrying: the carried one moved left, up, forward - metres)
     public float DelayedFollowSeconds = 1f;   // ...by about this long (a little more or less from one stretch to the next)
     public bool DelayedFollowing;               // following a pair by the hand: after them, a little late and a little off - not with them to the centimetre
     public float LeashChainScale = 1f;          // your leashes' chains: their links bigger / smaller, on top of their size (0.5 .. 2)
@@ -637,6 +647,10 @@ public sealed partial class Plugin : IDalamudPlugin {
         windows.AddWindow(leashWindow);
         carryWindow = new CarryWindow(this);
         windows.AddWindow(carryWindow);
+        gposeWindow = new GposeWindow(this);
+        windows.AddWindow(gposeWindow);
+        holdHandsWindow = new HoldHandsWindow(this);
+        windows.AddWindow(holdHandsWindow);
         dpsWindow = new DpsWindow(this);
         windows.AddWindow(dpsWindow);
         dpsConfigWindow = new DpsConfigWindow(this);
@@ -679,12 +693,14 @@ public sealed partial class Plugin : IDalamudPlugin {
                     Say("[Slappy & Grabby] let go of everything - hands, leashes, walking with anyone.");
                 }
                 else if(arg.Equals("dangle", StringComparison.OrdinalIgnoreCase)) dangleWindow.Toggle();
+                else if(arg.Equals("emote record", StringComparison.OrdinalIgnoreCase)) { if(IsDev()) EmoteRecordCommand(); }
                 else if(arg.Equals("redress", StringComparison.OrdinalIgnoreCase) || arg.Equals("dress", StringComparison.OrdinalIgnoreCase)) RedressCommand();
                 else if(arg.Equals("dress target", StringComparison.OrdinalIgnoreCase) || arg.Equals("redress target", StringComparison.OrdinalIgnoreCase)) RedressTargetCommand();
                 else if(DpsCommandText(arg)) { }
                 else if(arg.Equals("fight", StringComparison.OrdinalIgnoreCase)) FightCommand(string.Empty);
                 else if(arg.StartsWith("fight ", StringComparison.OrdinalIgnoreCase)) FightCommand(arg[6..].Trim());
-                else if(arg.Equals("hold", StringComparison.OrdinalIgnoreCase)) HoldCommand();
+                else if(arg.Equals("gpose", StringComparison.OrdinalIgnoreCase)) gposeWindow.Toggle();
+                else if(arg.Equals("hold", StringComparison.OrdinalIgnoreCase) || arg.Equals("handhold", StringComparison.OrdinalIgnoreCase)) HoldCommand();
                 else if(arg.Equals("yank", StringComparison.OrdinalIgnoreCase)) YankCommand();
                 else if(arg.Equals("unleash", StringComparison.OrdinalIgnoreCase)) {
                     Say(SlipLeashes() ? "[Slappy & Grabby] slipped off the leash - it can't go back on you for 30 seconds." : "[Slappy & Grabby] you aren't on anyone's leash.");
@@ -704,7 +720,7 @@ public sealed partial class Plugin : IDalamudPlugin {
                     else Say("[Slappy & Grabby] nobody's on your leash.");
                 }
                 else if(arg.Length == 0) settingsWindow.Toggle();
-                else Chat.Print("[Slappy & Grabby] /slappy - settings. /slappy leash [type] - a leash in your hands. /slappy leashes - who's on them. /slappy phone - the phone. /slappy cpose - the leash pose, or (holding hands / carrying) the next way of it. /slappy carry - pick your target up (a pair, or an NPC; up to 4), on them again: put down. /slappy carries - who you carry. /slappy hold - hold hands with your target (again: let go). /slappy yank - yank your leash. /slappy stop (or letgo) - let go of everything. /slappy unleash - slip off a pair's leash. /slappy redress - back on, what the undress key took off. /slappy dangle - loose limbs on yourself. /slappy dress target - asks your target (a pair) to get dressed again. /slappy top <pussy | butthole | mouth> - DPS: yours into your target's (a pair); /slappy bot <...> - theirs into yours. /slappy dps - its settings (and, in GPose, who gives and receives). /slappy fight - invites your target (a pair) to a fight; /slappy fight leave - out of it. /slappy debug - logging for a bug report.");
+                else Chat.Print("[Slappy & Grabby] /slappy - settings. /slappy leash [type] - a leash in your hands. /slappy leashes - who's on them. /slappy phone - the phone. /slappy cpose - the leash pose, or (holding hands / carrying) the next way of it. /slappy carry - pick your target up (a pair, or an NPC; up to 4), on them again: put down. /slappy carries - who you carry. /slappy gpose - the GPose window (your GPose target grabs and kisses; export the pose for Brio). /slappy handhold (or hold) - as the hold hands key on toggle: your target's hand taken, again on them: let go. /slappy yank - yank your leash. /slappy stop (or letgo) - let go of everything. /slappy unleash - slip off a pair's leash. /slappy redress - back on, what the undress key took off. /slappy dangle - loose limbs on yourself. /slappy dress target - asks your target (a pair) to get dressed again. /slappy top <pussy | butthole | mouth> - DPS: yours into your target's (a pair); /slappy bot <...> - theirs into yours. /slappy dps - its settings (and, in GPose, who gives and receives). /slappy fight - invites your target (a pair) to a fight; /slappy fight leave - out of it. /slappy debug - logging for a bug report.");
             }) {
                 HelpMessage = "Open Slappy & Grabby settings. /slappy stop (or letgo): let go of everything. /slappy unleash: slip off a pair's leash.",
                 ShowInHelp = name == CommandNames[0],
@@ -853,6 +869,7 @@ public sealed partial class Plugin : IDalamudPlugin {
     private nint OnRender(nint a1, nint a2, nint a3, int a4) {
         try {
             renderFrame++;
+            EmoteRecordFrame();
             LegTrace("start");
             using(Time("physics")) StepAndApply();
             LegTrace("physics");
@@ -866,8 +883,10 @@ public sealed partial class Plugin : IDalamudPlugin {
             using(Time("kiss")) ApplyKiss();
             LegTrace("kiss");
             using(Time("dangle")) ApplyDangle();
+            using(Time("limits")) ApplyJointLimits();
             using(Time("dps")) { ApplyDps(); ApplyDpsProp(); }
             using(Time("jiggle")) ApplyJiggle();
+            GposeExportFrame();
             WatchSnaps();
             LegTrace("dps");
             HoldFrozenFacing();
