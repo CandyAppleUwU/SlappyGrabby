@@ -23,6 +23,8 @@ public sealed partial class Plugin {
     }
     // (every hand on a shaft in a hand DPS - yours or a pair's: where along it last frame, and which way it went)
     private readonly Dictionary<(nint From, nint On, int Which), (float Grip, int Way, float Speed)> handStrokeSeen = new();
+    // (every hand stroking a shaft now - the DPS here and pairs' strokes this game wasn't told of: moans and faces go by it)
+    internal (nint From, nint On, int Which)[] handStrokesNow = Array.Empty<(nint, nint, int)>();
 
     /// <summary>Where along the shaft a stroke is (0 base .. 1 last joint): the top just under the tip, the bottom as
     /// far down as the amount set takes it.</summary>
@@ -92,14 +94,11 @@ public sealed partial class Plugin {
                 phase += dt * Math.Clamp(stroke.Speed, 10f, 240f) / 60.0 * Math.PI * 2;
                 if(phase > Math.PI * 2) phase -= Math.PI * 2;
                 handDpsPhase[key] = phase;
-                // (never down against the body: the hand's middle half a hand and a bit from the base)
-                var lowest = Math.Clamp(0.065f / MathF.Max(going.Hold.ShaftLength, 0.05f), GripMin + 0.03f, 0.6f);
-                // (both hands on the one shaft: the left one's strokes stop a hand's width short of the bottom, the right's a
-                // hand's width short of the top - each its own speed and length, never on top of each other)
                 var two = both[0] != 0 && both[0] == both[1];
-                var handWidth = Math.Clamp(0.09f / MathF.Max(going.Hold.ShaftLength, 0.05f), 0.12f, 0.45f);
-                if(two && side == 1) going.Hold.GripT = MathF.Max(lowest, HandStrokeGrip(phase, lowest + handWidth, stroke.Amount) - handWidth);
-                else going.Hold.GripT = HandStrokeGrip(phase, two ? MathF.Min(lowest + handWidth, 0.9f) : lowest, stroke.Amount);
+                going.Hold.GripT = StrokeGripAt(going.Hold, phase, stroke.Amount, two, side);
+                going.Hold.StrokeSpeed = Math.Clamp(stroke.Speed, 10f, 240f);
+                going.Hold.StrokeAmount = Math.Clamp(stroke.Amount, 0.1f, 1f);
+                going.Hold.StrokePhase = phase;
                 going.Hold.StartT = going.Hold.GripT;
                 going.Hold.GripGoal = float.NaN;
                 going.Hold.GripFrom = Math.Clamp(stroke.From, 0, 2);
@@ -108,6 +107,19 @@ public sealed partial class Plugin {
                 going.Hold.ThumbToBase = stroke.Thumb == 1;
             }
         }
+        // pairs' strokes: run on this screen, frame by frame, from their speed, length and where in it they are - not glided
+        // after the spot they send ~10 times a second (smooth at any speed)
+        foreach(var remote in remotes.Values)
+            for(var side = 0; side < 2; side++) {
+                if(remote.Hands[side] is not { Stroking: true, StrokeRunHere: true, Releasing: false } h) continue;
+                var fix = h.StrokePhaseFix * Math.Min(1.0, dt * 3);
+                h.StrokePhaseFix -= fix;
+                h.StrokePhase += dt * h.StrokeSpeed / 60.0 * Math.PI * 2 + fix;
+                h.StrokePhase -= Math.Floor(h.StrokePhase / (Math.PI * 2)) * Math.PI * 2;
+                var two = remote.Hands[1 - side] is { Stroking: true, Releasing: false } o && o.Actor == h.Actor;
+                h.GripT = StrokeGripAt(h, h.StrokePhase, h.StrokeAmount, two, side);
+                h.GripGoal = float.NaN;
+            }
         // strokes - each one coming back down to the base end: the giver's moan, their face (whoever's hand it is)
         var seen = new HashSet<(nint, nint, int)>();
         // (the DPS here - and pairs' stroking hands this game doesn't know the DPS of: on themselves, say)
@@ -119,6 +131,7 @@ public sealed partial class Plugin {
                 if(h is { Stroking: true, Releasing: false } && h.Zone == PenisZone && !strokes.Contains((h.Actor, remote.Owner, h.Side == 0 ? DpsLeftHand : DpsRightHand)))
                     strokes.Add((h.Actor, remote.Owner, h.Side == 0 ? DpsLeftHand : DpsRightHand));
         }
+        handStrokesNow = strokes.ToArray();
         foreach(var (from, on, which) in strokes) {
             var key = (from, on, which);
             seen.Add(key);
@@ -238,6 +251,17 @@ public sealed partial class Plugin {
         hold.StrokeKnown = true;
         hold.GripPointWorld = rootAt + Vector3.Transform(hold.StrokeAt * size, rootTurn);
         hold.ShaftDirWorld = SafeNormal(Vector3.Transform(hold.StrokeDir, rootTurn), dir);
+    }
+
+    /// <summary>Where along the shaft a stroking hand is, that far into its stroke - the same sum on every screen.</summary>
+    private static float StrokeGripAt(HandHold hold, double phase, float amount, bool two, int side) {
+        // (never down against the body: the hand's middle half a hand and a bit from the base)
+        var lowest = Math.Clamp(0.065f / MathF.Max(hold.ShaftLength, 0.05f), GripMin + 0.03f, 0.6f);
+        // (both hands on the one shaft: the left one's strokes stop a hand's width short of the bottom, the right's a
+        // hand's width short of the top - each its own speed and length, never on top of each other)
+        var handWidth = Math.Clamp(0.09f / MathF.Max(hold.ShaftLength, 0.05f), 0.12f, 0.45f);
+        if(two && side == 1) return MathF.Max(lowest, HandStrokeGrip(phase, lowest + handWidth, amount) - handWidth);
+        return HandStrokeGrip(phase, two ? MathF.Min(lowest + handWidth, 0.9f) : lowest, amount);
     }
 
     private static readonly string[] HandThumbWays = { "The tip", "The base" };

@@ -24,6 +24,7 @@ public sealed partial class Plugin {
         public int GripFrom;
         public bool Stroking;
         public float Tilt = float.NaN;
+        public float Speed = float.NaN, Amount, Phase;
         public Vector2 Nudge;
         public float Thick;
         public bool ThumbToBase;
@@ -211,7 +212,12 @@ public sealed partial class Plugin {
                 if(hold.SlapId != 0) text.Append(",\"sl\":").Append(hold.SlapId).Append(hold.SlapGroup ? ",\"sg\":1" : string.Empty);   // (a slap by hand)
                 if(hold.HasChain) text.Append(",\"g\":").Append(F(MathF.Round(hold.GripT * 50) / 50));
                 if(hold.GripFrom != 0) text.Append(",\"gf\":").Append(hold.GripFrom);
-                if(hold.Stroking) text.Append(",\"st\":1,\"gl\":").Append(F(Math.Clamp(config.PenisGripTilt, 0f, 60f)));
+                if(hold.Stroking) {
+                    text.Append(",\"st\":1,\"gl\":").Append(F(Math.Clamp(config.PenisGripTilt, 0f, 60f)));
+                    // (the stroke itself - its speed, its length, where in it the hand is: each screen runs it from these)
+                    text.Append(",\"sp\":").Append(F(MathF.Round(hold.StrokeSpeed))).Append(",\"sa\":").Append(F(MathF.Round(hold.StrokeAmount * 100) / 100))
+                        .Append(",\"ph\":").Append(F(MathF.Round((float)(hold.StrokePhase - Math.Floor(hold.StrokePhase / (Math.PI * 2)) * Math.PI * 2) * 20) / 20));
+                }
                 if(hold.ThumbToBase) text.Append(",\"gb\":1");
                 if(hold.StrokeThick != 0) text.Append(",\"gk\":").Append(F(hold.StrokeThick));
                 if(hold.StrokeNudge != Vector2.Zero) text.Append(",\"gn\":[").Append(F(hold.StrokeNudge.X)).Append(',').Append(F(hold.StrokeNudge.Y)).Append(']');
@@ -316,6 +322,13 @@ public sealed partial class Plugin {
             w.GripFrom = from is 1f or 2f ? (int)from : 0;
             w.ThumbToBase = Num(h, "gb", 0f) == 1f;
             w.Stroking = Num(h, "st", 0f) == 1f;
+            var strokeSpeed = Num(h, "sp", float.NaN);
+            var strokePhase = Num(h, "ph", float.NaN);
+            if(w.Stroking && float.IsFinite(strokeSpeed) && float.IsFinite(strokePhase)) {
+                w.Speed = Math.Clamp(strokeSpeed, 10f, 240f);
+                w.Amount = Math.Clamp(Num(h, "sa", 0.6f), 0.1f, 1f);
+                w.Phase = Math.Clamp(strokePhase, 0f, MathF.Tau);
+            }
             var tilt = Num(h, "gl", float.NaN);
             w.Tilt = float.IsFinite(tilt) ? Math.Clamp(tilt, 0f, 60f) : float.NaN;
             var thickBy = Num(h, "gk", 0f);
@@ -572,6 +585,17 @@ public sealed partial class Plugin {
                     StartGrip(hold, t.Centre);
                     if(config.SnapToSkin) RequestSkin(remote.Owner);   // their hands' own skin
                     if(!float.IsNaN(w.Grip)) hold.GripT = Math.Clamp(w.Grip, GripMin, GripMax);
+                } else if(!float.IsNaN(w.Speed)) {
+                    // (a stroke: run here - its spot not glided after; where in the stroke theirs is: made up to gently)
+                    hold.StrokeSpeed = w.Speed;
+                    hold.StrokeAmount = w.Amount;
+                    if(!hold.StrokeRunHere) { hold.StrokePhase = w.Phase; hold.StrokePhaseFix = 0; hold.StrokeRunHere = true; }
+                    else {
+                        var off = w.Phase - hold.StrokePhase;
+                        off -= Math.Round(off / (Math.PI * 2)) * Math.PI * 2;
+                        hold.StrokePhaseFix = off;
+                    }
+                    hold.GripGoal = float.NaN;
                 } else if(!float.IsNaN(w.Grip) && MathF.Abs(w.Grip - hold.GripT) > 0.001f) {
                     hold.GripGoal = Math.Clamp(w.Grip, GripMin, GripMax);   // glides there (see RefreshHands)
                 }
@@ -607,7 +631,9 @@ public sealed partial class Plugin {
                     }
                 }
                 // the part pulled as they pull it (unless your own hand has it too: yours wins)
-                if(!hold.Away && !hold.Slap && HandOn(target, w.Zone) == null) {   // (a slap: no pull - the jolt when it lands)
+                // (a stroking hand: not their pull - the shaft moves as animated here, tugged by the stroke as this game sees it
+                // (HandDps.cs); their pull held it still, pinned where it was taken, and fought the stroke)
+                if(!hold.Away && !hold.Slap && !w.Stroking && HandOn(target, w.Zone) == null) {   // (a slap: no pull - the jolt when it lands)
                     var spring = SpringFor(BodyFor(target), w.Zone);
                     spring.Held = true;
                     spring.OffsetTarget = w.PullOffset;

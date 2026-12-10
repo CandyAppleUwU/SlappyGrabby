@@ -62,6 +62,8 @@ public sealed partial class Plugin {
                 if(!DpsHand(which)) Mood(on, false, which == 2);   // (a hand's owner: no face for it)
                 Mood(from, true, false);
             }
+        // (strokes this game wasn't told the DPS of - a pair on themselves: their face too)
+        if(config.Enabled) foreach(var (from, _, _) in handStrokesNow) Mood(from, true, false);
         // (taking it - from anyone - wins over giving it: that's the face)
         foreach(var m in faceMoods.Values) if(m.In) { m.Giver = m.GiveNow && !m.TakeNow; m.Mouth = m.MouthNow; }
         while(faceImpacts.TryDequeue(out var hit)) {
