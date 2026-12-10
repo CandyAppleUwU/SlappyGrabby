@@ -156,7 +156,7 @@ public sealed partial class Plugin {
                 if(plugin.leashLines.Count == 0 && plugin.leashCarry) { NowRow(FontAwesomeIcon.Link, "Leash", "in your hands", null); anything = true; }
                 if(plugin.fightOn) { NowRow(FontAwesomeIcon.FistRaised, "Fight", "you're in one", null); anything = true; }
                 if(plugin.phoneUp) { NowRow(FontAwesomeIcon.MobileAlt, "Phone", "in your hand", null); anything = true; }
-                if((config.DangleParts & 31) != 0) { NowRow(FontAwesomeIcon.Feather, "Dangle", "your limbs hang loose", null); anything = true; }
+                if((config.DangleParts & LooseAll) != 0) { NowRow(FontAwesomeIcon.Feather, "Dangle", "your limbs hang loose", null); anything = true; }
                 if(!anything) {
                     ImGui.TextColored(Muted, "Nothing going on.");
                     ImGui.TextColored(Muted, "Target someone and pick something below.");
@@ -184,7 +184,7 @@ public sealed partial class Plugin {
                 var fun = new (string Id, FontAwesomeIcon Icon, string Label, bool Lit, Action Do, string Tip)[] {
                     ("fight", FontAwesomeIcon.FistRaised, "Fight", plugin.fightOn, () => plugin.FightCommand(string.Empty), "A fight with your target - or the fight's menu.  (/slappy fight)"),
                     ("phone", FontAwesomeIcon.MobileAlt, "Phone", plugin.phoneUp, plugin.PhoneCommand, "A phone in your hand - selfies, the back camera, or watch yourself hold it. Very unfinished!  (/slappy phone)"),
-                    ("dangle", FontAwesomeIcon.Feather, "Dangle", (config.DangleParts & 31) != 0, plugin.dangleWindow.Toggle, "Which of your limbs hang loose.  (/slappy dangle)"),
+                    ("dangle", FontAwesomeIcon.Feather, "Dangle", (config.DangleParts & LooseAll) != 0, plugin.dangleWindow.Toggle, "Which of your limbs hang loose.  (/slappy dangle)"),
                 };
                 TileCard(top, half, "Together", Coral, CoralLit, tiles);
                 TileCard(top + new Vector2(half + gap, 0), half, "Fun", Teal, TealLit, fun);
@@ -252,7 +252,7 @@ public sealed partial class Plugin {
         private void StopAll() {
             plugin.LetGoOfEverything("settings button");
             if(plugin.phoneUp) plugin.PutPhoneAway();
-            if((plugin.config.DangleParts & 31) != 0) { plugin.config.DangleParts = 0; plugin.Save(); }
+            if((plugin.config.DangleParts & LooseAll) != 0) { plugin.config.DangleParts = 0; plugin.Save(); }
             if(plugin.fightOn) plugin.FightCommand("leave");
             Say("[Slappy & Grabby] stopped everything.");
         }

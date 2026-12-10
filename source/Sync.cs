@@ -87,6 +87,16 @@ public sealed partial class Plugin {
         var character = LocalCharacterId();
         if(character == 0) { if(sync != null) StopSync(); return; }
         if(SwitchSyncCharacter(character) && sync != null) StopSync();
+        if(character != syncFileFor) {
+            // (its own file first: written only by the game this character's logged in on - with the game open twice,
+            // the other one saving the shared settings can't take this one's code away)
+            var before = config.SyncKey;
+            if(ReadSyncFile(character) is { Key.Length: > 0 } own) { config.SyncKey = own.Key; config.SyncPairs = own.Pairs ?? new List<SyncPair>(); }
+            syncFileFor = character;
+            syncFileWritten = string.Empty;
+            WriteSyncFile();
+            if(sync != null && config.SyncKey != before) StopSync();
+        }
         if(sync == null) {
             if(string.IsNullOrEmpty(config.SyncKey)) { config.SyncKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)); Save(); }
             sync = new SyncClient();
@@ -119,6 +129,34 @@ public sealed partial class Plugin {
         if(Objects.LocalPlayer == null) return 0;
         var state = FFXIVClientStructs.FFXIV.Client.Game.UI.PlayerState.Instance();
         return state != null && state->IsLoaded ? state->ContentId : 0;
+    }
+
+    private ulong syncFileFor;
+    private string syncFileWritten = string.Empty;
+    private string SyncFileOf(ulong character) => System.IO.Path.Combine(Interface.GetPluginConfigDirectory(), "sync", character.ToString() + ".json");
+    private static readonly JsonSerializerOptions SyncFileJson = new() { IncludeFields = true };
+
+    private CharacterSync? ReadSyncFile(ulong character) {
+        try {
+            var path = SyncFileOf(character);
+            if(!System.IO.File.Exists(path)) return null;
+            return JsonSerializer.Deserialize<CharacterSync>(System.IO.File.ReadAllText(path), SyncFileJson);
+        } catch(Exception ex) { Log.Warning($"[sync] couldn't read this character's sync file: {ex.Message}"); return null; }
+    }
+
+    /// <summary>(With every save) this character's code and pairs in its own file - only when they changed.</summary>
+    private void WriteSyncFile() {
+        if(syncFileFor == 0 || syncFileFor != config.SyncOwner || config.SyncKey.Length == 0) return;
+        try {
+            var text = JsonSerializer.Serialize(new CharacterSync { Key = config.SyncKey, Pairs = config.SyncPairs }, SyncFileJson);
+            if(text == syncFileWritten) return;
+            var path = SyncFileOf(syncFileFor);
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+            var temp = path + ".tmp";
+            System.IO.File.WriteAllText(temp, text);
+            System.IO.File.Move(temp, path, true);
+            syncFileWritten = text;
+        } catch(Exception ex) { Log.Warning($"[sync] couldn't write this character's sync file: {ex.Message}"); }
     }
 
     /// <summary>The sync code and pairs of this character in config.SyncKey / SyncPairs (the last one's put away) -

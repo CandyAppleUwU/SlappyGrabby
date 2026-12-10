@@ -88,11 +88,18 @@ public sealed partial class Plugin {
         dyes = dyeList;
     }
 
-    private sealed class OptionsWindow : ZoomWindow {
+    private sealed class OptionsWindow : Window {
+        private readonly Plugin plugin;
         private string itemFind = string.Empty, dyeFind = string.Empty;
         private const int MostShown = 250;
 
-        public OptionsWindow(Plugin plugin) : base(plugin, "Slappy & Grabby - Settings###GrabbySlappyOptions") {
+        // (an ordinary window: one size for every tab, dragged bigger or smaller like any other - it scrolls when it's
+        // smaller than what's in it)
+        public OptionsWindow(Plugin plugin) : base("Slappy & Grabby - Settings###GrabbySlappyOptions") {
+            this.plugin = plugin;
+            Size = new System.Numerics.Vector2(640, 620);
+            SizeCondition = ImGuiCond.FirstUseEver;
+            SizeConstraints = new WindowSizeConstraints { MinimumSize = new System.Numerics.Vector2(360, 240), MaximumSize = new System.Numerics.Vector2(4000, 4000) };
         }
 
         private static float Scale => UiScale;
@@ -134,7 +141,7 @@ public sealed partial class Plugin {
         private nint poseGiver, poseReceiver;
         private int poseSpot;
 
-        protected override void DrawBody() {
+        public override void Draw() {
             var config = plugin.config;
             var changed = false;
             if(ImGui.BeginTabBar("##slappyoptions")) {

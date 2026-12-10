@@ -124,8 +124,8 @@ public sealed class Settings : IPluginConfiguration {
     public int LeftHandKey = 0x01, RightHandKey = 0x02;   // which button is which hand's (grab / slap): the left and the right mouse button, unless changed
     public bool HideLockNote, HideMirrorNote;   // the "Hands locked" / "up / down mirrored" note at the top left: not shown
     public int CarryKey, LeashKey;              // pressed: /slappy carry on your target - the leash menu (0 = not set)
-    public float[] DangleStrength = { 0.5f, 0.6f, 1f, 1f, 1f };   // ...how limp each one is (arms, legs, head, torso, hips: 0 to 1)
-    public int DangleParts;                     // loose limbs on yourself (/slappy dangle): arms 1, legs 2, head 4, torso 8, hips 16
+    public float[] DangleStrength = { 0.5f, 0.6f, 1f, 1f, 1f, 0.7f };   // ...how limp each one is (arms, legs, head, torso, hips, penis: 0 to 1)
+    public int DangleParts;                     // loose limbs on yourself (/slappy dangle): arms 1, legs 2, head 4, torso 8, hips 16, penis 32
     public int CrouchKey;                       // held: the mouse wheel takes you down and back up (Crouch.cs). 0 = not set
     public int LipKissKey;                      // held: you kiss your target on the lips (nobody targeted: whoever's nearest) - no click. 0 = not set
     public int KissKey;                         // held: the mouse kisses (lips on a spot of skin) - whether kissing mode's on or not. 0 = not set
@@ -826,7 +826,7 @@ public sealed partial class Plugin : IDalamudPlugin {
     }
 
     private void OpenSettings() => settingsWindow.IsOpen = true;
-    internal void Save() => Interface.SavePluginConfig(config);
+    internal void Save() { Interface.SavePluginConfig(config); WriteSyncFile(); }
 
     // (each of the frame's steps on its own: one that fails doesn't stop the ones after it - said once every few
     // seconds, not every frame)
