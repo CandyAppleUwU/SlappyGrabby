@@ -79,6 +79,7 @@ public sealed partial class Plugin {
         public readonly HashSet<string> Said = new();   // (what of it you've been told in chat)
         public DpsHole?[] Holes = new DpsHole?[3];
         public readonly HashSet<string> Accepts = new();   // whom they've said yes to, right now
+        public readonly HashSet<string> Denies = new();    // whom they've just said no to (their ask over)
         public double AskedAt = -100;
     }
 
@@ -156,6 +157,7 @@ public sealed partial class Plugin {
         public bool Bottom;      // (false: yours into their spot - "top"; true: theirs into yours - "bottom")
         public bool WasOn;       // (they'd said yes: their yes gone again is them ending it)
         public double FarSince = -1;
+        public double AskedAt = -1;   // (when it was asked: never said yes to in a while - over)
     }
     private readonly List<MyDps> myDps = new();
     // (consent, as whoever it's done to)
@@ -259,7 +261,7 @@ public sealed partial class Plugin {
             if((!bottom && !old.Bottom) || (bottom && old.Bottom && old.Hole == which) || old.Target == who) DpsStop(old, string.Empty);
         }
         if(myDps.Count >= 6) DpsStop(myDps[0], string.Empty);
-        myDps.Add(new MyDps { Target = who, To = ident, Hole = which, Bottom = bottom });
+        myDps.Add(new MyDps { Target = who, To = ident, Hole = which, Bottom = bottom, AskedAt = clock.Elapsed.TotalSeconds });
         if(who == (Objects.LocalPlayer?.Address ?? 0)) what = $"your own in your {DpsNames[which]}";
         Say(ident.Length == 0 ? $"[Slappy & Grabby] DPS: {what}{(who == testClone ? " (your copy)" : string.Empty)}. /slappy stop ends it."
             : $"[Slappy & Grabby] DPS: {what} - they're asked first, unless they ticked DPS for you. /slappy stop ends it.");
@@ -364,6 +366,11 @@ public sealed partial class Plugin {
             if(m.Target == self.Address) active.Add((self.Address, self.Address, m.Hole, MyHole(m.Hole)));
             else if(m.Target == testClone) active.Add(m.Bottom ? (testClone, self.Address, m.Hole, MyHole(m.Hole)) : (self.Address, testClone, m.Hole, MyHole(m.Hole)));
             else if(RemoteFor(m.Target) is { } theirs) {
+                // (not said yes to: told no - or no answer for a while; the ask's over, not asked again and again)
+                if(!m.WasOn && !theirs.Dps.Accepts.Contains(mine)) {
+                    if(theirs.Dps.Denies.Contains(mine)) { DpsStop(m, $"- {NameOf(m.Target)} said no."); continue; }
+                    if(m.AskedAt >= 0 && now - m.AskedAt > 40) { DpsStop(m, $"- no answer from {NameOf(m.Target)}."); continue; }
+                }
                 if(theirs.Dps.Accepts.Contains(mine)) {
                     m.WasOn = true;
                     if(m.Bottom) active.Add((theirs.Owner, self.Address, m.Hole, MyHole(m.Hole)));
@@ -508,6 +515,16 @@ public sealed partial class Plugin {
             for(var i = 0; i < links.Count; i++) text.Append(i > 0 ? ",[\"" : "[\"").Append(links[i].To).Append("\",").Append(links[i].Hole).Append(',').Append(links[i].Bottom ? 1 : 0).Append(']');
             text.Append(']');
         }
+        // (whom you've just said no to - their game ends the ask)
+        var firstNo = true;
+        foreach(var remote in remotes.Values) {
+            if(remote.Owner == 0 || !remote.Dps.Links.Any(l => l.To == MyIdent())) continue;
+            if(!(dpsDenied.TryGetValue(remote.Uid, out var noTill) && noTill > DateTime.UtcNow)) continue;
+            if(IdentOf(remote.Owner) is not { Length: > 0 } noIdent) continue;
+            text.Append(firstNo ? ",\"dpn\":[\"" : ",\"").Append(noIdent).Append('"');
+            firstNo = false;
+        }
+        if(!firstNo) text.Append(']');
         // (whom you've said yes to, of those asking now)
         var first = true;
         foreach(var remote in remotes.Values) {
@@ -524,6 +541,7 @@ public sealed partial class Plugin {
         var side = remote.Dps;
         side.Links.Clear();
         side.Accepts.Clear();
+        side.Denies.Clear();
         for(var i = 0; i < 3; i++) side.Holes[i] = null;
         if(d.TryGetProperty("dph", out var holes) && holes.ValueKind == JsonValueKind.Array && holes.GetArrayLength() == 3)
             for(var i = 0; i < 3; i++) {
@@ -552,6 +570,9 @@ public sealed partial class Plugin {
             foreach(var one in many.EnumerateArray()) if(side.Links.Count < 6 && Link(one, out var link) && !side.Links.Contains(link)) side.Links.Add(link);
         } else if(d.TryGetProperty("dp", out var dp) && Link(dp, out var link)) side.Links.Add(link);
         if(!side.Links.Any(l => l.To == MyIdent())) side.Said.Clear();
+        if(d.TryGetProperty("dpn", out var no) && no.ValueKind == JsonValueKind.Array)
+            foreach(var one in no.EnumerateArray())
+                if(one.ValueKind == JsonValueKind.String && one.GetString() is { Length: > 0 and <= 96 } ident && side.Denies.Count < 8) side.Denies.Add(ident);
         if(d.TryGetProperty("dpk", out var ok) && ok.ValueKind == JsonValueKind.Array)
             foreach(var one in ok.EnumerateArray())
                 if(one.ValueKind == JsonValueKind.String && one.GetString() is { Length: > 0 and <= 96 } ident && side.Accepts.Count < 8) side.Accepts.Add(ident);
