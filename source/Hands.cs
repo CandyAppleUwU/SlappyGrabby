@@ -371,6 +371,13 @@ public sealed partial class Plugin {
         foreach(var remote in remotes.Values)
             foreach(var hold in remote.Hands)
                 if(hold != null && !hold.Releasing && !hold.Away && hold.Actor == actor && hold.Zone == zone) return hold;
+        // (GPose: the other actors' hands too - the part they hold is held the same whoever's targeted)
+        if(gposeHands.Count > 0)
+            try {
+                foreach(var set in gposeHands.Values)
+                    foreach(var hold in set)
+                        if(hold != null && !hold.Releasing && !hold.Away && hold.Actor == actor && hold.Zone == zone) return hold;
+            } catch(InvalidOperationException) { }   // (changed under us this frame: next frame)
         return null;
     }
 

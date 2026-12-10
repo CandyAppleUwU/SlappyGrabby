@@ -217,7 +217,8 @@ public sealed class Settings : IPluginConfiguration {
     public int MoanGender;                      // ...which: 0 as your character is, 1 female, 2 male
     public float MoanVolume = 1f;               // ...this loud (up to 2)
     public bool IntroSeen;                      // the introduction (IntroWindow.cs) skipped or done: never shown again
-    public HandStroke[] HandStrokes = { new(), new() };   // a hand DPS (HandDps.cs): each hand's own strokes - left, right
+    public HandStroke[] HandStrokes = { new(), new() };
+    public List<DpsPreset>? DpsPresets = new();   // DPS presets, by name (DpsPresets.cs)   // a hand DPS (HandDps.cs): each hand's own strokes - left, right
     public bool AutoAlign = true;              // Give / Receive: lined up first (SimpleHeels) and the animations started over together - off: neither
     public bool FacesOn = true;                 // reactive faces in a DPS (Faces.cs)...
     public float FaceStrength = 1f;             // ...this strong (0 to 1.5)

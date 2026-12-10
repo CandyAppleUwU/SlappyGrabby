@@ -129,8 +129,9 @@ public sealed partial class Plugin {
 
     /// <summary>(GPose) That giver's shaft into that receiver's spot - instead of wherever it went before.</summary>
     internal void DpsPoseAdd(nint giver, nint receiver, int hole) {
-        if(giver == 0 || receiver == 0 || giver == receiver || hole is < 0 or > 2) return;
-        dpsPose.RemoveAll(p => p.Giver == giver);
+        if(giver == 0 || receiver == 0 || hole is < 0 or > 4 || (giver == receiver && !DpsHand(hole))) return;
+        // (a giver's one shaft goes one place - but both of someone's hands may be on it at once)
+        dpsPose.RemoveAll(p => p.Giver == giver && !(DpsHand(hole) && DpsHand(p.Hole) && p.Receiver == receiver && p.Hole != hole));
         if(dpsPose.Count < 16) dpsPose.Add((giver, receiver, hole));
     }
 

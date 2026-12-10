@@ -257,6 +257,8 @@ public sealed partial class Plugin {
             }
 
             ImGui.Spacing();
+            // (presets: all of it saved by name - loaded, deleted)
+            changed |= plugin.DpsPresetsBar(Scale);
             // (your hands' strokes - each its own dropdown, green while that hand's going)
             changed |= plugin.HandDpsSettings(config, Scale);
             // (lit while they're in use: something in your pussy or butthole - or yours in someone's)
@@ -570,11 +572,11 @@ public sealed partial class Plugin {
             Pick("Giver##dpspose", ref poseGiver);
             Pick("Receiver##dpspose", ref poseReceiver);
             ImGui.SetNextItemWidth(190 * Scale);
-            if(ImGui.BeginCombo("Spot##dpspose", DpsNames[Math.Clamp(poseSpot, 0, 2)])) {
-                foreach(var i in DpsOrder) if(ImGui.Selectable(DpsNames[i], i == poseSpot)) poseSpot = i;
+            if(ImGui.BeginCombo("Spot##dpspose", DpsNames[Math.Clamp(poseSpot, 0, DpsNames.Length - 1)])) {
+                foreach(var i in DpsGoOrder) if(ImGui.Selectable(DpsNames[i], i == poseSpot)) poseSpot = i;
                 ImGui.EndCombo();
             }
-            var ok = poseGiver != 0 && poseReceiver != 0 && poseGiver != poseReceiver && NameOfActor(poseGiver) != "..." && NameOfActor(poseReceiver) != "...";
+            var ok = poseGiver != 0 && poseReceiver != 0 && (poseGiver != poseReceiver || DpsHand(poseSpot)) && NameOfActor(poseGiver) != "..." && NameOfActor(poseReceiver) != "...";
             if(!ok) ImGui.BeginDisabled();
             if(ImGui.Button("Add##dpspose", new Vector2(90 * Scale, 0))) plugin.DpsPoseAdd(poseGiver, poseReceiver, poseSpot);
             if(!ok) ImGui.EndDisabled();
