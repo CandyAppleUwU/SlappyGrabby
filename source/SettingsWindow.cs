@@ -51,7 +51,11 @@ public sealed partial class Plugin {
 
         private bool syncOpen;
         // (sync: folded away each time the window opens; the DPS: as you last left it - open to begin with)
-        public override void OnOpen() { syncOpen = false; }
+        public override void OnOpen() {
+            syncOpen = false;
+            // (the first time: the introduction over it)
+            if(!plugin.config.IntroSeen) plugin.introWindow.IsOpen = true;
+        }
 
         public override void Draw() {
             var config = plugin.config;
@@ -303,9 +307,12 @@ public sealed partial class Plugin {
                 var spot = DpsNames[Math.Clamp(which, 0, 2)];
                 var giving = from == me.Address;
                 var other = giving ? on : from;
-                var what = giving ? $"in {plugin.NameOf(other)}'s {spot}" : $"{plugin.NameOf(other)}'s in your {spot}";
                 var deep = plugin.DpsInsideNow(from, on, which);
-                if(NowRow(giving ? FontAwesomeIcon.ArrowRight : FontAwesomeIcon.ArrowLeft, giving ? "Giving" : "Receiving", what, deep, $"dps{from}{on}{which}")) plugin.DpsEnd(from, on, which);
+                // (one you started: its spot a dropdown - switched there and then, nothing lined up or started over)
+                var switchable = plugin.CanSwitchDps(from, on, which);
+                var what = giving ? $"in {plugin.NameOf(other)}'s" + (switchable ? "" : $" {spot}") : $"{plugin.NameOf(other)}'s in your" + (switchable ? "" : $" {spot}");
+                (int, Action<int>)? pick = switchable ? (which, hole => plugin.SwitchDps(from, on, which, hole)) : null;
+                if(NowRow(giving ? FontAwesomeIcon.ArrowRight : FontAwesomeIcon.ArrowLeft, giving ? "Giving" : "Receiving", what, deep, $"dps{from}{on}{which}", pick)) plugin.DpsEnd(from, on, which);
             }
             return any;
         }
@@ -325,7 +332,7 @@ public sealed partial class Plugin {
         }
 
         /// <summary>One row: its icon, what (muted), the rest - a depth bar if there is one - and an x if it can end.</summary>
-        private bool NowRow(FontAwesomeIcon icon, string what, string rest, float? deep, string? endId = null) {
+        private bool NowRow(FontAwesomeIcon icon, string what, string rest, float? deep, string? endId = null, (int Current, Action<int> Switch)? pick = null) {
             var draw = ImGui.GetWindowDrawList();
             var at = ImGui.GetCursorScreenPos();
             var line = ImGui.GetTextLineHeight();
@@ -334,6 +341,16 @@ public sealed partial class Plugin {
             ImGui.TextColored(Muted, what);
             ImGui.SameLine(CardInsetLeft + 110 * Scale);
             ImGui.TextColored(Soft, rest);
+            if(pick is { } choose) {
+                // (the spot: a dropdown, as tall as the line)
+                ImGui.SameLine(0, 4 * Scale);
+                ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(6 * Scale, 0));
+                ImGui.SetNextItemWidth(ImGui.CalcTextSize("butthole").X + ImGui.GetFrameHeight() + 14 * Scale);
+                var current = choose.Current;
+                if(ImGui.Combo("##spot" + endId, ref current, DpsNames, DpsNames.Length) && current != choose.Current) choose.Switch(current);
+                ImGui.PopStyleVar();
+                Tip("Switch to another spot - right away, as you are now");
+            }
             var ended = false;
             if(endId != null) {
                 ImGui.SameLine(nowRight - 18 * Scale);
@@ -507,7 +524,7 @@ public sealed partial class Plugin {
         /// <summary>This build's version (x.x.xxx).</summary>
         private static string BuildVersion => typeof(Plugin).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "?";
 
-        private const string DiscordInvite = "https://discord.gg/bKswgraKvh";
+        internal const string DiscordInvite = "https://discord.gg/bKswgraKvh";
 
         /// <summary>How wide the window's contents are: the widest of its rows at their natural size.</summary>
         private float LayoutWidth(Settings config) {

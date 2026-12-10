@@ -15,7 +15,7 @@ namespace GrabbySlappy;
 // Everyone in a DPS on your screen, by their own setting (sent); the mouth's lips and jaw left to the DPS when it's in it.
 public sealed partial class Plugin {
     private sealed class FaceMood {
-        public float Arousal, Show, Strength = 1f;
+        public float Arousal, Show, Strength = 1f, KissHide;   // (KissHide: kissing - the pucker's face, ours eased off)
         public bool Giver, Mouth, In, GiveNow, TakeNow, MouthNow;
         public FaceDelta[]? Flash; public float FlashPeak; public double FlashAt, FlashHold, FlashFade;
         public double NextIdle, NextBlink, BlinkAt = -10, LastImpact = -10, EndedAt = -10;
@@ -101,6 +101,11 @@ public sealed partial class Plugin {
                 if(m.Show <= 0f) { (gone ??= new()).Add(actor); continue; }
             }
             if(now > m.NextBlink) { m.BlinkAt = now; m.NextBlink = now + 2.5 + faceRandom.NextDouble() * 4; }
+            // (kissing - or kissed on the lips: the game's pucker shows, ours eased off till it's over)
+            var kissing = false;
+            foreach(var k in kissNow) if(k.Kisser == actor || (k.Target == actor && k.Vertex == KissLipsVertex)) { kissing = true; break; }
+            m.KissHide = Math.Clamp(m.KissHide + (kissing ? dt : -dt) / 0.25f, 0f, 1f);
+            if(m.KissHide >= 0.999f) continue;
             // (it in their mouth: the mouth's its own face - none of these; far off: not posed)
             if(m.Strength > 0.001f && !m.Mouth && !FarFromCamera(actor)) WearFace(actor, m, now);
         }
@@ -130,7 +135,8 @@ public sealed partial class Plugin {
         var count = Math.Min(Math.Min(pose->Skeleton->Bones.Length, pose->ModelPose.Length), pose->Skeleton->ReferencePose.Length);
         if(count <= 0 || count > 1024) return;
         var parents = pose->Skeleton->ParentIndices;
-        var amount = m.Show * MathF.Min(m.Strength, 1f);
+        var show = m.Show * (1f - m.KissHide);
+        var amount = show * MathF.Min(m.Strength, 1f);
         var over = MathF.Max(m.Strength - 1f, 0f);   // (past 100%: each pose pushed further than it goes)
         // (what the game has: our last write undone if nothing's posed it since)
         if(!faceWrites.TryGetValue(actor, out var w) || w.Base.Length != count) faceWrites[actor] = w = new FaceWrite { Base = new hkQsTransformf[count], Result = new hkQsTransformf[count] };
@@ -151,7 +157,7 @@ public sealed partial class Plugin {
         for(var i = 0; i < count; i++) {
             if(parents[i] < 0 || parents[i] >= i || KeepFaceBone(pose, i)) continue;
             var rest = pose->Skeleton->ReferencePose[i];
-            local[i] = (Vector3.Lerp(local[i].At, V(rest.Translation), m.Show), Quaternion.Slerp(local[i].Turn, Q(rest.Rotation), m.Show), Vector3.Lerp(local[i].Size, V(rest.Scale), m.Show));
+            local[i] = (Vector3.Lerp(local[i].At, V(rest.Translation), show), Quaternion.Slerp(local[i].Turn, Q(rest.Rotation), show), Vector3.Lerp(local[i].Size, V(rest.Scale), show));
         }
         // the steady face: calm to strained, by how far gone
         if(m.Giver) {
@@ -168,11 +174,11 @@ public sealed partial class Plugin {
             var t = now - m.FlashAt;
             var env = t < 0.1 ? t / 0.1 : t < 0.1 + m.FlashHold ? 1.0 : Math.Max(0.0, 1.0 - (t - 0.1 - m.FlashHold) / m.FlashFade);
             if(env <= 0 && t > 0.1) m.Flash = null;
-            else Blend(flash, (float)(env * m.FlashPeak) * MathF.Max(m.Show, m.In ? 0f : 1f) * MathF.Min(m.Strength, 1f));
+            else Blend(flash, (float)(env * m.FlashPeak) * MathF.Max(m.Show, m.In ? 0f : 1f) * (1f - m.KissHide) * MathF.Min(m.Strength, 1f));
         }
         // a blink: shut and open again in a fifth of a second
         var b = now - m.BlinkAt;
-        if(b >= 0 && b < 0.2) Blend(FaceBlink, (float)(b < 0.08 ? b / 0.08 : 1.0 - (b - 0.08) / 0.12) * MathF.Min(1f, m.Strength + 0.3f));
+        if(b >= 0 && b < 0.2) Blend(FaceBlink, (float)(b < 0.08 ? b / 0.08 : 1.0 - (b - 0.08) / 0.12) * MathF.Min(1f, m.Strength + 0.3f) * (1f - m.KissHide));
         // (back to the character's space: each from the one it hangs on - and written)
         var result = new hkQsTransformf[count];
         for(var i = 0; i < count; i++) {

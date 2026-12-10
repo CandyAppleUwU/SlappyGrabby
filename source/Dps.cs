@@ -245,6 +245,29 @@ public sealed partial class Plugin {
         dpsWindow.IsOpen = true;
     }
 
+    /// <summary>A DPS you started (yours into theirs, or theirs into yours as you asked).</summary>
+    private MyDps? MyDpsOf(nint from, nint on, int which) {
+        var me = SelfActor()?.Address ?? 0;
+        return myDps.FirstOrDefault(m => m.Hole == which && (m.Bottom ? m.Target == from && on == me : m.Target == on && from == me));
+    }
+
+    internal bool CanSwitchDps(nint from, nint on, int which) => MyDpsOf(from, on, which) != null;
+
+    /// <summary>(The main window's spot dropdown) the same DPS, into another spot - right away: no lining up, the
+    /// animations not started over, the SimpleHeels offset left as it is.</summary>
+    internal void SwitchDps(nint from, nint on, int which, int hole) {
+        if(hole is < 0 or > 2 || hole == which || MyDpsOf(from, on, which) is not { } m) return;
+        if(!m.Bottom && m.Target != testClone && RemoteFor(m.Target)?.Dps.Holes[hole] is not { Set: true }) {
+            Say($"[Slappy & Grabby] {NameOf(m.Target)} has no {DpsNames[hole]} set up for DPS.");
+            return;
+        }
+        // (one of yours taken by one at a time: whoever was in that one already - out)
+        if(m.Bottom) foreach(var old in myDps.ToArray()) if(old != m && old.Bottom && old.Hole == hole) DpsStop(old, string.Empty);
+        if(hole == 2 && m.Bottom) Targets.Target = null;   // (in your mouth: no target turning your head)
+        if(linedUpFor is { } lined && lined.Partner == m.Target && lined.Which == m.Hole && lined.Bottom == m.Bottom) linedUpFor = (lined.Partner, hole, lined.Bottom);
+        m.Hole = hole;
+    }
+
     private void DpsStop(MyDps one, string why) {
         if(!myDps.Remove(one)) return;
         if(why.Length > 0) Say($"[Slappy & Grabby] DPS {why}");

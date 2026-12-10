@@ -39,22 +39,32 @@ public sealed partial class Plugin {
     private readonly HashSet<nint> lineUpFrozenActors = new();       // (whose they are - let go of once it's over)
 
     // (a DPS with you that's just kicked in: both your animations started over together, on your screen - theirs does the same)
-    private readonly HashSet<(nint From, nint On, int Which)> dpsWereOn = new();
+    private readonly HashSet<(nint From, nint On)> dpsWereOn = new();
     private readonly System.Collections.Concurrent.ConcurrentQueue<(nint A, nint B)> animSyncs = new();
 
     private void WatchDpsStarts() {
         var me = SelfActor()?.Address ?? 0;
-        var now = new HashSet<(nint, nint, int)>();
+        // (by the two of them, whichever spot: switched to another spot - not started over)
+        var now = new HashSet<(nint, nint)>();
         foreach(var (from, on, which, _) in dpsNow) {
             if(me == 0 || (from != me && on != me)) continue;
-            now.Add((from, on, which));
-            if(dpsWereOn.Contains((from, on, which))) continue;
+            if(!now.Add((from, on))) continue;
+            if(dpsWereOn.Contains((from, on))) continue;
             if(lineUp == null) animSyncs.Enqueue((from, on));
             // (theirs into your mouth, just started: your target dropped - your head stays as the animation has it)
             if(which == 2 && on == me && Objects.LocalPlayer?.Address == me) Targets.Target = null;
         }
         dpsWereOn.Clear();
         dpsWereOn.UnionWith(now);
+    }
+
+    /// <summary>(/slappy sync) everyone in a DPS around you: their animations started over together - on your screen.</summary>
+    internal void AnimSyncCommand() {
+        var who = new HashSet<nint>();
+        foreach(var (from, on, _, _) in dpsNow) { who.Add(from); who.Add(on); }
+        if(who.Count == 0) { Say("[Slappy & Grabby] nobody around you is in a DPS."); return; }
+        foreach(var actor in who) animSyncs.Enqueue((actor, 0));
+        Say($"[Slappy & Grabby] synced: {who.Count} in a DPS started over together.");
     }
 
     /// <summary>Every animation on them back to its start (what's fading out left as it is).</summary>
