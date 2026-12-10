@@ -242,6 +242,25 @@ public sealed partial class Plugin {
         if(why.Length > 0) Say($"[Slappy & Grabby] DPS {why}");
     }
 
+    /// <summary>How far in it is now (m) - where that's known.</summary>
+    internal float? DpsInsideNow(nint from, nint on, int which) {
+        if(which == 2) return mouthStates.TryGetValue(on, out var m) && m.LastIn >= 0 ? m.LastIn : null;
+        return holeStates.TryGetValue((on, which), out var h) ? h.Inside : null;
+    }
+
+    /// <summary>One going on with you ended: yours stopped - or theirs told no for a while (their game ends it).</summary>
+    internal void DpsEnd(nint from, nint on, int which) {
+        var me = SelfActor()?.Address ?? 0;
+        var other = from == me ? on : from;
+        var bottom = on == me;
+        if(myDps.FirstOrDefault(m => (m.Target == other || PairOfCopy(other) == m.Target) && m.Hole == which && m.Bottom == bottom) is { } mine) { DpsStop(mine, "stopped."); return; }
+        if(RemoteFor(other) is { } remote) {
+            dpsDenied[remote.Uid] = DateTime.UtcNow.AddSeconds(20);
+            dpsOnce.Remove(remote.Uid);
+            Say("[Slappy & Grabby] DPS stopped.");
+        }
+    }
+
     /// <summary>All of yours over (said once).</summary>
     internal void DpsStop(string why) {
         if(myDps.Count == 0) return;

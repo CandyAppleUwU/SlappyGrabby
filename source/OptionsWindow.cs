@@ -238,7 +238,10 @@ public sealed partial class Plugin {
             }
 
             ImGui.Spacing();
-            if(ImGui.CollapsingHeader("Sound (Sound Effects volume)###dpssound")) {
+            // (lit while they're in use: something in your pussy or butthole - or yours in someone's)
+            var takingLow = plugin.ReceivingIn(0) || plugin.ReceivingIn(1);
+            var givingLow = plugin.GivingIn(0) || plugin.GivingIn(1);
+            if(LitHeader("Plap Impact Sounds###dpssound", takingLow)) {
                 ImGui.Indent();
                 const string offReceiver = "Impacts sound off the one being entered - their sound, as loud as they set it.\nThe mouth has none.";
                 changed |= ImGui.Checkbox("##plapon", ref config.PlapOn);
@@ -260,7 +263,7 @@ public sealed partial class Plugin {
                 if(!config.PlapOn) ImGui.EndDisabled();
                 ImGui.Unindent();
             }
-            if(ImGui.CollapsingHeader("Jiggle###dpsjiggle")) {
+            if(LitHeader("Jiggle###dpsjiggle", takingLow || givingLow)) {
                 ImGui.Indent();
                 JiggleSettings(config);
                 var styles = JigglePartStyles(config);
@@ -296,7 +299,7 @@ public sealed partial class Plugin {
                 if(ImGui.SliderFloat("##reactstrength", ref reactPercent, 0f, 300f, "%.0f%%")) { config.ReactStrength = Math.Clamp(reactPercent / 100f, 0f, 3f); changed = true; }
                 ImGui.Unindent();
             }
-            if(ImGui.CollapsingHeader("Bulge###dpsbulge")) {
+            if(LitHeader("Bulge###dpsbulge", takingLow)) {
                 ImGui.Indent();
                 const int belly = 3;
                 changed |= ImGui.Checkbox($"{JiggleNames[belly]}##jiggle{belly}", ref config.JiggleOn![belly]);
@@ -370,12 +373,12 @@ public sealed partial class Plugin {
             // (the butthole, the pussy: they open round it - each lit while something's in it)
             changed |= HoleHeader("Butthole###dpsbutthole", 1, ref config.ButtholeOpens, ref config.ButtholeStrength);
             changed |= HoleHeader("Pussy###dpspussy", 0, ref config.PussyOpens, ref config.PussyStrength);
-            if(ImGui.CollapsingHeader("Moans (Voice volume)###dpsmoans")) {
+            if(LitHeader("Moans (Voice volume)###dpsmoans", takingLow || givingLow || plugin.GivingIn(2))) {
                 ImGui.Indent();
                 changed |= plugin.DrawMoans();
                 ImGui.Unindent();
             }
-            if(ImGui.CollapsingHeader("Knot (Experimental)###dpsknot")) {
+            if(LitHeader("Knot (Experimental)###dpsknot", takingLow)) {
                 ImGui.Indent();
                 changed |= plugin.DrawKnot();
                 ImGui.Unindent();
@@ -387,6 +390,17 @@ public sealed partial class Plugin {
             }
             DpsPose();
             return changed;
+        }
+
+        /// <summary>A dropdown, lit while what it's about is going on.</summary>
+        private static bool LitHeader(string label, bool lit) {
+            if(lit) {
+                ImGui.PushStyleColor(ImGuiCol.Header, new Vector4(0.75f, 0.25f, 0.55f, 0.85f));
+                ImGui.PushStyleColor(ImGuiCol.HeaderHovered, new Vector4(0.85f, 0.32f, 0.63f, 0.9f));
+            }
+            var open = ImGui.CollapsingHeader(label);
+            if(lit) ImGui.PopStyleColor(2);
+            return open;
         }
 
         /// <summary>A spot's own dropdown: whether it opens round it, and how much - lit while something's in it.</summary>

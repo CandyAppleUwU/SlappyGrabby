@@ -42,6 +42,7 @@ public sealed partial class Plugin {
 
     private sealed class HoleState {
         public float Want, Open;     // (how open it wants to be as of the last bend - and as it is, eased)
+        public float Inside;         // (how far in, as of the last bend - m)
         public float Girth = 1f;     // (how thick it is, against a usual one)
         public double Seen;
     }
@@ -59,6 +60,7 @@ public sealed partial class Plugin {
         // (open as soon as it's in - all the way a little way in)
         h.Want = Math.Clamp(MathF.Max(inside, 0f) / 0.02f, 0f, 1f) * Math.Clamp(weight, 0f, 1f);
         h.Girth += (girth - h.Girth) * 0.2f;
+        h.Inside = MathF.Max(inside, 0f);
         h.Seen = clock.Elapsed.TotalSeconds;
     }
 
@@ -68,7 +70,11 @@ public sealed partial class Plugin {
         return which == 0 ? (config.PussyOpens, config.PussyStrength) : (config.ButtholeOpens, config.ButtholeStrength);
     }
 
+    /// <summary>Whether yours is in someone's spot of that sort right now (0 pussy, 1 butthole, 2 mouth).</summary>
+    internal bool GivingIn(int which) => SelfActor() is { } me && dpsNow.Any(a => a.From == me.Address && a.Which == which);
+
     /// <summary>Whether something's in that spot of yours right now (0 pussy, 1 butthole, 2 mouth).</summary>
+
     internal bool ReceivingIn(int which) => SelfActor() is { } me && dpsNow.Any(a => a.On == me.Address && a.Which == which);
 
     /// <summary>(Render, after the shafts are bent.) Each one with something in it - or just out - opened.</summary>

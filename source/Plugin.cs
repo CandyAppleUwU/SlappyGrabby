@@ -697,6 +697,8 @@ public sealed partial class Plugin : IDalamudPlugin {
         windows.AddWindow(dpsWindow);
         dpsConfigWindow = new DpsConfigWindow(this);
         windows.AddWindow(dpsConfigWindow);
+        statsWindow = new StatsWindow(this);
+        windows.AddWindow(statsWindow);
         dangleWindow = new DangleWindow(this);
         windows.AddWindow(dangleWindow);
         leashPickWindow = new LeashPickWindow(this);
