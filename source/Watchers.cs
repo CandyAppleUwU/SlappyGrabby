@@ -153,6 +153,7 @@ public sealed partial class Plugin {
     private void LetGoOfEverything(string why) {
         if(handLock) Unlock();
         DpsStopAll();
+        CancelLineUp(false);
         CarryStopAll();
         foreach(var h in hands) if(h != null) h.Releasing = true;
         parkedHands[0] = parkedHands[1] = null;

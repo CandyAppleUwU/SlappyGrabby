@@ -518,7 +518,7 @@ public sealed partial class Plugin {
             var tipped = new Vector2(12f, 0f);
             // the two of them standing: shared out by height (KissShare) - the taller comes down, the shorter goes up, each
             // head pitched to the other; met where it's the least strain on the two together
-            if(KissShare(kisser, target, mine, theirs, legs && CrouchLevelOf(kisser) <= 0.001f, out var share)) {
+            if(KissShare(kisser, target, mine, theirs, legs && CrouchLevelOf(kisser) <= 0.001f && !Seated(kisser), out var share)) {
                 var across = new Vector3(theirs.X - mine.X, 0f, theirs.Z - mine.Z);
                 var gap = across.Length();
                 var along = gap > 1e-4f ? across / gap : Vector3.UnitZ;
@@ -614,7 +614,7 @@ public sealed partial class Plugin {
         if(kissShares.Count > 64) kissShares.Clear();
         // (kept while the two stand where they stood: mouths move as they lean in - where they stand doesn't)
         if(kissShares.TryGetValue(kisser, out var had) && had.Target == target && had.Legs == legs && had.Frame >= renderFrame - 30 &&
-           (!had.Ok || had.Found.TheirLegs == (KissCrouchOf(target) && CrouchLevelOf(target) <= 0.001f && !carryPosed.Contains(target) && !carryCarriers.Contains(target))) &&
+           (!had.Ok || had.Found.TheirLegs == (KissCrouchOf(target) && CrouchLevelOf(target) <= 0.001f && !Seated(target) && !carryPosed.Contains(target) && !carryCarriers.Contains(target))) &&
            Root(kisser, out var atNow, out _, out _) && Root(target, out var theirNow, out _, out _) &&
            // (one of them on the move: not worked out all over again every frame - a few times a second at most)
            ((Vector3.Distance(atNow, had.Mine) < 0.05f && Vector3.Distance(theirNow, had.Theirs) < 0.05f) || renderFrame - had.Made < 20)) {
@@ -636,7 +636,7 @@ public sealed partial class Plugin {
         if(carryPosed.Contains(kisser) || carryCarriers.Contains(kisser) || carryPosed.Contains(target) || carryCarriers.Contains(target)) return false;
         if(!KissSideOf(kisser, out var a, out var sizeA, out mineAt, out var uprightA) || !KissSideOf(target, out var b, out var sizeB, out theirsAt, out var uprightB)) return false;
         if(!uprightA || !uprightB) return false;
-        var theirLegs = KissCrouchOf(target) && CrouchLevelOf(target) <= 0.001f && !carryPosed.Contains(target) && !carryCarriers.Contains(target);
+        var theirLegs = KissCrouchOf(target) && CrouchLevelOf(target) <= 0.001f && !Seated(target) && !carryPosed.Contains(target) && !carryCarriers.Contains(target);
         // side on: you at 0 looking along +x; they stand facing you, their mouth as far off as the two mouths are now
         Vector2 lipsA = a.Hara + a.S0 + a.S1 + a.S2 + a.S3 + a.S4, lipsB = b.Hara + b.S0 + b.S1 + b.S2 + b.S3 + b.S4;
         var gap = MathF.Max(new Vector2(theirs.X - mine.X, theirs.Z - mine.Z).Length(), 0.02f);
@@ -714,6 +714,7 @@ public sealed partial class Plugin {
     /// known): the back, the neck and the head each bent a share of the way (none past what it may), the head turned to
     /// face the skin, turned about on the spot by <paramref name="tilt"/>.</summary>
     private unsafe bool KissLean(nint actor, Vector3 worldSpot, Vector3 worldFacing, float w, Vector2 tilt, float amount, bool legs) {
+        if(Seated(actor)) legs = false;   // (sat down: only the upper body leans to it)
         var pose = Pose(actor, out _);
         if(pose == null || pose->ModelInSync == 0 || pose->Skeleton == null || !Root(actor, out var rootAt, out var rootTurn, out var rootScale)) return false;
         var toMine = Quaternion.Inverse(rootTurn);

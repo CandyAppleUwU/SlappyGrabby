@@ -240,6 +240,7 @@ public sealed class Settings : IPluginConfiguration {
     public bool ThroatOn = true;          // DPS mouth: the throat swells deep down
     public float ThroatStrength = 1f;     // ...this much (1: as the animation has it)
     public bool MouthDefaults2;
+    public bool DpsSectionOpen = true;          // the main window's DPS section: unfolded (kept as last left)
     public Dictionary<string, float> WindowZooms = new();   // per window: how much bigger it was made (ZoomWindow.cs)
     public bool DpsDefaults3;                   // (the pussy's and butthole's defaults moved on once)
     public bool DpsStartNudge;                  // (the spots' tilt / turn put back to none once - nudged instead now)                 // (the mouth's defaults moved on to the new ones once)
@@ -871,6 +872,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         Step("let go key", UpdateLetGoKey);
         Step("undress", () => { UpdateUndressKey(); UpdateUndressConsent(); });
         Step("fight", UpdateFight);
+        Step("lineup", UpdateLineUp);
         Step("dps", UpdateDps);
         Step("carry", UpdateCarry);
         Step("kiss", UpdateKiss);
@@ -918,6 +920,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             renderFrame++;
             EmoteRecordFrame();
             LegTrace("start");
+            using(Time("lineup")) LineUpRender();
             using(Time("dangle")) ApplyDangle(true);
             using(Time("physics")) StepAndApply();
             LegTrace("physics");

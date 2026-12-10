@@ -363,6 +363,7 @@ public sealed partial class Plugin {
                 ImGui.SetNextItemWidth(90 * Scale);
                 var suckPercent = Math.Clamp(config.BjVolume, 0f, 2f) * 100f;
                 if(ImGui.SliderFloat("##bjvolume", ref suckPercent, 0f, 200f, "%.0f%%")) { config.BjVolume = Math.Clamp(suckPercent / 100f, 0f, 2f); changed = true; }
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("How loud it is. Higher = louder, Lower = quieter.");
                 changed |= ImGui.Checkbox("Gags##bjgags", ref config.BjGags);
                 ImGui.SameLine(130 * Scale);
                 ImGui.SetNextItemWidth(160 * Scale);
@@ -372,6 +373,7 @@ public sealed partial class Plugin {
                 ImGui.SetNextItemWidth(90 * Scale);
                 var gagPercent = Math.Clamp(config.BjGagVolume, 0f, 2f) * 100f;
                 if(ImGui.SliderFloat("##bjgagvolume", ref gagPercent, 0f, 200f, "%.0f%%")) { config.BjGagVolume = Math.Clamp(gagPercent / 100f, 0f, 2f); changed = true; }
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("How loud it is. Higher = louder, Lower = quieter.");
                 ImGui.Unindent();
             }
             // (the butthole, the pussy: they open round it - each lit while something's in it)

@@ -203,6 +203,8 @@ public sealed partial class Plugin {
     /// (bottom). The same again: stop.</summary>
     internal void DpsCommand(int which, bool bottom) {
         if(Objects.LocalPlayer is not { } self) return;
+        // (being lined up: pressed again - stopped)
+        if(lineUp != null) { CancelLineUp(); return; }
         if(!config.DpsOn) { config.DpsOn = true; Save(); }   // (used: on)
         if(NoFollowHere || Client.IsGPosing) { Say("[Slappy & Grabby] not in a duty, PvP or GPose."); return; }
         if(SelfLalafell) return;
@@ -213,7 +215,6 @@ public sealed partial class Plugin {
         if(DrawnLalafell(who)) return;
         if(!bottom && !DpsChain(self.Address, out _)) { Say("[Slappy & Grabby] your body has no shaft bones to bend (it needs a body mod with them) - /slappy bot is theirs into yours."); return; }
         if(bottom && !DpsChain(who, out _)) { Say($"[Slappy & Grabby] {NameOf(who)}'s body has no shaft bones to bend - /slappy top is yours into theirs."); return; }
-        var what = bottom ? $"{NameOf(who)}'s into your {DpsNames[which]}" : $"yours into {NameOf(who)}'s {DpsNames[which]}";
         string ident;
         if(who == testClone && testClone != 0) ident = string.Empty;
         else {
@@ -226,6 +227,13 @@ public sealed partial class Plugin {
             }
             if(!bottom && remote.Dps.Holes[which] is not { Set: true }) { Say($"[Slappy & Grabby] {NameOf(who)} has DPS off - or isn't on this version."); return; }
         }
+        // (you're lined up with them first - SimpleHeels moves you: the shaft's bone on the spot's - then it starts)
+        LineUpThenDps(who, ident, which, bottom);
+    }
+
+    /// <summary>The DPS itself, once you're lined up (or as you are).</summary>
+    private void DpsBegin(nint who, string ident, int which, bool bottom) {
+        var what = bottom ? $"{NameOf(who)}'s into your {DpsNames[which]}" : $"yours into {NameOf(who)}'s {DpsNames[which]}";
         // (your one shaft: in one place - a new top ends the one before; one of yours taken by one at a time - a new
         // bottom in the same spot ends the one before)
         foreach(var old in myDps.ToArray())

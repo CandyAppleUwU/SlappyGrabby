@@ -28,6 +28,11 @@ public sealed partial class Plugin {
         if(crouchLevel > 0f && kissMoves.TryGetValue(self.Address, out var move) && move.Moved > 0 && move.Moved >= renderFrame - 2) crouchLevel = 0f;
     }
 
+    /// <summary>Sat down - on the ground or a chair (the game's sitting): their legs stay as they are - nothing crouches or
+    /// kneels for a kiss or a grab; the back and the head still turn to it.</summary>
+    internal static unsafe bool Seated(nint actor) =>
+        actor != 0 && ((FFXIVClientStructs.FFXIV.Client.Game.Character.Character*)actor)->Mode == FFXIVClientStructs.FFXIV.Client.Game.Character.CharacterModes.InPositionLoop;
+
     private float CrouchLevelOf(nint actor) =>
         SelfActor() is { } me && me.Address == actor ? crouchLevel : RemoteFor(actor)?.Crouch ?? 0f;
 

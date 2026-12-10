@@ -209,6 +209,8 @@ public sealed partial class Plugin {
         if(DrawnLalafell(actor) || SelfLalafell) mask &= ~LoosePenis;
         else if((mask & LoosePenis) != 0) {
             foreach(var d in dpsNow) if(d.From == actor) { mask &= ~LoosePenis; break; }
+            // (being lined up: the shaft as the animation has it)
+            if(LineUpFor(actor)) mask &= ~LoosePenis;
         }
         // (a hand on it - yours or a pair's: it stays just as it hung, still, and the grab moves it from there; let go: it swings on)
         var penisHeld = (mask & LoosePenis) != 0 && PenisZone >= 0 && AnyHandOn(actor, PenisZone) != null;

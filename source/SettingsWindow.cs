@@ -50,6 +50,8 @@ public sealed partial class Plugin {
         internal static readonly Vector4 StopHover = new(0.92f, 0.22f, 0.24f, 1f);
 
         private bool syncOpen;
+        // (sync: folded away each time the window opens; the DPS: as you last left it - open to begin with)
+        public override void OnOpen() { syncOpen = false; }
 
         public override void Draw() {
             var config = plugin.config;
@@ -194,20 +196,22 @@ public sealed partial class Plugin {
             }
 
             // ---- DPS: yours into their spot (give) or theirs into yours (receive)
+            // (folded away like sync: what's going on with you at the right)
+            bool giving = false, receiving = false;
+            for(var w = 0; w < 3; w++) { giving |= plugin.GivingIn(w); receiving |= plugin.ReceivingIn(w); }
+            var dpsSummary = giving && receiving ? "giving & receiving" : giving ? "giving" : receiving ? "receiving" : string.Empty;
+            var dpsOpen = config.DpsSectionOpen;
+            SectionBar("dps", FontAwesomeIcon.Fire, "Dynamic Penetration System (18+)", dpsSummary, Amber, ref dpsOpen, layout);
+            if(dpsOpen != config.DpsSectionOpen) { config.DpsSectionOpen = dpsOpen; changed = true; }
+            if(dpsOpen) {
             BeginCard(Amber);
-            CardTitle("Dynamic Penetration System (18+)", Amber);
             {
                 var inner = layout - CardInset * 2;
-                // (its settings: a round button at the title's right)
-                var round = 26 * Scale;
-                ImGui.SameLine(CardInsetLeft + inner - round);
-                ImGui.SetCursorPosY(ImGui.GetCursorPosY() - 5 * Scale);
-                if(RoundIcon("dpssettings", FontAwesomeIcon.SlidersH, round)) plugin.dpsWindow.Toggle();
-                Tip("DPS settings - jiggle, bulge, the mouth, sounds, moans - and your spots");
-                ImGui.SetCursorPosY(ImGui.GetCursorPosY() + 2 * Scale);
                 var gap = 8 * Scale;
                 var label = 90 * Scale;
-                var tile = (inner - label - gap * 3) / 3;
+                // (its settings: a round button at the Give row's right)
+                var round = 36 * Scale;
+                var tile = (inner - label - round - gap * 4) / 3;
                 var tileHeight = 36 * Scale;
                 string[] spots = { "Pussy", "Mouth", "Butthole" };
                 int[] order = { 0, 2, 1 };
@@ -224,10 +228,16 @@ public sealed partial class Plugin {
                         if(TextTile($"{(bottom ? "r" : "g")}{which}", spots[n], tile, tileHeight, lit, AmberLit)) plugin.DpsCommand(which, bottom);
                         Tip(bottom ? $"/slappy bot {spots[n].ToLowerInvariant()}: your target's into your {spots[n].ToLowerInvariant()}." : $"/slappy top {spots[n].ToLowerInvariant()}: yours into your target's {spots[n].ToLowerInvariant()}.");
                     }
+                    if(!bottom) {
+                        ImGui.SetCursorScreenPos(rowTop + new Vector2(inner - round, (tileHeight - round) / 2));
+                        if(RoundIcon("dpssettings", FontAwesomeIcon.SlidersH, round)) plugin.dpsWindow.Toggle();
+                        Tip("DPS settings - jiggle, bulge, the mouth, sounds, moans - and your spots");
+                    }
                     ImGui.SetCursorScreenPos(rowTop + new Vector2(0, tileHeight + gap));
                 }
             }
             EndCard(layout);
+            }
 
             // ---- sync: folded away - its own card, its state at the right
             {
