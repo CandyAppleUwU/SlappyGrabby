@@ -29,6 +29,9 @@ public sealed class Settings : IPluginConfiguration {
     public int UndressKey;                      // press, a hand on someone (or yourself): what's worn where the hand placed last is comes off (Glamourer) - a pair is asked first
     public Dictionary<int, UndressPiece> UndressAs = new();   // per piece (Glamourer's slot): what it becomes taken off - none: nothing (OptionsWindow.cs)
     public Dictionary<int, int> UndressWith = new();          // an accessory's slot -> the piece it comes off with
+    public bool UnderwearOn;                                    // the underwear layer: a piece comes off to it first, then (worn) to the naked layer
+    public Dictionary<int, UndressPiece> UnderwearAs = new();  // (the underwear layer's own: as UndressAs)
+    public Dictionary<int, int> UnderwearWith = new();         // (the underwear layer's own: as UndressWith)
     public int LetGoKey;                        // press: every hand lets go, no walking together (pairs holding yours let go too)
     public int HoldHandsKey;                    // hold: hold hands with your target / the nearest whitelisted pair (they come over); let go: hands part
     public int UpDownMirrorKey = (int)VirtualKey.OEM_PERIOD;                 // press: group grabs mirror up / down too (one up, the other down); again: back. 0 = not set

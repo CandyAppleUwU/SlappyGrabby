@@ -27,8 +27,9 @@ public sealed partial class Plugin {
     private static readonly (int Slot, string Name)[] UndressPieceNames = { (3, "Head"), (4, "Body"), (5, "Hands"), (7, "Legs"), (8, "Feet") };
 
     /// <summary>The area whose undressing changes this slot (0: none - it stays on). As it comes: clothes with their own area, accessories stay on.</summary>
-    private static int UndressGoesWith(Settings config, int slot) =>
-        config.UndressWith.TryGetValue(slot, out var picked) ? picked : UndressSlotKnown(slot) ? slot : 0;
+    private static int UndressGoesWith(Settings config, int slot) => GoesWith(config.UndressWith, slot);
+    private static int GoesWith(Dictionary<int, int> with, int slot) =>
+        with.TryGetValue(slot, out var picked) ? picked : UndressSlotKnown(slot) ? slot : 0;
 
     private Dictionary<int, List<(uint Id, string Name)>>? wearables;     // per slot, by name
     private Dictionary<uint, string>? wearableNames;
@@ -644,32 +645,56 @@ public sealed partial class Plugin {
 
         // ---------------------------------------------------------------- Undress
 
+        private bool underwearShown;   // (which layer the tab shows: naked or underwear)
+
         private bool Undress(Settings config) {
             var changed = false;
             plugin.LoadWearables();
             ImGui.Spacing();
-            ImGui.TextDisabled("Your own character: what each slot becomes when it's taken off (through Glamourer).");
+            // the two layers: a button each (top left) - the one shown, highlighted
+            foreach(var (label, underwear) in new[] { ("Naked Layer", false), ("Underwear Layer", true) }) {
+                if(underwear) ImGui.SameLine();
+                var selected = underwearShown == underwear;
+                if(selected) {
+                    ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
+                    ImGui.PushStyleColor(ImGuiCol.ButtonHovered, ImGui.GetColorU32(ImGuiCol.ButtonActive));
+                }
+                if(ImGui.Button($"{label}##undresslayer")) underwearShown = underwear;
+                if(selected) ImGui.PopStyleColor(2);
+            }
+            ImGui.Separator();
+            ImGui.Spacing();
+            var wearAs = underwearShown ? config.UnderwearAs : config.UndressAs;
+            var wearWith = underwearShown ? config.UnderwearWith : config.UndressWith;
+            if(underwearShown) {
+                changed |= ImGui.Checkbox("Enable underwear layer", ref config.UnderwearOn);
+                ImGui.TextDisabled("On: a piece comes off to this first - taken off again, to the naked layer.");
+                ImGui.Spacing();
+                if(!config.UnderwearOn) ImGui.BeginDisabled();
+            }
+            ImGui.TextDisabled(underwearShown ? "Your own character: what each slot becomes as underwear (through Glamourer)."
+                : "Your own character: what each slot becomes when it's taken off (through Glamourer).");
             ImGui.Spacing();
             var style = ImGui.GetStyle();
             var square = ImGui.GetFrameHeight();
             var itemWidth = 300 * Scale;
             var labelWidth = 90 * Scale;
             foreach(var (slot, name) in UndressRows) {
-                config.UndressAs.TryGetValue(slot, out var piece);
+                wearAs.TryGetValue(slot, out var piece);
                 var nothing = piece == null || piece.Item == 0;
                 // the two dyes (facewear has none)
                 if(slot == UndressFacewear) ImGui.Dummy(new Vector2(square * 2 + style.ItemInnerSpacing.X, square));
                 else {
-                    if(DyeSquare($"##dye1{slot}", piece?.Dye1 ?? 0, nothing, square, out var dye1)) { PieceFor(config, slot).Dye1 = dye1; changed = true; }
+                    if(DyeSquare($"##dye1{slot}", piece?.Dye1 ?? 0, nothing, square, out var dye1)) { PieceFor(wearAs, slot).Dye1 = dye1; changed = true; }
                     ImGui.SameLine(0, style.ItemInnerSpacing.X);
-                    if(DyeSquare($"##dye2{slot}", piece?.Dye2 ?? 0, nothing, square, out var dye2)) { PieceFor(config, slot).Dye2 = dye2; changed = true; }
+                    if(DyeSquare($"##dye2{slot}", piece?.Dye2 ?? 0, nothing, square, out var dye2)) { PieceFor(wearAs, slot).Dye2 = dye2; changed = true; }
                 }
                 // the item
                 ImGui.SameLine(0, style.ItemInnerSpacing.X);
                 ImGui.SetNextItemWidth(itemWidth);
                 if(ItemCombo(slot, piece?.Item ?? 0, out var item)) {
-                    if(item == 0) config.UndressAs.Remove(slot);
-                    else PieceFor(config, slot).Item = item;
+                    if(item == 0) wearAs.Remove(slot);
+                    else PieceFor(wearAs, slot).Item = item;
                     changed = true;
                 }
                 // the slot's name (as Glamourer's: a small plate)
@@ -679,18 +704,19 @@ public sealed partial class Plugin {
                 ImGui.EndDisabled();
                 // what it comes off with (a piece of clothing: itself, unless picked otherwise; an accessory: stays on)
                 {
-                    var goesWith = UndressGoesWith(config, slot);
+                    var goesWith = GoesWith(wearWith, slot);
                     ImGui.SameLine(0, style.ItemSpacing.X);
                     ImGui.SetNextItemWidth(150 * Scale);
                     if(ImGui.BeginCombo($"##with{slot}", goesWith == 0 ? "Stays on" : $"Off with {PieceName(goesWith)}")) {
-                        if(ImGui.Selectable("Stays on", goesWith == 0)) { SetGoesWith(config, slot, 0); changed = true; }
+                        if(ImGui.Selectable("Stays on", goesWith == 0)) { SetGoesWith(wearWith, slot, 0); changed = true; }
                         foreach(var (pieceSlot, pieceName) in UndressPieceNames)
-                            if(ImGui.Selectable($"Off with {pieceName}", goesWith == pieceSlot)) { SetGoesWith(config, slot, pieceSlot); changed = true; }
+                            if(ImGui.Selectable($"Off with {pieceName}", goesWith == pieceSlot)) { SetGoesWith(wearWith, slot, pieceSlot); changed = true; }
                         ImGui.EndCombo();
                     }
                     if(ImGui.IsItemHovered()) ImGui.SetTooltip("Which area's undressing changes this slot.");
                 }
             }
+            if(underwearShown && !config.UnderwearOn) ImGui.EndDisabled();
             ImGui.Spacing();
             if(ImGui.Button("Get dressed again")) plugin.RedressCommand();
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("Same as /slappy redress: what you wore before the first piece came off, back on.");
@@ -737,13 +763,13 @@ public sealed partial class Plugin {
         }
 
         /// <summary>(Kept only when it isn't the slot's default.)</summary>
-        private static void SetGoesWith(Settings config, int slot, int with_) {
-            if(with_ == (UndressSlotKnown(slot) ? slot : 0)) config.UndressWith.Remove(slot);
-            else config.UndressWith[slot] = with_;
+        private static void SetGoesWith(Dictionary<int, int> with, int slot, int with_) {
+            if(with_ == (UndressSlotKnown(slot) ? slot : 0)) with.Remove(slot);
+            else with[slot] = with_;
         }
 
-        private static UndressPiece PieceFor(Settings config, int slot) {
-            if(!config.UndressAs.TryGetValue(slot, out var piece) || piece == null) config.UndressAs[slot] = piece = new UndressPiece();
+        private static UndressPiece PieceFor(Dictionary<int, UndressPiece> wearAs, int slot) {
+            if(!wearAs.TryGetValue(slot, out var piece) || piece == null) wearAs[slot] = piece = new UndressPiece();
             return piece;
         }
 

@@ -101,7 +101,10 @@ public sealed partial class Plugin {
 
     // ---------------------------------------------------------------- Glamourer (your own character only)
 
-    /// <summary>That piece off your own character (what you wore remembered first, for /slappy redress).</summary>
+    private readonly HashSet<int> underwearOn = new();   // (areas last taken off to the underwear layer - when what's worn can't be read)
+
+    /// <summary>That piece off your own character (what you wore remembered first, for /slappy redress). The underwear
+    /// layer on: to it first - and only once what's worn there is that layer's, on to the naked layer.</summary>
     private void TakeOff(int slot, string by) {
         if(!UndressSlotKnown(slot) || Objects.LocalPlayer is not { } self) return;
         try {
@@ -110,15 +113,35 @@ public sealed partial class Plugin {
                 var (code, state) = Interface.GetIpcSubscriber<int, uint, (int, string?)>("Glamourer.GetStateBase64").InvokeFunc(index, 0u);
                 if(code == 0 && !string.IsNullOrEmpty(state)) dressedState = state;
             }
+            // which layer: the underwear one, unless it's off, has nothing for this area, or is already worn (or the naked one is)
+            var wearAs = config.UndressAs;
+            var wearWith = config.UndressWith;
+            var toUnderwear = false;
+            if(config.UnderwearOn) {
+                var rows = new List<int>();
+                foreach(var (row, _) in UndressRows) if(GoesWith(config.UnderwearWith, row) == slot) rows.Add(row);
+                if(rows.Count > 0) {
+                    bool inUnderwear, inNaked = false;
+                    if(WornNow(index) is { } worn) {
+                        inUnderwear = rows.TrueForAll(r => Wearing(worn, r, config.UnderwearAs)) ||
+                            // (just put on by us: its picked pieces are what's worn - a "nothing" Glamourer numbers its own way isn't held against it)
+                            underwearOn.Contains(slot) && rows.TrueForAll(r => !(config.UnderwearAs.TryGetValue(r, out var p) && p is { Item: > 0 }) || Wearing(worn, r, config.UnderwearAs));
+                        var nakedRows = new List<int>();
+                        foreach(var (row, _) in UndressRows) if(GoesWith(config.UndressWith, row) == slot) nakedRows.Add(row);
+                        inNaked = nakedRows.Count > 0 && nakedRows.TrueForAll(r => Wearing(worn, r, config.UndressAs));
+                    } else inUnderwear = underwearOn.Contains(slot);
+                    if(!inUnderwear && !inNaked) { toUnderwear = true; wearAs = config.UnderwearAs; wearWith = config.UnderwearWith; }
+                }
+            }
             // every slot set to come off with this area (as it comes: the piece itself): to what it's set to become -
             // nothing (item 0, no dye) unless picked. ("once": a manual change, as if you'd picked it in Glamourer yourself)
             var setItem = Interface.GetIpcSubscriber<int, byte, ulong, IReadOnlyList<byte>, uint, ulong, int>("Glamourer.SetItem.V3");
             var result = 0;
             var any = false;
             foreach(var (row, _) in UndressRows) {
-                if(UndressGoesWith(config, row) != slot) continue;
+                if(GoesWith(wearWith, row) != slot) continue;
                 any = true;
-                config.UndressAs.TryGetValue(row, out var worn);
+                wearAs.TryGetValue(row, out var worn);
                 int code;
                 if(row == UndressFacewear)   // (Glamourer's "bonus item": glasses and the like - slot 1)
                     code = Interface.GetIpcSubscriber<int, byte, ulong, uint, ulong, int>("Glamourer.SetBonusItem").InvokeFunc(index, 1, worn?.Item ?? 0UL, 0u, 1UL);
@@ -128,13 +151,57 @@ public sealed partial class Plugin {
                 if(code != 0 && (result == 0 || row == slot)) result = code;
             }
             if(!any) { Say($"[Slappy & Grabby] nothing is set to come off with your {UndressName(slot)} (the cog's Undress tab)."); return; }
-            if(result == 0) Say($"[Slappy & Grabby] your {UndressName(slot)} came off ({by}) - /slappy redress puts everything back.");
+            if(result == 0) {
+                if(toUnderwear) underwearOn.Add(slot); else underwearOn.Remove(slot);
+                Say(toUnderwear ? $"[Slappy & Grabby] your {UndressName(slot)} came off down to your underwear ({by}) - /slappy redress puts everything back."
+                    : $"[Slappy & Grabby] your {UndressName(slot)} came off ({by}) - /slappy redress puts everything back.");
+            }
             else Say($"[Slappy & Grabby] Glamourer couldn't take your {UndressName(slot)} off (code {result}).");
-            Log.Warning($"[undress] {UndressName(slot)} off ({by}): Glamourer {result}");
+            Log.Warning($"[undress] {UndressName(slot)} off{(toUnderwear ? " (underwear)" : string.Empty)} ({by}): Glamourer {result}");
         } catch(Exception ex) {
             Say("[Slappy & Grabby] undressing needs Glamourer - it isn't there (or is too old).");
             Log.Warning($"[undress] Glamourer: {ex.Message}");
         }
+    }
+
+    // (Glamourer's names for its equipment slots, as in its state)
+    private static readonly (int Slot, string Name)[] GlamourerSlotNames = {
+        (3, "Head"), (4, "Body"), (5, "Hands"), (7, "Legs"), (8, "Feet"), (9, "Ears"), (10, "Neck"), (11, "Wrists"), (12, "RFinger"), (14, "LFinger"),
+    };
+
+    /// <summary>What your character wears now, per slot (Glamourer's item ids; facewear: its glasses id) - null: it couldn't be read.
+    /// (Glamourer's state text: a version byte, then gzipped JSON.)</summary>
+    private Dictionary<int, ulong>? WornNow(int index) {
+        try {
+            var (code, state) = Interface.GetIpcSubscriber<int, uint, (int, string?)>("Glamourer.GetStateBase64").InvokeFunc(index, 0u);
+            if(code != 0 || string.IsNullOrEmpty(state)) return null;
+            var bytes = Convert.FromBase64String(state);
+            if(bytes.Length < 2) return null;
+            using var input = new System.IO.MemoryStream(bytes, 1, bytes.Length - 1);
+            using var zip = new System.IO.Compression.GZipStream(input, System.IO.Compression.CompressionMode.Decompress);
+            using var json = JsonDocument.Parse(zip);
+            var worn = new Dictionary<int, ulong>();
+            if(json.RootElement.TryGetProperty("Equipment", out var equipment))
+                foreach(var (slot, name) in GlamourerSlotNames)
+                    if(equipment.TryGetProperty(name, out var piece) && piece.TryGetProperty("ItemId", out var id) && id.TryGetUInt64(out var item))
+                        worn[slot] = item;
+            if(json.RootElement.TryGetProperty("Bonus", out var bonus) && bonus.TryGetProperty("Glasses", out var glasses) &&
+               glasses.TryGetProperty("BonusId", out var gid) && gid.TryGetUInt64(out var glassesId))
+                worn[UndressFacewear] = glassesId;
+            return worn;
+        } catch(Exception ex) {
+            if(LoggingOn) Log.Warning($"[undress] what's worn couldn't be read: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>Whether that slot wears what the layer sets it to (nothing: Glamourer's "nothing" for the slot).</summary>
+    private static bool Wearing(Dictionary<int, ulong> worn, int slot, Dictionary<int, UndressPiece> wearAs) {
+        var want = wearAs.TryGetValue(slot, out var piece) && piece != null ? piece.Item : 0u;
+        if(!worn.TryGetValue(slot, out var got)) return slot == UndressFacewear && want == 0;
+        if(slot == UndressFacewear) return got == want;
+        if(want == 0) return got == 0 || got > uint.MaxValue - 200UL && got <= uint.MaxValue - 100UL;   // (Glamourer's "nothing" ids: just under the top)
+        return got == want;
     }
 
     /// <summary>/slappy redress: what you wore before the first piece came off, back on.</summary>
@@ -144,7 +211,7 @@ public sealed partial class Plugin {
         try {
             // (flags: once + equipment only - your looks aren't touched)
             var result = Interface.GetIpcSubscriber<object, int, uint, ulong, int>("Glamourer.ApplyState").InvokeFunc(dressedState, (int)self.ObjectIndex, 0u, 0x01UL | 0x02UL);
-            if(result == 0) { dressedState = null; Say("[Slappy & Grabby] dressed again."); }
+            if(result == 0) { dressedState = null; underwearOn.Clear(); Say("[Slappy & Grabby] dressed again."); }
             else Say($"[Slappy & Grabby] Glamourer couldn't put it back (code {result}) - its own revert does.");
         } catch(Exception ex) {
             Say("[Slappy & Grabby] redressing needs Glamourer - it isn't there.");
