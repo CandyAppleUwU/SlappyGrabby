@@ -105,6 +105,11 @@ public sealed partial class Plugin {
                 if(last.Way < 0 && way > 0) {
                     var speed = 0.4f + Math.Clamp(MathF.Abs(last.Speed) / 3f, 0f, 1.5f) * 0.6f;
                     MoanImpact(from, speed);
+                    // (strokes: given - your hand on someone else's; received - any hand on yours, your own too)
+                    if(me != 0) {
+                        if(from == me) { config.StatStrokesTaken++; statsUnsaved = true; }
+                        else if(on == me) { config.StatStrokesGiven++; statsUnsaved = true; }
+                    }
                 }
                 // the shaft tugged by the hand: bobbing with it, the harder the faster it goes
                 var moving = dt > 0 ? (grip - last.Grip) / dt : 0f;
