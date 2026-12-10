@@ -774,8 +774,9 @@ public sealed partial class Plugin : IDalamudPlugin {
                     else Say("[Slappy & Grabby] nobody's on your leash.");
                 }
                 else if(arg.Equals("settings", StringComparison.OrdinalIgnoreCase) || arg.Equals("config", StringComparison.OrdinalIgnoreCase)) optionsWindow.ShowGeneral();
+                else if(arg.Equals("intro", StringComparison.OrdinalIgnoreCase) || arg.Equals("introduction", StringComparison.OrdinalIgnoreCase)) introWindow.IsOpen = true;
                 else if(arg.Length == 0) settingsWindow.Toggle();
-                else Chat.Print("[Slappy & Grabby] /slappy - settings. /slappy leash [type] - a leash in your hands. /slappy leashes - who's on them. /slappy phone - the phone. /slappy cpose - the leash pose, or (holding hands / carrying) the next way of it. /slappy carry - pick your target up (a pair, or an NPC; up to 4), on them again: put down. /slappy carries - who you carry. /slappy kiss target - a short kiss on your target (a pair is asked first). /slappy sync (or animsync) - everyone in a DPS around you: their animations started over together. /slappy gpose - the GPose window (your GPose target grabs and kisses; export the pose for Brio). /slappy handhold (or hold) - as the hold hands key on toggle: your target's hand taken, again on them: let go. /slappy yank - yank your leash. /slappy stop (or letgo) - let go of everything. /slappy unleash - slip off a pair's leash. /slappy redress - back on, what the undress key took off. /slappy dangle - loose limbs on yourself. /slappy dress target - asks your target (a pair) to get dressed again. /slappy top <pussy | butthole | mouth> - DPS: yours into your target's (a pair); /slappy bot <...> - theirs into yours. /slappy dps - its settings (and, in GPose, who gives and receives). /slappy fight - invites your target (a pair) to a fight; /slappy fight leave - out of it. /slappy debug - logging for a bug report.");
+                else Chat.Print("[Slappy & Grabby] /slappy - settings. /slappy leash [type] - a leash in your hands. /slappy leashes - who's on them. /slappy phone - the phone. /slappy cpose - the leash pose, or (holding hands / carrying) the next way of it. /slappy carry - pick your target up (a pair, or an NPC; up to 4), on them again: put down. /slappy carries - who you carry. /slappy kiss target - a short kiss on your target (a pair is asked first). /slappy sync (or animsync) - everyone in a DPS around you: their animations started over together. /slappy intro - the introduction again. /slappy gpose - the GPose window (your GPose target grabs and kisses; export the pose for Brio). /slappy handhold (or hold) - as the hold hands key on toggle: your target's hand taken, again on them: let go. /slappy yank - yank your leash. /slappy stop (or letgo) - let go of everything. /slappy unleash - slip off a pair's leash. /slappy redress - back on, what the undress key took off. /slappy dangle - loose limbs on yourself. /slappy dress target - asks your target (a pair) to get dressed again. /slappy top <pussy | butthole | mouth> - DPS: yours into your target's (a pair); /slappy bot <...> - theirs into yours. /slappy dps - its settings (and, in GPose, who gives and receives). /slappy fight - invites your target (a pair) to a fight; /slappy fight leave - out of it. /slappy debug - logging for a bug report.");
             }) {
                 HelpMessage = "Open Slappy & Grabby settings. /slappy stop (or letgo): let go of everything. /slappy unleash: slip off a pair's leash.",
                 ShowInHelp = name == CommandNames[0],
@@ -798,6 +799,7 @@ public sealed partial class Plugin : IDalamudPlugin {
 
     public void Dispose() {
         try { lineUp = null; if(lineUpFrozen.Count > 0) LineUpRelease(); } catch(Exception) { }
+        try { foreach(var who in weaponsHidden) if(ObjectAlive(who)) SetWeaponsShown(who, true); weaponsHidden.Clear(); } catch(Exception) { }
         try { faceRecord?.Dispose(); } catch(Exception) { }
         faceRecord = null;
         objectsGoing = true;   // (unloading: our objects go at once, not queued for a bone update that won't come)
@@ -942,8 +944,10 @@ public sealed partial class Plugin : IDalamudPlugin {
             using(Time("fight")) ApplyFight();
             LegTrace("leash+fight");
             using(Time("carry")) ApplyCarry();
+            HideCarriedWeapons();
             LegTrace("carry");
             using(Time("kiss")) ApplyKiss();
+            using(Time("pet")) ApplyPet();
             LegTrace("kiss");
             using(Time("dangle")) ApplyDangle(false);
             using(Time("limits")) ApplyJointLimits();

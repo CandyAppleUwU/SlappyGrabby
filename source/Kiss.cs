@@ -109,7 +109,9 @@ public sealed partial class Plugin {
 
     /// <summary>Someone you may kiss: right by you, not a Lalafell; a player only if they're your pair.</summary>
     private bool KissAllowed(Dalamud.Game.ClientState.Objects.Types.IGameObject obj, Dalamud.Game.ClientState.Objects.Types.IGameObject self) {
-        if(obj.Address == self.Address || !Allowed(obj) || HiddenForClone(obj.Address) || DrawnLalafell(obj.Address)) return false;
+        if(obj.Address == self.Address || HiddenForClone(obj.Address)) return false;
+        if(IsMinion(obj.Address)) return Vector3.Distance(self.Position, obj.Position) <= KissWithin;   // (a minion: its head kissed - Pet.cs)
+        if(!Allowed(obj) || DrawnLalafell(obj.Address)) return false;
         // (said no to your kiss: nothing of theirs to kiss at all, for a while)
         if(RemoteFor(obj.Address) is { } said && kissNoFrom.TryGetValue(said.Uid, out var noTill) && noTill > DateTime.UtcNow) return false;
         if(obj is Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter && !IsPair(obj.Address) && !StrangersTest && obj.Address != testClone) return false;
@@ -134,7 +136,7 @@ public sealed partial class Plugin {
         else {
             var nearest = float.MaxValue;
             foreach(var obj in Objects) {
-                if(!KissAllowed(obj, self)) continue;
+                if(!KissAllowed(obj, self) || IsMinion(obj.Address)) continue;   // (a minion: only when it's your target)
                 var far = Vector3.Distance(self.Position, obj.Position);
                 if(far < nearest) { nearest = far; whom = obj.Address; }
             }
@@ -509,6 +511,13 @@ public sealed partial class Plugin {
 
     private unsafe void KissPose(nint kisser, nint target, int vertex, float w, Vector2 tilt, bool legs) {
         if(w <= 0.001f || kisser == target || !ObjectAlive(kisser) || !ObjectAlive(target)) return;
+        // (a minion: a kiss on the top of its head - leant, knelt down to it)
+        if(IsMinion(target)) {
+            if(!MinionTop(target, out var head)) return;
+            kissSpotWorld = head;
+            kissPosed = KissLean(kisser, head, Vector3.UnitY, w, tilt, 1f, legs);
+            return;
+        }
         if(vertex == KissLipsVertex) {
             // mouth to mouth: met most of the way over at theirs - they lean in the rest; each faces the other, both
             // heads tipped the same way round (their own right), so the noses pass

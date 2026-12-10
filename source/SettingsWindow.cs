@@ -120,7 +120,7 @@ public sealed partial class Plugin {
                 Tip(config.SyncEnabled ? "The sync server - and how many are connected to it right now. Your code and your pairs: Sync, below." : "Turn it on in Sync, below - your pairs then see what you do, and you theirs.");
                 // (the round buttons: stats, keybinds, settings - Dev with the dev key - and Discord)
                 var round = 32 * Scale;
-                var discordWidth = ImGui.CalcTextSize("Discord").X + 22 * Scale;
+                var discordWidth = MathF.Max(ImGui.CalcTextSize("Discord").X, ImGui.CalcTextSize("Ko-Fi").X) + 22 * Scale;
                 var count = plugin.IsDev() ? 4 : 3;
                 var x = top.X + layout - discordWidth - count * (round + 6 * Scale);
                 ImGui.SetCursorScreenPos(new Vector2(x, top.Y + (badge - round) / 2));
@@ -137,9 +137,10 @@ public sealed partial class Plugin {
                 ImGui.SameLine(0, 6 * Scale);
                 if(RoundIcon("settings", FontAwesomeIcon.Cog, round)) plugin.optionsWindow.Toggle();
                 Tip("Settings - consent, undress, sound, kissing, hand holding...");
+                // (Discord over Ko-Fi: one button, split across)
                 ImGui.SameLine(0, 6 * Scale);
-                if(Pill("Discord", White, new Vector4(0.345f, 0.396f, 0.949f, 1f), round)) Dalamud.Utility.Util.OpenLink(DiscordInvite);
-                Tip("Join the Discord (opens in your browser)");
+                ImGui.SetCursorScreenPos(new Vector2(ImGui.GetCursorScreenPos().X, top.Y));
+                SplitLinks(discordWidth, badge);
                 // (a line under it all: coral into amber)
                 var lineY = top.Y + badge + 10 * Scale;
                 draw.AddRectFilledMultiColor(new Vector2(top.X, lineY), new Vector2(top.X + layout, lineY + 2 * Scale),
@@ -525,6 +526,32 @@ public sealed partial class Plugin {
         private static string BuildVersion => typeof(Plugin).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "?";
 
         internal const string DiscordInvite = "https://discord.gg/bKswgraKvh";
+        internal const string KofiLink = "https://ko-fi.com/candyappleffxiv";
+        internal const string KofiTip = "The plugin is free but making it takes time and running a server isn't free so please consider supporting";
+        internal static readonly Vector4 DiscordBlue = new(0.345f, 0.396f, 0.949f, 1f);
+        internal static readonly Vector4 KofiOrange = new(1f, 0.506f, 0.247f, 1f);
+
+        /// <summary>Discord (the top half, blue) over Ko-Fi (the bottom half, orange) - one button split across.</summary>
+        internal static void SplitLinks(float width, float height) {
+            var at = ImGui.GetCursorScreenPos();
+            var half = new Vector2(width, height / 2);
+            var draw = ImGui.GetWindowDrawList();
+            var rounding = 8 * Scale;
+            Half("discord", "Discord", DiscordBlue, at, ImDrawFlags.RoundCornersTop, DiscordInvite, "Join the Discord (opens in your browser)");
+            Half("kofi", "Ko-Fi", KofiOrange, at + new Vector2(0, half.Y), ImDrawFlags.RoundCornersBottom, KofiLink, KofiTip);
+            ImGui.SetCursorScreenPos(at + new Vector2(0, height));
+            ImGui.Dummy(new Vector2(width, 0));
+
+            void Half(string id, string text, Vector4 colour, Vector2 corner, ImDrawFlags corners, string link, string tip) {
+                ImGui.SetCursorScreenPos(corner);
+                if(ImGui.InvisibleButton("##link" + id, half)) Dalamud.Utility.Util.OpenLink(link);
+                var hovered = ImGui.IsItemHovered();
+                draw.AddRectFilled(corner, corner + half, ImGui.GetColorU32(hovered ? colour * new Vector4(1.15f, 1.15f, 1.15f, 1f) : colour), rounding, corners);
+                var size = ImGui.CalcTextSize(text) * 0.9f;
+                draw.AddText(ImGui.GetFont(), ImGui.GetFontSize() * 0.9f, corner + (half - size) / 2, ImGui.GetColorU32(White), text);
+                if(hovered) ImGui.SetTooltip(tip);
+            }
+        }
 
         /// <summary>How wide the window's contents are: the widest of its rows at their natural size.</summary>
         private float LayoutWidth(Settings config) {

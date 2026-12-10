@@ -193,7 +193,21 @@ public sealed partial class Plugin {
             ImGui.Dummy(new Vector2(1, 34 * s));
             var size = ImGui.CalcTextSize("Discord") + new Vector2(16 * s, 0);
             ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (width - size.X) / 2);
-            if(T.Pill("Discord", T.White, new Vector4(0.345f, 0.396f, 0.949f, 1f), 32 * s)) Dalamud.Utility.Util.OpenLink(T.DiscordInvite);
+            if(T.Pill("Discord", T.White, T.DiscordBlue, 32 * s)) Dalamud.Utility.Util.OpenLink(T.DiscordInvite);
+            // (and the Ko-Fi, under it)
+            ImGui.Dummy(new Vector2(1, 22 * s));
+            ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + width);
+            var note = T.KofiTip;
+            var lines = ImGui.CalcTextSize(note, false, width * 0.8f);
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (width - lines.X) / 2);
+            ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + lines.X + 1);
+            ImGui.TextColored(T.Muted, note);
+            ImGui.PopTextWrapPos();
+            ImGui.PopTextWrapPos();
+            ImGui.Dummy(new Vector2(1, 8 * s));
+            var kofi = ImGui.CalcTextSize("Ko-Fi") + new Vector2(16 * s, 0);
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (width - kofi.X) / 2);
+            if(T.Pill("Ko-Fi", T.White, T.KofiOrange, 32 * s)) Dalamud.Utility.Util.OpenLink(T.KofiLink);
 
             void Centred(string text, Vector4 colour) {
                 ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0, (width - ImGui.CalcTextSize(text).X) / 2));

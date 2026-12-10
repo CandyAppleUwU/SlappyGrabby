@@ -127,6 +127,7 @@ public sealed partial class Plugin {
                 Release(now);
             }
             targets.Clear();
+            StopPet();
             DrawRings(ImGui.GetForegroundDrawList(), now);
             return;
         }
@@ -143,6 +144,7 @@ public sealed partial class Plugin {
         if(!open) { ImGui.End(); return; }
         var mouse = ImGui.GetMousePos();
         var draw = ImGui.GetWindowDrawList();
+        // UpdatePetPick(mouse, draw);   // (minions: petted - off for now)
         var hovered = -1;
         var best = float.MaxValue;
         // (circles over each other - a part and the one on the far side of the body, seen side on: the nearer to the

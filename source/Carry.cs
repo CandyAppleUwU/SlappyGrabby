@@ -202,6 +202,7 @@ public sealed partial class Plugin {
         if(Objects.LocalPlayer is not { } self) return;
         var who = Targets.Target is { } target && target.Address != self.Address ? (PairOfCopy(target.Address) is var real and not 0 ? real : target.Address) : 0;
         if(who != 0 && CarryOf(who) is { } held) { CarryStopOne(held, "put down."); return; }
+        unsafe { if(who != 0 && (IsMinion(who) || Pose(who, out _) == null)) { Say("[Slappy & Grabby] only someone with a body like yours can be carried."); return; } }
         var onCarrier = who != 0 && carriedByOwner != 0 && (who == carriedByOwner || RemoteFor(who) is { } aimed && aimed.Owner == carriedByOwner);
         if(carriedByOwner != 0 && (onCarrier || (who == 0 && carries.Count == 0)) && RemoteFor(carriedByOwner) is { } by) {
             carryDenied[by.Uid] = DateTime.UtcNow.AddSeconds(20);

@@ -168,6 +168,7 @@ public sealed partial class Plugin {
     private nint PickHoldHands(IPlayerCharacter self) {
         if(Targets.Target is not ICharacter target || target.Address == self.Address) return 0;
         var real = PairOfCopy(target.Address) is var r and not 0 ? r : target.Address;
+        unsafe { if(IsMinion(real) || Pose(real, out _) == null) return 0; }   // (a minion, a creature: no hand like ours to hold)
         if(leashCarry && MyLeashOn(real)) return 0;   // (on your leash already)
         var near = Vector3.Distance(target.Position, self.Position) <= HoldHandsRange;
         // (another player: only a pair - a clone (a copy, no real player behind it) is fine, like an NPC)
