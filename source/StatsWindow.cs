@@ -24,6 +24,10 @@ public sealed partial class Plugin {
                 (FontAwesomeIcon.Link, "Leashes", T.Teal, config.StatLeashesClipped, "clipped on", config.StatTimesLeashed, "times leashed"),
                 (FontAwesomeIcon.Heart, "Kisses", T.Teal, config.StatKissesGiven, "given", config.StatKissesTaken, "received"),
                 (FontAwesomeIcon.Fire, "Impacts", T.Amber, config.StatImpactsGiven, "given", config.StatImpactsTaken, "taken"),
+                (FontAwesomeIcon.Kiss, "Sucks", T.Amber, config.StatSucksGiven, "given", config.StatSucksTaken, "taken"),
+                (FontAwesomeIcon.Tshirt, "Undressed", T.Coral, config.StatUndressed, "times", -1, string.Empty),
+                (FontAwesomeIcon.FistRaised, "Fights", T.Teal, config.StatKills, "kills", config.StatDeaths, "deaths"),
+                (FontAwesomeIcon.Users, "Hugs", T.Coral, config.StatHugsGiven, "given", config.StatHugsTaken, "received"),
             };
             var width = 380 * s;
             var height = 58 * s;
@@ -57,6 +61,7 @@ public sealed partial class Plugin {
                 ImGui.Spacing();
                 if(ImGui.Button("Reset##statsyes", new Vector2(90 * s, 0))) {
                     config.StatSlapsGiven = config.StatSlapsTaken = config.StatHandsHeld = config.StatLeashesClipped = config.StatTimesLeashed = config.StatKissesGiven = config.StatKissesTaken = config.StatImpactsGiven = config.StatImpactsTaken = 0;
+                    config.StatSucksGiven = config.StatSucksTaken = config.StatUndressed = config.StatKills = config.StatDeaths = config.StatHugsGiven = config.StatHugsTaken = 0;
                     plugin.Save();
                     ImGui.CloseCurrentPopup();
                 }

@@ -6,6 +6,16 @@ using Dalamud.Interface.Windowing;
 
 namespace GrabbySlappy;
 
+/// <summary>One hand's strokes in a hand DPS (HandDps.cs).</summary>
+public sealed class HandStroke {
+    public float Speed = 80f;     // strokes a minute
+    public float Amount = 0.6f;   // how much of the shaft each goes along (0.1 - 1)
+    public int From;              // where round it: 0 the side (where the arm comes from), 1 the top, 2 underneath
+    public float Left, Up;        // moved off the shaft: left / right, up / down of it (metres)
+    public float Thick;           // the shaft taken as this much thicker for the grip (metres, on its radius)
+    public int Thumb;             // the thumb toward: 0 the tip, 1 the base
+}
+
 /// <summary>What a piece of clothing turns into when it's taken off (nothing, unless picked) - and its dyes.</summary>
 public sealed class UndressPiece {
     public uint Item;        // (the game's item; 0: nothing)
@@ -207,6 +217,7 @@ public sealed partial class Plugin {
 
         // (the order they're listed in)
         private static readonly int[] DpsOrder = { 0, 2, 1 };
+        private static readonly int[] DpsGoOrder = { 0, 2, 1, DpsLeftHand, DpsRightHand };
 
         internal bool Dps(Settings config) {
             var changed = false;
@@ -218,7 +229,9 @@ public sealed partial class Plugin {
                 ImGui.TextDisabled("The dynamic penetration system isn't available to Lalafell.");
                 return false;
             }
-            // (top right: the configurations - your spots, the test prop)
+            // (top left: lining up on Give / Receive; top right: the configurations - your spots, the test prop)
+            changed |= ImGui.Checkbox("Auto align", ref config.AutoAlign);
+            ImGui.SameLine();
             const string configLabel = "DPS configurations";
             var configWidth = ImGui.CalcTextSize(configLabel).X + ImGui.GetStyle().FramePadding.X * 2;
             ImGui.SetCursorPosX(MathF.Max(ImGui.GetCursorPosX(), ImGui.GetWindowContentRegionMax().X - configWidth));
@@ -231,9 +244,10 @@ public sealed partial class Plugin {
                     ImGui.AlignTextToFramePadding();
                     ImGui.TextUnformatted(role == 0 ? "Top" : "Bot");
                     if(ImGui.IsItemHovered()) ImGui.SetTooltip(role == 0 ? "Yours into your target's - /slappy top <spot>" : "Your target's into yours - /slappy bot <spot>");
-                    foreach(var i in DpsOrder) {
-                        ImGui.SameLine(i == DpsOrder[0] ? 50 * Scale : 0);
-                        if(ImGui.Button($"{char.ToUpperInvariant(DpsNames[i][0]) + DpsNames[i][1..]}##dpsgo{role}{i}", new Vector2(90 * Scale, 0))) plugin.DpsCommand(i, role == 1);
+                    foreach(var i in DpsGoOrder) {
+                        ImGui.SameLine(i == DpsGoOrder[0] ? 50 * Scale : 0);
+                        var goLabel = char.ToUpperInvariant(DpsNames[i][0]) + DpsNames[i][1..];
+                        if(ImGui.Button($"{goLabel}##dpsgo{role}{i}", new Vector2(ImGui.CalcTextSize(goLabel).X + 16 * Scale, 0))) plugin.DpsCommand(i, role == 1);
                     }
                 }
                 if(ImGui.Button("Stop##dpsstop", new Vector2(70 * Scale, 0))) plugin.DpsStopAll();
@@ -243,9 +257,12 @@ public sealed partial class Plugin {
             }
 
             ImGui.Spacing();
+            // (your hands' strokes - each its own dropdown, green while that hand's going)
+            changed |= plugin.HandDpsSettings(config, Scale);
             // (lit while they're in use: something in your pussy or butthole - or yours in someone's)
             var takingLow = plugin.ReceivingIn(0) || plugin.ReceivingIn(1);
             var givingLow = plugin.GivingIn(0) || plugin.GivingIn(1);
+            var givingHand = plugin.GivingIn(DpsLeftHand) || plugin.GivingIn(DpsRightHand);   // (yours in a hand - someone's, or your own)
             if(LitHeader("Plap Impact Sounds###dpssound", takingLow)) {
                 ImGui.Indent();
                 const string offReceiver = "Impacts sound off the one being entered - their sound, as loud as they set it.\nThe mouth has none.";
@@ -380,12 +397,12 @@ public sealed partial class Plugin {
             // (the butthole, the pussy: they open round it - each lit while something's in it)
             changed |= HoleHeader("Butthole###dpsbutthole", 1, ref config.ButtholeOpens, ref config.ButtholeStrength);
             changed |= HoleHeader("Pussy###dpspussy", 0, ref config.PussyOpens, ref config.PussyStrength);
-            if(LitHeader("Facial expressions###dpsfaces", takingLow || givingLow || plugin.GivingIn(2))) {
+            if(LitHeader("Facial expressions###dpsfaces", takingLow || givingLow || plugin.GivingIn(2) || givingHand)) {
                 ImGui.Indent();
                 changed |= plugin.DrawFaces();
                 ImGui.Unindent();
             }
-            if(LitHeader("Moans (Voice volume)###dpsmoans", takingLow || givingLow || plugin.GivingIn(2))) {
+            if(LitHeader("Moans (Voice volume)###dpsmoans", takingLow || givingLow || plugin.GivingIn(2) || givingHand)) {
                 ImGui.Indent();
                 changed |= plugin.DrawMoans();
                 ImGui.Unindent();

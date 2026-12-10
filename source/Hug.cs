@@ -14,6 +14,16 @@ public sealed partial class Plugin {
     private DateTime hugPendingUntil;
     private readonly HandHold?[] hugHands = new HandHold?[2];
 
+    /// <summary>(Sent) who you hug: their character's hash - for their stats.</summary>
+    private string HugState() => hugOn != 0 && IdentOf(hugOn) is { Length: > 0 } ident ? $",\"hg\":\"{ident}\"" : string.Empty;
+
+    /// <summary>(A pair's state:) a hug on you, newly: counted.</summary>
+    private void ReceiveHug(RemotePlayer remote, System.Text.Json.JsonElement d) {
+        var onMe = d.TryGetProperty("hg", out var hg) && hg.ValueKind == System.Text.Json.JsonValueKind.String && hg.GetString() == MyIdent();
+        if(onMe && !remote.HuggingMe) Count(ref config.StatHugsTaken);
+        remote.HuggingMe = onMe;
+    }
+
     internal void HugCommand() {
         if(hugOn != 0 || hugPending != 0) { HugRelease(); return; }
         if(Objects.LocalPlayer is not { } self) return;
@@ -138,6 +148,7 @@ public sealed partial class Plugin {
             hugHands[s] = hold;
         }
         hugOn = who;
+        Count(ref config.StatHugsGiven);
         if(LoggingOn) Log.Warning($"[hug] {NameOf(who)}: {(behind ? "from behind" : "face on")}, {(waist ? "waist" : "upper back")} - skin {picked[0]} / {picked[1]}");
         return true;
     }

@@ -86,7 +86,7 @@ public sealed partial class Plugin {
         if(statsUnsaved && (now - impactsSavedAt > 30 || dpsNow.Length == 0)) { statsUnsaved = false; impactsSavedAt = now; Save(); }
         var inIt = new HashSet<nint>();
         // (the one with it in their mouth: no moans from that - their sucks and gags are its sounds)
-        foreach(var (from, on, which, _) in dpsNow) { inIt.Add(from); if(which != 2) inIt.Add(on); }
+        foreach(var (from, on, which, _) in dpsNow) { inIt.Add(from); if(which is not (2 or DpsLeftHand or DpsRightHand)) inIt.Add(on); }
         while(moanImpacts.TryDequeue(out var hit)) {
             if(!inIt.Contains(hit.Actor) || !moanVoices.TryGetValue(hit.Actor, out var v)) continue;
             // (an impact: likelier the harder - after a breath - unless one's still going or was just now)

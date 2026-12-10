@@ -91,6 +91,17 @@ public sealed partial class Plugin {
         public int SlapId;                  // (a slap by hand: which one - sent to pairs, who play it too; 0: not a slap)
         public bool SlapGroup;              // (one of a group slap's two hands)
         public nint Slapper;                // (a pair's slap: whose hand it is - its side of the penis is theirs)
+        public int GripFrom;
+        public int GripAroundThumb;
+        public Vector3 StrokeAt, StrokeDir;  // (a stroking hand: where on the shaft, eased - in the shaft owner's own frame)
+        public bool StrokeKnown;
+        public Vector3 RingAt, RingAxis;     // (a stroking hand: the shaft's cross-section round it, eased - its owner's model space)
+        public float RingRadius;
+        public bool RingKnown;
+        public Vector2 StrokeNudge;
+        public float StrokeThick;
+        public bool ThumbToBase;             // (a stroking hand: the thumb toward the base, not the tip)            // (a stroking hand: the shaft taken as this much thicker for the grip - metres, on its radius)          // (a stroking hand: moved off the shaft by its owner - left / right, up / down of it, metres)         // (the thumb's end GripFrom's way round was worked out for)                // the penis grip, a hand DPS's (as its owner set it): 0 where the arm comes from, 1 over the top (palm down onto it), 2 from underneath (palm up)
+        public bool Stroking;               // a hand DPS's (HandDps.cs): the shaft isn't stilled by it - it moves as animated and is tugged by the strokes
         public bool World;                  // resting on the world (a wall, a table, the floor) - not on anyone: SurfaceWorld stays put
         public bool Loose;                  // an ear / the tail: GripPointWorld / ShaftDirWorld are where the hand holds it (not the penis's chain)
         public float Distance(Settings config) => HandDistanceLocked ? LockedHandDistance : float.IsNaN(Wheel) ? config.HandDistance : Wheel;
@@ -701,6 +712,15 @@ public sealed partial class Plugin {
         // where round the shaft the hand is: eased there, never jumped - the arm moving (or the shoulder going over the
         // shaft's line, where that way swings right round) slid the hand round it, not flipped it to the other side
         var wantAround = MathF.Atan2(Vector3.Dot(hand, y), Vector3.Dot(hand, x));
+        if(hold.GripFrom is 1 or 2) {
+            // (over the top: the palm faces down onto it - the fingers across it, curling round its far side; underneath: up)
+            var thumbNow = hold.GripThumb != 0 ? hold.GripThumb : 1;
+            var fingersAcross = (side == 1 ? 1f : -1f) * thumbNow * (hold.GripFrom == 1 ? -1f : 1f);
+            wantAround = fingersAcross > 0 ? 0f : MathF.PI;
+            // (the thumb's end changed - the hand turned over to its own side: the turn-over swings the palm round, so
+            // the way round the shaft goes there at once - not a second, slower swing on top of it)
+            if(hold.GripAroundThumb != thumbNow) { hold.GripAround = wantAround; hold.GripAroundKnown = true; hold.GripAroundThumb = thumbNow; }
+        }
         var now = DateTime.UtcNow;
         if(!hold.GripAroundKnown) { hold.GripAround = wantAround; hold.GripAroundKnown = true; }
         else {
@@ -724,7 +744,20 @@ public sealed partial class Plugin {
         if(a.Y > -0.6f && sideways.Length() > 0.5f)
             lean = Vector3.Dot(Vector3.Cross(z * handed, hand), Vector3.Normalize(sideways)) * handed;
         var wanted = MathF.Abs(lean) > 0.2f ? (lean > 0 ? 1 : -1) : 0;
-        if(hold.GripThumb == 0) {
+        if(hold.Stroking) {
+            // (a hand DPS: the thumb's end as its owner set it - toward the tip, or toward the base; changed: turned over smoothly)
+            var set = hold.ThumbToBase ? -1 : 1;
+            if(hold.GripThumb != set) {
+                if(hold.GripThumb != 0 && hold.GripHasLast) {
+                    hold.GripFlipPalm = hold.GripLastPalm;
+                    hold.GripFlipFingers = hold.GripLastFingers;
+                    hold.GripFlipAt = now;
+                    hold.GripFlipping = true;
+                }
+                hold.GripThumb = set;
+            }
+            hold.GripWrongSince = null;
+        } else if(hold.GripThumb == 0) {
             hold.GripThumb = wanted != 0 ? wanted : (az >= -0.1f ? 1 : -1);
             Log.Debug($"[grip] {(side == 1 ? "right" : "left")} hand: thumb toward the {(hold.GripThumb > 0 ? "tip" : "base")} (reach {a.X:0.00},{a.Y:0.00},{a.Z:0.00}; lean {lean:0.00})");
         } else if(wanted != 0 && wanted != hold.GripThumb && MathF.Abs(lean) > 0.4f) {
@@ -798,15 +831,10 @@ public sealed partial class Plugin {
             var total = 0f;
             for(var i = 1; i < points.Count; i++) total += Vector3.Distance(points[i - 1], points[i]);
             if(total < 1e-4f) continue;
-            var want = total * hold.GripT;
-            for(var i = 1; i < points.Count; i++) {
-                var piece = Vector3.Distance(points[i - 1], points[i]);
-                if(want > piece && i < points.Count - 1) { want -= piece; continue; }
-                // (past the last joint: on along the last piece, out to the tip)
-                var dir = SafeNormal(points[i] - points[i - 1], Vector3.UnitZ);
-                hold.GripPointWorld = points[i - 1] + dir * MathF.Max(want, 0);
-                hold.ShaftDirWorld = dir;
-                break;
+            // (on a smooth curve through the joints - the hand glides round the shaft's bend, no kink at each joint)
+            if(ShaftCurveAt(points, hold.GripT, out var curveAt, out var curveDir)) {
+                hold.GripPointWorld = curveAt;
+                hold.ShaftDirWorld = curveDir;
             }
             hold.ChainIndex = Array.IndexOf(chains, chain);
             hold.ChainBase = points[0];
@@ -1754,6 +1782,8 @@ public sealed partial class Plugin {
         if(pose == null || pose->ModelInSync == 0 || !Root(actor, out var rootAt, out var rootTurn, out var rootScale)) return;
         var body = HandBody(actor);
         var dt = lastDt;
+        // (a hand DPS: the arm alone reaches the shaft, from the shoulder - no crouching, leaning or turning to it)
+        if(legs) foreach(var h in hands) if(h is { Stroking: true, Releasing: false }) { legs = false; break; }
         // put back what the game had, if it didn't pose the arms again since our last change (a frozen pose)
         var touched = new HashSet<int>();
         var starts = new Dictionary<int, hkQsTransformf>();
@@ -1854,10 +1884,13 @@ public sealed partial class Plugin {
             // the penis: the grip from the animation - round the shaft, palm toward it, fingers wrapped
             var grip = def.Kind == ZoneKind.Penis && hold.HasChain && !hold.Slap;   // (a slap: an open palm against it, not the grip)
             if(grip) {
+                // (a stroking hand: the shaft as posed this very frame)
+                if(hold.Stroking && StrokeShaftNow(hold, out var nowAt, out var nowDir)) SmoothStroke(hold, nowAt, nowDir, dt);
                 // the shaft where the hand is (it follows the hand: see the chain posing)
                 var gripPoint = Vector3.Transform(hold.GripPointWorld - rootAt, Quaternion.Inverse(rootTurn)) / rootScale;
                 var z = SafeNormal(Vector3.Transform(hold.ShaftDirWorld, Quaternion.Inverse(rootTurn)), Vector3.UnitZ);
                 ShaftFrame(hold, rootTurn, z, out var x, out var y);
+                if(hold.Stroking && hold.StrokeNudge != Vector2.Zero) gripPoint += (x * hold.StrokeNudge.X + y * hold.StrokeNudge.Y) * MathF.Max(hold.ShaftScale, 0.3f) / MathF.Max(rootScale.Y, 0.01f);
                 var mirror = side == 0 ? -1f : 1f;
                 var scaleBy = hold.Size / GripSize;
                 palmFace = SafeNormal(x * GripPalm.X * mirror + y * GripPalm.Y + z * GripPalm.Z, palmFace);
@@ -1869,6 +1902,7 @@ public sealed partial class Plugin {
                 // measured from the character's model when that's done (times how snug), else the thickness setting
                 var measured = MeasuredRadius(hold.Actor);
                 tubeRadius = (measured > 0 ? measured * config.PenisFit : config.PenisRadius) * hold.ShaftScale / MathF.Max(rootScale.Y, 0.01f);
+                if(hold.Stroking && hold.StrokeThick != 0) tubeRadius = MathF.Max(0.004f, tubeRadius + hold.StrokeThick / MathF.Max(rootScale.Y, 0.01f));
                 fingerThickness = 0.008f * scaleBy * handGrow;
                 // the palm sits on the same side of the shaft as in the animation (that side, off the surface by a palm's
                 // thickness) - so a thicker shaft only moves it straight out, it never slides round
@@ -2018,12 +2052,15 @@ public sealed partial class Plugin {
                 Vector3 FromMine(Vector3 mine) => Vector3.Transform(rootAt + Vector3.Transform(mine * rootScale, rootTurn) - tAt, Quaternion.Inverse(tTurn)) / tScale;
                 if(grip) {
                     // the penis: its cross-section where the hand is, from the skin points that far along it
-                    if(PenisRing(hold, skinCloud, out var ringCentre, out var ringAxis, out var ringRadius)) {
+                    // (a stroking hand: not the ring of skin points round it - that hops from one ring of them to the next as
+                    // it slides; the shaft's own smooth line, as posed this frame)
+                    if(!hold.Stroking && PenisRing(hold, skinCloud, out var ringCentre, out var ringAxis, out var ringRadius)) {
                         tubeAt = ToMine(ringCentre);
                         tubeDir = SafeNormal(TurnToMine(ringAxis), tubeDir);
                         tubeRadius = ringRadius * tScale.Y / MathF.Max(rootScale.Y, 0.01f);
                         var shaftZ = tubeDir;
                         ShaftFrame(hold, rootTurn, shaftZ, out var shaftX, out var shaftY);
+                        if(hold.Stroking && hold.StrokeNudge != Vector2.Zero) tubeAt += (shaftX * hold.StrokeNudge.X + shaftY * hold.StrokeNudge.Y) * MathF.Max(hold.ShaftScale, 0.3f) / MathF.Max(rootScale.Y, 0.01f);
                         var gripMirror = side == 0 ? -1f : 1f;
                         // the palm on the same side of it as in the animation, flat against it; the fingers round it
                         var radial = SafeNormal(shaftX * GripOffset.X * gripMirror + shaftY * GripOffset.Y, -shaftX * gripMirror);

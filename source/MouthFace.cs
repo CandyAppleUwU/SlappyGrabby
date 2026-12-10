@@ -100,6 +100,10 @@ public sealed partial class Plugin {
         while(mouthStrokes.TryDequeue(out var s)) {
             MoanImpact(s.From, s.Speed);
             FaceImpact(s.On, s.Speed * 0.7f);
+            if(SelfActor() is { } counting) {   // (sucks: given - your mouth; received - into theirs)
+                if(s.On == counting.Address) { config.StatSucksGiven++; statsUnsaved = true; }
+                if(s.From == counting.Address) { config.StatSucksTaken++; statsUnsaved = true; }
+            }
             if(!ObjectAlive(s.On) || DrawnLalafell(s.On)) continue;
             var (sucks, gags, suckVolume, suckPick, gagPick, gagVolume) = BjSettingsOf(s.On);
             sucks &= suckVolume > 0.001f;

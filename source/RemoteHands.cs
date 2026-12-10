@@ -21,6 +21,10 @@ public sealed partial class Plugin {
         public int Side, Zone;
         public string To = string.Empty;
         public float Grip = float.NaN, Wheel, Elbow;
+        public int GripFrom;
+        public Vector2 Nudge;
+        public float Thick;
+        public bool ThumbToBase;
         public Vector3? Clicked;
         public Vector3 PullOffset, PullTurn;
         public float PullBulge;
@@ -127,6 +131,7 @@ public sealed partial class Plugin {
         public DateTime YankedAt;
         public int UndressCount = -1, UndressWanted;         // (their asks to undress you: a new one - and the piece asked for, waiting for your answer)
         public DateTime UndressAskedAt;
+        public bool HuggingMe;                             // (their hug on you: counted once, when it starts)
         public int YankCount = -1;                           // (their yanks: a new one - played here too)                          // (walking them in front of them: their arms forward)          // ...found here (replaced whole: read by the bone update)
     }
 
@@ -203,6 +208,10 @@ public sealed partial class Plugin {
                 text.Append("{\"s\":").Append(hold.Side).Append(",\"to\":\"").Append(to).Append("\",\"z\":").Append(hold.Zone);
                 if(hold.SlapId != 0) text.Append(",\"sl\":").Append(hold.SlapId).Append(hold.SlapGroup ? ",\"sg\":1" : string.Empty);   // (a slap by hand)
                 if(hold.HasChain) text.Append(",\"g\":").Append(F(MathF.Round(hold.GripT * 50) / 50));
+                if(hold.GripFrom != 0) text.Append(",\"gf\":").Append(hold.GripFrom);
+                if(hold.ThumbToBase) text.Append(",\"gb\":1");
+                if(hold.StrokeThick != 0) text.Append(",\"gk\":").Append(F(hold.StrokeThick));
+                if(hold.StrokeNudge != Vector2.Zero) text.Append(",\"gn\":[").Append(F(hold.StrokeNudge.X)).Append(',').Append(F(hold.StrokeNudge.Y)).Append(']');
                 if(hold.ClickedVertex >= 0 && hold.ClickedCloud is { } cloud && hold.ClickedVertex < cloud.Vertices.Count) {
                     var rest = cloud.Vertices[hold.ClickedVertex].Rest;
                     text.Append(",\"c\":[").Append(F(rest.X)).Append(',').Append(F(rest.Y)).Append(',').Append(F(rest.Z)).Append(']');
@@ -267,7 +276,7 @@ public sealed partial class Plugin {
         if(holdPoseStep != 0 || holdPoseAt > 0) text.Append(",\"hps\":").Append(holdPoseStep);
         if(holdPoseAt > 0) text.Append(FormattableString.Invariant($",\"hpa\":{holdPoseAt:0.###}"));
         text.Append(HoldPosesState());   // (which way of holding hands: /slappy cpose)
-        return text.Append(LeadState()).Append(",\"lc\":").Append(claimCount).Append(HandConsentState()).Append(LeashConsentState()).Append(",\"lg\":").Append(letGoCount).Append(leashCarry ? $",\"lo\":1,\"lks\":\"{leashCarrySkin}\"" : string.Empty).Append(SelfSpotState()).Append(PhoneState()).Append(SignState()).Append(FaceState()).Append(CrouchState()).Append(DangleState()).Append(FollowState()).Append(UndressState()).Append(FightState()).Append(DpsState()).Append(JiggleState()).Append(ReactState()).Append(PlapState()).Append(KnotState()).Append(MoanState()).Append(FaceMoodState()).Append('}').ToString();
+        return text.Append(LeadState()).Append(",\"lc\":").Append(claimCount).Append(HandConsentState()).Append(LeashConsentState()).Append(",\"lg\":").Append(letGoCount).Append(leashCarry ? $",\"lo\":1,\"lks\":\"{leashCarrySkin}\"" : string.Empty).Append(SelfSpotState()).Append(PhoneState()).Append(SignState()).Append(FaceState()).Append(CrouchState()).Append(DangleState()).Append(FollowState()).Append(UndressState()).Append(HugState()).Append(FightState()).Append(DpsState()).Append(JiggleState()).Append(ReactState()).Append(PlapState()).Append(KnotState()).Append(MoanState()).Append(FaceMoodState()).Append('}').ToString();
     }
 
     private void SendHands() {
@@ -299,7 +308,15 @@ public sealed partial class Plugin {
             var zone = Int(h, "z", -1);
             if(side is < 0 or > 1 || zone < 0 || zone >= ZoneDef.All.Length) continue;
             var grip = Num(h, "g", float.NaN);
-            var w = new WantedHold { Side = side, Zone = zone, To = Str(h, "to"), Grip = float.IsFinite(grip) ? Math.Clamp(grip, 0f, 1f) : float.NaN, Wheel = Num(h, "w", 0) };
+            var w = new WantedHold { Side = side, Zone = zone, To = Str(h, "to"), Grip = float.IsFinite(grip) ? Math.Clamp(grip, 0f, GripMax) : float.NaN, Wheel = Num(h, "w", 0) };
+            var from = Num(h, "gf", 0f);
+            w.GripFrom = from is 1f or 2f ? (int)from : 0;
+            w.ThumbToBase = Num(h, "gb", 0f) == 1f;
+            var thickBy = Num(h, "gk", 0f);
+            w.Thick = float.IsFinite(thickBy) ? Math.Clamp(thickBy, -0.02f, 0.04f) : 0f;
+            if(h.TryGetProperty("gn", out var gn) && gn.ValueKind == JsonValueKind.Array && gn.GetArrayLength() == 2 &&
+               gn[0].TryGetSingle(out var nx) && gn[1].TryGetSingle(out var ny) && float.IsFinite(nx) && float.IsFinite(ny))
+                w.Nudge = new Vector2(Math.Clamp(nx, -0.1f, 0.1f), Math.Clamp(ny, -0.1f, 0.1f));
             w.Wheel = Math.Clamp(w.Wheel, HandCloser, HandFurther);
             w.Elbow = Math.Clamp(Num(h, "e", 0), -150f, 150f);
             w.SlapId = Int(h, "sl", 0);
@@ -369,6 +386,7 @@ public sealed partial class Plugin {
         ReceiveMoan(remote, d);
         ReceiveFaceMood(remote, d);
         ReceiveUndress(remote, d);
+        ReceiveHug(remote, d);
         try { ReceiveDps(remote, d); } catch(Exception) { }
         try { ReceiveCarry(remote, d); } catch(Exception) { }
         try { ReceiveKiss(remote, d); } catch(Exception) { }
@@ -553,6 +571,10 @@ public sealed partial class Plugin {
                 }
                 hold.Wheel = w.Wheel;
                 hold.ElbowTwist = w.Elbow;
+                hold.GripFrom = w.GripFrom;
+                hold.StrokeNudge = w.Nudge;
+                hold.StrokeThick = w.Thick;
+                hold.ThumbToBase = w.ThumbToBase;
                 // the clicked spot: the nearest skin point of that part here (their skin and ours are the same models)
                 if(w.Clicked != hold.ClickedRest) { hold.ClickedRest = w.Clicked; hold.ClickedCloud = null; hold.ClickedVertex = -1; }
                 if(hold.ClickedRest is { } rest && hold.ClickedCloud == null && skins.TryGetValue(target, out var cloud) && cloud.Done) {

@@ -291,7 +291,7 @@ public sealed partial class Plugin {
             {
                 // the shaft moves by its own springs (pulled by the drag); the hand follows it. In a hand: up to the hand
                 // it's held still (no wobble there), past it the rest still wobbles
-                var heldLinks = grip != null && c == 0 ? Math.Clamp((int)MathF.Ceiling(grip.GripT * names.Length), 0, names.Length) : 0;
+                var heldLinks = grip != null && c == 0 && !grip.Stroking ? Math.Clamp((int)MathF.Ceiling(grip.GripT * names.Length), 0, names.Length) : 0;
                 for(var i = 0; i < springs.Length; i++) {
                     var link = springs[i];
                     link.TurnTarget = driver.Turn * share;

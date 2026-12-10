@@ -59,7 +59,7 @@ public sealed partial class Plugin {
         foreach(var m in faceMoods.Values) m.In = m.GiveNow = m.TakeNow = m.MouthNow = false;
         if(config.Enabled)
             foreach(var (from, on, which, _) in dpsNow) {
-                Mood(on, false, which == 2);
+                if(!DpsHand(which)) Mood(on, false, which == 2);   // (a hand's owner: no face for it)
                 Mood(from, true, false);
             }
         // (taking it - from anyone - wins over giving it: that's the face)

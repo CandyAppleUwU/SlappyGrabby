@@ -50,7 +50,14 @@ public sealed partial class Plugin {
             if(me == 0 || (from != me && on != me)) continue;
             if(!now.Add((from, on))) continue;
             if(dpsWereOn.Contains((from, on))) continue;
-            if(lineUp == null) animSyncs.Enqueue((from, on));
+            if(lineUp == null && config.AutoAlign) {
+                // (you and everyone in a DPS with you started over together - nobody else's)
+                animSyncs.Enqueue((me, 0));
+                foreach(var (a, b, _, _) in dpsNow) {
+                    if(a == me && b != me) animSyncs.Enqueue((b, 0));
+                    else if(b == me && a != me) animSyncs.Enqueue((a, 0));
+                }
+            }
             // (theirs into your mouth, just started: your target dropped - your head stays as the animation has it)
             if(which == 2 && on == me && Objects.LocalPlayer?.Address == me) Targets.Target = null;
         }
@@ -100,6 +107,15 @@ public sealed partial class Plugin {
     /// <summary>(A Give / Receive) lined up first - then the DPS. Without SimpleHeels: straight to the DPS.</summary>
     private void LineUpThenDps(nint who, string ident, int which, bool bottom) {
         CancelLineUp(false);
+        // (auto align off - or already in a DPS with someone else, lined up for them: straight to it, the offset left as it is)
+        var me = Objects.LocalPlayer?.Address ?? 0;
+        var another = false;
+        foreach(var (from, on, _, _) in dpsNow) if((from == me && on != who) || (on == me && from != who)) { another = true; break; }
+        if(!config.AutoAlign || another || DpsHand(which)) {   // (a hand: the arm reaches it - nothing to line up)
+            if(which == 2 && bottom) Targets.Target = null;
+            DpsBegin(who, ident, which, bottom);
+            return;
+        }
         // (it in your mouth: no target - a target turns the head to it, and the lips with it)
         if(which == 2 && bottom) Targets.Target = null;
         ResetLineUpOffset();

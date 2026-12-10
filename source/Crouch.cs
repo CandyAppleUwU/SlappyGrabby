@@ -53,11 +53,24 @@ public sealed partial class Plugin {
 
     /// <summary>The bone update: everyone who's down by hand - you, your pairs - unless a kiss or a grab has their legs
     /// this frame; scrolled back up: seen up to standing.</summary>
+    private readonly HashSet<nint> crouchedEarly = new();
+
+    /// <summary>(The bone update, before the hands) whoever strokes with a hand (a hand DPS) is crouched first - so the
+    /// hand reaches for the shaft where the crouch has put it, not where it was standing.</summary>
+    private unsafe void CrouchBeforeHands() {
+        crouchedEarly.Clear();
+        var now = DateTime.UtcNow;
+        static bool Stroking(HandHold?[]? set) { if(set != null) foreach(var h in set) if(h is { Stroking: true, Releasing: false }) return true; return false; }
+        if(SelfActor() is { } self && Stroking(hands)) { CrouchOne(self.Address, crouchLevel, now); crouchedEarly.Add(self.Address); }
+        foreach(var remote in remotes.Values)
+            if(remote.Owner != 0 && ObjectAlive(remote.Owner) && Stroking(remote.Hands)) { CrouchOne(remote.Owner, remote.Crouch, now); crouchedEarly.Add(remote.Owner); }
+    }
+
     private unsafe void ApplyCrouch() {
         var now = DateTime.UtcNow;
-        if(SelfActor() is { } self) CrouchOne(self.Address, crouchLevel, now);
+        if(SelfActor() is { } self && !crouchedEarly.Contains(self.Address)) CrouchOne(self.Address, crouchLevel, now);
         foreach(var remote in remotes.Values)
-            if(remote.Owner != 0 && ObjectAlive(remote.Owner)) CrouchOne(remote.Owner, remote.Crouch, now);
+            if(remote.Owner != 0 && ObjectAlive(remote.Owner) && !crouchedEarly.Contains(remote.Owner)) CrouchOne(remote.Owner, remote.Crouch, now);
         if(crouchSeen.Count > 64) crouchSeen.Clear();
     }
 

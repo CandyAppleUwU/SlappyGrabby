@@ -204,7 +204,7 @@ public sealed partial class Plugin {
             // ---- DPS: yours into their spot (give) or theirs into yours (receive)
             // (folded away like sync: what's going on with you at the right)
             bool giving = false, receiving = false;
-            for(var w = 0; w < 3; w++) { giving |= plugin.GivingIn(w); receiving |= plugin.ReceivingIn(w); }
+            for(var w = 0; w < 5; w++) { giving |= plugin.GivingIn(w); receiving |= plugin.ReceivingIn(w); }
             var dpsSummary = giving && receiving ? "giving & receiving" : giving ? "giving" : receiving ? "receiving" : string.Empty;
             var dpsOpen = config.DpsSectionOpen;
             SectionBar("dps", FontAwesomeIcon.Fire, "Dynamic Penetration System (18+)", dpsSummary, Amber, ref dpsOpen, layout);
@@ -217,10 +217,16 @@ public sealed partial class Plugin {
                 var label = 90 * Scale;
                 // (its settings: a round button at the Give row's right)
                 var round = 36 * Scale;
-                var tile = (inner - label - round - gap * 4) / 3;
-                var tileHeight = 36 * Scale;
                 string[] spots = { "Pussy", "Mouth", "Butthole" };
                 int[] order = { 0, 2, 1 };
+                // (each as wide as its words need - and the hands, one over the other, half as tall)
+                var tile = 0f;
+                foreach(var spot in spots) tile = MathF.Max(tile, ImGui.CalcTextSize(spot).X * 1.15f);
+                tile += 30 * Scale;
+                var stackWidth = ImGui.CalcTextSize("Right hand").X * 1.15f + 24 * Scale;
+                var stackGap = 3 * Scale;
+                var stackHeight = ImGui.GetFontSize() * 1.15f + 6 * Scale;
+                var tileHeight = MathF.Max(36 * Scale, stackHeight * 2 + stackGap);
                 for(var row = 0; row < 2; row++) {
                     var bottom = row == 1;
                     var rowTop = ImGui.GetCursorScreenPos();
@@ -233,6 +239,13 @@ public sealed partial class Plugin {
                         var lit = bottom ? plugin.ReceivingIn(which) : plugin.GivingIn(which);
                         if(TextTile($"{(bottom ? "r" : "g")}{which}", spots[n], tile, tileHeight, lit, AmberLit)) plugin.DpsCommand(which, bottom);
                         Tip(bottom ? $"/slappy bot {spots[n].ToLowerInvariant()}: your target's into your {spots[n].ToLowerInvariant()}." : $"/slappy top {spots[n].ToLowerInvariant()}: yours into your target's {spots[n].ToLowerInvariant()}.");
+                    }
+                    // the hands: left over right
+                    for(var hand = 0; hand < 2; hand++) {
+                        var which = hand == 0 ? DpsLeftHand : DpsRightHand;
+                        ImGui.SetCursorScreenPos(rowTop + new Vector2(label + gap + 3 * (tile + gap), hand * (stackHeight + stackGap) + (tileHeight - stackHeight * 2 - stackGap) / 2));
+                        var lit = bottom ? plugin.ReceivingIn(which) : plugin.GivingIn(which);
+                        if(TextTile($"{(bottom ? "r" : "g")}{which}", hand == 0 ? "Left hand" : "Right hand", stackWidth, stackHeight, lit, AmberLit)) plugin.DpsCommand(which, bottom);
                     }
                     if(!bottom) {
                         ImGui.SetCursorScreenPos(rowTop + new Vector2(inner - round, (tileHeight - round) / 2));
@@ -306,7 +319,7 @@ public sealed partial class Plugin {
             foreach(var (from, on, which, _) in plugin.dpsNow) {
                 if(from != me.Address && on != me.Address) continue;
                 any = true;
-                var spot = DpsNames[Math.Clamp(which, 0, 2)];
+                var spot = DpsNames[Math.Clamp(which, 0, DpsNames.Length - 1)];
                 var giving = from == me.Address;
                 var other = giving ? on : from;
                 var deep = plugin.DpsInsideNow(from, on, which);

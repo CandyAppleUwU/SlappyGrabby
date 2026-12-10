@@ -217,6 +217,8 @@ public sealed class Settings : IPluginConfiguration {
     public int MoanGender;                      // ...which: 0 as your character is, 1 female, 2 male
     public float MoanVolume = 1f;               // ...this loud (up to 2)
     public bool IntroSeen;                      // the introduction (IntroWindow.cs) skipped or done: never shown again
+    public HandStroke[] HandStrokes = { new(), new() };   // a hand DPS (HandDps.cs): each hand's own strokes - left, right
+    public bool AutoAlign = true;              // Give / Receive: lined up first (SimpleHeels) and the animations started over together - off: neither
     public bool FacesOn = true;                 // reactive faces in a DPS (Faces.cs)...
     public float FaceStrength = 1f;             // ...this strong (0 to 1.5)
     public float MoanRate = 0.5f;               // ...this often (0.1 to 2 - 0.5: a moan on about every other thrust)
@@ -281,7 +283,8 @@ public sealed class Settings : IPluginConfiguration {
     // the limits, the guides, the size and the case are still used from here)
     // (counted on your own game only - never sent)
     public int StatSlapsGiven, StatSlapsTaken, StatHandsHeld, StatLeashesClipped, StatTimesLeashed, StatKissesGiven, StatKissesTaken;
-    public int StatImpactsGiven, StatImpactsTaken;   // (DPS impacts - saved now and then, not on each one)
+    public int StatImpactsGiven, StatImpactsTaken;
+    public int StatSucksGiven, StatSucksTaken, StatUndressed, StatKills, StatDeaths, StatHugsGiven, StatHugsTaken;   // (DPS impacts - saved now and then, not on each one)
     public bool PhoneGrid = true;               // the phone's grid (and black outside the shot) in Selfie / Back - the bar's "Grid"
     public bool PhoneRightHand;                 // the phone in the right hand: every mode's setup mirrored
     public bool PhoneNoticeOff;                 // the phone's "very unfinished" heads-up: don't show it again
@@ -892,6 +895,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         Step("fight", UpdateFight);
         Step("lineup", UpdateLineUp);
         Step("dps", UpdateDps);
+        Step("hand dps", UpdateHandDps);
         Step("carry", UpdateCarry);
         Step("kiss", UpdateKiss);
         Step("hug", UpdateHug);
@@ -944,6 +948,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             using(Time("dangle")) ApplyDangle(true);
             using(Time("physics")) StepAndApply();
             LegTrace("physics");
+            CrouchBeforeHands();
             using(Time("hands")) ApplyHands();
             LegTrace("hands");
             using(Time("leash")) ApplyLeashes();

@@ -87,6 +87,7 @@ public sealed partial class Plugin {
     private int fightStrikeCount, fightStrikeKind;
     private bool fightStrikeCrit;
     private readonly List<string> fightStrikeOn = new();
+    private readonly Dictionary<string, double> fightStruckAt = new();   // (when you last landed a hit on each: their knock-out soon after is yours - a kill)
     private readonly Dictionary<string, RemotePlayer> fightByIdent = new();
     private string fightAsking = string.Empty;
     private double fightAskedAt;
@@ -388,6 +389,7 @@ public sealed partial class Plugin {
                     fightStrikeCrit = crit;
                     fightStrikeOn.Clear();
                     fightStrikeOn.AddRange(hit);
+                    foreach(var ident in hit) fightStruckAt[ident] = now;
                 }
             }
         }
@@ -484,6 +486,7 @@ public sealed partial class Plugin {
             fightStaggerUntil = 0;
             fightReviveAt = now + FightReviveWait;
             try { EndGrab(); } catch(Exception) { }   // (nothing held on to)
+            Count(ref config.StatDeaths);
             Say("[Slappy & Grabby] you're knocked out!");
             return;
         }
@@ -593,7 +596,10 @@ public sealed partial class Plugin {
                 f.DownMirror = dm == 1;
                 f.DownAt = f.HitCount < 0 ? now - 10 : now;   // (already down when you met: lying there, not falling again)
                 f.Down = true;
-                if(inMine && f.HitCount >= 0 && remote.Owner != 0) Say($"[Slappy & Grabby] {NameOf(remote.Owner)} is knocked out!");
+                if(inMine && f.HitCount >= 0 && remote.Owner != 0) {
+                    Say($"[Slappy & Grabby] {NameOf(remote.Owner)} is knocked out!");
+                    if(IdentOf(remote.Owner) is { Length: > 0 } downIdent && fightStruckAt.TryGetValue(downIdent, out var hitAt) && now - hitAt < 4) Count(ref config.StatKills);
+                }
             }
         }
         if(downState != 1 && f.Down) { f.Down = false; f.UpAt = now; }

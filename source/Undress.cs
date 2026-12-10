@@ -152,6 +152,7 @@ public sealed partial class Plugin {
             }
             if(!any) { Say($"[Slappy & Grabby] nothing is set to come off with your {UndressName(slot)} (the cog's Undress tab)."); return; }
             if(result == 0) {
+                Count(ref config.StatUndressed);
                 if(toUnderwear) underwearOn.Add(slot); else underwearOn.Remove(slot);
                 Say(toUnderwear ? $"[Slappy & Grabby] your {UndressName(slot)} came off down to your underwear ({by}) - /slappy redress puts everything back."
                     : $"[Slappy & Grabby] your {UndressName(slot)} came off ({by}) - /slappy redress puts everything back.");
