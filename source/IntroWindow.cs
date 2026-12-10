@@ -163,6 +163,7 @@ public sealed partial class Plugin {
             ("/slappy cpose", "Switches the pose for hand holding and carrying"),
             ("/slappy kiss", "Kiss mode - your hand kisses wherever it grabs"),
             ("/slappy kiss target", "Kisses your target on the lips for a few seconds"),
+            ("/slappy hug", "Wraps your arms round your target - use it again to let go"),
             ("/slappy animsync", "Syncs up the animations of everyone in a DPS"),
             ("/slappy stop", "Lets go of everything"),
         };

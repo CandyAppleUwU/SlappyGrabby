@@ -186,6 +186,7 @@ public sealed partial class Plugin {
                     ("hold", FontAwesomeIcon.HandHoldingHeart, "Hold Hands", plugin.AnyHandHeld(), plugin.HoldCommand, "Your target's hand taken (within 5 m) - their hand again: let go. Nobody targeted: let go of everyone.  (/slappy hold)"),
                     ("carry", FontAwesomeIcon.PeopleCarry, "Carry", plugin.carries.Count > 0, () => plugin.CarryCommand(), "Pick up your target (stand right by them) - a pair, who's asked first, or an NPC. Up to four at once.\nOn someone you carry: puts them down. Nobody targeted: the list of who you carry.  (/slappy carry)"),
                     ("kiss", FontAwesomeIcon.Kiss, "Kiss Target", plugin.kissTimedOn != 0, plugin.KissTargetCommand, "A short kiss on your target, right by you - a pair is asked first, unless they always allow you.  (/slappy kiss target)"),
+                    ("hug", FontAwesomeIcon.Heart, "Hug", plugin.hugOn != 0, plugin.HugCommand, "Your arms round your target, from wherever you stand by them - again: let go.  (/slappy hug)"),
                     ("leash", FontAwesomeIcon.Link, "Leash", plugin.leashLines.Count > 0 || plugin.leashCarry, () => plugin.LeashCommand(null), "Pick a leash and take it in your hands, then hold Ctrl or Alt and click someone close to clip it on.  (/slappy leash)"),
                 };
                 var fun = new (string Id, FontAwesomeIcon Icon, string Label, bool Lit, Action Do, string Tip)[] {
@@ -565,7 +566,7 @@ public sealed partial class Plugin {
             width = MathF.Max(width, 560 * Scale);
             // (seven tiles across the two cards, each wide enough for its name)
             var tileWidth = 0f;
-            foreach(var name in new[] { "Hold Hands", "Carry", "Kiss Target", "Leash", "Fight", "Phone", "Dangle" }) tileWidth = MathF.Max(tileWidth, Text(name) * 1.05f + 14 * Scale);
+            foreach(var name in new[] { "Hold Hands", "Carry", "Kiss Target", "Hug", "Leash", "Fight", "Phone", "Dangle" }) tileWidth = MathF.Max(tileWidth, Text(name) * 1.05f + 14 * Scale);
             width = MathF.Max(width, tileWidth * 7 + 6 * Scale * 5 + CardInset * 4 + 8 * Scale);
             width = MathF.Max(width, 60 * Scale + Text("Slappy & Grabby") * 1.3f + Text($"EARLY BETA {BuildVersion}") + 24 * Scale + Text("Discord") + 30 * Scale + (plugin.IsDev() ? 4 : 3) * 38 * Scale);
             return width;
@@ -630,6 +631,7 @@ public sealed partial class Plugin {
             if(Group("Body", "##keysbody")) {
                     changed |= KeyRow(8, "Kiss", ref config.KissKey, true, false, ref none, "Hold it and hold the left mouse button on someone's skin: your lips go there (on their mouth: a kiss on the lips).\nThe middle button slides them; the hand lock keeps them there. Kissing mode on or not.");
                     changed |= KeyRow(15, "Target lip kiss", ref config.LipKissKey, true, false, ref none, "Hold it: you kiss your target on the lips - no click (nobody targeted: whoever's nearest). Let go: the kiss ends.\nKissing mode on or not.");
+                    changed |= KeyRow(16, "Hug", ref config.HugKey, true, false, ref none, "Your arms round your target, from wherever you stand by them. Press again: let go.  (/slappy hug)");
                     changed |= KeyRow(9, "Crouch", ref config.CrouchKey, true, false, ref none, "Hold it and turn the mouse wheel: down you go, a notch at a time - and back up.");
                     changed |= KeyRow(7, "Undress", ref config.UndressKey, true, false, ref none, "With a hand on someone: what they wear where your last-placed hand is comes off\n(head, top, gloves, legs, shoes) - through Glamourer; what it becomes is in the cog's Undress tab. A pair is asked first, and it's their game that does it.\nYourself: at once. /slappy redress puts everything back.");
                 ImGui.EndTable();
@@ -664,7 +666,7 @@ public sealed partial class Plugin {
             var keyWidth = withWheel ? (ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize("+").X - ImGui.GetStyle().ItemSpacing.X * 2) / 2 : -1;
             // (the undress key, the carry key: the other way round - what goes with it first, greyed out: the grab key held
             // on someone; your target)
-            if(which is 7 or 13) {
+            if(which is 7 or 13 or 16) {
                 var half = (ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize("+").X - ImGui.GetStyle().ItemSpacing.X * 2) / 2;
                 ImGui.BeginDisabled();
                 ImGui.Button((which == 7 ? "Grab" : "Target") + $"###with{which}", new Vector2(half, 0));
@@ -725,6 +727,7 @@ public sealed partial class Plugin {
             else if(which == 12) config.SlideKey = combo;
             else if(which == 13) config.CarryKey = combo;
             else if(which == 14) config.LeashKey = combo;
+            else if(which == 16) config.HugKey = combo;
             else config.Key = combo;
             plugin.Save();
         }
