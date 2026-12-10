@@ -374,7 +374,7 @@ public sealed partial class Plugin {
             if(kept != null)
                 for(var i = 0; i < carryNudges.Length && i * 3 + 2 < kept.Length; i++) {
                     var v = new Vector3(kept[i * 3], kept[i * 3 + 1], kept[i * 3 + 2]);
-                    if(float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z)) carryNudges[i] = Vector3.Clamp(v, new Vector3(-0.5f), new Vector3(0.5f));
+                    if(float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z)) carryNudges[i] = Vector3.Clamp(v, new Vector3(-2f), new Vector3(2f));
                 }
             return carryNudges;
         }
@@ -415,15 +415,15 @@ public sealed partial class Plugin {
         var keep = false;
         ref var off = ref CarryNudges[at];
         ImGui.SetNextItemWidth(220 * UiScale);
-        ImGui.SliderFloat("left / right##carrydevx", ref off.X, -0.5f, 0.5f, "%.3f m");
+        ImGui.SliderFloat("left / right##carrydevx", ref off.X, -2f, 2f, "%.3f m");
         keep |= ImGui.IsItemDeactivatedAfterEdit();
         ImGui.SetNextItemWidth(220 * UiScale);
-        ImGui.SliderFloat("up / down##carrydevy", ref off.Y, -0.5f, 0.5f, "%.3f m");
+        ImGui.SliderFloat("up / down##carrydevy", ref off.Y, -2f, 2f, "%.3f m");
         keep |= ImGui.IsItemDeactivatedAfterEdit();
         ImGui.SetNextItemWidth(220 * UiScale);
-        ImGui.SliderFloat("forward / back##carrydevz", ref off.Z, -0.5f, 0.5f, "%.3f m");
+        ImGui.SliderFloat("forward / back##carrydevz", ref off.Z, -2f, 2f, "%.3f m");
         keep |= ImGui.IsItemDeactivatedAfterEdit();
-        off = Vector3.Clamp(off, new Vector3(-0.5f), new Vector3(0.5f));
+        off = Vector3.Clamp(off, new Vector3(-2f), new Vector3(2f));
         if(ImGui.Button("Reset##carrydev")) { off = default; keep = true; }
         if(keep) CarryNudgesKeep();
     }
@@ -761,7 +761,7 @@ public sealed partial class Plugin {
                         }
                         if(ok) {
                             fit = new CarryFit { Kind = kind, Near = n[0] > 0.5f, Snapped = true };
-                            if(numbers == 28) fit.Nudge = Vector3.Clamp(new Vector3(n[25], n[26], n[27]), new Vector3(-0.5f), new Vector3(0.5f));
+                            if(numbers == 28) fit.Nudge = Vector3.Clamp(new Vector3(n[25], n[26], n[27]), new Vector3(-2f), new Vector3(2f));
                             for(var spot = 0; spot < 4; spot++) {
                                 fit.Joint[spot] = CarryNominal(kind, spot, fit.Near, fit.Near ? 0f : 1f).Joint;
                                 fit.At[spot] = new Vector3(n[1 + spot * 6], n[2 + spot * 6], n[3 + spot * 6]);

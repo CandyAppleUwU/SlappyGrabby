@@ -74,7 +74,15 @@ public sealed partial class Plugin {
         var at = slot * 3;
         if(kept == null || kept.Length < at + 3) return Vector3.Zero;
         var v = new Vector3(kept[at], 0, kept[at + 2]);
-        return float.IsFinite(v.X) && float.IsFinite(v.Z) ? Vector3.Clamp(v, new Vector3(-0.5f), new Vector3(0.5f)) : Vector3.Zero;
+        return float.IsFinite(v.X) && float.IsFinite(v.Z) ? HoldClamp(slot, v) : Vector3.Zero;
+    }
+
+    /// <summary>How far left / right each can go: your left hand's one -0.5 to +2 m, your right hand's -2 to +0.5 m;
+    /// face to face 2 m either way. (Back / forward: 2 m either way.)</summary>
+    private static (float Min, float Max) HoldXRange(int slot) => slot switch { 0 => (-0.5f, 2f), 1 => (-2f, 0.5f), _ => (-2f, 2f) };
+    private static Vector3 HoldClamp(int slot, Vector3 v) {
+        var (min, max) = HoldXRange(slot);
+        return new Vector3(Math.Clamp(v.X, min, max), 0, Math.Clamp(v.Z, -2f, 2f));
     }
 
     /// <summary>Which of your hands this one's in (0 left, 1 right; -1: neither).</summary>
@@ -99,7 +107,7 @@ public sealed partial class Plugin {
             var theirSlot = facing ? 2 : 1 - slot;
             var v = new Vector3(theirs[theirSlot * 2], 0, theirs[theirSlot * 2 + 1]);
             // (theirs: you off them, as they face - beside you, facing your way: the other way round; face to face: the same)
-            return Vector3.Clamp(facing ? v : -v, new Vector3(-0.5f), new Vector3(0.5f));
+            return HoldClamp(slot, facing ? v : -v);
         }
         return mine;
     }
@@ -124,7 +132,7 @@ public sealed partial class Plugin {
     private static void ReceiveHoldNudge(RemotePlayer remote, System.Text.Json.JsonElement d) {
         if(!d.TryGetProperty("hn", out var list) || list.ValueKind != System.Text.Json.JsonValueKind.Array || list.GetArrayLength() != 7) { remote.HoldNudges = null; remote.HoldNudgeAt = 0; return; }
         var v = new float[6];
-        for(var i = 0; i < 6; i++) v[i] = list[i].ValueKind == System.Text.Json.JsonValueKind.Number && list[i].TryGetSingle(out var f) && float.IsFinite(f) ? Math.Clamp(f, -0.5f, 0.5f) : 0f;
+        for(var i = 0; i < 6; i++) v[i] = list[i].ValueKind == System.Text.Json.JsonValueKind.Number && list[i].TryGetSingle(out var f) && float.IsFinite(f) ? Math.Clamp(f, -2f, 2f) : 0f;
         remote.HoldNudges = v;
         remote.HoldNudgeAt = list[6].ValueKind == System.Text.Json.JsonValueKind.Number && list[6].TryGetDouble(out var t) && double.IsFinite(t) ? t : 0;
     }
@@ -370,14 +378,15 @@ public sealed partial class Plugin {
                     if(ResetButton($"holdresetx{side}", reset)) { nudge.X = 0; plugin.SetHoldNudge(slot, nudge); keep = true; }
                     ImGui.SameLine(0, ImGui.GetStyle().ItemInnerSpacing.X);
                     var x = nudge.X;
+                    var (xMin, xMax) = HoldXRange(slot);
                     ImGui.SetNextItemWidth(sliderWidth);
-                    if(ImGui.SliderFloat($"L/R##holdx{side}", ref x, -0.5f, 0.5f, "%.2f m")) { nudge.X = x; plugin.SetHoldNudge(slot, nudge); }
+                    if(ImGui.SliderFloat($"L/R##holdx{side}", ref x, xMin, xMax, "%.2f m")) { nudge.X = Math.Clamp(x, xMin, xMax); plugin.SetHoldNudge(slot, nudge); }
                     keep |= ImGui.IsItemDeactivatedAfterEdit();
                     if(ResetButton($"holdresetz{side}", reset)) { nudge.Z = 0; plugin.SetHoldNudge(slot, nudge); keep = true; }
                     ImGui.SameLine(0, ImGui.GetStyle().ItemInnerSpacing.X);
                     var z = nudge.Z;
                     ImGui.SetNextItemWidth(sliderWidth);
-                    if(ImGui.SliderFloat($"B/F##holdz{side}", ref z, -0.5f, 0.5f, "%.2f m")) { nudge.Z = z; plugin.SetHoldNudge(slot, nudge); }
+                    if(ImGui.SliderFloat($"B/F##holdz{side}", ref z, -2f, 2f, "%.2f m")) { nudge.Z = z; plugin.SetHoldNudge(slot, nudge); }
                     keep |= ImGui.IsItemDeactivatedAfterEdit();
                 }
                 ImGui.EndTable();
