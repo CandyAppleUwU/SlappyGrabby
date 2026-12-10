@@ -33,8 +33,8 @@ public sealed partial class Plugin {
     private readonly Zoom kissZoom = new("###GrabbySlappyKiss");
 
     private void DrawKissWindow() {
-        // (the target lip kiss key, held: the same as the window's button - kissing mode on or not)
-        var lipKey = CapturingKey == 0 && config.LipKissKey != 0 && config.Enabled && ComboDown(config.LipKissKey);
+        // (the target lip kiss key, held: the same as the window's button - kissing mode on or not; or the short kiss going)
+        var lipKey = (CapturingKey == 0 && config.LipKissKey != 0 && config.Enabled && ComboDown(config.LipKissKey)) || KissTimedHeld();
         if(!kissMode) { KissButton(lipKey); return; }
         var open = true;
         ImGui.SetNextWindowPos(ImGuiHelpers.MainViewport.Pos + new Vector2(60, 240) * UiScale, ImGuiCond.FirstUseEver);
@@ -60,6 +60,53 @@ public sealed partial class Plugin {
 
     private bool kissByButton;
 
+    // (/slappy kiss target: a short kiss on your target - from when it lands (a pair saying yes first, unless they always
+    // allow you), a couple of seconds, then over)
+    internal nint kissTimedOn;
+    private DateTime kissTimedWait, kissTimedEnd;
+    private bool kissTimedSaid;   // ("asking..." said: only once the lips haven't met for a moment - a pair who always allows you isn't asked)
+    private const double KissTimedSeconds = 2.5, KissTimedAsk = 15;
+
+    private static Dalamud.Game.ClientState.Objects.Types.IGameObject? FindObjectAt(nint address) {
+        foreach(var obj in Objects) if(obj.Address == address) return obj;
+        return null;
+    }
+
+    internal void KissTargetCommand() {
+        if(kissTimedOn != 0) { kissTimedOn = 0; return; }
+        if(Objects.LocalPlayer is not { } self) return;
+        if(!config.Enabled) { Say("[Slappy & Grabby] the plugin's turned off."); return; }
+        if(SelfLalafell) { Say("[Slappy & Grabby] kissing isn't available for Lalafell."); return; }
+        if(Targets.Target is not { } target) { Say("[Slappy & Grabby] target someone right by you to kiss them."); return; }
+        if(!KissAllowed(target, self)) {
+            Say(Vector3.Distance(self.Position, target.Position) > KissWithin
+                ? "[Slappy & Grabby] get right by them to kiss them."
+                : "[Slappy & Grabby] you can't kiss them - a player needs to be your pair (and not have just said no).");
+            return;
+        }
+        kissTimedOn = target.Address;
+        kissTimedWait = DateTime.UtcNow.AddSeconds(KissTimedAsk);
+        kissTimedEnd = DateTime.MaxValue;
+        kissTimedSaid = false;
+    }
+
+    /// <summary>(Every frame) the short kiss: still waiting for a yes, kissing, or over.</summary>
+    private bool KissTimedHeld() {
+        if(kissTimedOn == 0) return false;
+        var now = DateTime.UtcNow;
+        if(!ObjectAlive(kissTimedOn) || now > kissTimedEnd || (kissTimedEnd == DateTime.MaxValue && now > kissTimedWait)) {
+            if(kissTimedEnd == DateTime.MaxValue && now > kissTimedWait) Say("[Slappy & Grabby] no answer to the kiss.");
+            kissTimedOn = 0;
+            return false;
+        }
+        // (a pair's yes only comes back once the lips go for them - not met after a moment: they're being asked)
+        if(!kissTimedSaid && kissTimedEnd == DateTime.MaxValue && now > kissTimedWait.AddSeconds(1.5 - KissTimedAsk)) {
+            kissTimedSaid = true;
+            if(RemoteFor(kissTimedOn) != null) Say($"[Slappy & Grabby] asking {NameOf(kissTimedOn)} for a kiss...");
+        }
+        return true;
+    }
+
     /// <summary>Someone you may kiss: right by you, not a Lalafell; a player only if they're your pair.</summary>
     private bool KissAllowed(Dalamud.Game.ClientState.Objects.Types.IGameObject obj, Dalamud.Game.ClientState.Objects.Types.IGameObject self) {
         if(obj.Address == self.Address || !Allowed(obj) || HiddenForClone(obj.Address) || DrawnLalafell(obj.Address)) return false;
@@ -82,7 +129,8 @@ public sealed partial class Plugin {
             return;
         }
         nint whom = 0;
-        if(Targets.Target is { } target && KissAllowed(target, self)) whom = target.Address;
+        if(kissTimedOn != 0) { if(FindObjectAt(kissTimedOn) is { } on2 && KissAllowed(on2, self)) whom = kissTimedOn; else { kissTimedOn = 0; return; } }
+        else if(Targets.Target is { } target && KissAllowed(target, self)) whom = target.Address;
         else {
             var nearest = float.MaxValue;
             foreach(var obj in Objects) {
@@ -212,7 +260,7 @@ public sealed partial class Plugin {
             if(RemoteFor(mineNow.Actor) is not { } theirs) (all ??= new()).Add((kisser, mineNow.Actor, mineNow.Vertex, kissTilt, KissHow));
             else if(theirs.KissDenies.Contains(mine)) {
                 kissNoFrom[theirs.Uid] = now.AddSeconds(20);
-                kissMine = null; kissLocked = false; kissByButton = false; kissTilt = default;
+                kissMine = null; kissLocked = false; kissByButton = false; kissTilt = default; kissTimedOn = 0;
                 Say($"[Slappy & Grabby] {NameOf(mineNow.Actor)} said no to the kiss.");
             } else if(theirs.KissAccepts.Contains(mine)) (all ??= new()).Add((kisser, mineNow.Actor, mineNow.Vertex, kissTilt, KissHow));
         }
@@ -238,6 +286,9 @@ public sealed partial class Plugin {
         // (the question stays up a little after their lips have gone - a quick peck is still asked about)
         if(asking.Length > 0) { kissAsking = asking; kissAskTill = now.AddSeconds(15); }
         else if(kissAsking.Length > 0 && (now > kissAskTill || KissAccepted(kissAsking))) kissAsking = string.Empty;
+        // (the short kiss: its seconds counted from when the lips meet)
+        if(kissTimedOn != 0 && kissTimedEnd == DateTime.MaxValue && all != null && all.Exists(k => k.Item1 == kisser && k.Item2 == kissTimedOn))
+            kissTimedEnd = now.AddSeconds(KissTimedSeconds);
         if(all != null) kissNow = all.ToArray();
         else if(kissNow.Length > 0) kissNow = Array.Empty<(nint, nint, int, Vector2, int)>();
     }

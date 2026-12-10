@@ -174,11 +174,11 @@ public sealed partial class Plugin {
             // ---- together | fun: the commands as tiles, side by side - lit while they're going
             {
                 var gap = 8 * Scale;
-                var half = (layout - gap) / 2;
                 var top = ImGui.GetCursorScreenPos();
                 var tiles = new (string Id, FontAwesomeIcon Icon, string Label, bool Lit, Action Do, string Tip)[] {
                     ("hold", FontAwesomeIcon.HandHoldingHeart, "Hold Hands", plugin.AnyHandHeld(), plugin.HoldCommand, "Your target's hand taken (within 5 m) - their hand again: let go. Nobody targeted: let go of everyone.  (/slappy hold)"),
                     ("carry", FontAwesomeIcon.PeopleCarry, "Carry", plugin.carries.Count > 0, () => plugin.CarryCommand(), "Pick up your target (stand right by them) - a pair, who's asked first, or an NPC. Up to four at once.\nOn someone you carry: puts them down. Nobody targeted: the list of who you carry.  (/slappy carry)"),
+                    ("kiss", FontAwesomeIcon.Kiss, "Kiss Target", plugin.kissTimedOn != 0, plugin.KissTargetCommand, "A short kiss on your target, right by you - a pair is asked first, unless they always allow you.  (/slappy kiss target)"),
                     ("leash", FontAwesomeIcon.Link, "Leash", plugin.leashLines.Count > 0 || plugin.leashCarry, () => plugin.LeashCommand(null), "Pick a leash and take it in your hands, then hold Ctrl or Alt and click someone close to clip it on.  (/slappy leash)"),
                 };
                 var fun = new (string Id, FontAwesomeIcon Icon, string Label, bool Lit, Action Do, string Tip)[] {
@@ -186,8 +186,10 @@ public sealed partial class Plugin {
                     ("phone", FontAwesomeIcon.MobileAlt, "Phone", plugin.phoneUp, plugin.PhoneCommand, "A phone in your hand - selfies, the back camera, or watch yourself hold it. Very unfinished!  (/slappy phone)"),
                     ("dangle", FontAwesomeIcon.Feather, "Dangle", (config.DangleParts & LooseAll) != 0, plugin.dangleWindow.Toggle, "Which of your limbs hang loose.  (/slappy dangle)"),
                 };
-                TileCard(top, half, "Together", Coral, CoralLit, tiles);
-                TileCard(top + new Vector2(half + gap, 0), half, "Fun", Teal, TealLit, fun);
+                // (each card as wide as its tiles: the tiles the same width in both)
+                var share = (layout - gap) * tiles.Length / (tiles.Length + fun.Length);
+                TileCard(top, share, "Together", Coral, CoralLit, tiles);
+                TileCard(top + new Vector2(share + gap, 0), layout - gap - share, "Fun", Teal, TealLit, fun);
                 ImGui.SetCursorScreenPos(new Vector2(top.X, top.Y + TileCardHeight + 8 * Scale));
             }
 
@@ -507,6 +509,10 @@ public sealed partial class Plugin {
             width = MathF.Max(width, plugin.SyncLayoutWidth());
             // the cards: six tiles across, the header's line
             width = MathF.Max(width, 560 * Scale);
+            // (seven tiles across the two cards, each wide enough for its name)
+            var tileWidth = 0f;
+            foreach(var name in new[] { "Hold Hands", "Carry", "Kiss Target", "Leash", "Fight", "Phone", "Dangle" }) tileWidth = MathF.Max(tileWidth, Text(name) * 1.05f + 14 * Scale);
+            width = MathF.Max(width, tileWidth * 7 + 6 * Scale * 5 + CardInset * 4 + 8 * Scale);
             width = MathF.Max(width, 60 * Scale + Text("Slappy & Grabby") * 1.3f + Text($"EARLY BETA {BuildVersion}") + 24 * Scale + Text("Discord") + 30 * Scale + (plugin.IsDev() ? 4 : 3) * 38 * Scale);
             return width;
         }
