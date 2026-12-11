@@ -624,7 +624,8 @@ public sealed partial class Plugin {
                 ImGui.Separator();
                 if(!ImGui.BeginTable(id, 4, ImGuiTableFlags.SizingFixedFit)) return false;
                 ImGui.TableSetupColumn("what", ImGuiTableColumnFlags.WidthFixed, KeyLabelWidth);
-                ImGui.TableSetupColumn("key", ImGuiTableColumnFlags.WidthFixed, 170 * Scale);
+                // (the key: whatever width the window leaves - key combos are long)
+                ImGui.TableSetupColumn("key", ImGuiTableColumnFlags.WidthStretch);
                 ImGui.TableSetupColumn("mode", ImGuiTableColumnFlags.WidthFixed, 70 * Scale);
                 ImGui.TableSetupColumn("clear", ImGuiTableColumnFlags.WidthFixed);
                 return true;
