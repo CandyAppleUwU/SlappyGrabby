@@ -333,6 +333,9 @@ public sealed partial class Plugin {
             var thick = set.Thick * 100f;
             ImGui.SetNextItemWidth(width);
             if(ImGui.SliderFloat("Thickness", ref thick, -2f, 4f, "%+.1f cm")) { set.Thick = thick / 100f; changed = true; }
+            // (the one setting for both hands - and any hand holding a shaft; also in the Tuning window)
+            changed |= ImGui.Checkbox("Natural arm", ref config.NaturalArms);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("On: the elbow swings round so the wrist stays inside the game's joint ranges, and the forearm\nturns as the game's own animations turn it. Off: the old arm. (Both hands, any shaft grip.)");
             ImGui.PopID();
         }
         return changed;
