@@ -31,6 +31,8 @@ public sealed partial class Plugin {
     // (every hand stroking a shaft now - the DPS here and pairs' strokes this game wasn't told of: moans and faces go by it;
     // Finger: fingering her)
     internal (nint From, nint On, int Which, bool Finger)[] handStrokesNow = Array.Empty<(nint, nint, int, bool)>();
+    // (whoever has fingers really in her now - her moans wait for them)
+    private HashSet<nint> fingersInNow = new();
 
     /// <summary>Whether a hand DPS on this one fingers them: drawn a woman, no penis drawn (a futa's is stroked; the shaft
     /// bones alone are no penis - IVCS has them always), not a Lalafell, not the test toy. Null: their body isn't there to
@@ -59,6 +61,18 @@ public sealed partial class Plugin {
 
     // (how much her pussy opens round two fingers: as a DPS's weight - HoleOpen.cs; at most half way)
     private const float FingerOpen = 0.5f;
+    // (the hand turned from pointing straight in at most this far: over her front from above, the fingers hooked back in)
+    private const float FingerTurnMost = 150 * MathF.PI / 180;
+    // (the middle fingertip this near the way in's line (metres), and past the entrance: in her)
+    private const float FingerInWithin = 0.015f;
+
+    /// <summary>The fingers are in her (measured as posed, just now): only then does she open, as deep as they are.</summary>
+    private bool FingersIn(HandHold hold) => hold.FingerIn && hold.FingerInFrame >= renderFrame - 3;
+
+    /// <summary>The fingers have been in her within the last moment: her strokes and moans go by it (a tip just out at the
+    /// shallow end, or curled off the line at the deep one, doesn't stop and start them every stroke). A hand not posed
+    /// lately (a pair off the screen, too far off to pose): nothing measured - taken as in, as it always was.</summary>
+    private bool FingersInLately(HandHold hold) => hold.FingerInFrame < renderFrame - 3 || clock.Elapsed.TotalSeconds - hold.FingerInAt < 0.7;
 
     /// <summary>How deep fingers are, that far into their in-out (0 just in .. 1 as deep as they go) - the same sum on every screen.</summary>
     private static float FingerStroke(double phase) => 0.5f - 0.5f * MathF.Cos((float)phase);
@@ -79,14 +93,30 @@ public sealed partial class Plugin {
         return true;
     }
 
-    /// <summary>The middle finger's length past its knuckle, to its tip (your model space).</summary>
-    private static unsafe float FingerLength(Body body, hkaPose* pose, int side) {
+    /// <summary>The middle finger past its knuckle (your model space): the first bone (knuckle to the middle joint) and the
+    /// rest to its tip.</summary>
+    private static unsafe (float Near, float Far) FingerParts(Body body, hkaPose* pose, int side) {
         var s = SideName[side];
-        if(!Read(pose, BoneIndex(body, pose, $"j_naka_a_{s}"), out var knuckle, out _) || !Read(pose, BoneIndex(body, pose, $"j_naka_b_{s}"), out var middle, out _)) return 0.08f;
+        if(!Read(pose, BoneIndex(body, pose, $"j_naka_a_{s}"), out var knuckle, out _) || !Read(pose, BoneIndex(body, pose, $"j_naka_b_{s}"), out var middle, out _)) return (0.035f, 0.045f);
         var near = Vector3.Distance(knuckle, middle);
         // (no bone at the tip: the last bit as long as the joint before it - about; no last joint: a bit longer than the first)
         var far = Read(pose, BoneIndex(body, pose, $"iv_naka_c_{s}"), out var last, out _) ? Vector3.Distance(middle, last) * 1.8f : near * 1.1f;
-        return Math.Clamp(near + far, 0.03f, 0.15f);
+        // (the whole kept to 3 - 15 cm: the near part as measured, at most most of it)
+        var length = Math.Clamp(near + far, 0.03f, 0.15f);
+        near = MathF.Min(near, length * 0.8f);
+        return (near, length - near);
+    }
+
+    /// <summary>The middle fingertip as posed (your model space) - where <see cref="FingerParts"/> has it: past the last
+    /// joint as far again as 0.8 of it, or past the middle joint 1.1 of the first bone (the way the middle joint's turned:
+    /// the first bone's line in its own turn, carried by the middle one's - bent there too).</summary>
+    private static unsafe bool FingerTip(Body body, hkaPose* pose, int side, out Vector3 tip) {
+        tip = default;
+        var s = SideName[side];
+        if(!Read(pose, BoneIndex(body, pose, $"j_naka_a_{s}"), out var knuckle, out var knuckleTurn) || !Read(pose, BoneIndex(body, pose, $"j_naka_b_{s}"), out var middle, out var middleTurn)) return false;
+        if(Read(pose, BoneIndex(body, pose, $"iv_naka_c_{s}"), out var last, out _)) tip = last + (last - middle) * 0.8f;
+        else tip = middle + Vector3.Transform(Vector3.Transform(middle - knuckle, Quaternion.Inverse(knuckleTurn)), middleTurn) * 1.1f;
+        return true;
     }
 
     // (the fingering hand's own shape: the peace sign's fingers - index and middle straight, ring and little curled in -
@@ -94,8 +124,8 @@ public sealed partial class Plugin {
     private static float[]? fingeringShape;
 
     /// <summary>Fingering: index and middle together along the way in (bent at the knuckles by however much the hand's
-    /// turned from it - curled a little more the deeper they are), ring and little curled into the palm, the thumb out
-    /// on the palm side toward her clit.</summary>
+    /// turned from it, up to 90 degrees, the middle joints the rest - curled a little more the deeper they are), ring and
+    /// little curled into the palm, the thumb out on the palm side toward her clit.</summary>
     private unsafe void FingeringHand(Body body, hkaPose* pose, int side, Vector3 way, Vector3 clit, float deep, HashSet<int> touched) {
         if(fingeringShape == null) {
             var shape = (float[])BuiltInSignShapes["peace"].Clone();
@@ -106,20 +136,30 @@ public sealed partial class Plugin {
         if(!HandFrame(body, pose, side, out var f, out var n, out var sAxis)) return;
         var s = SideName[side];
         var mirror = side == 0 ? -1f : 1f;   // (+: the little finger's side, as the shapes have it)
-        // (a knuckle only bends toward the palm - and a little back past straight: the way in, as near as that goes)
-        var bend = Math.Clamp(MathF.Atan2(Vector3.Dot(way, n), Vector3.Dot(way, f)), -20 * MathF.PI / 180, 100 * MathF.PI / 180);
-        var along = f * MathF.Cos(bend) + n * MathF.Sin(bend);
-        var curlToward = n * MathF.Cos(bend) - f * MathF.Sin(bend);   // (the fingers' own palm side, once bent: they curl round the knuckles' hinge, however far bent)
+        // (the way in from the hand's line, toward the palm: the knuckles bend that far - a little back past straight at
+        // most - and past 90 degrees (the hand over her front, from above) the middle joints the rest, hooking back into her)
+        var bend = MathF.Atan2(Vector3.Dot(way, n), Vector3.Dot(way, f));
+        var knuckleBend = Math.Clamp(bend, -20 * MathF.PI / 180, MathF.PI / 2);
+        var middleBend = Math.Clamp(bend - MathF.PI / 2, 0f, 70 * MathF.PI / 180);
+        var along = f * MathF.Cos(knuckleBend) + n * MathF.Sin(knuckleBend);
+        var hinge = SafeNormal(Vector3.Cross(f, n), sAxis);   // (the fingers' joints: they all bend round this)
+        var allBend = knuckleBend + middleBend;
+        var curlToward = n * MathF.Cos(allBend) - f * MathF.Sin(allBend);   // (the fingers' own palm side, once bent: they curl round the same hinge, however far bent)
         // (the index leaning in a little against the middle one)
         foreach(var (finger, lean) in new[] { ("hito", 0.04f), ("naka", 0f) }) {
             var knuckle = BoneIndex(body, pose, $"j_{finger}_a_{s}");
             if(!Read(pose, knuckle, out var at, out _) || !Read(pose, BoneIndex(body, pose, $"j_{finger}_b_{s}"), out var next, out _)) continue;
             RotateSubtree(body, pose, knuckle, at, FromTo(next - at, SafeNormal(along + sAxis * lean * mirror, along)), touched);
+            var middle = BoneIndex(body, pose, $"j_{finger}_b_{s}");
+            if(middleBend > 0.001f && Read(pose, middle, out var middleAt, out _))
+                RotateSubtree(body, pose, middle, middleAt, Quaternion.CreateFromAxisAngle(hinge, middleBend), touched);
             // ("come hither": the last two joints curled a little more the deeper in - 18 degrees at the deepest, no more,
             // or the tips came out through her)
             Curl(body, pose, new[] { $"j_{finger}_b_{s}", $"iv_{finger}_c_{s}" }, curlToward, 9f * Math.Clamp(deep, 0f, 1f), touched);
         }
-        // the thumb: toward her clit, as far round from straight out as a thumb goes
+        // the thumb: toward her clit, as far round from straight out as a thumb goes (the hand over her front, from above:
+        // her clit's under the palm by the knuckles - the thumb turns down toward it, 60 degrees at most, and lies along
+        // her mound when it's further round than that)
         var thumb = BoneIndex(body, pose, $"j_oya_a_{s}");
         if(Read(pose, thumb, out var thumbAt, out _) && Read(pose, BoneIndex(body, pose, $"j_oya_b_{s}"), out var thumbNext, out _)) {
             var now = SafeNormal(thumbNext - thumbAt, f);
@@ -294,6 +334,7 @@ public sealed partial class Plugin {
         }
         var counted = strokes.Count;
         var fingering = new HashSet<(nint, nint, int)>();
+        var fingersIn = new HashSet<nint>();
         var toyTug = 0f;
         // (your hands on the test toy: stroking it too - but nobody moans for it, nothing's counted, no face for it)
         if(toyActor != 0 && me != 0)
@@ -324,10 +365,11 @@ public sealed partial class Plugin {
             var spring = hold.Finger ? null : SpringFor(BodyFor(from), PenisZone);
             if(spring != null) spring.Held = false;
             if(hold.Finger) fingering.Add(key);
+            if(hold.Finger && FingersInLately(hold)) fingersIn.Add(from);
             if(handStrokeSeen.TryGetValue(key, out var last)) {
                 var way = grip > last.Grip + 0.002f ? 1 : grip < last.Grip - 0.002f ? -1 : last.Way;
-                // (fingering: each in-out at its deepest - on its way back out)
-                if(hold.Finger ? last.Way > 0 && way < 0 : last.Way < 0 && way > 0) {
+                // (fingering: each in-out at its deepest - on its way back out - and only with the fingers really in her)
+                if(hold.Finger ? last.Way > 0 && way < 0 && FingersInLately(hold) : last.Way < 0 && way > 0) {
                     var speed = 0.4f + Math.Clamp(MathF.Abs(last.Speed) / 3f, 0f, 1.5f) * 0.6f;
                     MoanImpact(from, speed);
                     // (strokes: given - your hand on someone else's; received - any hand on yours, your own too)
@@ -358,6 +400,7 @@ public sealed partial class Plugin {
         var now = new (nint From, nint On, int Which, bool Finger)[counted];
         for(var i = 0; i < counted; i++) now[i] = (strokes[i].From, strokes[i].On, strokes[i].Which, fingering.Contains(strokes[i]));
         handStrokesNow = now;
+        fingersInNow = fingersIn;
         dpsPropTug = toyTug;
         if(handStrokeSeen.Count > seen.Count) foreach(var k in new List<(nint, nint, int)>(handStrokeSeen.Keys)) if(!seen.Contains(k)) handStrokeSeen.Remove(k);
     }

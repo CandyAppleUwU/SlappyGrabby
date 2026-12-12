@@ -34,9 +34,10 @@ public sealed partial class Plugin {
         return OralSettingsOf(config);
     }
 
-    /// <summary>The mouth on this one is on a pussy, not a shaft: no penis drawn (the shaft bones alone aren't one - IVCS
-    /// has them always; not known yet: by whether they're drawn a woman).</summary>
-    private bool OralLickOf(nint from) => from != 0 && (PenisShown(from) is { } shown ? !shown : DrawnFemale(from));
+    /// <summary>The mouth on this one is on a pussy, not a shaft: no shaft bones at all - or a woman with no penis drawn
+    /// (the bones alone aren't one - IVCS has them always; not known yet: a pussy still). A man with the bones: a shaft,
+    /// shown or not (dressed, it's hidden).</summary>
+    private bool OralLickOf(nint from) => from != 0 && (!DpsChain(from, out _) || (DrawnFemale(from) && PenisShown(from) != true));
 
     // ---- every frame (UI): who's bobbing, who's licking - and how, as the mouth's owner has it
 
