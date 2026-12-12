@@ -130,9 +130,12 @@ public sealed partial class Plugin {
     /// <summary>(GPose) That giver's shaft into that receiver's spot - instead of wherever it went before.</summary>
     internal void DpsPoseAdd(nint giver, nint receiver, int hole) {
         if(giver == 0 || receiver == 0 || hole is < 0 or > 4 || (giver == receiver && !DpsHand(hole))) return;
+        // (put there again: not the other plugin's any more - its IPC add marks it again after this, Ipc.cs)
+        dpsPoseByIpc.Remove((giver, receiver));
         // (a giver's one shaft goes one place - but both of someone's hands may be on it at once)
         dpsPose.RemoveAll(p => p.Giver == giver && !(DpsHand(hole) && DpsHand(p.Hole) && p.Receiver == receiver && p.Hole != hole));
         if(dpsPose.Count < 16) dpsPose.Add((giver, receiver, hole));
+        DpsPoseByIpcPrune();
     }
 
     /// <summary>Whose spot that is: yours on your own character (and its GPose copy), a pair's as they've set theirs up,
@@ -450,6 +453,7 @@ public sealed partial class Plugin {
                 if(DrawnLalafell(giver) || DrawnLalafell(receiver)) continue;
                 active.Add((giver, receiver, spot, DpsHoleFor(receiver, spot)));
             }
+        DpsPoseByIpcPrune();   // (whatever's left GPose's list - gone, taken off, cleared: no longer the other plugin's)
         // (the same one twice - both sides started it: once)
         dpsNow = active.Distinct().ToArray();
         DpsWindowFollow(self.Address);
