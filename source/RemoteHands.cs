@@ -61,6 +61,7 @@ public sealed partial class Plugin {
         public bool AcceptsMe, DeniesMe;                     // hand holding: they accepted you / just denied you (HandConsent.cs)
         public bool AlwaysMe, HeardConsent;
         public bool AsksHands;                               // (their hold hands key on you, not agreed yet: you're asked)                  // (they whitelisted you; heard from them at least once)
+        public nint BoundActor;                              // actual local actor, before any display copy
         public nint Owner;                                   // their character here (0: not around)
         public readonly FightSide Fight = new();             // their side of a fight (Fight.cs)
         public readonly CarrySide Carry = new();             // whom they carry, whose carrying they accept (Carry.cs)
@@ -307,10 +308,13 @@ public sealed partial class Plugin {
 
     // ------------------------------------------------------------------ theirs
 
-    private void ReceiveState(string uid, JsonElement root) {
+    private void ReceiveState(string uid, nint owner, JsonElement root) {
         if(uid.Length == 0 || !root.TryGetProperty("d", out var d) || d.ValueKind != JsonValueKind.Object) return;
         if(!d.TryGetProperty("h", out var list) || list.ValueKind != JsonValueKind.Array) return;
+        if(remotes.TryGetValue(uid, out var previous) && previous.BoundActor != 0 && previous.BoundActor != owner)
+            DropRemote(uid);
         if(!remotes.TryGetValue(uid, out var remote)) remotes[uid] = remote = new RemotePlayer { Uid = uid };
+        remote.BoundActor = owner;
         var wanted = new WantedHold?[2];
         foreach(var h in list.EnumerateArray()) {
             if(h.ValueKind != JsonValueKind.Object) continue;
@@ -490,6 +494,22 @@ public sealed partial class Plugin {
     /// <summary>A pair left, unpaired or went elsewhere: their hands let go.</summary>
     private void DropRemote(string uid) {
         if(!remotes.Remove(uid, out var remote)) return;
+        handsOnce.Remove(uid);
+        handsJoinedAt.Remove(uid);
+        leashOnce.Remove(uid);
+        leashOnAt.Remove(uid);
+        carryOnce.Remove(uid);
+        kissOnce.Remove(uid);
+        dpsOnce.Remove(uid);
+        undressOnce.Remove(uid);
+        leadFrom.Remove(uid);
+        if(handsAsking == uid) handsAsking = string.Empty;
+        if(leashAsking == uid) leashAsking = string.Empty;
+        if(carryAsking == uid) carryAsking = string.Empty;
+        if(kissAsking == uid) kissAsking = string.Empty;
+        if(dpsAsking == uid) dpsAsking = string.Empty;
+        if(undressAsking?.Uid == uid) undressAsking = null;
+        if(fightAsking == uid) fightAsking = string.Empty;
         foreach(var hold in remote.Hands) ReleaseRemoteHold(hold);
     }
 
@@ -509,12 +529,18 @@ public sealed partial class Plugin {
     /// <summary>Every frame (UI thread): each pair's hands onto what they hold, as they said.</summary>
     private void UpdateRemotes() {
         if(remotes.Count == 0) return;
-        RefreshIdents();
         foreach(var (uid, remote) in remotes) {
-            syncPeers.TryGetValue(uid, out var peer);
-            remote.Owner = peer != null && peer.Online && byIdent.TryGetValue(peer.Ident, out var found0) ? found0 : 0;
-            if(remote.Owner != 0 && !AutoCharacterOk(uid, remote.Owner)) remote.Owner = 0;   // (an auto pair: only the one really synced with you)
-            var owner = remote.Owner;   // (the real one - their minion's theirs)
+            if(SenderAccess(uid) == PairAccess.None) {
+                DropRemote(uid);
+                continue;
+            }
+            TryGetAuthorizedOwner(uid, out var owner);
+            if(owner != 0 && remote.BoundActor != 0 && remote.BoundActor != owner) {
+                DropRemote(uid);
+                continue;
+            }
+            if(owner != 0) remote.BoundActor = owner;
+            remote.Owner = owner;
             // (walking with you as a copy on your screen: their hands drawn on the copy)
             if(remote.Owner != 0 && PairCopyOf(remote.Owner) is var copy and not 0) remote.Owner = copy;
             // their leashes: on whom, here
