@@ -123,7 +123,7 @@ public sealed partial class Plugin {
             // (how often they've set: shorter pauses, sooner the next one with nothing going on)
             v.BusyUntil = now + length + (0.25 + random.NextDouble() * 0.9) / often;
             v.NextIdle = v.BusyUntil + (2.0 + random.NextDouble() * 3.5) / often;
-            PlaySound(name, HeadWorld(actor), Math.Clamp(volume, 0f, 2f) * (0.85f + 0.3f * random.NextSingle()), fx: PlapSettingsOf(actor).Echo, voice: true);
+            if(DpsSoundHeard(actor)) PlaySound(name, HeadWorld(actor), Math.Clamp(volume, 0f, 2f) * (0.85f + 0.3f * random.NextSingle()), fx: PlapSettingsOf(actor).Echo, voice: true);
         }
     }
 

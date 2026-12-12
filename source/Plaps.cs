@@ -44,7 +44,7 @@ public sealed partial class Plugin {
     /// <summary>An impact's sound, as loud as the two came together (a take other than the last one).</summary>
     private void PlayPlap(nint receiver, Vector3 at, float speed) {
         var (on, sound, boost, echo) = PlapSettingsOf(receiver);
-        if(!on) return;
+        if(!on || !DpsSoundHeard(receiver)) return;
         var pick = Math.Clamp(sound, 0, PlapFamilies.Length - 1);
         var family = PlapFamilies[pick];
         var takes = PlapTakes(family);
