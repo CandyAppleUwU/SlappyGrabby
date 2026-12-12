@@ -414,8 +414,10 @@ public sealed partial class Plugin : IDalamudPlugin {
         // (the new hand loop - a real leash's, riveted, lined: made the size it should be, so the old loop's stretching
         // goes back to none, once)
         config.VanillaFollow = false;   // (its tick's gone: the plugin does the walking)
-        // (the old address typed in by hand: the default again - the same server, under its new name)
-        if(config.SyncServer.Trim().Contains("sync.slappygrabby.top", StringComparison.OrdinalIgnoreCase)) config.SyncServer = string.Empty;
+        config.SyncServer = config.SyncServer?.Trim() ?? string.Empty;
+        if(config.SyncServer.Contains("sync.slappygrabby.top", StringComparison.OrdinalIgnoreCase)) config.SyncServer = string.Empty;
+        syncEndpoint = draftEndpoint = SyncEndpoint.Parse(config.SyncServer);
+        syncServerDraft = config.SyncServer;
         // (the mouth as it now comes: the jaw at 18, and the mouth's spot's way in as it's now set up - for whoever still
         // had them as they came before, once)
         if(!config.MouthDefaults2) {
