@@ -32,13 +32,18 @@ public sealed partial class Plugin {
     // Finger: fingering her)
     internal (nint From, nint On, int Which, bool Finger)[] handStrokesNow = Array.Empty<(nint, nint, int, bool)>();
 
-    /// <summary>Whether a hand DPS on this one fingers them: drawn a woman, no shaft showing (a futa's is stroked), not a
-    /// Lalafell, not the test toy. Null: their body isn't there to tell.</summary>
+    /// <summary>Whether a hand DPS on this one fingers them: drawn a woman, no penis drawn (a futa's is stroked; the shaft
+    /// bones alone are no penis - IVCS has them always), not a Lalafell, not the test toy. Null: their body isn't there to
+    /// tell, or their models are being read still.</summary>
     private unsafe bool? Fingered(nint actor) {
         if(actor == 0 || PropShaftOf(actor) != null) return false;
         if(Pose(actor, out _) == null) return null;
-        return DrawnFemale(actor) && !DrawnLalafell(actor) && !DpsChain(actor, out _);
+        if(!DrawnFemale(actor) || DrawnLalafell(actor)) return false;   // (a man: never measured for it)
+        return PenisShown(actor) is { } shown ? !shown : null;
     }
+
+    /// <summary>For the words only (asked before the models are read): fingered - or, not known yet, a woman.</summary>
+    private bool FingeredInWords(nint actor) => Fingered(actor) ?? (actor != 0 && DrawnFemale(actor) && !DrawnLalafell(actor));
 
     /// <summary>Whether a DPS is in her pussy already (then no fingers in it too).</summary>
     private bool PussyTaken(nint actor) {
@@ -189,7 +194,11 @@ public sealed partial class Plugin {
                 if(!handDps.ContainsKey(key)) {
                     Vector3 centre, outward, up;
                     float size;
-                    var finger = Fingered(from) == true;
+                    // (not known yet whether she has a penis drawn: no hold till it is - never stroking her bare shaft bones)
+                    if(Fingered(from) is not { } finger) {
+                        if(LoggingOn && renderFrame % 120 == 0) Log.Warning($"[hand dps] {NameOf(from)}'s models are being read - the {SideName[side]} hand waits");
+                        continue;
+                    }
                     DpsHole? pussy = null;
                     if(PropShaftOf(from) is { } toy && toy.Points.Length >= 2) {
                         // (the test toy: taken round its middle)
