@@ -297,6 +297,7 @@ public sealed class Settings : IPluginConfiguration {
     public int StatSucksGiven, StatSucksTaken, StatUndressed, StatKills, StatDeaths, StatHugsGiven, StatHugsTaken, StatStrokesGiven, StatStrokesTaken;   // (DPS impacts - saved now and then, not on each one)
     public bool PhoneGrid = true;               // the phone's grid (and black outside the shot) in Selfie / Back - the bar's "Grid"
     public bool PhoneRightHand;                 // the phone in the right hand: every mode's setup mirrored
+    public int PhoneAimKey = (int)VirtualKey.SHIFT;   // held in Selfie: the phone stays where it's held, the camera turns its view (down over your body); a tap: back on your face. 0 = not set
     public bool PhoneNoticeOff;                 // the phone's "very unfinished" heads-up: don't show it again
     // the phone camera's field of view - radians, as the game (and Cammy) have it: the game's own is 0.78, zooming in to
     // 0.69. As it comes out, and how far the wheel zooms in / out (a notch: the game's own step, 5 degrees)
