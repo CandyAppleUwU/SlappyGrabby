@@ -12,6 +12,7 @@ public sealed partial class Plugin {
     private readonly HashSet<(nint Giver, nint Receiver)> dpsPoseByIpc = new();
 
     private ICallGateProvider<int>? ipcVersion;
+    private ICallGateProvider<bool>? ipcIsEnabled;
     private ICallGateProvider<bool>? ipcDpsIsOn;
     private ICallGateProvider<object>? ipcDpsTurnOn;
     private ICallGateProvider<List<(int Giver, int Receiver, int Spot)>>? ipcDpsPosePairs;
@@ -28,9 +29,12 @@ public sealed partial class Plugin {
         ipcVersion = Interface.GetIpcProvider<int>("GrabbySlappy.Api.Version");
         ipcVersion.RegisterFunc(() => IpcTry("version", () => 1, 1));
         ipcDpsIsOn = Interface.GetIpcProvider<bool>("GrabbySlappy.Dps.IsOn");
-        ipcDpsIsOn.RegisterFunc(() => IpcTry("is on", () => config.Enabled && config.DpsOn, false));
+        ipcIsEnabled = Interface.GetIpcProvider<bool>("GrabbySlappy.IsEnabled");
+        ipcIsEnabled.RegisterFunc(() => IpcTry("is enabled", () => config.Enabled, false));
+        ipcDpsIsOn.RegisterFunc(() => IpcTry("is on", () => config.DpsOn, false));
         ipcDpsTurnOn = Interface.GetIpcProvider<object>("GrabbySlappy.Dps.TurnOn");
-        ipcDpsTurnOn.RegisterAction(() => IpcTry("turn on", () => { config.Enabled = true; config.DpsOn = true; Save(); }));
+        // (DPS only - the whole plugin's switch stays the player's own)
+        ipcDpsTurnOn.RegisterAction(() => IpcTry("turn on", () => { config.DpsOn = true; Save(); }));
         ipcDpsPosePairs = Interface.GetIpcProvider<List<(int Giver, int Receiver, int Spot)>>("GrabbySlappy.Dps.Pose.Pairs");
         ipcDpsPosePairs.RegisterFunc(() => IpcTry("pairs", IpcDpsPosePairs, new List<(int Giver, int Receiver, int Spot)>()));
         ipcDpsPoseAdd = Interface.GetIpcProvider<int, int, int, bool>("GrabbySlappy.Dps.Pose.Add");
@@ -45,6 +49,7 @@ public sealed partial class Plugin {
         // (each on its own: one that fails doesn't leave the others registered)
         void Off(Action step) { try { step(); } catch(Exception ex) { Log.Warning($"[ipc] unregister: {ex.Message}"); } }
         Off(() => ipcVersion?.UnregisterFunc());
+        Off(() => ipcIsEnabled?.UnregisterFunc());
         Off(() => ipcDpsIsOn?.UnregisterFunc());
         Off(() => ipcDpsTurnOn?.UnregisterAction());
         Off(() => ipcDpsPosePairs?.UnregisterFunc());
