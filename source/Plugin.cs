@@ -326,7 +326,6 @@ public sealed class Settings : IPluginConfiguration {
     public bool ServerInfoBar;                  // the server info bar (top right): pairs near you - an X while not connected / off
     public bool SoundLeash = true, SoundSlaps = true, SoundKiss = true, SoundDps = true;   // leash / chain, slaps, kisses, DPS (moans, impacts, sucks, gags)
     public float SoundVolume = 0.75f;              // their loudness (on top of the game's sound effects volume)
-    public bool SoundsMutedTabbedOut = true;       // no sounds while the game isn't the window in front
     public float SoundDistance = 15f;              // how far from the camera they're still heard (m, 5-35) - full loudness within a tenth of it
     public float LeadDrag = 0.08f;              // leading by the hand: how sluggishly they take your steps - getting going a moment after you (0 = at once)
     public bool WalkWhenHolding = true;         // holding someone's hand: you slow-walk (your walk toggle, put back after)

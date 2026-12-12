@@ -80,6 +80,7 @@ public sealed partial class Plugin {
     private void UpdateSounds() {
         UpdateSoundReverb();
         SoundDeviceWatch();
+        UpdateSoundHush();
         while(soundQueue.TryDequeue(out var s)) {
             try { StartSound(s.Name, s.At, s.Volume, s.Offset, s.Fx, s.Voice); }
             catch(Exception ex) { soundBroken = true; Log.Error(ex, "Sound playback failed - sounds are off till the plugin's reloaded."); }
@@ -87,7 +88,7 @@ public sealed partial class Plugin {
     }
 
     private void StartSound(string name, Vector3? at, float volume, float offset, bool fx, bool voice) {
-        if(config.SoundsMutedTabbedOut && !GameInFront()) return;   // (tabbed out: not played at all - see WalkWithPair.cs)
+        if(voice ? soundHush.Voice : soundHush.Se) return;   // (tabbed out, and the game's quiet there too: not played at all)
         var clip = SoundClip(name);
         if(clip == null) return;
         EnsureSoundOut();
@@ -109,8 +110,30 @@ public sealed partial class Plugin {
         if(gain <= 0.001f) return;
         // (the room: duller and more reverb further off - the DPS impacts, or every sound)
         var (smooth, send) = fx || (config.SfxAll && config.RoomEcho) ? SoundRoom(heard) : (1f, 0f);
-        soundMixer!.AddMixerInput(new SoundVoice(clip, (int)(offset * SoundRate), gain, pan, smooth));
-        if(send > 0f && soundReverb is { } reverb && reverb.Wet > 0f) reverb.Input.AddMixerInput(new SoundSend(clip, (int)(offset * SoundRate), gain * send, smooth));
+        soundMixer!.AddMixerInput(new SoundVoice(clip, (int)(offset * SoundRate), gain, pan, soundHush, voice, smooth));
+        if(send > 0f && soundReverb is { } reverb && reverb.Wet > 0f) reverb.Input.AddMixerInput(new SoundSend(clip, (int)(offset * SoundRate), gain * send, smooth, soundHush, voice));
+    }
+
+    // ---- tabbed out: as the game's own sound does (System Configuration, Sound: play sounds while window is inactive)
+    private readonly SoundHush soundHush = new();
+
+    /// <summary>Which sounds are silent right now - read by the sounds already playing too (on the output's thread).</summary>
+    private sealed class SoundHush {
+        public volatile bool Se, Voice;
+    }
+
+    /// <summary>Every frame (UI): the game not in front, and it keeps its master or this kind of sound quiet when it isn't
+    /// (its own boxes, ticked: played in the background) - ours quiet too, the ones already playing as well.</summary>
+    private void UpdateSoundHush() {
+        if(GameInFront()) { soundHush.Se = soundHush.Voice = false; return; }
+        var master = GameSoundsAlways("IsSoundAlways");
+        soundHush.Se = !master || !GameSoundsAlways("IsSoundSeAlways");
+        soundHush.Voice = !master || !GameSoundsAlways("IsSoundVoiceAlways");
+    }
+
+    /// <summary>One of the game's "play while inactive" boxes ticked - yes if it can't be read.</summary>
+    private static bool GameSoundsAlways(string option) {
+        try { return !GameConfig.System.TryGet(option, out bool always) || always; } catch(Exception) { return true; }
     }
 
     /// <summary>The game's own loudness (master x sound effects - or x voice, for the moans; 0..1, and nothing if either's
@@ -268,12 +291,16 @@ public sealed partial class Plugin {
         private readonly float[] clip;
         private int at;
         private readonly float left, right, smooth;
+        private readonly SoundHush hush;
+        private readonly bool voice;
         private float low;
         public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(SoundRate, 2);
 
-        public SoundVoice(float[] clip, int start, float gain, float pan, float smooth = 1f) {
+        public SoundVoice(float[] clip, int start, float gain, float pan, SoundHush hush, bool voice, float smooth = 1f) {
             this.clip = clip;
             this.smooth = smooth;
+            this.hush = hush;
+            this.voice = voice;
             at = Math.Clamp(start, 0, clip.Length);
             // (equal power pan)
             var angle = (pan + 1) * MathF.PI / 4;
@@ -283,10 +310,12 @@ public sealed partial class Plugin {
 
         public int Read(float[] buffer, int offset, int count) {
             var frames = Math.Min(count / 2, clip.Length - at);
+            // (hushed: still running on, silent - back where it would be once it's heard again)
+            var on = (voice ? hush.Voice : hush.Se) ? 0f : 1f;
             for(var i = 0; i < frames; i++) {
                 var s = smooth >= 1f ? clip[at + i] : (low += (clip[at + i] - low) * smooth);
-                buffer[offset + i * 2] = s * left;
-                buffer[offset + i * 2 + 1] = s * right;
+                buffer[offset + i * 2] = s * left * on;
+                buffer[offset + i * 2 + 1] = s * right * on;
             }
             at += frames;
             return frames * 2;   // (0 once done: the mixer drops it)
