@@ -239,7 +239,7 @@ public sealed partial class Plugin {
                 if(ImGui.IsItemHovered()) ImGui.SetTooltip("On: the elbow swings round so the wrist stays inside the game's joint ranges, and the forearm\nand the wrist / elbow helper bones turn as the game's own animations turn them. Off: the old arm.");
                 if(ImGui.Button("Reset elbow")) {
                     config.ElbowOut = 1f; config.ElbowDown = 0.5f; config.ElbowBack = 0.35f; config.ElbowTurn = 0;
-                    config.AvoidBody = false; config.ArmClearance = 1f; config.ElbowEase = 6f; config.NaturalArms = true;
+                    config.AvoidBody = false; config.ArmClearance = 1f; config.ElbowEase = 6f; config.NaturalArms = false;
                     changed = true;
                 }
                 ImGui.SameLine();

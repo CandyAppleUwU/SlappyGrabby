@@ -80,7 +80,7 @@ public sealed class Settings : IPluginConfiguration {
     public float ThumbBaseBend = 20f, ThumbTipBend = 40f;          // degrees at full curl                      // if the elbow bends backwards (a skeleton set up the other way)
     public float ArmClearance = 1f;             // times the arm's thickness used to keep it out of the body
     public float ElbowEase = 6f;                // how quickly the elbow follows (higher: snappier)
-    public bool NaturalArms = true;             // the penis grip: the elbow swung so the wrist stays in the game's joint ranges, the forearm / helpers turned as the game's are (NaturalArm.cs)
+    public bool NaturalArms = false;            // (off until its elbow stops swinging through the body) the penis grip: the elbow swung so the wrist stays in the game's joint ranges, the forearm / helpers turned as the game's are (NaturalArm.cs)
     public float GrabSqueeze = 1f;
     public bool MoveCarriedBones = true;        // (tuning) a part's soft bones moved along with it (the breasts' iv bones): off, left as the game has them              // (tuning) how much of a part's squeeze while held (0: none)
     public float ShoulderHelp = 0.12f;          // how much the collarbone turns toward the reach (0: not at all)
