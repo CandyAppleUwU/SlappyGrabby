@@ -551,7 +551,7 @@ public sealed partial class Plugin {
             else if(!config.SyncEnabled) { status = "off"; colour = Muted; }
             else {
                 plugin.KeepOnlineCount();
-                var state = plugin.sync?.Status ?? "Waiting for your character";
+                var state = plugin.SyncStatus;
                 var connected = state == "Connected";
                 status = connected ? $"Connected  ·  {plugin.onlineText}" : state;
                 colour = connected ? Good : Wait;

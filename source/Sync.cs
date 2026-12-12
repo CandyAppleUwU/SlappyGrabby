@@ -62,7 +62,10 @@ public sealed class SyncPair {
 /// one when the other is connected and where (only to pairs), and passes on what each one's hands hold (RemoteHands.cs).
 /// </summary>
 public sealed partial class Plugin {
-    internal const string DefaultSyncServer = "wss://sync.slappygrabby.com/ws";   // (the old .top address goes to the same server - kept up for older builds)
+    private volatile SyncEndpoint? syncEndpoint;
+    private SyncEndpoint? draftEndpoint;
+    private string syncServerDraft = string.Empty;
+    private string SyncStatus => syncEndpoint == null ? "Invalid sync server" : sync?.Status ?? "Waiting for your character";
 
     private SyncClient? sync;
     private string syncUid = string.Empty;                       // ours, from the server
@@ -98,9 +101,11 @@ public sealed partial class Plugin {
             if(sync != null && config.SyncKey != before) StopSync();
         }
         if(sync == null) {
+            var endpoint = syncEndpoint;
+            if(endpoint == null) return;
             if(string.IsNullOrEmpty(config.SyncKey)) { config.SyncKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)); Save(); }
             sync = new SyncClient();
-            sync.Start(string.IsNullOrWhiteSpace(config.SyncServer) ? DefaultSyncServer : config.SyncServer.Trim(), config.SyncKey);
+            sync.Start(endpoint, config.SyncKey);
         }
         // who's who around you (synced pairs found among the players here) - always, not only once their hands come
         if((DateTime.UtcNow - identsAt).TotalSeconds > 0.25) { identsAt = DateTime.UtcNow; RefreshIdents(); }
@@ -454,8 +459,19 @@ public sealed partial class Plugin {
         ImGui.Spacing();
         ImGui.TextDisabled("Server");
         ImGui.SetNextItemWidth(-1);
-        if(ImGui.InputTextWithHint("##syncserver", DefaultSyncServer, ref config.SyncServer, 200)) changed = true;
-        if(ImGui.Button("Reconnect")) StopSync();
+        if(ImGui.InputTextWithHint("##syncserver", SyncEndpoint.DefaultServer, ref syncServerDraft, SyncEndpoint.MaxLength))
+            draftEndpoint = SyncEndpoint.Parse(syncServerDraft);
+        ImGui.TextWrapped("Leave empty for the default. Only use a relay you trust. It receives your sync key.");
+        if(draftEndpoint == null) ImGui.TextWrapped(SyncEndpoint.InvalidServer);
+        else if(ImGui.Button("Apply and reconnect")) {
+            StopSync();
+            config.SyncServer = syncServerDraft;
+            syncEndpoint = draftEndpoint;
+            syncProblem = string.Empty;
+            onlineAskedAt = DateTime.MinValue;
+            onlineText = "...";
+            changed = true;
+        }
         return changed;
     }
 
@@ -470,7 +486,7 @@ public sealed partial class Plugin {
             ImGui.TextDisabled("Not connected.");
             return changed;
         }
-        var status = sync?.Status ?? "Waiting for your character";
+        var status = SyncStatus;
         var good = status == "Connected";
         ImGui.TextColored(good ? new Vector4(0.5f, 1f, 0.5f, 1f) : new Vector4(1f, 0.8f, 0.4f, 1f), status);
         if(syncProblem.Length > 0) ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), syncProblem);
@@ -630,7 +646,7 @@ public sealed partial class Plugin {
         private readonly SemaphoreSlim wake = new(0);
         private readonly CancellationTokenSource cancel = new();
 
-        public void Start(string url, string key) => Task.Run(() => Loop(url, key, cancel.Token));
+        public void Start(SyncEndpoint endpoint, string key) => Task.Run(() => Loop(endpoint, key, cancel.Token));
 
         public void Send(string json) {
             if(outbox.Count > 256) return;
@@ -643,7 +659,8 @@ public sealed partial class Plugin {
             Status = "Off";
         }
 
-        private async Task Loop(string url, string key, CancellationToken token) {
+        private async Task Loop(SyncEndpoint endpoint, string key, CancellationToken token) {
+            using var transport = new System.Net.Http.HttpMessageInvoker(SyncEndpoint.CreateHandler());
             var wait = 2.0;
             while(!token.IsCancellationRequested) {
                 using(var socket = new ClientWebSocket())
@@ -653,7 +670,7 @@ public sealed partial class Plugin {
                         Status = "Connecting...";
                         using(var timeout = CancellationTokenSource.CreateLinkedTokenSource(token)) {
                             timeout.CancelAfter(TimeSpan.FromSeconds(15));
-                            await socket.ConnectAsync(new Uri(url), timeout.Token);
+                            await socket.ConnectAsync(endpoint.Socket, transport, timeout.Token);
                         }
                         var connectedAt = DateTime.UtcNow;
                         while(outbox.TryDequeue(out _)) { }          // anything queued while away is stale
