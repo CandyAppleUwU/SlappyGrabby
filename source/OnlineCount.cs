@@ -15,7 +15,7 @@ public sealed partial class Plugin {
     }
 
     internal void AskOnline() {
-        if(onlineAsking) return;
+        if(!config.SyncEnabled || onlineAsking) return;
         onlineAskedAt = DateTime.UtcNow;
         onlineAsking = true;
         // (the server's address: wss://host/ws -> https://host/health)
@@ -27,6 +27,7 @@ public sealed partial class Plugin {
         } catch { onlineText = "?"; onlineAsking = false; return; }
         System.Threading.Tasks.Task.Run(async () => {
             try {
+                if(!config.SyncEnabled) return;
                 var text = (await health.GetStringAsync(url)).Trim();
                 onlineText = text.StartsWith("ok ", StringComparison.Ordinal) ? $"{text[3..]} online" : "?";
             } catch(Exception) {

@@ -62,7 +62,7 @@ public sealed partial class Plugin {
         ComboKeysTick();      // (a key combo held: its key kept from the game - KeyCombos.cs)
         CheckBoneUpdatesPerFrame();
         try {
-            if(!config.AutoPair || sync == null || (DateTime.UtcNow - autoQueriedAt).TotalSeconds < 2) return;
+            if(!config.SyncEnabled || !config.AutoPair || sync == null || (DateTime.UtcNow - autoQueriedAt).TotalSeconds < 2) return;
             autoQueriedAt = DateTime.UtcNow;
             var found = new HashSet<nint>();
             var names = new List<string>();
@@ -82,7 +82,7 @@ public sealed partial class Plugin {
 
     /// <summary>Every couple of seconds: who the other sync plugins sync around you - sent to the server (their hashes).</summary>
     private void UpdateAutoPairs() {
-        if(sync == null || syncUid.Length == 0) return;
+        if(!config.SyncEnabled || sync == null || syncUid.Length == 0) return;
         if((DateTime.UtcNow - autoAskedAt).TotalSeconds < 2) return;
         autoAskedAt = DateTime.UtcNow;
         autoHandled.Clear();
@@ -154,8 +154,9 @@ public sealed partial class Plugin {
         if(ImGui.IsItemHovered())
             ImGui.SetTooltip("People around you that Lightless, Snowcloak or PlayerSync syncs you with (a pair or a syncshell)\n" +
                 "are paired here too, while you're near each other - if they have this on as well.\n" +
+                "This sends hashed character IDs for matching to the sync server.\n" +
                 "Not added to your pairs list. Hand holding and leashes still ask first.");
-        if(!config.AutoPair) return changed;
+        if(!config.SyncEnabled || !config.AutoPair) return changed;
         ImGui.SameLine();
         ImGui.TextDisabled(autoFound.Count > 0 ? $"({string.Join(", ", autoFound.Distinct())})" : "(no sync plugin found)");
         return changed;
