@@ -589,7 +589,7 @@ public sealed partial class Plugin {
                 var changed = key switch {
                     5 => KeyRow(5, "Keybind", ref config.HoldHandsKey, true, false, ref none, "Your target: their hand taken - again: let go."),
                     13 => KeyRow(13, "Keybind", ref config.CarryKey, true, false, ref none, "Your target: picked up - or put down."),
-                    15 => KeyRow(15, "Keybind", ref config.LipKissKey, true, false, ref none, "Hold it: you kiss your target on the lips."),
+                    15 => KeyRow(15, "Keybind", ref config.LipKissKey, true, false, ref none, config.LipKissToggle ? "Press it: you kiss your target on the lips - again: the kiss ends." : "Hold it: you kiss your target on the lips."),
                     16 => KeyRow(16, "Keybind", ref config.HugKey, true, false, ref none, "Your arms round your target - again: let go."),
                     14 => KeyRow(14, "Keybind", ref config.LeashKey, true, false, ref none, "The leash menu."),
                     _ => false,
