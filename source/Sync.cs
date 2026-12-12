@@ -34,6 +34,7 @@ public sealed class AutoPairPref {
 [Serializable]
 public sealed class CharacterSync {
     public string Key = string.Empty;
+    public string ProtectedKey = string.Empty;
     public List<SyncPair> Pairs = new();
 }
 
@@ -86,17 +87,12 @@ public sealed partial class Plugin {
         // (the code is the character's: none logged in - not connected; another one - their own code and pairs)
         var character = LocalCharacterId();
         if(character == 0) { if(sync != null) StopSync(); return; }
-        if(SwitchSyncCharacter(character) && sync != null) StopSync();
-        if(character != syncFileFor) {
-            // (its own file first: written only by the game this character's logged in on - with the game open twice,
-            // the other one saving the shared settings can't take this one's code away)
-            var before = config.SyncKey;
-            if(ReadSyncFile(character) is { Key.Length: > 0 } own) { config.SyncKey = own.Key; config.SyncPairs = own.Pairs ?? new List<SyncPair>(); }
-            syncFileFor = character;
-            syncFileWritten = string.Empty;
-            WriteSyncFile();
-            if(sync != null && config.SyncKey != before) StopSync();
+        if(credentialsBlocked || blockedCharacters.Contains(character)) {
+            if(sync != null) StopSync();
+            return;
         }
+        if(character != syncFileFor && sync != null) StopSync();
+        if(sync == null && !LoadSyncKey(character)) return;
         if(sync == null) {
             if(string.IsNullOrEmpty(config.SyncKey)) { config.SyncKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)); Save(); }
             sync = new SyncClient();
@@ -139,50 +135,100 @@ public sealed partial class Plugin {
     private ulong syncFileFor;
     private string syncFileWritten = string.Empty;
     private string SyncFileOf(ulong character) => System.IO.Path.Combine(Interface.GetPluginConfigDirectory(), "sync", character.ToString() + ".json");
-    private static readonly JsonSerializerOptions SyncFileJson = new() { IncludeFields = true };
 
-    private CharacterSync? ReadSyncFile(ulong character) {
-        try {
-            var path = SyncFileOf(character);
-            if(!System.IO.File.Exists(path)) return null;
-            return JsonSerializer.Deserialize<CharacterSync>(System.IO.File.ReadAllText(path), SyncFileJson);
-        } catch(Exception ex) { Log.Warning($"[sync] couldn't read this character's sync file: {ex.Message}"); return null; }
+    private readonly CredentialStore credentials = new(OperatingSystem.IsWindows() && !RunningOnWine ? new DpapiCredentialProvider() : new UnavailableCredentialProvider());
+    private readonly HashSet<ulong> blockedCharacters = new();
+    private bool credentialsBlocked;
+    private string credentialProblem = string.Empty;
+
+    private void CredentialError(string message) {
+        if(credentialProblem == message) return;
+        credentialProblem = message;
+        Log.Warning("[credentials] " + message);
     }
 
-    /// <summary>(With every save) this character's code and pairs in its own file - only when they changed.</summary>
-    private void WriteSyncFile() {
-        if(syncFileFor == 0 || syncFileFor != config.SyncOwner || config.SyncKey.Length == 0) return;
+    private void InitializeCredentials() {
+        if(!credentials.Available) {
+            credentialsBlocked = true;
+            CredentialError("Secure credential storage isn't available on this platform (Wine / Proton: Linux, Steam Deck, macOS). Sync and the dev key are off until it is. Your existing sync code is kept unchanged, and all other settings still save.");
+            return;
+        }
         try {
-            var text = JsonSerializer.Serialize(new CharacterSync { Key = config.SyncKey, Pairs = config.SyncPairs }, SyncFileJson);
-            if(text == syncFileWritten) return;
-            var path = SyncFileOf(syncFileFor);
-            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
-            var temp = path + ".tmp";
-            System.IO.File.WriteAllText(temp, text);
-            System.IO.File.Move(temp, path, true);
-            syncFileWritten = text;
-        } catch(Exception ex) { Log.Warning($"[sync] couldn't write this character's sync file: {ex.Message}"); }
+            if(credentials.Migrate(config)) Interface.SavePluginConfig(config);
+        } catch(Exception) {
+            credentialsBlocked = true;
+            CredentialError("Couldn't move your sync code into Windows secure storage. Sync is paused and your code is kept unchanged. Check access to this Windows profile, then reload the plugin.");
+            return;
+        }
+        try {
+            var directory = System.IO.Path.GetDirectoryName(SyncFileOf(0))!;
+            if(!System.IO.Directory.Exists(directory)) return;
+            foreach(var path in System.IO.Directory.EnumerateFiles(directory)) {
+                var name = System.IO.Path.GetFileName(path);
+                if(name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)) name = name[..^4];
+                if(!name.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || !ulong.TryParse(name[..^5], out _)) continue;
+                try { credentials.ReadFile(path); }
+                catch(Exception) { CredentialError("Some character files could not be migrated. They may still contain plaintext keys."); }
+            }
+        } catch(Exception) { CredentialError("Could not check stored character files for plaintext keys."); }
     }
 
-    /// <summary>The sync code and pairs of this character in config.SyncKey / SyncPairs (the last one's put away) -
-    /// true if they changed. The first character you log in with keeps the code from before codes were per character.</summary>
-    private bool SwitchSyncCharacter(ulong character) {
-        if(config.SyncOwner == character) return false;
-        if(config.SyncOwner == 0) {
-            config.SyncOwner = character;
-            Save();
-            Log.Warning("[sync] this character keeps the sync code from before (codes are per character now)");
+    private bool LoadSyncKey(ulong character) {
+        try {
+            config.SyncKey = LoadSyncCredential(character);
+            return true;
+        } catch(Exception) {
+            syncFileFor = 0;
+            blockedCharacters.Add(character);
+            CredentialError("Sync paused. Check this Windows profile and character file, then reload the plugin.");
             return false;
         }
-        config.CharacterSyncs[config.SyncOwner.ToString()] = new CharacterSync { Key = config.SyncKey, Pairs = config.SyncPairs };
-        var mine = config.CharacterSyncs.TryGetValue(character.ToString(), out var kept) ? kept : new CharacterSync();
-        config.CharacterSyncs.Remove(character.ToString());
-        config.SyncKey = mine.Key;
-        config.SyncPairs = mine.Pairs ?? new List<SyncPair>();
+    }
+
+    private string LoadSyncCredential(ulong character) {
+        if(character == syncFileFor) return credentials.ReadSyncKey(config.ProtectedSyncKey);
+        syncFileFor = 0;
+        var path = SyncFileOf(character);
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+        CharacterSync? own;
+        try { own = credentials.ReadFile(path); }
+        catch(System.IO.FileNotFoundException) {
+            if(System.IO.File.Exists(path + ".tmp")) throw;
+            own = null;
+        }
+        var switching = config.SyncOwner != 0 && config.SyncOwner != character;
+        var selected = own ?? (switching
+            ? config.CharacterSyncs.GetValueOrDefault(character.ToString()) ?? new CharacterSync()
+            : new CharacterSync { ProtectedKey = config.ProtectedSyncKey, Pairs = config.SyncPairs });
+        var pairs = selected.Pairs ?? new List<SyncPair>();
+        var stored = selected.ProtectedKey;
+        if(stored.Length == 0) stored = credentials.CreateSyncKey();
+        var key = credentials.ReadSyncKey(stored);
+        
+        var text = credentials.Serialize(new CharacterSync { ProtectedKey = stored, Pairs = pairs });
+        if(own == null) CredentialStore.Replace(path, text, false);
+        var changed = config.SyncOwner != character || config.ProtectedSyncKey != stored;
+        if(switching) {
+            config.CharacterSyncs[config.SyncOwner.ToString()] = new CharacterSync {
+                ProtectedKey = config.ProtectedSyncKey, Pairs = config.SyncPairs
+            };
+            config.CharacterSyncs.Remove(character.ToString());
+        }
         config.SyncOwner = character;
-        Save();
-        Log.Warning($"[sync] another character - its own sync code ({config.SyncPairs.Count} pairs)");
-        return true;
+        config.ProtectedSyncKey = stored;
+        config.SyncPairs = pairs;
+        if(changed) Interface.SavePluginConfig(config);
+        syncFileWritten = text;
+        syncFileFor = character;
+        return key;
+    }
+
+    private void WriteSyncFile() {
+        if(syncFileFor == 0 || syncFileFor != config.SyncOwner) return;
+        var text = credentials.Serialize(new CharacterSync { ProtectedKey = config.ProtectedSyncKey, Pairs = config.SyncPairs });
+        if(text == syncFileWritten) return;
+        CredentialStore.Replace(SyncFileOf(syncFileFor), text, true);
+        syncFileWritten = text;
     }
 
     /// <summary>A pair says they're this character: taken if it's the code first seen on them (or one you added after
@@ -466,6 +512,11 @@ public sealed partial class Plugin {
         if(ImGui.IsItemHovered()) ImGui.SetTooltip("Connects to the Slappy & Grabby server, so the people you pair with see your grabs, leashes and phone - and you theirs.\nOff: only you see what you do.");
         if(config.SyncEnabled) changed |= DrawAutoPairToggle();
         if(walkProblem.Length > 0) ImGui.TextColored(new System.Numerics.Vector4(1f, 0.5f, 0.4f, 1f), walkProblem);
+        if(credentialsBlocked) {
+            ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), "Sync unavailable");
+            ImGui.TextWrapped(credentialProblem);
+            return changed;
+        }
         if(!config.SyncEnabled) {
             ImGui.TextDisabled("Not connected.");
             return changed;

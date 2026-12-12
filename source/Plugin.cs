@@ -340,9 +340,12 @@ public sealed class Settings : IPluginConfiguration {
     public System.Collections.Generic.List<AutoPairPref> AutoPairPrefs = new();   // (per auto pair: paused, no hand holding / leash requests)                       // auto-pair with people another sync plugin syncs you with (AutoPair.cs)        // (the dev's tools: unlocked by the dev key - /slappy devkey)
     // the sync code is per character: these two are the character logged in now's (SyncOwner's) - the others' are kept
     // in CharacterSyncs, and swapped in when you log in with them (Sync.cs)
-    public string SyncKey = string.Empty;       // our secret (the sync code is made from it); never shown
+    public string SyncKey = string.Empty;
+    public string ProtectedSyncKey = string.Empty;
+    public bool ShouldSerializeSyncKey() => string.IsNullOrEmpty(ProtectedSyncKey);
+    public string ProtectedDevKey = string.Empty;
     public System.Collections.Generic.List<SyncPair> SyncPairs = new();
-    public ulong SyncOwner;                     // the character (content id) SyncKey / SyncPairs are for - 0: the first one you log in with
+    public ulong SyncOwner;                     // the character (content id) ProtectedSyncKey / SyncPairs are for - 0: the first one you log in with
     public System.Collections.Generic.Dictionary<string, CharacterSync> CharacterSyncs = new();
     // each character's sync code, as first seen (their hash -> code): another code claiming them later isn't taken
     public System.Collections.Generic.Dictionary<string, CodePin> CodePins = new();
@@ -406,6 +409,7 @@ public sealed partial class Plugin : IDalamudPlugin {
 
     public Plugin() {
         config = Interface.GetPluginConfig() as Settings ?? new Settings();
+        InitializeCredentials();
         // (the leash skins: no glow - any tuned with some had it put to 0, once)
         if(!config.LeashGlowCleared) {
             if(config.LeashSkinLooks != null) foreach(var look in config.LeashSkinLooks.Values) if(look != null) look.Glow = 0;
@@ -767,9 +771,7 @@ public sealed partial class Plugin : IDalamudPlugin {
                 }
                 else if(arg.Equals("dev", StringComparison.OrdinalIgnoreCase)) { if(IsDev()) devWindow.Toggle(); }
                 else if(arg.StartsWith("devkey ", StringComparison.OrdinalIgnoreCase)) {
-                    config.DevKey = arg[7..].Trim();
-                    Save();
-                    if(IsDev()) Chat.Print("[Slappy & Grabby] dev tools on (/slappy dev).");
+                    SetDeveloperKey(arg[7..].Trim());
                 }
                 else if(arg.Equals("stop", StringComparison.OrdinalIgnoreCase) || arg.Equals("letgo", StringComparison.OrdinalIgnoreCase) || arg.Equals("let go", StringComparison.OrdinalIgnoreCase) ||
                         arg.Equals("let go all", StringComparison.OrdinalIgnoreCase) || arg.Equals("letgoall", StringComparison.OrdinalIgnoreCase)) {
@@ -877,7 +879,11 @@ public sealed partial class Plugin : IDalamudPlugin {
     }
 
     private void OpenSettings() => settingsWindow.IsOpen = true;
-    internal void Save() { Interface.SavePluginConfig(config); WriteSyncFile(); }
+    internal void Save() {
+        Interface.SavePluginConfig(config);
+        try { WriteSyncFile(); }
+        catch(Exception) { CredentialError("Could not save character sync data."); }
+    }
 
     // (each of the frame's steps on its own: one that fails doesn't stop the ones after it - said once every few
     // seconds, not every frame)
