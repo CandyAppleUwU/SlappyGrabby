@@ -687,6 +687,12 @@ public sealed partial class Plugin {
             changed |= ImGui.Checkbox("Kiss sounds##snd", ref config.SoundKiss);
             changed |= ImGui.Checkbox("DPS (18+) sounds##snd", ref config.SoundDps);
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("Moans, impacts, sucks and gags.");
+            ImGui.Indent();
+            ImGui.BeginDisabled(!config.SoundDps);
+            changed |= ImGui.Checkbox("Other people's DPS sounds##snd", ref config.SoundDpsOthers);
+            if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("The DPS sounds of people you're not in a DPS with - pairs' among themselves near you.\nOff: only yours and the ones you're in a DPS with are heard.");
+            ImGui.EndDisabled();
+            ImGui.Unindent();
             ImGui.Spacing();
             ImGui.SetNextItemWidth(220 * Scale);
             var percent = (int)MathF.Round(config.SoundVolume * 100);

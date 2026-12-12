@@ -109,7 +109,7 @@ public sealed partial class Plugin {
             var (sucks, gags, suckVolume, suckPick, gagPick, gagVolume) = BjSettingsOf(s.On);
             sucks &= suckVolume > 0.001f;
             gags &= gagVolume > 0.001f;
-            if(!sucks && !gags) continue;
+            if((!sucks && !gags) || !DpsSoundHeard(s.On)) continue;
             if(mouthSounds.TryGetValue(s.On, out var was) && now < was.BusyUntil) continue;
             var deep = s.Inside >= ThroatDepthsFor(s.On).From;
             var gag = gags && deep && (!sucks || random.NextDouble() < 0.75);
