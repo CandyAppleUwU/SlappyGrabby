@@ -53,7 +53,8 @@ public sealed partial class Plugin {
             // (a GPose pair another plugin put there - IPC: its timing is that plugin's, not started over here)
             if(lineUp == null && config.AutoAlign && !dpsPoseByIpc.Contains((from, on))) {
                 // (you and everyone in a DPS with you started over together - nobody else's)
-                animSyncs.Enqueue((me, 0));
+                // (you in a pair the other plugin put there too: your timing is its, so only the new partner starts over)
+                if(!dpsPoseByIpc.Any(k => k.Giver == me || k.Receiver == me)) animSyncs.Enqueue((me, 0));
                 foreach(var (a, b, _, _) in dpsNow) {
                     if(dpsPoseByIpc.Contains((a, b))) continue;   // (nor the other plugin's partners)
                     if(a == me && b != me) animSyncs.Enqueue((b, 0));
