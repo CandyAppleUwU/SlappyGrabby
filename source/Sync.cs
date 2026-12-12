@@ -309,7 +309,7 @@ public sealed partial class Plugin {
                     }
                     break;
                 case "autopairs":
-                    ReceiveAutoPairs(root);
+                    if(config.SyncEnabled && config.AutoPair) ReceiveAutoPairs(root);
                     break;
                 case "error":
                     syncProblem = Str(root, "msg");
@@ -352,10 +352,10 @@ public sealed partial class Plugin {
         var style = ImGui.GetStyle();
         var scale = UiScale;
         var width = ImGui.GetFrameHeight() + style.ItemInnerSpacing.X + ImGui.CalcTextSize("Connect to sync").X;
-        if(!config.SyncEnabled) return width;
         var auto = ImGui.GetFrameHeight() + style.ItemInnerSpacing.X + ImGui.CalcTextSize("Auto-pair with sync plugin pairs around you").X;
-        if(config.AutoPair) auto += style.ItemSpacing.X + ImGui.CalcTextSize(autoFound.Count > 0 ? $"({string.Join(", ", autoFound.Distinct())})" : "(no sync plugin found)").X;
+        if(config.SyncEnabled && config.AutoPair) auto += style.ItemSpacing.X + ImGui.CalcTextSize(autoFound.Count > 0 ? $"({string.Join(", ", autoFound.Distinct())})" : "(no sync plugin found)").X;
         width = MathF.Max(width, auto);
+        if(!config.SyncEnabled) return width;
         width = MathF.Max(width, 140 * scale + style.ItemSpacing.X + ImGui.CalcTextSize("Add pair").X + style.FramePadding.X * 2);
         if(config.SyncPairs.Count > 0) width = MathF.Max(width, PairsNaturalWidth());
         return width;
@@ -464,10 +464,10 @@ public sealed partial class Plugin {
         var changed = false;
         if(ImGui.Checkbox("Connect to sync", ref config.SyncEnabled)) changed = true;
         if(ImGui.IsItemHovered()) ImGui.SetTooltip("Connects to the Slappy & Grabby server, so the people you pair with see your grabs, leashes and phone - and you theirs.\nOff: only you see what you do.");
-        if(config.SyncEnabled) changed |= DrawAutoPairToggle();
+        changed |= DrawAutoPairToggle();
         if(walkProblem.Length > 0) ImGui.TextColored(new System.Numerics.Vector4(1f, 0.5f, 0.4f, 1f), walkProblem);
         if(!config.SyncEnabled) {
-            ImGui.TextDisabled("Not connected.");
+            ImGui.TextWrapped("Sync is off. Turning it on sends the server a hashed ID of your character and the world and zone you're in. Auto-pair waits for sync.");
             return changed;
         }
         var status = sync?.Status ?? "Waiting for your character";

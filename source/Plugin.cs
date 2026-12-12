@@ -38,7 +38,7 @@ public sealed class Settings : IPluginConfiguration {
     public bool ReachTo8;                       // (once: everyone's reach taken up to the new 8 m - it was 4.5)
     // what someone you haven't set anything for starts with (the cog's Consent tab): asked each time unless ticked - grabs and slaps shown unless unticked
     public bool DefHandsOk, DefLeashOk, DefCarryOk, DefKissOk, DefUndressOk, DefDpsOk;
-    public bool DefTouchOk = true;
+    public bool DefTouchOk;
     // (a default left unticked: its requests said no to at once - no prompt shown. Only while that default's unticked)
     public bool AutoDenyHands, AutoDenyLeash, AutoDenyCarry, AutoDenyKiss, AutoDenyUndress, AutoDenyDps;
     public float MaxDistance = 8f;            // camera to body, metres (times the character's size)
@@ -333,10 +333,10 @@ public sealed class Settings : IPluginConfiguration {
     public bool PairCopies = true;              // a synced pair you lead: a copy of them walks with you on your screen (smooth; their mods on it)
     public bool MatchFacing = true;             // test: walking with a pair / click-to-move keeps the facing (strafing / backpedalling) instead of turning to run
     public bool FollowWhenLed = true;           // a pair holding your hand walks off: your game follows them (/follow)
-    public bool SyncEnabled = true;
+    public bool SyncEnabled = false;
     public string SyncServer = string.Empty;    // empty: the default server
     public string DevKey = string.Empty;
-    public bool AutoPair = true;
+    public bool AutoPair = false;
     public System.Collections.Generic.List<AutoPairPref> AutoPairPrefs = new();   // (per auto pair: paused, no hand holding / leash requests)                       // auto-pair with people another sync plugin syncs you with (AutoPair.cs)        // (the dev's tools: unlocked by the dev key - /slappy devkey)
     // the sync code is per character: these two are the character logged in now's (SyncOwner's) - the others' are kept
     // in CharacterSyncs, and swapped in when you log in with them (Sync.cs)
@@ -537,8 +537,6 @@ public sealed partial class Plugin : IDalamudPlugin {
             Save();
         }
         if(config.Version < 15) {
-            // (the sync defaults, as set in game: connected, walking with pairs, slow-walking hand in hand, copies, keeping facing)
-            config.SyncEnabled = true;
             config.FollowWhenLed = true;
             config.WalkWithPair = true;
             config.ClickMoveTest = false;
@@ -568,7 +566,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             config.RueBelly = false; config.ThighJiggleBones = false;
             config.Self = true; config.Others = true;
             config.Strength = 1f; config.PullLimit = 1f; config.Bounce = 1f;
-            config.SyncEnabled = true; config.FollowWhenLed = true; config.WalkWithPair = true; config.WalkWhenHolding = true;
+            config.FollowWhenLed = true; config.WalkWithPair = true; config.WalkWhenHolding = true;
             config.LeadTrail = 0.05f; config.LeadStart = 0.4f; config.LeadSettle = 1f; config.LeadDrag = 0.08f;
             config.PairCopies = true; config.MatchFacing = true;
             config.MaxDistance = 8f; config.ClickTime = 0.18f;
@@ -582,8 +580,6 @@ public sealed partial class Plugin : IDalamudPlugin {
             Save();
         }
         if(config.Version < 19) {
-            // (auto-pair with sync plugin pairs around you: on to start with)
-            config.AutoPair = true;
             config.Version = 19;
             Save();
         }

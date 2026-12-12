@@ -361,6 +361,7 @@ public sealed partial class Plugin {
         }
 
         private void DrawOnlineCount() {
+            if(!plugin.config.SyncEnabled) { ImGui.TextDisabled("Sync is off."); return; }
             plugin.KeepOnlineCount();
             ImGui.TextDisabled("Connected to sync:");
             ImGui.SameLine();
