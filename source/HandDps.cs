@@ -10,8 +10,8 @@ namespace GrabbySlappy;
 // arm reaching it, the fingers round it as any grip on a penis (Hands.cs) - and strokes it up and down on its own, as
 // fast and as much of the shaft as the owner has set. Pairs see the hand as they see any hand of theirs; a stroke
 // coming back down: the giver maybe moans, their face reacts.
-// On a woman with no shaft showing, the hand fingers her instead: two fingers in her pussy (her DPS spot), in and out
-// along its way in - each in-out hers: her moan, her face.
+// On a woman with no shaft showing, the hand fingers her instead: down over her mound, rubbing her and curling a finger
+// into her pussy (her DPS spot) by turns, as the user posed it - each in-out hers: her moan, her face.
 public sealed partial class Plugin {
     // (each hand stroking: whose hands - yours, or in GPose anyone's - and which; whose shaft, the hold, how far into its stroke)
     private readonly Dictionary<(nint On, int Side), (nint From, HandHold Hold)> handDps = new();
@@ -61,10 +61,46 @@ public sealed partial class Plugin {
 
     // (how much her pussy opens round two fingers: as a DPS's weight - HoleOpen.cs; at most half way)
     private const float FingerOpen = 0.5f;
-    // (the hand turned from pointing straight in at most this far: over her front from above, the fingers hooked back in)
-    private const float FingerTurnMost = 150 * MathF.PI / 180;
-    // (the middle fingertip this near the way in's line (metres), and past the entrance: in her)
-    private const float FingerInWithin = 0.015f;
+    // (the middle fingertip this near where the hand's shape puts it (metres): in her)
+    private const float FingerInWithin = 0.02f;
+
+    /// <summary>A fingering hand as the user posed it (docs/fingering-poses): her left hand on her, in her pussy's frame -
+    /// centimetres, hers: (in, toward her clit, her left). The knuckle and wrist are the middle finger's knuckle and the
+    /// wrist; Middle, Last and Tip its middle joint, last joint and tip - on her middle line, the finger along her slit;
+    /// the bends the middle finger's at its knuckle, middle and last joints (degrees: for a hand without the last joint's
+    /// bone). The palm faces her (flat on her front).</summary>
+    private readonly record struct FingerPose(Vector3 Knuckle, Vector3 Wrist, Vector3 Middle, Vector3 Last, Vector3 Tip, float KnuckleBend, float MiddleBend, float LastBend);
+
+    // (out: rubbing her - the hand down over her mound, the fingers along her slit - pose 1, standing, the right hand mirrored;
+    // in: fingering - the middle finger curled in more, a come-hither of about 2 cm - pose 2, the left hand. Both 1.5 cm
+    // further in than posed: as posed, a bit low)
+    private static readonly FingerPose FingerRubbing = new(new(3.3f, 12.0f, 0.3f), new(9.4f, 15.0f, 3.5f), new(1.3f, 8.5f, 0f), new(1.1f, 6.5f, 0f), new(0.8f, 4.9f, 0f), 37f, 25f, 5f);
+    private static readonly FingerPose FingerInside = new(new(3.9f, 9.6f, 1.0f), new(10.3f, 11.0f, 4.8f), new(0.9f, 7.3f, 0f), new(1.6f, 5.3f, 0f), new(2.3f, 3.7f, 0f), 26f, 72f, 5f);
+
+    // (the fingering hand's fingers as the user's own were - each joint's local turn, x y z w: the left from pose 2, the
+    // right from pose 1; the index and middle are aimed after (FingeringHand), the rest stay so - ring and little lying
+    // along, the thumb in. A joint not captured is left as the game has it)
+    private static readonly (string Joint, Quaternion Local)[][] FingerHandLocals = {
+        new (string, Quaternion)[] {
+            ("j_oya_a", new(0.9716f, -0.1628f, 0.1350f, 0.1067f)), ("j_oya_b", new(0f, 0f, -0.2121f, 0.9773f)),
+            ("j_hito_a", new(0.6655f, 0.2636f, -0.1202f, 0.6878f)), ("j_hito_b", new(0.0196f, 0.0646f, -0.2723f, 0.9598f)),
+            ("j_naka_a", new(0.6364f, 0.1835f, -0.0702f, 0.7459f)), ("j_naka_b", new(0.0395f, 0.0252f, -0.6098f, 0.7911f)),
+            ("j_kusu_a", new(0.6862f, 0.1767f, -0.2489f, 0.6603f)), ("j_kusu_b", new(0.0167f, 0.0108f, -0.2827f, 0.9590f)),
+            ("j_ko_a", new(0.6473f, 0.1069f, -0.1603f, 0.7375f)), ("j_ko_b", new(0.0297f, 0.0354f, -0.3930f, 0.9184f)),
+        },
+        new (string, Quaternion)[] {
+            ("j_oya_a", new(-0.9207f, 0.3444f, -0.0850f, 0.1631f)), ("j_oya_b", new(-0.0338f, -0.1040f, 0.1627f, 0.9806f)),
+            ("j_hito_a", new(-0.6984f, 0.0271f, 0.1440f, 0.7006f)), ("j_hito_b", new(0.0156f, -0.0017f, -0.0063f, 0.9999f)), ("iv_hito_c", new(-0.0014f, 0.0435f, 0.1059f, 0.9934f)),
+            ("j_naka_a", new(-0.6322f, -0.2342f, -0.1609f, 0.7208f)), ("j_naka_b", new(0.0125f, -0.0450f, -0.2143f, 0.9757f)), ("iv_naka_c", new(-0.0002f, 0.0112f, -0.0099f, 0.9999f)),
+            ("j_kusu_a", new(-0.6764f, -0.1769f, -0.1886f, 0.6897f)), ("j_kusu_b", new(-0.0051f, 0.0296f, -0.2564f, 0.9661f)), ("iv_kusu_c", new(0.0002f, 0.0017f, -0.0257f, 0.9997f)),
+            ("j_ko_a", new(-0.6889f, -0.0480f, -0.1151f, 0.7141f)), ("j_ko_b", new(-0.0140f, 0.0012f, -0.0057f, 0.9999f)), ("iv_ko_c", new(0.0031f, -0.0259f, 0.1358f, 0.9904f)),
+        },
+    };
+    // (the body the shapes were posed on - the user's own: her KissUnit (n_hara's rest height over
+    // CarryData.CarriedHipsHigh), measured in game 2026-12-12; 0 would take every race's as hers)
+    private const float FingerShapeUnit = 1.0514f;
+    // (the index alongside the middle finger: aimed at its spots moved this far - toward her right, for the left hand)
+    private static readonly Vector3 FingerIndexBeside = new(0f, 0f, -1.2f);
 
     /// <summary>The fingers are in her (measured as posed, just now): only then does she open, as deep as they are.</summary>
     private bool FingersIn(HandHold hold) => hold.FingerIn && hold.FingerInFrame >= renderFrame - 3;
@@ -93,81 +129,63 @@ public sealed partial class Plugin {
         return true;
     }
 
-    /// <summary>The middle finger past its knuckle (your model space): the first bone (knuckle to the middle joint) and the
-    /// rest to its tip.</summary>
-    private static unsafe (float Near, float Far) FingerParts(Body body, hkaPose* pose, int side) {
-        var s = SideName[side];
-        if(!Read(pose, BoneIndex(body, pose, $"j_naka_a_{s}"), out var knuckle, out _) || !Read(pose, BoneIndex(body, pose, $"j_naka_b_{s}"), out var middle, out _)) return (0.035f, 0.045f);
-        var near = Vector3.Distance(knuckle, middle);
-        // (no bone at the tip: the last bit as long as the joint before it - about; no last joint: a bit longer than the first)
-        var far = Read(pose, BoneIndex(body, pose, $"iv_naka_c_{s}"), out var last, out _) ? Vector3.Distance(middle, last) * 1.8f : near * 1.1f;
-        // (the whole kept to 3 - 15 cm: the near part as measured, at most most of it)
-        var length = Math.Clamp(near + far, 0.03f, 0.15f);
-        near = MathF.Min(near, length * 0.8f);
-        return (near, length - near);
-    }
-
-    /// <summary>The middle fingertip as posed (your model space) - where <see cref="FingerParts"/> has it: past the last
-    /// joint as far again as 0.8 of it, or past the middle joint 1.1 of the first bone (the way the middle joint's turned:
-    /// the first bone's line in its own turn, carried by the middle one's - bent there too).</summary>
+    /// <summary>The middle fingertip as posed (your model space): past the last joint 0.8 of the bone before it, or past the
+    /// middle joint 1.1 of the first bone - the way that last joint's turned (<see cref="TipWay"/>: bent there too).</summary>
     private static unsafe bool FingerTip(Body body, hkaPose* pose, int side, out Vector3 tip) {
         tip = default;
         var s = SideName[side];
         if(!Read(pose, BoneIndex(body, pose, $"j_naka_a_{s}"), out var knuckle, out var knuckleTurn) || !Read(pose, BoneIndex(body, pose, $"j_naka_b_{s}"), out var middle, out var middleTurn)) return false;
-        if(Read(pose, BoneIndex(body, pose, $"iv_naka_c_{s}"), out var last, out _)) tip = last + (last - middle) * 0.8f;
-        else tip = middle + Vector3.Transform(Vector3.Transform(middle - knuckle, Quaternion.Inverse(knuckleTurn)), middleTurn) * 1.1f;
+        if(Read(pose, BoneIndex(body, pose, $"iv_naka_c_{s}"), out var last, out var lastTurn)) tip = last + TipWay(middle, middleTurn, last, lastTurn) * 0.8f;
+        else tip = middle + TipWay(knuckle, knuckleTurn, middle, middleTurn) * 1.1f;
         return true;
     }
 
-    // (the fingering hand's own shape: the peace sign's fingers - index and middle straight, ring and little curled in -
-    // with the L's thumb, straight out; made once)
-    private static float[]? fingeringShape;
+    /// <summary>A finger's last bone's way on (no bone at its end): the bone before it, in that one's own turn, carried by
+    /// the last one's - as long as the bone before.</summary>
+    private static Vector3 TipWay(Vector3 before, Quaternion beforeTurn, Vector3 at, Quaternion atTurn) =>
+        Vector3.Transform(Vector3.Transform(at - before, Quaternion.Inverse(beforeTurn)), atTurn);
 
-    /// <summary>Fingering: index and middle together along the way in (bent at the knuckles by however much the hand's
-    /// turned from it, up to 90 degrees, the middle joints the rest - curled a little more the deeper they are), ring and
-    /// little curled into the palm, the thumb out on the palm side toward her clit.</summary>
-    private unsafe void FingeringHand(Body body, hkaPose* pose, int side, Vector3 way, Vector3 clit, float deep, HashSet<int> touched) {
-        if(fingeringShape == null) {
-            var shape = (float[])BuiltInSignShapes["peace"].Clone();
-            Array.Copy(BuiltInSignShapes["l"], shape, 12);   // (the thumb's two joints)
-            fingeringShape = shape;
+    /// <summary>Fingering: every finger as the user's own were (<see cref="FingerHandLocals"/>), then index and middle
+    /// together, their joints aimed at the hand's shape's spots for them (your model space: the middle finger's middle joint,
+    /// last joint and tip - <see cref="FingerPose"/>, blended between rubbing and in her - the index's moved by
+    /// <paramref name="indexBeside"/>); a hand without the last joints' bones bent at its knuckles, middle and last joints
+    /// instead (radians, toward the palm).</summary>
+    private unsafe void FingeringHand(Body body, hkaPose* pose, int side, Vector3 middleAt, Vector3 lastAt, Vector3 tipAt, Vector3 indexBeside,
+                                      float knuckleBend, float middleBend, float lastBend, HashSet<int> touched) {
+        // (each joint's own turn set, in the order listed - a finger's from its knuckle out: each one under the one before)
+        foreach(var (joint, local) in FingerHandLocals[side]) {
+            var bone = BoneIndex(body, pose, $"{joint}_{SideName[side]}");
+            if(bone < 0 || bone >= pose->Skeleton->ParentIndices.Length || !Read(pose, bone, out var jointAt, out var jointTurn) ||
+               !Read(pose, pose->Skeleton->ParentIndices[bone], out _, out var parentTurn)) continue;
+            var wanted = Quaternion.Normalize(parentTurn * local);
+            RotateSubtree(body, pose, bone, jointAt, Quaternion.Normalize(wanted * Quaternion.Inverse(jointTurn)), touched);
         }
-        PoseSignFingers(body, pose, side, fingeringShape, touched);
         if(!HandFrame(body, pose, side, out var f, out var n, out var sAxis)) return;
         var s = SideName[side];
         var mirror = side == 0 ? -1f : 1f;   // (+: the little finger's side, as the shapes have it)
-        // (the way in from the hand's line, toward the palm: the knuckles bend that far - a little back past straight at
-        // most - and past 90 degrees (the hand over her front, from above) the middle joints the rest, hooking back into her)
-        var bend = MathF.Atan2(Vector3.Dot(way, n), Vector3.Dot(way, f));
-        var knuckleBend = Math.Clamp(bend, -20 * MathF.PI / 180, MathF.PI / 2);
-        var middleBend = Math.Clamp(bend - MathF.PI / 2, 0f, 70 * MathF.PI / 180);
-        var along = f * MathF.Cos(knuckleBend) + n * MathF.Sin(knuckleBend);
-        var hinge = SafeNormal(Vector3.Cross(f, n), sAxis);   // (the fingers' joints: they all bend round this)
-        var allBend = knuckleBend + middleBend;
-        var curlToward = n * MathF.Cos(allBend) - f * MathF.Sin(allBend);   // (the fingers' own palm side, once bent: they curl round the same hinge, however far bent)
-        // (the index leaning in a little against the middle one)
-        foreach(var (finger, lean) in new[] { ("hito", 0.04f), ("naka", 0f) }) {
+        var hinge = SafeNormal(Vector3.Cross(f, n), sAxis);   // (the fingers' joints: they all bend round this, toward the palm)
+        Vector3 Bent(float by) => f * MathF.Cos(by) + n * MathF.Sin(by);   // (the hand's line, bent that far toward the palm)
+        // (the index alongside the middle one, leaning in a little against it)
+        foreach(var (finger, lean, beside) in new[] { ("hito", 0.04f, indexBeside), ("naka", 0f, Vector3.Zero) }) {
             var knuckle = BoneIndex(body, pose, $"j_{finger}_a_{s}");
-            if(!Read(pose, knuckle, out var at, out _) || !Read(pose, BoneIndex(body, pose, $"j_{finger}_b_{s}"), out var next, out _)) continue;
-            RotateSubtree(body, pose, knuckle, at, FromTo(next - at, SafeNormal(along + sAxis * lean * mirror, along)), touched);
             var middle = BoneIndex(body, pose, $"j_{finger}_b_{s}");
-            if(middleBend > 0.001f && Read(pose, middle, out var middleAt, out _))
-                RotateSubtree(body, pose, middle, middleAt, Quaternion.CreateFromAxisAngle(hinge, middleBend), touched);
-            // ("come hither": the last two joints curled a little more the deeper in - 18 degrees at the deepest, no more,
-            // or the tips came out through her)
-            Curl(body, pose, new[] { $"j_{finger}_b_{s}", $"iv_{finger}_c_{s}" }, curlToward, 9f * Math.Clamp(deep, 0f, 1f), touched);
-        }
-        // the thumb: toward her clit, as far round from straight out as a thumb goes (the hand over her front, from above:
-        // her clit's under the palm by the knuckles - the thumb turns down toward it, 60 degrees at most, and lies along
-        // her mound when it's further round than that)
-        var thumb = BoneIndex(body, pose, $"j_oya_a_{s}");
-        if(Read(pose, thumb, out var thumbAt, out _) && Read(pose, BoneIndex(body, pose, $"j_oya_b_{s}"), out var thumbNext, out _)) {
-            var now = SafeNormal(thumbNext - thumbAt, f);
-            var toClit = SafeNormal(clit - thumbAt, now);
-            var apart = MathF.Acos(Math.Clamp(Vector3.Dot(now, toClit), -1f, 1f));
-            const float most = 60 * MathF.PI / 180;
-            var want = apart <= most ? toClit : Vector3.Transform(now, Quaternion.Slerp(Quaternion.Identity, FromTo(now, toClit), most / apart));
-            RotateSubtree(body, pose, thumb, thumbAt, FromTo(now, want), touched);
+            var last = BoneIndex(body, pose, $"iv_{finger}_c_{s}");
+            var leanWay = sAxis * lean * mirror;
+            if(!Read(pose, knuckle, out var at, out _) || !Read(pose, middle, out var next, out _)) continue;
+            // (each joint at its spot, one after another - from its own knuckle: the hand's where the arm put it)
+            if(Read(pose, last, out _, out _)) {
+                RotateSubtree(body, pose, knuckle, at, FromTo(next - at, middleAt + beside - at), touched);
+                if(!Read(pose, middle, out var bAt, out var bTurn) || !Read(pose, last, out var cAt, out _)) continue;
+                RotateSubtree(body, pose, middle, bAt, FromTo(cAt - bAt, lastAt + beside - bAt), touched);
+                if(!Read(pose, middle, out bAt, out bTurn) || !Read(pose, last, out cAt, out var cTurn)) continue;
+                RotateSubtree(body, pose, last, cAt, FromTo(TipWay(bAt, bTurn, cAt, cTurn), tipAt + beside - cAt), touched);
+                continue;
+            }
+            // (no last joint's bone: bent by the shape's angles - the knuckle aimed, the middle joint turned (it holds the rest))
+            var first = Bent(knuckleBend);
+            RotateSubtree(body, pose, knuckle, at, FromTo(next - at, SafeNormal(first + leanWay, first)), touched);
+            if(middleBend + lastBend > 0.001f && Read(pose, middle, out var bendAt, out _))
+                RotateSubtree(body, pose, middle, bendAt, Quaternion.CreateFromAxisAngle(hinge, middleBend + lastBend), touched);
         }
     }
 
@@ -300,7 +318,10 @@ public sealed partial class Plugin {
                 going.Hold.StrokePhase = phase;
                 going.Hold.StartT = going.Hold.GripT;
                 going.Hold.GripGoal = float.NaN;
-                going.Hold.StrokeNudge = new Vector2(Math.Clamp(stroke.Left, -0.1f, 0.1f), Math.Clamp(stroke.Up, -0.1f, 0.1f));
+                // (moved off the shaft - or, fingering, off her pussy: its own, so a shaft's don't carry over)
+                going.Hold.StrokeNudge = going.Hold.Finger ? new Vector2(Math.Clamp(stroke.FingerLeft, -0.05f, 0.05f), Math.Clamp(stroke.FingerForward, -0.05f, 0.05f))
+                    : new Vector2(Math.Clamp(stroke.Left, -0.1f, 0.1f), Math.Clamp(stroke.Up, -0.1f, 0.1f));
+                going.Hold.FingerHigh = going.Hold.Finger ? Math.Clamp(stroke.FingerHigh, -0.05f, 0.05f) : 0f;
                 // (stroking only: where it's gripped from, the thumb's end, how thick it's taken - none of it fingering)
                 if(going.Hold.Finger) continue;
                 going.Hold.GripFrom = Math.Clamp(stroke.From, 0, 2);
@@ -509,7 +530,22 @@ public sealed partial class Plugin {
             var amount = set.Amount * 100f;
             ImGui.SetNextItemWidth(width);
             if(ImGui.SliderFloat("Amount", ref amount, 10f, 100f, "%.0f%% of it")) { set.Amount = amount / 100f; changed = true; }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("On a shaft: how much of it the strokes take.\nOn a pussy: how deep the fingers go.");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("On a shaft: how much of it the strokes take.\nOn a pussy: from rubbing her (low) to the fingers in (high).");
+            // fingering: the hand moved off her pussy - its own, apart from a shaft's
+            ImGui.TextDisabled("Fingering");
+            var fingerLeft = set.FingerLeft * 100f;
+            ImGui.SetNextItemWidth(width);
+            if(ImGui.SliderFloat("Left / right##finger", ref fingerLeft, -5f, 5f, "%.1f cm")) { set.FingerLeft = fingerLeft / 100f; changed = true; }
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Toward her left (+) or her right (-).");
+            var fingerHigh = set.FingerHigh * 100f;
+            ImGui.SetNextItemWidth(width);
+            if(ImGui.SliderFloat("Up / down##finger", ref fingerHigh, -5f, 5f, "%.1f cm")) { set.FingerHigh = fingerHigh / 100f; changed = true; }
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Up into her (+) or down, toward her feet standing (-).");
+            var fingerForward = set.FingerForward * 100f;
+            ImGui.SetNextItemWidth(width);
+            if(ImGui.SliderFloat("Forward / back##finger", ref fingerForward, -5f, 5f, "%.1f cm")) { set.FingerForward = fingerForward / 100f; changed = true; }
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Toward her clit (+) or her butt (-).");
+            ImGui.TextDisabled("Stroking");
             ImGui.SetNextItemWidth(width);
             changed |= ImGui.Combo("Grip from", ref set.From, HandStrokeFroms, HandStrokeFroms.Length);
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("Stroking only.");

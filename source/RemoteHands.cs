@@ -26,6 +26,7 @@ public sealed partial class Plugin {
         public float Tilt = float.NaN;
         public float Speed = float.NaN, Amount, Phase;
         public Vector2 Nudge;
+        public float FingerHigh;    // (fingering: up into her - its own key, "gh": an older client takes "gn" only as two)
         public float Thick;
         public bool ThumbToBase;
         public bool Finger;         // (a hand DPS fingering her - no shaft: her pussy's spot)
@@ -225,6 +226,7 @@ public sealed partial class Plugin {
                 if(hold.ThumbToBase) text.Append(",\"gb\":1");
                 if(hold.StrokeThick != 0) text.Append(",\"gk\":").Append(F(hold.StrokeThick));
                 if(hold.StrokeNudge != Vector2.Zero) text.Append(",\"gn\":[").Append(F(hold.StrokeNudge.X)).Append(',').Append(F(hold.StrokeNudge.Y)).Append(']');
+                if(hold.FingerHigh != 0) text.Append(",\"gh\":").Append(F(hold.FingerHigh));
                 if(hold.ClickedVertex >= 0 && hold.ClickedCloud is { } cloud && hold.ClickedVertex < cloud.Vertices.Count) {
                     var rest = cloud.Vertices[hold.ClickedVertex].Rest;
                     text.Append(",\"c\":[").Append(F(rest.X)).Append(',').Append(F(rest.Y)).Append(',').Append(F(rest.Z)).Append(']');
@@ -341,6 +343,8 @@ public sealed partial class Plugin {
             if(h.TryGetProperty("gn", out var gn) && gn.ValueKind == JsonValueKind.Array && gn.GetArrayLength() == 2 &&
                gn[0].TryGetSingle(out var nx) && gn[1].TryGetSingle(out var ny) && float.IsFinite(nx) && float.IsFinite(ny))
                 w.Nudge = new Vector2(Math.Clamp(nx, -0.1f, 0.1f), Math.Clamp(ny, -0.1f, 0.1f));
+            var highBy = Num(h, "gh", 0f);
+            w.FingerHigh = float.IsFinite(highBy) ? Math.Clamp(highBy, -0.05f, 0.05f) : 0f;
             w.Wheel = Math.Clamp(w.Wheel, HandCloser, HandFurther);
             w.Elbow = Math.Clamp(Num(h, "e", 0), -150f, 150f);
             w.SlapId = Int(h, "sl", 0);
@@ -614,6 +618,7 @@ public sealed partial class Plugin {
                 hold.ElbowTwist = w.Elbow;
                 hold.GripFrom = w.GripFrom;
                 hold.StrokeNudge = w.Nudge;
+                hold.FingerHigh = w.FingerHigh;
                 hold.StrokeThick = w.Thick;
                 hold.ThumbToBase = w.ThumbToBase;
                 if(w.Stroking) hold.Stroking = true;   // (stroking on their screen: stroking here too - not left to whether this DPS is known here)
