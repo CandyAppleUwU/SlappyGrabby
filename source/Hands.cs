@@ -2518,7 +2518,7 @@ public sealed partial class Plugin {
             var ownSteady = config.SteadyElbows && hold.Actor == actor && def.Kind != ZoneKind.Hand && !hold.Slap && lastPole != Vector3.Zero;
             // natural arms (the penis grip - NaturalArm.cs): the hand's turn wanted, whatever the forearm does, and where the
             // palm sits on the hand - the wrist's spot from the start
-            var natural = config.NaturalArms && grip ? NaturalArmRest(body, pose, side, upper, fore, hand) : null;
+            var natural = grip ? NaturalArmRest(body, pose, side, upper, fore, hand) : null;
             var handGoal = Quaternion.Identity;
             var palmOnHand = Vector3.Zero;
             if(natural != null) {

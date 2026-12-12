@@ -235,11 +235,9 @@ public sealed partial class Plugin {
                 if(ImGui.IsItemHovered()) ImGui.SetTooltip("Penis grip: swings the elbow a little (75 degrees at most) if the arm would sink into your\nwaist / belly / hips. A light touch and the shoulder / armpit don't count.");
                 changed |= Slider("Arm thickness", ref config.ArmClearance, 0.3f, 2.5f, "%.2f", "How thick the arm counts as when keeping it out of the body (1 = about 8 cm upper arm, 6.5 cm forearm).");
                 changed |= Slider("Elbow speed", ref config.ElbowEase, 1f, 30f, "%.0f", "How quickly the elbow follows (higher: snappier, lower: smoother).");
-                changed |= ImGui.Checkbox("Natural arms (shaft grip)", ref config.NaturalArms);
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("On: the elbow swings round so the wrist stays inside the game's joint ranges, and the forearm\nand the wrist / elbow helper bones turn as the game's own animations turn them. Off: the old arm.");
                 if(ImGui.Button("Reset elbow")) {
                     config.ElbowOut = 1f; config.ElbowDown = 0.5f; config.ElbowBack = 0.35f; config.ElbowTurn = 0;
-                    config.AvoidBody = false; config.ArmClearance = 1f; config.ElbowEase = 6f; config.NaturalArms = true;
+                    config.AvoidBody = false; config.ArmClearance = 1f; config.ElbowEase = 6f;
                     changed = true;
                 }
                 ImGui.SameLine();
