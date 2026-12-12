@@ -100,6 +100,8 @@ public sealed partial class Plugin {
         public bool SlapGroup;              // (one of a group slap's two hands)
         public nint Slapper;                // (a pair's slap: whose hand it is - its side of the penis is theirs)
         public int GripFrom;
+        public float GripTopRoom = GripTopStart;   // ("The top" / "Underneath": how far round from the side grip the hand turns toward it, degrees - natural arms widen / narrow it by the wrist's bend)
+        public int GripTopFrom;                     // (the GripFrom that room is for: another, and it starts afresh)
         public int GripAroundThumb;
         public Vector3 StrokeAt, StrokeDir;  // (a stroking hand: where on the shaft, eased - in the shaft owner's own frame)
         public bool StrokeKnown;
@@ -759,11 +761,28 @@ public sealed partial class Plugin {
         // where round the shaft the hand is: eased there, never jumped - the arm moving (or the shoulder going over the
         // shaft's line, where that way swings right round) slid the hand round it, not flipped it to the other side
         var wantAround = MathF.Atan2(Vector3.Dot(hand, y), Vector3.Dot(hand, x));
+        if(hold.GripTopFrom != hold.GripFrom) { hold.GripTopFrom = hold.GripFrom; hold.GripTopRoom = GripTopStart; }
         if(hold.GripFrom is 1 or 2) {
             // (over the top: the palm faces down onto it - the fingers across it, curling round its far side; underneath: up)
             var thumbNow = hold.GripThumb != 0 ? hold.GripThumb : 1;
             var fingersAcross = (side == 1 ? 1f : -1f) * thumbNow * (hold.GripFrom == 1 ? -1f : 1f);
-            wantAround = fingersAcross > 0 ? 0f : MathF.PI;
+            // (turned there from the side grip - where the arm comes from - only as far as GripTopRoom: all the way, an
+            // upright shaft's top can be the side facing your own belly, and the arm reached in to it)
+            var toward = (fingersAcross > 0 ? 0f : MathF.PI) - wantAround;
+            while(toward > MathF.PI) toward -= 2 * MathF.PI;
+            while(toward < -MathF.PI) toward += 2 * MathF.PI;
+            // (well round to the other side: the way round it's turned already, not whichever is a hair shorter this frame)
+            if(MathF.Abs(toward) > 120 * MathF.PI / 180 && hold.GripAroundKnown) {
+                var turned = hold.GripAround - wantAround;
+                while(turned > MathF.PI) turned -= 2 * MathF.PI;
+                while(turned < -MathF.PI) turned += 2 * MathF.PI;
+                if(MathF.Abs(turned) > 1e-3f && MathF.Sign(turned) != MathF.Sign(toward)) toward -= 2 * MathF.PI * MathF.Sign(toward);
+            }
+            // (never wider than it takes to get there: widened past that while the wrist was easy, it took seconds to
+            // narrow back before the hand moved at all once the wrist wasn't)
+            hold.GripTopRoom = MathF.Min(hold.GripTopRoom, MathF.Abs(toward) * 180 / MathF.PI + 5);
+            var room = Math.Clamp(hold.GripTopRoom, 0f, 180f) * MathF.PI / 180;
+            wantAround += Math.Clamp(toward, -room, room);
             // (the thumb's end changed - the hand turned over to its own side: the turn-over swings the palm round, so
             // the way round the shaft goes there at once - not a second, slower swing on top of it)
             if(hold.GripAroundThumb != thumbNow) { hold.GripAround = wantAround; hold.GripAroundKnown = true; hold.GripAroundThumb = thumbNow; }
@@ -842,6 +861,9 @@ public sealed partial class Plugin {
     }
 
     private const float GripContact = 0.22f;
+    // "The top" / "Underneath" turned from the side grip: this far to start with (and always, without natural arms); then
+    // natural arms keep the wrist inside about what the game's own clips bend it (Knowledge Vault, Arm and Leg Joint Ranges)
+    private const float GripTopStart = 45f, WristEasyBend = 50f, WristEasySide = 45f;
     private const float ThumbOntoShaftBend = 45f;   // (the thumb's turn onto the shaft at a full curl - degrees)   // (the shaft this much of the hand's length nearer the knuckles than the palm's middle)
 
     /// <summary>The hand's length: wrist to the middle finger's knuckle (your model space).</summary>
@@ -1754,6 +1776,16 @@ public sealed partial class Plugin {
         if(keepTwist) {
             hold.NaturalTwist = arm.Twist; hold.HasNaturalTwist = true;
             hold.NaturalRoll = arm.ForeRoll; hold.NaturalAngles = arm.HandAngles;
+            // "The top" / "Underneath": turned toward it only as far as the wrist bends easily - narrowed while it's bent
+            // further, widened again while it's well inside
+            if(hold.GripFrom is 1 or 2) {
+                var step = Math.Clamp(dt, 0, 0.1f);
+                float bend = MathF.Abs(arm.HandAngles.Y), sideways = MathF.Abs(arm.HandAngles.Z);
+                // (slowly: a stroke bends it more at one end than the other - followed quickly, the hand slid round the
+                // shaft and back with every stroke)
+                if(arm.WristExcess > 1 || bend > WristEasyBend || sideways > WristEasySide) hold.GripTopRoom = MathF.Max(0, hold.GripTopRoom - 20 * step);
+                else if(bend < WristEasyBend - 6 && sideways < WristEasySide - 6) hold.GripTopRoom = MathF.Min(180, hold.GripTopRoom + 10 * step);
+            }
         }
         RotateSubtree(body, pose, rest.UpperBone, shoulder, Quaternion.Normalize(arm.Upper * Quaternion.Inverse(upperNow)), touched);
         if(!Read(pose, rest.ForeBone, out var elbowNow, out var foreNow)) return false;
@@ -2503,6 +2535,7 @@ public sealed partial class Plugin {
                 hold.ArmGoal = hold.NaturalRoll = null;
                 hold.ArmWay = 0;
                 hold.NaturalAngles = null;
+                hold.GripTopRoom = GripTopStart;
             }
             // a few rounds: bend the arm so the palm (not the wrist) lands on the spot, with the hand posed as it'll end up
             for(var round = 0; round < 3; round++) {
