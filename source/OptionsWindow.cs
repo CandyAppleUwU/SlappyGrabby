@@ -696,8 +696,7 @@ public sealed partial class Plugin {
             var meters = (int)MathF.Round(config.SoundDistance);
             if(ImGui.SliderInt("Distance (Away from camera)##snd", ref meters, 5, 35, "%d m")) { config.SoundDistance = meters; changed = true; }
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("How far from your camera sounds can still be heard - they fade with distance and are silent beyond this.");
-            changed |= ImGui.Checkbox("Mute while tabbed out##snd", ref config.SoundsMutedTabbedOut);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("No sounds while the game isn't the window in front.");
+            ImGui.TextDisabled("Tabbed out: muted when the game mutes its own sound (System Configuration, Sound).");
             return changed;
         }
 
