@@ -73,16 +73,23 @@ public sealed partial class Plugin {
     }
 
     /// <summary>A DPS sound of this one's (their moan, the impact or the sucks on them) heard: other people's turned off
-    /// (Settings, Sound) - only yours and those of the ones in a DPS with you. GPose: all (only you pose those).
-    /// (The bone update too: the arrays as they are now, read once.)</summary>
+    /// (Settings, Sound) - only those of the scene you're in: you, the ones in a DPS with you, the ones in a DPS with
+    /// them, and so on. GPose: all (only you pose those). (The bone update too: the arrays as they are now, read once.)</summary>
     private bool DpsSoundHeard(nint owner) {
         if(config.SoundDpsOthers || Client.IsGPosing) return true;
         if(SelfActor() is not { } self) return false;
-        var me = self.Address;
-        if(owner == me) return true;
-        foreach(var (from, on, _, _) in dpsNow) if((from == me && on == owner) || (on == me && from == owner)) return true;
-        foreach(var (from, on, _) in handStrokesNow) if((from == me && on == owner) || (on == me && from == owner)) return true;
-        return false;
+        if(owner == self.Address) return true;
+        var dps = dpsNow;
+        var strokes = handStrokesNow;
+        var scene = new HashSet<nint> { self.Address };
+        // (from you out, one DPS at a time - till nobody more joins)
+        for(var grew = true; grew;) {
+            grew = false;
+            foreach(var (from, on, _, _) in dps) grew |= Joins(scene, from, on);
+            foreach(var (from, on, _) in strokes) grew |= Joins(scene, from, on);
+        }
+        return scene.Contains(owner);
+        static bool Joins(HashSet<nint> scene, nint a, nint b) => scene.Contains(a) ? scene.Add(b) : scene.Contains(b) && scene.Add(a);
     }
 
     /// <summary>One of several takes, at random (e.g. "chain_soft" -> chain_soft_1 .. _5).</summary>

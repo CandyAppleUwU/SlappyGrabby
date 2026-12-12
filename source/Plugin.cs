@@ -326,7 +326,7 @@ public sealed class Settings : IPluginConfiguration {
     public bool Sounds = true;                  // (no longer used: each kind of sound has its own switch below)
     public bool ServerInfoBar;                  // the server info bar (top right): pairs near you - an X while not connected / off
     public bool SoundLeash = true, SoundSlaps = true, SoundKiss = true, SoundDps = true;   // leash / chain, slaps, kisses, DPS (moans, impacts, sucks, gags)
-    public bool SoundDpsOthers = true;          // the DPS sounds of people you're not in a DPS with (pairs' among themselves) - off: only your own DPS heard
+    public bool SoundDpsOthers = true;          // the DPS sounds of other pairs' DPS (not part of yours) - off: only the scene you're in heard (you, who's in a DPS with you, who's in one with them...)
     public float SoundVolume = 0.75f;              // their loudness (on top of the game's sound effects volume)
     public float SoundDistance = 15f;              // how far from the camera they're still heard (m, 5-35) - full loudness within a tenth of it
     public float LeadDrag = 0.08f;              // leading by the hand: how sluggishly they take your steps - getting going a moment after you (0 = at once)

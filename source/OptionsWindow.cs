@@ -691,7 +691,7 @@ public sealed partial class Plugin {
             ImGui.Indent();
             ImGui.BeginDisabled(!config.SoundDps);
             changed |= ImGui.Checkbox("Other people's DPS sounds##snd", ref config.SoundDpsOthers);
-            if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("The DPS sounds of people you're not in a DPS with - pairs' among themselves near you.\nOff: only yours and the ones you're in a DPS with are heard.");
+            if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("The DPS sounds of other pairs' DPS near you - ones you're not part of.\nOff: only the scene you're in is heard - you, the ones in a DPS with you, and the ones in a DPS with them.");
             ImGui.EndDisabled();
             ImGui.Unindent();
             ImGui.Spacing();
