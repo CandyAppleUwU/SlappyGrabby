@@ -2215,8 +2215,8 @@ public sealed partial class Plugin {
                 pussyIn = SafeNormal(Vector3.Transform(pussyInWorld, toMine), Vector3.UnitZ);
                 var pussyUp = SafeNormal(Vector3.Transform(pussyUpWorld, toMine), Vector3.UnitY);
                 var pussyAt = Vector3.Transform(pussyWorld - rootAt, toMine) / rootScale;
-                // (moved as set: left / right, up / down of it - her own)
-                if(hold.StrokeNudge != Vector2.Zero) pussyAt += (Vector3.Cross(pussyIn, pussyUp) * hold.StrokeNudge.X + pussyUp * hold.StrokeNudge.Y) * unitF;
+                // (the stroke's left / up moves are a shaft's - not her pussy's: set for a penis, up to 10 cm, they put the
+                // fingers by her butt)
                 // how far turned goes by the forearm (below): as posed last frame, else the reach to her from the shoulder
                 var armWayIn = hold.FingerFore != Vector3.Zero && hold.TargetFrame >= renderFrame - 1 ? hold.FingerFore : pussyAt - shoulder;
                 // the side the arm comes from, square to the way in (the shoulder right on its line: toward her front) - and
