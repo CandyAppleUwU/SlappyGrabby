@@ -971,6 +971,10 @@ public sealed partial class Plugin {
                     changed |= KeyRow(14, "Leash", ref config.LeashKey, true, false, ref none, "The leash menu.");
                 ImGui.EndTable();
             }
+            if(Group("Toys", "##keystoys")) {
+                    changed |= KeyRow(17, "Stop all toys", ref config.ToysStopKey, true, false, ref none, "Every toy stops at once, and toys are turned off (the cog's Toys tab).\nWorks whatever job, HUD layout or weapon the other keys are kept to - but not while you're typing in a text box (chat too).\nThe Stop button in the Toys tab and /slappy toys stop always work.");
+                ImGui.EndTable();
+            }
             return changed;
         }
 
@@ -1059,6 +1063,7 @@ public sealed partial class Plugin {
             else if(which == 13) config.CarryKey = combo;
             else if(which == 14) config.LeashKey = combo;
             else if(which == 16) config.HugKey = combo;
+            else if(which == 17) config.ToysStopKey = combo;
             else config.Key = combo;
             plugin.Save();
         }
