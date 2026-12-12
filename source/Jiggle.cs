@@ -201,7 +201,9 @@ public sealed partial class Plugin {
         if(which != 2) {
             var (start, full) = SelfActor() is { } me && me.Address == on ? BellyDepths(config) : RemoteFor(on)?.BellyDepth ?? BellyDepths(config);
             if(full <= start + 0.005f) full = start + 0.01f;
-            taken.Depth = MathF.Max(taken.Depth, Math.Clamp((length - far - start) / (full - start), 0f, 1f) * weight);
+            var deep = Math.Clamp((length - far - start) / (full - start), 0f, 1f) * weight;
+            taken.Depth = MathF.Max(taken.Depth, deep);
+            ToyDepthNote(from, on, deep);   // (your toy: how deep - yours, or in you)
         }
         if(float.IsNaN(t.FarWas) || MathF.Abs(far - t.FarWas) > 0.5f) { t.FarWas = far; t.Top = far; t.Fastest = 0f; return; }
         var closing = (t.FarWas - far) / dt;
@@ -220,6 +222,7 @@ public sealed partial class Plugin {
                 ReactImpact(on, taken, true, way, t.Fastest);
                 if(!prop && jiggleRuns.TryGetValue(from, out var giver)) ReactImpact(from, giver, false, -way, t.Fastest);
                 PlayPlap(on, holeAt, t.Fastest);
+                ToyHitNote(ToyHit.Plap, from, on, t.Fastest);   // (your toy: the test prop in you too)
                 MoanImpact(on, t.Fastest);
                 if(!prop) { CountImpact(from, on); MoanImpact(from, t.Fastest); }
                 if(LoggingOn) Log.Debug($"[jiggle] impact {t.Fastest:0.00} m/s at {deepest:0.000} of {length:0.000}");

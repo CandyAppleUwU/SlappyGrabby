@@ -346,6 +346,18 @@ public sealed class Settings : IPluginConfiguration {
     public System.Collections.Generic.Dictionary<string, CharacterSync> CharacterSyncs = new();
     // each character's sync code, as first seen (their hash -> code): another code claiming them later isn't taken
     public System.Collections.Generic.Dictionary<string, CodePin> CodePins = new();
+    // toys (18+, Toys.cs): your own toys through Intiface Central on this PC - off unless turned on
+    public bool ToysOn;                         // connected to Intiface Central, toys driven
+    public string ToysUrl = Plugin.DefaultToysUrl;   // ...its server's address
+    public float ToysMax = 0.6f;                // ...never stronger than this (0 to 1)
+    public bool ToysPlapsTaken = true, ToysPlapsGiven;   // DPS impacts: a buzz each - done to you / by you...
+    public float ToysPlapsStrength = 1f;        // ...this strong (of the max)
+    public bool ToysDepthTaken = true, ToysDepthGiven;   // DPS depth: the deeper, the stronger - in you / yours in someone...
+    public float ToysDepthStrength = 0.5f;      // ...this strong (of the max)
+    public bool ToysSlapsTaken = true, ToysSlapsGiven;   // slaps: a buzz each - on you / by you...
+    public float ToysSlapsStrength = 0.8f;      // ...this strong (of the max)
+    public HashSet<string> ToysDevicesOff = new();   // toys unticked (by name): left alone
+    public int ToysStopKey;                     // press: every toy stops, toys turned off. 0 = not set
 
     // the belly / thighs are on with either their vanilla bones or their soft-bone option
     // ears and tail: not grabbable for now (their settings kept - back on by setting this true)
@@ -781,6 +793,7 @@ public sealed partial class Plugin : IDalamudPlugin {
                 else if(arg.Equals("face record", StringComparison.OrdinalIgnoreCase)) { if(IsDev()) FaceRecordCommand(); }
                 else if(arg.Equals("redress", StringComparison.OrdinalIgnoreCase) || arg.Equals("dress", StringComparison.OrdinalIgnoreCase)) RedressCommand();
                 else if(arg.Equals("dress target", StringComparison.OrdinalIgnoreCase) || arg.Equals("redress target", StringComparison.OrdinalIgnoreCase)) RedressTargetCommand();
+                else if(arg.StartsWith("toys ", StringComparison.OrdinalIgnoreCase) && ToysCommand(arg[5..].Trim())) { }
                 else if(DpsCommandText(arg)) { }
                 else if(arg.Equals("fight", StringComparison.OrdinalIgnoreCase)) FightCommand(string.Empty);
                 else if(arg.StartsWith("fight ", StringComparison.OrdinalIgnoreCase)) FightCommand(arg[6..].Trim());
@@ -810,7 +823,7 @@ public sealed partial class Plugin : IDalamudPlugin {
                 else if(arg.Equals("settings", StringComparison.OrdinalIgnoreCase) || arg.Equals("config", StringComparison.OrdinalIgnoreCase)) optionsWindow.ShowGeneral();
                 else if(arg.Equals("intro", StringComparison.OrdinalIgnoreCase) || arg.Equals("introduction", StringComparison.OrdinalIgnoreCase)) introWindow.IsOpen = true;
                 else if(arg.Length == 0) settingsWindow.Toggle();
-                else Chat.Print("[Slappy & Grabby] /slappy - settings. /slappy leash [type] - a leash in your hands. /slappy leashes - who's on them. /slappy phone - the phone. /slappy cpose - the leash pose, or (holding hands / carrying) the next way of it. /slappy carry - pick your target up (a pair, or an NPC; up to 4), on them again: put down. /slappy carries - who you carry. /slappy kiss target - a short kiss on your target (a pair is asked first). /slappy hug - your arms round your target (again: let go). /slappy sync (or animsync) - everyone in a DPS around you: their animations started over together. /slappy intro - the introduction again. /slappy gpose - the GPose window (your GPose target grabs and kisses; export the pose for Brio). /slappy handhold (or hold) - as the hold hands key on toggle: your target's hand taken, again on them: let go. /slappy yank - yank your leash. /slappy stop (or letgo) - let go of everything. /slappy unleash - slip off a pair's leash. /slappy redress - back on, what the undress key took off. /slappy dangle - loose limbs on yourself. /slappy dress target - asks your target (a pair) to get dressed again. /slappy top <pussy | butthole | mouth> - DPS: yours into your target's (a pair); /slappy bot <...> - theirs into yours. /slappy dps - its settings (and, in GPose, who gives and receives). /slappy fight - invites your target (a pair) to a fight; /slappy fight leave - out of it. /slappy on / off / toggle - the whole plugin on or off. /slappy debug - logging for a bug report.");
+                else Chat.Print("[Slappy & Grabby] /slappy - settings. /slappy leash [type] - a leash in your hands. /slappy leashes - who's on them. /slappy phone - the phone. /slappy cpose - the leash pose, or (holding hands / carrying) the next way of it. /slappy carry - pick your target up (a pair, or an NPC; up to 4), on them again: put down. /slappy carries - who you carry. /slappy kiss target - a short kiss on your target (a pair is asked first). /slappy hug - your arms round your target (again: let go). /slappy sync (or animsync) - everyone in a DPS around you: their animations started over together. /slappy intro - the introduction again. /slappy gpose - the GPose window (your GPose target grabs and kisses; export the pose for Brio). /slappy handhold (or hold) - as the hold hands key on toggle: your target's hand taken, again on them: let go. /slappy yank - yank your leash. /slappy stop (or letgo) - let go of everything. /slappy unleash - slip off a pair's leash. /slappy redress - back on, what the undress key took off. /slappy dangle - loose limbs on yourself. /slappy dress target - asks your target (a pair) to get dressed again. /slappy top <pussy | butthole | mouth> - DPS: yours into your target's (a pair); /slappy bot <...> - theirs into yours. /slappy dps - its settings (and, in GPose, who gives and receives). /slappy fight - invites your target (a pair) to a fight; /slappy fight leave - out of it. /slappy on / off / toggle - the whole plugin on or off. /slappy toys on / off - your toys (Intiface Central - the settings' Toys tab); /slappy toys stop - every toy stops at once, toys off. /slappy debug - logging for a bug report.");
             }) {
                 HelpMessage = "Open Slappy & Grabby settings. /slappy on | off: the whole plugin. /slappy stop (or letgo): let go of everything. /slappy unleash: slip off a pair's leash.",
                 ShowInHelp = name == CommandNames[0],
@@ -867,6 +880,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         Step(() => { if(targetCircleWas == true) GameConfig.UiControl.Set("TargetCircleType", 1u); });
         Step(() => HideTargetArrow(false));
         Step(StopSync);
+        Step(ShutdownToys);
         Step(StopLead);
         Step(StopSounds);
         Step(RemoveAllLeashActors);
@@ -898,6 +912,7 @@ public sealed partial class Plugin : IDalamudPlugin {
     /// <summary>The plugin turned off: everything stops as STOP ALL does - hugs, the phone, a fight too.</summary>
     private void TurnOffEverything() {
         LetGoOfEverything("plugin turned off");
+        try { StopToys(); } catch(Exception) { }
         try { HugRelease(); } catch(Exception) { }
         if(phoneUp) PutPhoneAway();
         if(fightOn) FightCommand("leave");
@@ -917,6 +932,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             MoreArmExamples = config.MoreArmExamples;
         });
         Step("server info bar", UpdateServerInfoBar);
+        Step("toys", UpdateToys, StopToys);   // (on or off: toys off with the plugin)
         // (the plugin turned off: everything lets go, the pairs told - then sync disconnects and nothing more runs)
         if(!config.Enabled) {
             if(offAt == default) { offAt = DateTime.UtcNow; Step("turn off", TurnOffEverything); }
@@ -997,6 +1013,7 @@ public sealed partial class Plugin : IDalamudPlugin {
     private void OnLogout(int type, int code) {
         void Try(Action step) { try { step(); } catch(Exception ex) { Log.Warning($"[logout] {ex.Message}"); } }
         Try(() => LetGoOfEverything("logged out"));
+        Try(StopToys);
         Try(HugRelease);
         Try(() => DpsStop(string.Empty));
         Try(LetGoAllHeld);
