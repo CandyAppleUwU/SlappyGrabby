@@ -826,6 +826,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         StartWalkHook();
         StartCrashTrace();
         StartLookAtHook();
+        StartIpc();
         NamePlates.OnNamePlateUpdate += HideHiddenNamePlates;
         NamePlates.OnPostDataUpdate += HideHiddenPlateNodes;
         AddonLifecycle.RegisterListener(Dalamud.Game.Addon.Lifecycle.AddonEvent.PreDraw, new[] { "_TargetCursor", "_TargetCursorGround" }, TargetArrowPreDraw);
@@ -840,6 +841,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         // (each step on its own: one that fails doesn't leave a hook or a handler behind in code that's gone)
         void Step(Action step) { try { step(); } catch(Exception ex) { try { Log.Warning($"[unload] {ex.Message}"); } catch(Exception) { } } }
         Step(() => { renderHook?.Disable(); renderHook?.Dispose(); });
+        Step(StopIpc);
         Step(() => { if(statsUnsaved) Save(); });
         Step(StopWalkHook);
         Step(StopLookAtHook);
@@ -1004,6 +1006,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         Try(partners.Clear);
         Try(gposeHands.Clear);
         Try(dpsPose.Clear);
+        Try(dpsPoseByIpc.Clear);
         Try(DropAllRemotes);
         Try(() => { if(phoneUp) PutPhoneAway(); });
     }
