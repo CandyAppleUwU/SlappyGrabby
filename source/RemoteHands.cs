@@ -26,7 +26,7 @@ public sealed partial class Plugin {
         public float Tilt = float.NaN;
         public float Speed = float.NaN, Amount, Phase;
         public Vector2 Nudge;
-        public float FingerHigh;    // (fingering: up into her - its own key, "gh": an older client takes "gn" only as two)
+        public float FingerHigh;    // (fingering: up her - its own key, "gh": an older client takes "gn" only as two)
         public float Thick;
         public bool ThumbToBase;
         public bool Finger;         // (a hand DPS fingering her - no shaft: her pussy's spot)

@@ -64,18 +64,28 @@ public sealed partial class Plugin {
     // (the middle fingertip this near where the hand's shape puts it (metres): in her)
     private const float FingerInWithin = 0.02f;
 
-    /// <summary>A fingering hand as the user posed it (docs/fingering-poses): her left hand on her, in her pussy's frame -
-    /// centimetres, hers: (in, toward her clit, her left). The knuckle and wrist are the middle finger's knuckle and the
-    /// wrist; Middle, Last and Tip its middle joint, last joint and tip - on her middle line, the finger along her slit;
-    /// the bends the middle finger's at its knuckle, middle and last joints (degrees: for a hand without the last joint's
-    /// bone). The palm faces her (flat on her front).</summary>
-    private readonly record struct FingerPose(Vector3 Knuckle, Vector3 Wrist, Vector3 Middle, Vector3 Last, Vector3 Tip, float KnuckleBend, float MiddleBend, float LastBend);
+    /// <summary>A fingering hand, a left one, in her j_kosi's frame - centimetres, hers (x down her legs, -y her front, z her
+    /// left): the wrist, the middle finger's knuckle, middle and last joints and tip; Forward the wrist to the knuckle, Palm
+    /// the way the palm faces.</summary>
+    private readonly record struct FingerPose(Vector3 Wrist, Vector3 Knuckle, Vector3 Middle, Vector3 Last, Vector3 Tip, Vector3 Forward, Vector3 Palm) {
+        /// <summary>Turned round her left (kosi z) about the wrist.</summary>
+        public FingerPose Turned(float degrees) {
+            var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, degrees * MathF.PI / 180);
+            var wrist = Wrist;
+            Vector3 Round(Vector3 p) => wrist + Vector3.Transform(p - wrist, turn);
+            return new(Wrist, Round(Knuckle), Round(Middle), Round(Last), Round(Tip), Vector3.Transform(Forward, turn), Vector3.Transform(Palm, turn));
+        }
+    }
 
-    // (out: rubbing her - the hand down over her mound, the fingers along her slit - pose 1, standing, the right hand mirrored;
-    // in: fingering - the middle finger curled in more, a come-hither of about 2 cm - pose 2, the left hand. Both 1.5 cm
-    // further in than posed: as posed, a bit low)
-    private static readonly FingerPose FingerRubbing = new(new(3.3f, 12.0f, 0.3f), new(9.4f, 15.0f, 3.5f), new(1.3f, 8.5f, 0f), new(1.1f, 6.5f, 0f), new(0.8f, 4.9f, 0f), 37f, 25f, 5f);
-    private static readonly FingerPose FingerInside = new(new(3.9f, 9.6f, 1.0f), new(10.3f, 11.0f, 4.8f), new(0.9f, 7.3f, 0f), new(1.6f, 5.3f, 0f), new(2.3f, 3.7f, 0f), 26f, 72f, 5f);
+    // (rubbing her: the user's standing clit rub (docs/fingering-poses, pose 1), the right hand mirrored. Its kosi frame
+    // checked against a standing body now: shoulder (-29.6, -6.8, 9.8) against (-28.0, -7.1, 11.4), elbow (-5.3, -4.3, 15.1)
+    // against (-4.1, -3.2, 17.5). Poses 2 and 3 don't fit: Ktisis turned kosi without its children)
+    private static readonly FingerPose FingerRubbing = new(new(10.19f, -12.63f, 3.41f), new(16.67f, -9.59f, 1.00f), new(18.66f, -6.11f, 0.47f),
+        new(18.90f, -4.06f, 0.47f), new(19.08f, -2.42f, 0.46f), new(0.858f, 0.402f, -0.319f), new(-0.420f, 0.907f, 0.014f));
+    // (in her: the same hand turned 10 degrees about the wrist - the tip up into her and back along her slit)
+    private static readonly FingerPose FingerInside = FingerRubbing.Turned(10f);
+    // (a hand without the last joints' bones: the middle finger's bends at its knuckle, middle and last joints, degrees)
+    private const float FingerKnuckleBend = 37f, FingerMiddleBend = 25f, FingerLastBend = 5f;
 
     // (the fingering hand's fingers as the user's own were - each joint's local turn, x y z w: the left from pose 2, the
     // right from pose 1; the index and middle are aimed after (FingeringHand), the rest stay so - ring and little lying
@@ -99,7 +109,7 @@ public sealed partial class Plugin {
     // (the body the shapes were posed on - the user's own: her KissUnit (n_hara's rest height over
     // CarryData.CarriedHipsHigh), measured in game 2026-12-12; 0 would take every race's as hers)
     private const float FingerShapeUnit = 1.0514f;
-    // (the index alongside the middle finger: aimed at its spots moved this far - toward her right, for the left hand)
+    // (the index alongside the middle finger: aimed at its spots moved this far - toward her right, for the left hand: kosi z)
     private static readonly Vector3 FingerIndexBeside = new(0f, 0f, -1.2f);
 
     /// <summary>The fingers are in her (measured as posed, just now): only then does she open, as deep as they are.</summary>
@@ -540,11 +550,11 @@ public sealed partial class Plugin {
             var fingerHigh = set.FingerHigh * 100f;
             ImGui.SetNextItemWidth(width);
             if(ImGui.SliderFloat("Up / down##finger", ref fingerHigh, -5f, 5f, "%.1f cm")) { set.FingerHigh = fingerHigh / 100f; changed = true; }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Up into her (+) or down, toward her feet standing (-).");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Up her body (+) or down, toward her feet (-).");
             var fingerForward = set.FingerForward * 100f;
             ImGui.SetNextItemWidth(width);
             if(ImGui.SliderFloat("Forward / back##finger", ref fingerForward, -5f, 5f, "%.1f cm")) { set.FingerForward = fingerForward / 100f; changed = true; }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Toward her clit (+) or her butt (-).");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Toward her front (+) or her back (-).");
             ImGui.TextDisabled("Stroking");
             ImGui.SetNextItemWidth(width);
             changed |= ImGui.Combo("Grip from", ref set.From, HandStrokeFroms, HandStrokeFroms.Length);
