@@ -975,6 +975,10 @@ public sealed partial class Plugin {
                     changed |= KeyRow(17, "Stop all toys", ref config.ToysStopKey, true, false, ref none, "Every toy stops at once, and toys are turned off (the cog's Toys tab).\nWorks whatever job, HUD layout or weapon the other keys are kept to - but not while you're typing in a text box (chat too).\nThe Stop button in the Toys tab and /slappy toys stop always work.");
                 ImGui.EndTable();
             }
+            if(Group("Phone", "##keysphone")) {
+                    changed |= KeyRow(18, "Aim (Selfie)", ref config.PhoneAimKey, true, false, ref none, "Selfie: hold it and turn the camera - the phone stays where it's held and only its view turns\n(tip it down to look over your body). Let go: the view stays turned. A quick tap: back on your face.");
+                ImGui.EndTable();
+            }
             return changed;
         }
 
@@ -1064,6 +1068,7 @@ public sealed partial class Plugin {
             else if(which == 14) config.LeashKey = combo;
             else if(which == 16) config.HugKey = combo;
             else if(which == 17) config.ToysStopKey = combo;
+            else if(which == 18) config.PhoneAimKey = combo;
             else config.Key = combo;
             plugin.Save();
         }
