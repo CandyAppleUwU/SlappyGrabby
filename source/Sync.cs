@@ -463,11 +463,11 @@ public sealed partial class Plugin {
     private bool DrawSyncSettings() {
         var changed = false;
         if(ImGui.Checkbox("Connect to sync", ref config.SyncEnabled)) changed = true;
-        if(ImGui.IsItemHovered()) ImGui.SetTooltip("Connects to the Slappy & Grabby server, so the people you pair with see your grabs, leashes and phone - and you theirs.\nSends the server a hashed ID of your character and the world and zone you're in.\nOff: only you see what you do.");
+        if(ImGui.IsItemHovered()) ImGui.SetTooltip("Connects to the Slappy & Grabby server, so the people you pair with see your grabs, leashes and phone - and you theirs.\nOff: only you see what you do.");
         changed |= DrawAutoPairToggle();
         if(walkProblem.Length > 0) ImGui.TextColored(new System.Numerics.Vector4(1f, 0.5f, 0.4f, 1f), walkProblem);
         if(!config.SyncEnabled) {
-            ImGui.TextDisabled("Sync is off. Auto-pair waits for sync.");
+            ImGui.TextWrapped("Sync is off. Turning it on sends the server a hashed ID of your character and the world and zone you're in. Auto-pair waits for sync.");
             return changed;
         }
         var status = sync?.Status ?? "Waiting for your character";
