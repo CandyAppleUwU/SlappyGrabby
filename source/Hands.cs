@@ -119,6 +119,12 @@ public sealed partial class Plugin {
         public bool StrokeRunHere;                // (a pair's stroke run on this screen, not glided after their spot)  // (a pair's stroking hand: their own grip slant - the same on every screen; NaN: yours)               // a hand DPS's (HandDps.cs): the shaft isn't stilled by it - it moves as animated and is tugged by the strokes
         public bool World;                  // resting on the world (a wall, a table, the floor) - not on anyone: SurfaceWorld stays put
         public bool Loose;                  // an ear / the tail: GripPointWorld / ShaftDirWorld are where the hand holds it (not the penis's chain)
+        public bool Finger;                 // a hand DPS on a pussy (HandDps.cs): fingering her - her DPS spot, no shaft (Zone stays the penis's)
+        public DpsHole? FingerHole;         // (...her pussy's spot as set up - found on the UI side)
+        public Vector3 FingerSide;          // (...the side the arm comes from, square to the way in - eased, in her own frame)
+        public float FingerTurn;            // (...how far the hand's turned from pointing straight in (radians) - eased)
+        public bool FingerKnown;
+        public Vector3 FingerFore;          // (...the forearm as posed last frame, your model space: the hand's turn goes by it)
         public float Distance(Settings config) => HandDistanceLocked ? LockedHandDistance : float.IsNaN(Wheel) ? config.HandDistance : Wheel;
     }
 
@@ -676,6 +682,18 @@ public sealed partial class Plugin {
                 hold.Size = GripSize;
                 return;
             }
+            // (fingering her: her pussy's spot - as she has it set up now - nothing of a shaft)
+            if(hold.Finger) {
+                hold.FingerHole = DpsHoleFor(hold.Actor, 0);
+                if(FingerSpot(hold.Actor, hold.FingerHole, out var pussyAt, out var pussyIn, out var pussyUp)) {
+                    hold.SurfaceWorld = pussyAt;
+                    hold.OutwardWorld = -pussyIn;
+                    hold.UpWorld = pussyUp;
+                    hold.HasTarget = true;
+                    hold.Size = 1;
+                }
+                return;
+            }
             if(!TargetFor(hold.Actor, hold.Zone, out var t)) return;
             hold.SurfaceWorld = t.Centre;
             hold.OutwardWorld = Vector3.Normalize(Vector3.Transform(t.Outward, t.RootRotation));
@@ -717,6 +735,7 @@ public sealed partial class Plugin {
 
     /// <summary>A new hold: on the penis, the hand starts where it was grabbed (the circle's spot along the shaft).</summary>
     private void StartGrip(HandHold hold, Vector3 grabbedAt) {
+        if(hold.Finger) return;   // (fingering her: no shaft to find or measure)
         if(ZoneDef.All[hold.Zone].Kind is ZoneKind.Ears or ZoneKind.Tail) {
             // an ear / the tail: held a bit past its middle, like a rope
             hold.GripT = ZoneDef.All[hold.Zone].Kind == ZoneKind.Tail ? 0.5f : 0.55f;
@@ -2102,7 +2121,7 @@ public sealed partial class Plugin {
             var palmFace = -outward;
             tubeOn = false;
             // the penis: the grip from the animation - round the shaft, palm toward it, fingers wrapped
-            var grip = def.Kind == ZoneKind.Penis && hold.HasChain && !hold.Slap;   // (a slap: an open palm against it, not the grip)
+            var grip = def.Kind == ZoneKind.Penis && hold.HasChain && !hold.Slap && !hold.Finger;   // (a slap: an open palm against it, not the grip; fingering: below)
             if(grip) {
                 // (a stroking hand: the shaft as posed this very frame)
                 if(hold.Stroking && StrokeShaftNow(hold, out var nowAt, out var nowDir)) SmoothStroke(hold, nowAt, nowDir, dt);
@@ -2165,6 +2184,68 @@ public sealed partial class Plugin {
                 fingerWay = wrapWay;
                 surface = gripPoint + radial * looseRadius;
             } else looseGrip = false;
+            // fingering her (a hand DPS on a pussy - HandDps.cs): the fingertips in her, sliding in and out along the way in;
+            // the hand turned to suit the arm - from straight in (kneeling to her: the wrist bent up, the palm toward the arm's
+            // side) round to the palm cupping her (standing: the fingers bent up into her at the knuckles) - and the knuckles
+            // bent by however much it's turned (FingeringHand), so past them the fingers still run along the way in
+            var fingering = false;
+            Vector3 pussyIn = default, clitAt = default;
+            var fingersDeep = 0f;
+            if(hold.Finger && !hold.Slap && !grip && hold.FingerHole != null &&
+               FingerSpot(hold.Actor, hold.FingerHole, out var pussyWorld, out var pussyInWorld, out var pussyUpWorld) && Root(hold.Actor, out _, out var herTurn, out _)) {
+                fingering = true;
+                var toMine = Quaternion.Inverse(rootTurn);
+                var unitF = 1 / MathF.Max(rootScale.Y, 0.01f);
+                pussyIn = SafeNormal(Vector3.Transform(pussyInWorld, toMine), Vector3.UnitZ);
+                var pussyUp = SafeNormal(Vector3.Transform(pussyUpWorld, toMine), Vector3.UnitY);
+                var pussyAt = Vector3.Transform(pussyWorld - rootAt, toMine) / rootScale;
+                // (moved as set: left / right, up / down of it - her own)
+                if(hold.StrokeNudge != Vector2.Zero) pussyAt += (Vector3.Cross(pussyIn, pussyUp) * hold.StrokeNudge.X + pussyUp * hold.StrokeNudge.Y) * unitF;
+                // the side the arm comes from, square to the way in (the shoulder right on its line: toward her front)
+                var fromArm = shoulder - pussyAt;
+                var sideWant = SafeNormal(fromArm - pussyIn * Vector3.Dot(fromArm, pussyIn) + pussyUp * 0.02f * unitF, pussyUp);
+                // (eased in her own frame - she moves: it goes with her at once; the arm moving swings it round, never flips it)
+                var toHer = Quaternion.Inverse(herTurn);
+                var axisHer = SafeNormal(Vector3.Transform(pussyInWorld, toHer), Vector3.UnitZ);
+                var sideHer = SafeNormal(Vector3.Transform(Vector3.Transform(sideWant, rootTurn), toHer), sideWant);
+                var easeStep = Math.Clamp(dt, 0f, 0.1f);
+                var easeMost = 2.5f * easeStep;   // (about 140 degrees a second at most)
+                if(!hold.FingerKnown) hold.FingerSide = sideHer;
+                else {
+                    var sideWas = SafeNormal(hold.FingerSide - axisHer * Vector3.Dot(hold.FingerSide, axisHer), sideHer);
+                    var sideApart = MathF.Atan2(Vector3.Dot(Vector3.Cross(sideWas, sideHer), axisHer), Vector3.Dot(sideWas, sideHer));
+                    hold.FingerSide = Vector3.Transform(sideWas, Quaternion.CreateFromAxisAngle(axisHer, Math.Clamp(sideApart * (1 - MathF.Exp(-easeStep * 6f)), -easeMost, easeMost)));
+                }
+                var armSide = SafeNormal(Vector3.Transform(Vector3.Transform(hold.FingerSide, herTurn), toMine), sideWant);
+                armSide = SafeNormal(armSide - pussyIn * Vector3.Dot(armSide, pussyIn), sideWant);
+                // how far turned: the hand's line as near the forearm's as it goes in that plane (the wrist kept easy) - the
+                // forearm as posed last frame, else the reach to her from the shoulder
+                var armWayIn = hold.FingerFore != Vector3.Zero && hold.TargetFrame >= renderFrame - 1 ? hold.FingerFore : pussyAt - shoulder;
+                // (the arm's side never taken as below zero: atan2 there wrapped round, from 0 straight to 90 degrees)
+                var turnWant = Math.Clamp(MathF.Atan2(MathF.Max(-Vector3.Dot(armWayIn, armSide), 0f), Vector3.Dot(armWayIn, pussyIn)), 0f, MathF.PI / 2);
+                if(!hold.FingerKnown) hold.FingerTurn = turnWant;
+                else hold.FingerTurn += Math.Clamp((turnWant - hold.FingerTurn) * (1 - MathF.Exp(-easeStep * 6f)), -easeMost, easeMost);
+                hold.FingerKnown = true;
+                var handTurn = hold.FingerTurn;
+                fingerWay = SafeNormal(pussyIn * MathF.Cos(handTurn) - armSide * MathF.Sin(handTurn), pussyIn);
+                palmFace = SafeNormal(armSide * MathF.Cos(handTurn) + pussyIn * MathF.Sin(handTurn), armSide);
+                // in and out: the tips from just inside (1 cm) to as deep as the amount takes them - the knuckles kept out of
+                // her (half a centimetre, and the palm's thickness as it cups her)
+                var fingerLength = FingerLength(body, pose, side);
+                var shallow = 0.01f * unitF;
+                var deepest = MathF.Max(shallow, MathF.Min(shallow + Math.Clamp(hold.StrokeAmount, 0.1f, 1f) * fingerLength,
+                    fingerLength - 0.005f * unitF - PalmThickness * MathF.Sin(handTurn)));
+                fingersDeep = Math.Clamp(hold.GripT, 0f, 1f);
+                var depth = shallow + (deepest - shallow) * fingersDeep;
+                // (the middle knuckle goes there - not the palm's middle: see the rounds below - the fingers on from it)
+                palmTarget = pussyAt + pussyIn * (depth - fingerLength);
+                clitAt = pussyAt + (pussyUp * 0.025f - pussyIn * 0.005f) * unitF;
+                surface = pussyAt;
+                // her pussy opened a little round them (HoleOpen.cs) - by the one hand in her, never as well as a DPS into it
+                // (nor the test toy in your own: DpsProp.cs opens it then)
+                if(AnyHandOn(hold.Actor, hold.Zone) == hold && !PussyTaken(hold.Actor) && !(DpsPropWorking() == 0 && hold.Actor == (SelfActor()?.Address ?? 0)))
+                    HoleNote(hold.Actor, 0, depth * rootScale.Y, FingerOpen * SmoothStep(hold.Weight), 1f);
+            }
             // breasts / butt: the hand as in the example poses
             var partGrip = grip || looseGrip ? null : PartGripFor(def.Kind);
             var fallbackShift = Vector3.Zero;
@@ -2442,7 +2523,8 @@ public sealed partial class Plugin {
             // the hand's turn eased too: a new spot's hand shape, or the skin's facing there, came in all at once - sliding
             // over the skin (and a pair's hand, a few spots a second over the network) it flicked about. Not a slap's swing,
             // not holding hands (the two hands must stay together)
-            if(!hold.Slap && def.Kind != ZoneKind.Hand) {
+            // (fingering: its turn eased already - eased again, the fingers lagged off the way in as she moved)
+            if(!hold.Slap && def.Kind != ZoneKind.Hand && !fingering) {
                 if(hold.SmoothFace == Vector3.Zero || hold.SmoothFingers == Vector3.Zero) { hold.SmoothFace = palmFace; hold.SmoothFingers = fingerWay; }
                 else {
                     var turnStep = 1 - MathF.Exp(-Math.Clamp(dt, 0, 0.1f) * HandTurnEase);
@@ -2470,6 +2552,10 @@ public sealed partial class Plugin {
                 palmTarget = Vector3.Transform(palmTarget, handUndo);
                 palmFace = SafeNormal(Vector3.TransformNormal(palmFace, handUndo), palmFace);
                 fingerWay = SafeNormal(Vector3.TransformNormal(fingerWay, handUndo), fingerWay);
+                if(fingering) {
+                    pussyIn = SafeNormal(Vector3.TransformNormal(pussyIn, handUndo), pussyIn);
+                    clitAt = Vector3.Transform(clitAt, handUndo);
+                }
             }
             float distance = 0, reach = 0;
             Vector3 newElbow = default, reached = default;
@@ -2502,7 +2588,8 @@ public sealed partial class Plugin {
             // (someone else held - a hug, a hand on their back: their body too, for your arm to go round)
             // (the penis grip made for the arm: theirs too - reaching round from beside / behind them, the arm went
             // through their hip)
-            var gripRound = grip && AdaptiveGrip(hold) && hold.Actor != actor;
+            // (fingering someone: round them too)
+            var gripRound = (grip && AdaptiveGrip(hold) || fingering) && hold.Actor != actor;
             if(torsoOn && hold.Actor != actor && def.Kind != ZoneKind.Hand && (!grip || gripRound)) AddTorsoOf(hold.Actor, rootAt, rootTurn, rootScale);
             // holding hands: the elbow back and a little out, like an arm hanging relaxed (not wherever the walk / idle
             // animation had it - near straight, that can be forward, and the arm looks broken)
@@ -2516,16 +2603,16 @@ public sealed partial class Plugin {
             var lastPole = config.SteadyElbows && hold.ChestPole != Vector3.Zero ? Vector3.Transform(hold.ChestPole, chestTurn) : hold.Pole;
             // (on your own body: the elbow's way where it was, not the animation's elbow - once it has one)
             var ownSteady = config.SteadyElbows && hold.Actor == actor && def.Kind != ZoneKind.Hand && !hold.Slap && lastPole != Vector3.Zero;
-            // natural arms (the penis grip - NaturalArm.cs): the hand's turn wanted, whatever the forearm does, and where the
-            // palm sits on the hand - the wrist's spot from the start
-            var natural = grip ? NaturalArmRest(body, pose, side, upper, fore, hand) : null;
+            // natural arms (the penis grip, fingering - NaturalArm.cs): the hand's turn wanted, whatever the forearm does, and
+            // where the palm sits on the hand - the wrist's spot from the start (fingering: the middle knuckle, not the palm)
+            var natural = grip || fingering ? NaturalArmRest(body, pose, side, upper, fore, hand) : null;
             var handGoal = Quaternion.Identity;
             var palmOnHand = Vector3.Zero;
             if(natural != null) {
                 ResetToReference(body, pose, hand, touched);
                 if(PalmNormal(body, pose, side, out var restNormal, out var restFingers, out var restPalm) && Read(pose, hand, out var restWrist, out var restHand)) {
                     handGoal = Quaternion.Normalize(TurnFrame(restFingers, restNormal, fingerWay, palmFace) * restHand);
-                    palmOnHand = Vector3.Transform(restPalm - restWrist, Quaternion.Inverse(restHand));
+                    palmOnHand = Vector3.Transform(fingering ? restFingers : restPalm - restWrist, Quaternion.Inverse(restHand));
                 } else natural = null;
             }
             // (not posed so this frame - the setting off, not a grip, no arm to pose - or not posed last frame (a pair too far
@@ -2542,7 +2629,10 @@ public sealed partial class Plugin {
                 Read(pose, upper, out shoulder, out _);
                 Read(pose, fore, out var elbow, out _);
                 Read(pose, hand, out var wrist, out _);
-                var palmNow = round > 0 ? PalmCentre(body, pose, side, wrist) : natural != null ? wrist + Vector3.Transform(palmOnHand, handGoal) : wrist;
+                // (fingering: the middle knuckle is what's put on the spot - the hand turned as far as the wrist goes, the
+                // fingers then still start on the way in)
+                var palmNow = round > 0 ? (fingering && Read(pose, BoneIndex(body, pose, $"j_naka_a_{s}"), out var knuckleNow, out _) ? knuckleNow : PalmCentre(body, pose, side, wrist))
+                    : natural != null ? wrist + Vector3.Transform(palmOnHand, handGoal) : wrist;
                 var wristTarget = palmTarget - (palmNow - wrist);
                 float upperLength = Vector3.Distance(shoulder, elbow), foreLength = Vector3.Distance(elbow, wrist);
                 var toTarget = wristTarget - shoulder;
@@ -2566,14 +2656,15 @@ public sealed partial class Plugin {
                 // breasts from behind...) or reaching across yourself to your other side - the elbow out round the body
                 // as posed there, by how near an example the reach is; your own same-side grips keep theirs (above)
                 var crossing = hold.Actor == actor && (side == 0 ? wristTarget.X < -0.02f : wristTarget.X > 0.02f);
-                var byExamples = !grip && !looseGrip && def.Kind != ZoneKind.Hand && (hold.Actor != actor || crossing);
+                var byExamples = !grip && !looseGrip && !fingering && def.Kind != ZoneKind.Hand && (hold.Actor != actor || crossing);
                 if(round == 0 && byExamples) {
                     var examplePole = ArmExamplePole(wristTarget - shoulder, side, hold.Actor == actor, out var sure);
                     if(sure > 0 && examplePole != Vector3.Zero)
                         pole = SafeNormal(Vector3.Lerp(pole, SafeNormal(examplePole - dir * Vector3.Dot(examplePole, dir), pole), sure), pole);
                 }
-                // the penis grip: the elbow out to the side, a bit down and back (steady - not wherever the animation had it)
-                if(grip) {
+                // the penis grip (and fingering): the elbow out to the side, a bit down and back (steady - not wherever the
+                // animation had it)
+                if(grip || fingering) {
                     var outSide = side == 0 ? Vector3.UnitX : -Vector3.UnitX;
                     var steady = Vector3.Transform(outSide * config.ElbowOut - Vector3.UnitY * config.ElbowDown - Vector3.UnitZ * config.ElbowBack, chestTurn);
                     pole = SafeNormal(steady - dir * Vector3.Dot(steady, dir), pole);
@@ -2584,12 +2675,12 @@ public sealed partial class Plugin {
                 // the wheel's correction: the elbow turned round the shoulder-to-hand line (mirrored for the left arm)
                 if(hold.ElbowTwist != 0) pole = Vector3.Transform(pole, Quaternion.CreateFromAxisAngle(dir, hold.ElbowTwist * MathF.PI / 180 * (side == 0 ? -1 : 1)));
                 // round your body, not through it (your torso's skin)
-                if(round == 0 && torsoOn && config.AvoidBody && grip) pole = ClearPole(shoulder, shoulder + dir * d, upperLength, foreLength, dir, d, pole, lastPole, wide: gripRound);
+                if(round == 0 && torsoOn && config.AvoidBody && (grip || fingering)) pole = ClearPole(shoulder, shoulder + dir * d, upperLength, foreLength, dir, d, pole, lastPole, wide: gripRound);
                 // the palm has to face the skin: with the elbow where it is, the forearm may come at the spot so that the
                 // wrist would have to bend right back (the top of a breast from an elbow down at the waist: the forearm
                 // points up, the palm has to face down) - past what a wrist does, the hand stops short, turned wrong. So
                 // the elbow goes where the forearm can lie along the palm instead (out / up), as little moved as will do
-                if(round == 0 && !grip && def.Kind != ZoneKind.Hand) pole = PalmFriendlyPole(shoulder, dir, d, upperLength, foreLength, wristTarget, palmFace, pole);
+                if(round == 0 && !grip && !fingering && def.Kind != ZoneKind.Hand) pole = PalmFriendlyPole(shoulder, dir, d, upperLength, foreLength, wristTarget, palmFace, pole);
                 // then out of both bodies - yours and theirs: an arm round someone, not through them (and across
                 // yourself, over your chest, not into it)
                 if(round == 0 && torsoOn && config.AvoidBody && byExamples)
@@ -2634,6 +2725,8 @@ public sealed partial class Plugin {
                 // arm can do the hand stops short instead of snapping round
                 WristLimited(body, pose, side, fore, hand, elbowNow, wristNow, turnHand, touched, hold);
             }
+            // (fingering: the forearm as posed - next frame's hand turn goes by it)
+            if(fingering) hold.FingerFore = reached - newElbow;
             // the fingers curl toward the palm side; the thumb comes round a little less
             if(PalmNormal(body, pose, side, out var palmFacing, out _, out var palmAt)) {
                 hold.IntendedPalm = ToWorld(palmAt);
@@ -2641,6 +2734,7 @@ public sealed partial class Plugin {
                 hold.TargetFrame = renderFrame;
                 wrapHold = hold;
                 if(grip || looseGrip) GripFingersPose(body, pose, side, touched, 0);
+                else if(fingering) FingeringHand(body, pose, side, pussyIn, clitAt, fingersDeep, touched);
                 else if(def.Kind == ZoneKind.Hand) ExactHand(body, pose, side, hold.MeetShape ?? HoldShape(hold.MeetLead, side), touched);
                 else if(def.Kind == ZoneKind.Skin) {
                     // resting on the skin: the area's hand shape (else the open hand), then each finger (and the thumb)
@@ -2711,12 +2805,14 @@ public sealed partial class Plugin {
                         if(crouched != null && crouched.KissedFrame == renderFrame && crouched.To.Ok && crouched.To.Miss < 0.05f && turnedAway <= config.FaceAwayAngle) off = false;
                         hold.FarFor = off ? hold.FarFor + Math.Clamp(dt, 0, 0.1f) : 0;
                         if(hold.FarFor > 0.3f) {
-                            hold.Away = true; LetPartGoForNow(hold);
+                            hold.Away = true;
+                            if(!hold.Finger) LetPartGoForNow(hold);   // (fingering: no part pulled to let go of)
                             if(local) Log.Warning(FormattableString.Invariant($"[hands] let go for now (side {side}): distance {distance:0.000} reach {reach:0.000} (past by {letGo:0.00}), turned away {turnedAway:0}° (most {config.FaceAwayAngle:0}), shoulder past its range by {shoulderOver:0}°, riding {SelfRiding()}, self {hold.Actor == actor}, target {palmTarget}"));
                         }
                     } else if((distance < reach * (1 + config.LetGoPast / 100f - 0.13f) || kissing) && turnedAway < config.FaceAwayAngle - 10 && shoulderBack <= 0f &&
                         !(local && hold.Actor != actor && SelfRiding())) {
-                        hold.Away = false; hold.FarFor = 0; TakePartAgain(hold);
+                        hold.Away = false; hold.FarFor = 0;
+                        if(!hold.Finger) TakePartAgain(hold);
                     }
                 }
                 if(local) handDebug[side] = new HandDebug {

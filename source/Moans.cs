@@ -87,7 +87,7 @@ public sealed partial class Plugin {
         var inIt = new HashSet<nint>();
         // (the one with it in their mouth: no moans from that - their sucks and gags are its sounds)
         foreach(var (from, on, which, _) in dpsNow) { inIt.Add(from); if(which is not (2 or DpsLeftHand or DpsRightHand)) inIt.Add(on); }
-        foreach(var (from, _, _) in handStrokesNow) inIt.Add(from);
+        foreach(var (from, _, _, _) in handStrokesNow) inIt.Add(from);
         if(DpsPropWorking() is 0 or 1 && SelfActor() is { } propOn) inIt.Add(propOn.Address);   // (the test prop in you)   // (a stroke this game wasn't told the DPS of: a pair on themselves)
         while(moanImpacts.TryDequeue(out var hit)) {
             if(!inIt.Contains(hit.Actor) || !moanVoices.TryGetValue(hit.Actor, out var v)) continue;

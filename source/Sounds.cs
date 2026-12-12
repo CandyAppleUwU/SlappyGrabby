@@ -87,7 +87,7 @@ public sealed partial class Plugin {
         for(var grew = true; grew;) {
             grew = false;
             foreach(var (from, on, _, _) in dps) grew |= Joins(scene, from, on);
-            foreach(var (from, on, _) in strokes) grew |= Joins(scene, from, on);
+            foreach(var (from, on, _, _) in strokes) grew |= Joins(scene, from, on);
         }
         return scene.Contains(owner);
         static bool Joins(HashSet<nint> scene, nint a, nint b) => scene.Contains(a) ? scene.Add(b) : scene.Contains(b) && scene.Add(a);

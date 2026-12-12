@@ -1253,15 +1253,19 @@ public sealed partial class Plugin {
             if(SelfActor() is { } me) {
                 foreach(var (from, on, which, _) in plugin.dpsNow) {
                     if(from != me.Address && on != me.Address) continue;
-                    var giving = from == me.Address;
-                    var who = from == on ? "You, on yourself" : giving ? $"You  →  {plugin.NameOf(on)}" : $"{plugin.NameOf(from)}  →  You";
+                    // (fingering her: the hand's the one giving, she's taking - the other way round from a shaft)
+                    var fingers = DpsHand(which) && plugin.FingeringNow(from, on, which);
+                    var giving = fingers ? on == me.Address : from == me.Address;
+                    var other = giving ? (fingers ? from : on) : (fingers ? on : from);
+                    var who = from == on ? "You, on yourself" : giving ? $"You  →  {plugin.NameOf(other)}" : $"{plugin.NameOf(other)}  →  You";
                     Action<int>? sw = plugin.CanSwitchDps(from, on, which) ? hole => plugin.SwitchDps(from, on, which, hole) : null;
                     var (f, o, w) = (from, on, which);
                     if(DpsHand(which)) {
                         var hand = which - DpsLeftHand;
                         var speed = on == me.Address ? (config.HandStrokes is { Length: 2 } strokes ? strokes[hand].Speed : 0f)
                             : plugin.RemoteFor(on)?.Hands[hand] is { Stroking: true } held ? held.StrokeSpeed : 0f;
-                        rows.Add((who, giving ? Amber : DpsPink, which, sw, speed > 0 ? $"{speed:0} / min" : "stroking", null, () => plugin.DpsEnd(f, o, w)));
+                        // (fingering her, not stroking: said so)
+                        rows.Add((who, giving ? Amber : DpsPink, which, sw, fingers ? (speed > 0 ? $"fingering {speed:0} / min" : "fingering") : speed > 0 ? $"{speed:0} / min" : "stroking", null, () => plugin.DpsEnd(f, o, w)));
                     } else rows.Add((who, giving ? Amber : DpsPink, which, sw, null, plugin.DpsInsideNow(from, on, which) ?? 0f, () => plugin.DpsEnd(f, o, w)));
                 }
                 if(plugin.dpsPropOn && plugin.dpsPropShown is >= 0 and <= 2 and var propAt)

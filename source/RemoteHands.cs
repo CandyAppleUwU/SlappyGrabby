@@ -28,6 +28,7 @@ public sealed partial class Plugin {
         public Vector2 Nudge;
         public float Thick;
         public bool ThumbToBase;
+        public bool Finger;         // (a hand DPS fingering her - no shaft: her pussy's spot)
         public Vector3? Clicked;
         public Vector3 PullOffset, PullTurn;
         public float PullBulge;
@@ -219,6 +220,7 @@ public sealed partial class Plugin {
                     // (the stroke itself - its speed, its length, where in it the hand is: each screen runs it from these)
                     text.Append(",\"sp\":").Append(F(MathF.Round(hold.StrokeSpeed))).Append(",\"sa\":").Append(F(MathF.Round(hold.StrokeAmount * 100) / 100))
                         .Append(",\"ph\":").Append(F(MathF.Round((float)(hold.StrokePhase - Math.Floor(hold.StrokePhase / (Math.PI * 2)) * Math.PI * 2) * 20) / 20));
+                    if(hold.Finger) text.Append(",\"fg\":1");   // (fingering her, not stroking: her pussy's spot)
                 }
                 if(hold.ThumbToBase) text.Append(",\"gb\":1");
                 if(hold.StrokeThick != 0) text.Append(",\"gk\":").Append(F(hold.StrokeThick));
@@ -324,6 +326,7 @@ public sealed partial class Plugin {
             w.GripFrom = from is 1f or 2f ? (int)from : 0;
             w.ThumbToBase = Num(h, "gb", 0f) == 1f;
             w.Stroking = Num(h, "st", 0f) == 1f;
+            w.Finger = w.Stroking && zone == PenisZone && Num(h, "fg", 0f) == 1f;   // (only ever a hand DPS's: the penis's zone, its Lalafell and Touch checks)
             var strokeSpeed = Num(h, "sp", float.NaN);
             var strokePhase = Num(h, "ph", float.NaN);
             if(w.Stroking && float.IsFinite(strokeSpeed) && float.IsFinite(strokePhase)) {
@@ -557,12 +560,13 @@ public sealed partial class Plugin {
                     ReleaseRemoteHold(hold);
                     continue;
                 }
-                if(hold == null || hold.Actor != target || hold.Zone != w.Zone || newSlap) {
-                    // a new hold (or moved to another part): like yours start
+                if(hold == null || hold.Actor != target || hold.Zone != w.Zone || hold.Finger != w.Finger || newSlap) {
+                    // a new hold (or moved to another part, or from stroking to fingering): like yours start
                     ReleaseRemoteHold(hold);
                     Target t;
-                    if(ZoneDef.All[w.Zone].Kind is ZoneKind.Skin or ZoneKind.Hand) {
+                    if(ZoneDef.All[w.Zone].Kind is ZoneKind.Skin or ZoneKind.Hand || w.Finger) {
                         // resting on the skin: lands on their spot (below) - till then, at the character
+                        // (fingering her: her pussy's spot, found just below - she has no shaft's circle)
                         if(!Root(target, out var rootAt, out var rootTurn, out var rootScale)) { remote.Hands[side] = null; continue; }
                         t = new Target(target, w.Zone, rootAt + Vector3.UnitY, default, 0, Vector3.UnitZ, Vector3.UnitZ, 1f, rootTurn, rootScale, Vector3.Zero, Vector3.UnitY);
                     } else if(!TargetFor(target, w.Zone, out t)) { remote.Hands[side] = null; continue; }
@@ -582,6 +586,11 @@ public sealed partial class Plugin {
                         var slapping = hold;
                         var by = remote;
                         hold.SlapImpact = () => RemoteSlapHit(by, slapping);
+                    }
+                    if(w.Finger) {
+                        hold.Finger = true;
+                        hold.FingerHole = DpsHoleFor(target, 0);
+                        RefreshHold(hold);
                     }
                     remote.Hands[side] = hold;
                     StartGrip(hold, t.Centre);

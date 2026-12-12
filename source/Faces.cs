@@ -60,10 +60,11 @@ public sealed partial class Plugin {
         if(config.Enabled)
             foreach(var (from, on, which, _) in dpsNow) {
                 if(!DpsHand(which)) Mood(on, false, which == 2);   // (a hand's owner: no face for it)
-                Mood(from, true, false);
+                // (a hand on a pussy: she's the one taking it - whether or not the fingers are in her yet)
+                Mood(from, !(DpsHand(which) && Fingered(from) == true), false);
             }
-        // (strokes this game wasn't told the DPS of - a pair on themselves: their face too)
-        if(config.Enabled) foreach(var (from, _, _) in handStrokesNow) Mood(from, true, false);
+        // (strokes this game wasn't told the DPS of - a pair on themselves: their face too; fingered: hers is the taking face)
+        if(config.Enabled) foreach(var (from, _, _, finger) in handStrokesNow) Mood(from, !finger, false);
         // (the test prop in one of your spots: your face as for a pair's)
         if(config.Enabled && DpsPropWorking() is >= 0 and <= 2 and var propSpot && SelfActor() is { } propOn) Mood(propOn.Address, false, propSpot == 2);
         // (taking it - from anyone - wins over giving it: that's the face)
