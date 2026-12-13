@@ -68,6 +68,12 @@ public sealed partial class Plugin {
             var config = plugin.config;
             var changed = false;
             var style = ImGui.GetStyle();
+            if(plugin.credentialProblem.Length > 0) {
+                ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(1f, 0.7f, 0.35f, 1f));
+                ImGui.TextWrapped(plugin.credentialProblem);
+                ImGui.PopStyleColor();
+                ImGui.Spacing();
+            }
             if(!string.IsNullOrEmpty(plugin.hookProblem)) {
                 ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), plugin.hookProblem);
                 ImGui.Spacing();
@@ -549,6 +555,7 @@ public sealed partial class Plugin {
             string status;
             if(!config.Enabled) { status = "Slappy is off"; colour = Muted; }
             else if(!config.SyncEnabled) { status = "off"; colour = Muted; }
+            else if(plugin.credentialsBlocked) { status = "unavailable"; colour = Muted; }
             else {
                 plugin.KeepOnlineCount();
                 var state = plugin.sync?.Status ?? "Waiting for your character";
