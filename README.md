@@ -1,17 +1,17 @@
 # Slappy & Grabby
 
-A Dalamud plugin. 18+ only.
+Dalamud插件。小猫娘不要玩哦。
 
-## Install
+## 安装
 
-In game: `/xlsettings` → **Experimental** → **Custom Plugin Repositories**, add
+游戏内添加仓库链接： `/xlsettings` → **插件** → **第三方插件**, 然后添加以下第三方插件仓库：
 
 ```
-https://raw.githubusercontent.com/CandyAppleUwU/SlappyGrabby/main/repo.json
+https://raw.githubusercontent.com/noidontwantowork/DalamudPlugins/main/pluginmaster.json
 ```
 
-save, then find **Slappy & Grabby** in `/xlplugins`.
+回车、勾选并保存, 然后在 `/xlplugins` 里找到**Slappy & Grabby**。
 
-Settings: `/slappy`
+启动宏命令： `/slappy`
 
-Source code: [`source/`](source) (GPL-3.0).
+源代码: [`source/`](source) (GPL-3.0).
