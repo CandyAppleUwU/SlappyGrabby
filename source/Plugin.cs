@@ -32,6 +32,7 @@ public sealed class Settings : IPluginConfiguration {
     public bool UnderwearOn;                                    // the underwear layer: a piece comes off to it first, then (worn) to the naked layer
     public Dictionary<int, UndressPiece> UnderwearAs = new();  // (the underwear layer's own: as UndressAs)
     public Dictionary<int, int> UnderwearWith = new();         // (the underwear layer's own: as UndressWith)
+    public bool PartialUndress;                                 // undressing you: just the piece under the hand, when one of your mods has an option hiding it (PartialUndress.cs)
     public int LetGoKey;                        // press: every hand lets go, no walking together (pairs holding yours let go too)
     public int HoldHandsKey;                    // hold: hold hands with your target / the nearest whitelisted pair (they come over); let go: hands part
     public int UpDownMirrorKey = (int)VirtualKey.OEM_PERIOD;                 // press: group grabs mirror up / down too (one up, the other down); again: back. 0 = not set
@@ -841,6 +842,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         void Step(Action step) { try { step(); } catch(Exception ex) { try { Log.Warning($"[unload] {ex.Message}"); } catch(Exception) { } } }
         Step(() => { renderHook?.Disable(); renderHook?.Dispose(); });
         Step(() => { if(statsUnsaved) Save(); });
+        Step(() => PutPartsBack());   // (partial undressing: our temporary mod settings don't outlive us)
         Step(StopWalkHook);
         Step(StopLookAtHook);
         Step(StopPhoneCameraHook);
@@ -901,6 +903,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         try { HugRelease(); } catch(Exception) { }
         if(phoneUp) PutPhoneAway();
         if(fightOn) FightCommand("leave");
+        partialSelf = null; partialLookups.Clear();   // (partial undressing: nothing looked up comes off later)
         Say("[Slappy & Grabby] turned off - everything stopped, sync disconnected.");
     }
 

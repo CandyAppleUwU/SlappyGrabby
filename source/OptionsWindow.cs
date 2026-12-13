@@ -776,6 +776,9 @@ public sealed partial class Plugin {
             }
             if(underwearShown && !config.UnderwearOn) ImGui.EndDisabled();
             ImGui.Spacing();
+            changed |= ImGui.Checkbox("Allow partial undressing", ref config.PartialUndress);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Only the piece under the hand comes off, when your mod has an option for it.");
+            ImGui.Spacing();
             if(ImGui.Button("Get dressed again")) plugin.RedressCommand();
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("Same as /slappy redress: what you wore before the first piece came off, back on.");
             ImGui.SameLine();
