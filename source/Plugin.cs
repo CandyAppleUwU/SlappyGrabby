@@ -1240,7 +1240,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             using(Time("dps")) { ApplyDps(); ApplyDpsProp(); ApplyDripTest(); }   // (in your hands: again - its bones written last, as before)
             using(Time("jiggle")) { ApplyBellyFill(); ApplyJiggle(); }
             using(Time("faces")) ApplyFaceMoods();
-            using(Time("mouth")) { ApplyMouths(); ApplyHoles(); }
+            using(Time("mouth")) { ApplyMouths(); ApplyHoles(); ApplyClits(); }
             using(Time("climax")) { ApplyClimax(); ApplyFlood(); ApplyStringDrip(); ApplyPullOut(); TidyDripPools(); ApplyKeptCum(); ApplyCumEyes(); ApplyReceiverClimax(); CaptureFrame(); }   // (last: the bodies as drawn - jiggle and all - for the shots to land on)
             GposeExportFrame();
             WatchSnaps();
