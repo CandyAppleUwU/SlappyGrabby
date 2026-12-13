@@ -33,7 +33,7 @@ public sealed partial class Plugin {
     private static readonly int[] FaceKinds = { -1 };
 
     private static readonly HoldKind[] HoldKinds = {
-        new HoldKind { Name = "held by the fingers",
+        new HoldKind { Name = "指尖相牵",
             Same = new[] {
                 new HoldHand { ASide = 1, BSide = 0, Along = 0.216f, BelowA = 0.514f, BelowB = 0.527f, Forward = 0.19f,
                 APalm = new(-0.0087f, -0.0692f, -0.0028f), AFace = new(-0.0587f, 0.8031f, -0.5929f), AFingers = new(0.6673f, -0.4102f, -0.6217f), BPalm = new(0.0087f, 0.0692f, 0.0028f), BFace = new(0.5262f, -0.5763f, 0.6253f), BFingers = new(-0.3542f, -0.817f, -0.4549f),
@@ -44,7 +44,7 @@ public sealed partial class Plugin {
                 APalm = new(0.0072f, -0.0652f, 0.0239f), AFace = new(-0.185f, 0.4864f, -0.8539f), AFingers = new(0.7926f, -0.4399f, -0.4223f), BPalm = new(-0.0072f, 0.0652f, -0.0239f), BFace = new(0.5858f, -0.1594f, 0.7946f), BFingers = new(-0.1232f, -0.9866f, -0.1071f),
                 AJoints = new Quaternion[] { new(-0.0057f, 0.0057f, 0.4861f, 0.8739f), new(-0.0108f, 0.0108f, 0.9162f, 0.4003f), new(-0.0117f, 0.0117f, 0.9996f, 0.0211f), new(-0.0057f, 0.0057f, 0.4828f, 0.8757f), new(-0.0107f, 0.0107f, 0.913f, 0.4078f), new(-0.0117f, 0.0117f, 0.9994f, 0.0319f), new(-0.0054f, 0.0054f, 0.4577f, 0.8891f), new(-0.0106f, 0.0106f, 0.9015f, 0.4326f), new(-0.0117f, 0.0117f, 0.9981f, 0.0586f), new(-0.0033f, 0.0033f, 0.2797f, 0.9601f), new(-0.0103f, 0.0103f, 0.8743f, 0.4852f), new(-0.0117f, 0.0117f, 0.9974f, 0.0702f), new(-0.0819f, -0.2806f, 0.066f, 0.954f), new(-0.0819f, -0.2806f, 0.066f, 0.954f) },
                 BJoints = new Quaternion[] { new(0.0006f, 0.0006f, 0.0523f, 0.9986f), new(0.0006f, 0.0006f, 0.0523f, 0.9986f), new(0.0001f, 0.0001f, 0.0087f, 1f), new(0.0006f, 0.0006f, 0.0523f, 0.9986f), new(-0.0019f, -0.0019f, -0.1653f, 0.9862f), new(-0.0043f, -0.0043f, -0.3649f, 0.931f), new(0.0006f, 0.0006f, 0.0523f, 0.9986f), new(-0.0053f, -0.0053f, -0.451f, 0.8925f), new(0.0092f, 0.0092f, 0.7844f, -0.6202f), new(0.0006f, 0.0006f, 0.0523f, 0.9986f), new(-0.0042f, -0.0042f, -0.3545f, 0.935f), new(-0.0067f, -0.0067f, -0.5739f, 0.8189f), new(-0.0547f, 0.1675f, -0.0291f, 0.9839f), new(-0.0325f, 0.1279f, -0.1036f, 0.9858f) } } } },
-        new HoldKind { Name = "arms round each other", OnBody = true, ApartSame = 0.4f, ApartTall = 0.46f,
+        new HoldKind { Name = "互相搂住", OnBody = true, ApartSame = 0.4f, ApartTall = 0.46f,
             Same = new[] {
                 new HoldHand { ASide = 1, BSide = 0, AOnJoint = "j_kosi", BOnJoint = "j_ude_a_l",
                 APalm = new(-0.2228f, 0.2011f, 0.012f), AFace = new(-0.9599f, 0.1593f, -0.2305f), AFingers = new(0.1564f, -0.3778f, -0.9126f), BPalm = new(-0.0108f, 0.0941f, 0.0427f), BFace = new(0.2908f, -0.8422f, 0.4539f), BFingers = new(-0.6568f, -0.5207f, -0.5454f),

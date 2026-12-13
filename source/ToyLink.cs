@@ -17,14 +17,14 @@ namespace GrabbySlappy;
 // freeze, a loading screen): 0. Every Buttplug call is made from this loop - never from the game's thread - and nothing
 // here throws back at the game. No Dalamud in here either.
 internal sealed class ToyLink : IDisposable {
-    public const string NotRunning = "Not connected - is Intiface Central running with its server started?";
+    public const string NotRunning = "未连接——Intiface Central 是否已运行并启动服务器？";
     private const string ClientName = "Slappy & Grabby";
 
     /// <summary>A toy with something to vibrate: its name (what unticking is kept by), the name to show, how many motors.</summary>
     public readonly record struct Device(string Name, string Shown, int Motors);
 
     public readonly string Url;
-    public volatile string Status = "Connecting...";
+    public volatile string Status = "连接中…";
     public volatile Device[] Devices = Array.Empty<Device>();
     public bool Connected => connected;
     /// <summary>Its loop has ended (closed, or never started: a bad address) - a new link can take over.</summary>
@@ -94,7 +94,7 @@ internal sealed class ToyLink : IDisposable {
 
     private async Task Loop(CancellationToken token) {
         if(!Uri.TryCreate(Url, UriKind.Absolute, out var uri) || uri.Scheme is not ("ws" or "wss")) {
-            Status = "Not connected - the address should look like ws://127.0.0.1:12345";
+            Status = "未连接——地址应形如 ws://127.0.0.1:12345";
             return;
         }
         var wait = 5.0;
@@ -109,7 +109,7 @@ internal sealed class ToyLink : IDisposable {
             client.DeviceRemoved += onRemoved;
             var stopped = false;
             try {
-                Status = "Connecting...";
+                Status = "连接中…";
                 // (a handshake that never answers: given up on all the same)
                 using(var timeout = CancellationTokenSource.CreateLinkedTokenSource(token)) {
                     timeout.CancelAfter(TimeSpan.FromSeconds(5));
@@ -121,16 +121,16 @@ internal sealed class ToyLink : IDisposable {
                 log($"connected to {Url}");
                 gate.Reset();
                 devicesChanged = true;
-                Status = "Connected";
+                Status = "已连接";
                 await Bounded(() => client.StartScanningAsync(token), 1000, "scan");
                 var resend = false;   // (the toys changed, or the last send didn't go through: everyone gets the level again - an unticked one its 0)
                 while(!token.IsCancellationRequested && !session.Dropped && client.Connected) {
                     if(stopNow) {
                         stopNow = false;
-                        if(await Bounded(() => client.StopAllDevicesAsync(token), 400, "stop all")) {
+                        if(await Bounded(() => client.StopAllDevicesAsync(token), 400, "全部停止")) {
                             gate.Reset();
                             stopped = true;
-                            log("stop all sent");
+                            log("已发送全部停止");
                         } else {
                             stopNow = true;   // (again on the next pass)
                             resend = true;    // (and a 0 on its way, if the level's 0)
@@ -140,7 +140,7 @@ internal sealed class ToyLink : IDisposable {
                     if(!closing) stopped = false;
                     if(scanNow) {
                         scanNow = false;
-                        await Bounded(() => client.StopScanningAsync(token), 1000, "stop scanning");
+                        await Bounded(() => client.StopScanningAsync(token), 1000, "停止扫描");
                         await Bounded(() => client.StartScanningAsync(token), 1000, "scan");
                     }
                     if(devicesChanged) {
@@ -159,12 +159,12 @@ internal sealed class ToyLink : IDisposable {
                 }
             } catch(OperationCanceledException) when(token.IsCancellationRequested || closing) {
             } catch(ButtplugHandshakeException ex) {
-                Problem("Intiface Central answered but wouldn't connect - it may need updating.", ex);
+                Problem("Intiface Central 有回应但连接不上——可能需要更新。", ex);
             } catch(Exception ex) {
                 Problem(NotRunning, ex);
             } finally {
                 if(connected) {
-                    if(!stopped) await Bounded(() => client.StopAllDevicesAsync(CancellationToken.None), 400, "stop all");
+                    if(!stopped) await Bounded(() => client.StopAllDevicesAsync(CancellationToken.None), 400, "全部停止");
                     await Bounded(() => client.DisconnectAsync(), 400, "disconnect");
                     log("disconnected");
                 }
@@ -180,7 +180,7 @@ internal sealed class ToyLink : IDisposable {
             try { await Task.Delay(TimeSpan.FromSeconds(wait), token); } catch(OperationCanceledException) { break; }
             wait = Math.Min(wait * 2, 30);
         }
-        Status = "Off";
+        Status = "已关闭";
     }
 
     /// <summary>Couldn't connect (or lost it): shown in the status, logged once - not again while it's the same.</summary>

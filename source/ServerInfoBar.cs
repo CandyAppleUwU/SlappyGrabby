@@ -30,15 +30,15 @@ public sealed partial class Plugin {
             dtrShown = string.Empty;
         }
         string text, tip;
-        if(!config.Enabled) { text = $"{DtrIcon} {DtrCross}"; tip = "Slappy & Grabby: turned off"; }
-        else if(!config.SyncEnabled || sync == null || syncUid.Length == 0 || sync.Status != "Connected") {
+        if(!config.Enabled) { text = $"{DtrIcon} {DtrCross}"; tip = "Slappy & Grabby：已关闭"; }
+        else if(!config.SyncEnabled || sync == null || syncUid.Length == 0 || sync.Status != "已连接") {
             text = $"{DtrIcon} {DtrCross}";
-            tip = !config.SyncEnabled ? "Slappy & Grabby: sync is off" : $"Slappy & Grabby: not connected ({sync?.Status ?? "waiting"})";
+            tip = !config.SyncEnabled ? "Slappy & Grabby：同步已关闭" : $"Slappy & Grabby：未连接（{sync?.Status ?? "等待中"}）";
         } else {
             var near = 0;
             foreach(var remote in remotes.Values) if(remote.Owner != 0) near++;
             text = $"{DtrIcon} {near}";
-            tip = $"Slappy & Grabby: {near} paired near you";
+            tip = $"Slappy & Grabby：附近有 {near} 对已配对";
         }
         var key = text + "|" + tip;
         if(key == dtrShown) return;

@@ -8,7 +8,7 @@ using CharacterStruct = FFXIVClientStructs.FFXIV.Client.Game.Character.Character
 namespace GrabbySlappy;
 
 // Test (dev): can another player's movement be stopped on your screen? "/slappy freeze" on your target: the game's own
-// "set position" / "set rotation" for them are blocked. Every 2 s chat says how many were blocked and how far they
+// "设定位置" / "设定旋转" for them are blocked. Every 2 s chat says how many were blocked and how far they
 // moved anyway - blocked and not moving: the game moves them that way (and we could place them ourselves); moving with
 // nothing blocked: it writes their position some other way.
 public sealed partial class Plugin {
@@ -28,17 +28,17 @@ public sealed partial class Plugin {
     private bool frozenAnimHeld;   // (their facing when frozen; how much the game turned them anyway, in 2 s)
 
     private unsafe void ToggleFreezeTest() {
-        if(frozen != 0) { StopFreezeTest("off"); return; }
+        if(frozen != 0) { StopFreezeTest("关闭"); return; }
         if(Targets.Target is not IPlayerCharacter target || Objects.LocalPlayer is not { } me || target.Address == me.Address) {
-            Chat.Print("[Slappy & Grabby] freeze test: target another player first");
+            Chat.Print("[Slappy & Grabby] 冻结测试：请先选中另一名玩家");
             return;
         }
         try {
             setPositionHook ??= Interop.HookFromAddress<SetPositionDelegate>((nint)GameObjectStruct.Addresses.SetPosition.Value, SetPositionDetour);
             setRotationHook ??= Interop.HookFromAddress<SetRotationDelegate>((nint)GameObjectStruct.Addresses.SetRotation.Value, SetRotationDetour);
         } catch(Exception ex) {
-            Log.Error(ex, "Freeze test: couldn't hook set position / rotation.");
-            Chat.Print("[Slappy & Grabby] freeze test: couldn't find the game's set position / rotation");
+            Log.Error(ex, "冻结测试：无法挂钩位置 / 朝向设置。");
+            Chat.Print("[Slappy & Grabby] 冻结测试：找不到游戏的设置位置/朝向函数");
             return;
         }
         frozen = target.Address;
@@ -57,7 +57,7 @@ public sealed partial class Plugin {
         character->Timeline.BaseOverride = frozenStanding;
         character->Timeline.TimelineSequencer.PlayTimeline(frozenStanding);
         frozenAnimHeld = true;
-        Chat.Print($"[Slappy & Grabby] freeze test: {frozenName} frozen - tell them to walk around (/slappy freeze again to stop)");
+        Chat.Print($"[Slappy & Grabby] 冻结测试：{frozenName} 已冻结 —— 让他走动看看（再输入 /slappy freeze 停止）");
     }
 
     private unsafe void StopFreezeTest(string why) {
@@ -68,7 +68,7 @@ public sealed partial class Plugin {
             UnlockAnim(character, frozenAnim);
         }
         frozenAnimHeld = false;
-        if(frozen != 0) Chat.Print($"[Slappy & Grabby] freeze test {why}: {blockedMovesAll} position and {blockedTurnsAll} rotation updates blocked in all");
+        if(frozen != 0) Chat.Print($"[Slappy & Grabby] 冻结测试 {why}：共拦下 {blockedMovesAll} 次位置、{blockedTurnsAll} 次朝向更新");
         frozen = 0;
     }
 
@@ -77,7 +77,7 @@ public sealed partial class Plugin {
         try {
             if((nint)obj == frozen && frozen != 0) { blockedMoves++; blockedMovesAll++; return; }
             if(HeldSetPosition(obj, x, y, z)) return;
-        } catch(Exception ex) { HookFailed("set position", ex); }
+        } catch(Exception ex) { HookFailed("设定位置", ex); }
         setPositionHook!.Original(obj, x, y, z);
     }
 
@@ -85,7 +85,7 @@ public sealed partial class Plugin {
         try {
             if((nint)obj == frozen && frozen != 0) { blockedTurns++; blockedTurnsAll++; return; }
             if(HeldSetRotation(obj, value)) return;
-        } catch(Exception ex) { HookFailed("set rotation", ex); }
+        } catch(Exception ex) { HookFailed("设定旋转", ex); }
         setRotationHook!.Original(obj, value);
     }
 
@@ -102,7 +102,7 @@ public sealed partial class Plugin {
     /// writing it straight), and every 2 s how it's going - in chat.</summary>
     private unsafe void UpdateFreezeTest() {
         if(frozen == 0) return;
-        if(!ObjectAlive(frozen)) { StopFreezeTest("ended - they're gone"); return; }
+        if(!ObjectAlive(frozen)) { StopFreezeTest("已结束——对方已离开"); return; }
         var obj = (GameObjectStruct*)frozen;
         frozenTurned += MathF.Abs(WrapAngle(obj->Rotation - frozenRotation));
         if(obj->Rotation != frozenRotation) {
@@ -113,8 +113,8 @@ public sealed partial class Plugin {
         var now = (Vector3)((GameObjectStruct*)frozen)->Position;
         var moved = Vector3.Distance(now, frozenLastSaid);
         var fromStart = Vector3.Distance(now, frozenAt);
-        Chat.Print($"[Slappy & Grabby] freeze test: {blockedMoves} position / {blockedTurns} rotation updates blocked, " +
-                   $"moved {moved:0.00} m in 2 s ({fromStart:0.00} m from where frozen), turned back {frozenTurned * 57.3f:0}° (+{frozenModelTurned * 57.3f:0}° before drawing)");
+        Chat.Print($"[Slappy & Grabby] 冻结测试：拦下 {blockedMoves} 次位置 / {blockedTurns} 次朝向更新，" +
+                   $"2 秒内移动了 {moved:0.00} m（距冻结点 {fromStart:0.00} m），被转回 {frozenTurned * 57.3f:0}°（绘制前额外 +{frozenModelTurned * 57.3f:0}°）");
         frozenTurned = 0;
         frozenModelTurned = 0;
         Log.Warning($"[freeze] {frozenName}: blocked {blockedMoves} moves {blockedTurns} turns in 2 s, moved {moved:0.00} m ({fromStart:0.00} m in all)");

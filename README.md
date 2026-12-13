@@ -1,6 +1,8 @@
-# Slappy & Grabby
+# Slappy & Grabby SP
 
 Dalamud插件。小猫娘不要玩哦。
+
+本仓库是 [CandyAppleUwU/SlappyGrabby](https://github.com/CandyAppleUwU/SlappyGrabby) 的中文 SP 版：完整源代码 + 全量汉化 + 人形化宠物/坐骑/NPC 兼容修复。
 
 ## 安装
 
@@ -10,8 +12,47 @@ Dalamud插件。小猫娘不要玩哦。
 https://raw.githubusercontent.com/noidontwantowork/DalamudPlugins/main/pluginmaster.json
 ```
 
-回车、勾选并保存，然后在 `/xlplugins` 里找到 **Slappy & Grabby** 。
+回车、勾选并保存，然后在 `/xlplugins` 里找到 **Slappy & Grabby SP** 。
 
 启动宏命令： `/slappy`
 
-源代码： [`source/`](source) (GPL-3.0).
+## SP 版做了什么
+
+配合 [Glamourer SP](https://github.com/noidontwantowork/Glamourer-SP) 的「坐骑/宠物/召唤物应用设计」，被变成人形的宠物不会再让卫月崩溃：
+
+- 牵手 / 抱起 / 脱衣 / DPS 对人体型宠物、坐骑、召唤物与 NPC 全部放行，走**本体直接摆位**，不生成复制体。
+- 「对方牵你」的反向路径同样只认本体；`StartClone` 与 `WalkWithPair` 两处入口都有硬判据，复制路线彻底关掉。
+- 抱起时不再写宿主（你自己）的尾巴骨骼，尾巴抽搐消失。
+- 界面全量汉化：主窗口、设置、按键、DPS、玩具、抱起姿势、时间线、开发面板、聊天提示与语音名。术语 `DPS` 与资源名保持原样。
+
+## 构建
+
+需要 .NET 10 SDK 与 XIVLauncherCN 的 Dalamud dev 目录（`%APPDATA%\XIVLauncherCN\addon\Hooks\dev`）。
+
+```powershell
+pwsh -File build.ps1                       # 产出 dist\ 与 latest.zip
+pwsh -File build.ps1 -Deploy "D:\...\Dev"  # 顺便部署到游戏插件目录
+```
+
+## 目录
+
+| 路径 | 内容 |
+| --- | --- |
+| [`source/`](source) | 147 个 `.cs`、内嵌资源（音效 / 锁链模型 / 图标）、`GrabbySlappy.csproj`、`lib/` 里的随包依赖 |
+| [`zhloc/`](zhloc) | 汉化方案：`zh.tsv` 总词库（2390 条）+ 分源词表 + `zh.py`（merge / apply / scan）+ [HAN-localization.md](zhloc/HAN-localization.md) |
+| [`build.ps1`](build.ps1) | 编译 → 打包 `latest.zip` |
+| `latest.zip` | 当前构建产物，`publish` workflow 拿它发 `latest` release |
+
+上游更新后重新汉化只要三步：
+
+```powershell
+python zhloc\zh.py merge                  # 合并分源词表 → zh.tsv
+python zhloc\zh.py apply  <上游源码目录>   # 套用
+python zhloc\zh.py scan   <上游源码目录>   # 复核残留 → untranslated.tsv
+```
+
+## 许可
+
+源代码沿用上游 GPL-3.0，见 [`LICENSE`](LICENSE)。
+
+原作者：CandyApple · 上游：<https://github.com/CandyAppleUwU/SlappyGrabby>

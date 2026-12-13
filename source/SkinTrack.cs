@@ -318,7 +318,7 @@ public sealed partial class Plugin {
     /// (for the fingers). Spots in the target's model space.</summary>
     private unsafe bool AnchorHand(HandHold hold, SkinCloud cloud, ZoneKind kind, Vector3 spot) {
         if(handsCheapNow) return false;   // (a pair's hand some way off: on its spot, not stuck to the skin's own points)
-        using var timing = Time("hands: landing on skin");
+        using var timing = Time("手部：落在皮肤上");
         var pose = Pose(hold.Actor, out _);
         if(pose == null) return false;
         var body = BodyFor(hold.Actor);
@@ -427,7 +427,7 @@ public sealed partial class Plugin {
     /// into contactAt / contactNormal (the hand's model space, through <paramref name="toMine"/>).</summary>
     private unsafe bool AnchorNow(HandHold hold, Func<Vector3, Vector3> toMine, Func<Vector3, Vector3> turnToMine,
         out Vector3 spot, out Vector3 facing) {
-        using var timing = Time("hands: skin under hand");
+        using var timing = Time("手部：手下皮肤");
         spot = facing = default;
         var cloud = hold.AnchorCloud;
         if(cloud == null || hold.Anchor == null || hold.Near == null) return false;

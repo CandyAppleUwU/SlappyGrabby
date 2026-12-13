@@ -6,7 +6,7 @@ namespace GrabbySlappy;
 // Selfie: the right mouse button kept from the game - dragging with it turned the camera AND turned you to face where it
 // looks (your back to the phone). Left drag still turns the camera. Done on the game window's messages (a subclass, as
 // the game reads its mouse from them - it's how ImGui windows keep the mouse from it too): a right press in Selfie isn't
-// passed on, nor its release, nor "right held" on mouse moves meanwhile. Only a press that started in Selfie is kept -
+// passed on, nor its release, nor "右键按住" on mouse moves meanwhile. Only a press that started in Selfie is kept -
 // one held from before goes through as it was (its release too: the game never thinks it's still held).
 public sealed partial class Plugin {
     private delegate nint SubclassProc(nint window, uint message, nint wParam, nint lParam, nuint id, nuint data);
@@ -41,7 +41,7 @@ public sealed partial class Plugin {
             var window = framework != null && framework->GameWindow != null ? framework->GameWindow->WindowHandle : 0;
             if(window == 0) return;
             var proc = new SubclassProc(PhoneMouseDetour);
-            if(!SetWindowSubclass(window, proc, PhoneMouseId, 0)) { Log.Warning("[phone] couldn't watch the mouse"); phoneMouseProc = proc; return; }
+            if(!SetWindowSubclass(window, proc, PhoneMouseId, 0)) { Log.Warning("[phone] 无法监视鼠标"); phoneMouseProc = proc; return; }
             phoneMouseProc = proc;
             phoneMouseWindow = window;
         } catch(Exception ex) {

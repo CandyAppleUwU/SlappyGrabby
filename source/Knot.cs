@@ -53,17 +53,17 @@ public sealed partial class Plugin {
     internal bool DrawKnot() {
         var changed = false;
         var scale = UiScale;
-        changed |= ImGui.Checkbox("Knot##knot", ref config.KnotOn);
-        if(ImGui.IsItemHovered()) ImGui.SetTooltip("On your shaft: at the opening it's held a moment - then it pops in.\nPairs see it on yours.");
+        changed |= ImGui.Checkbox("结##knot", ref config.KnotOn);
+        if(ImGui.IsItemHovered()) ImGui.SetTooltip("在你的柱体上时：会在入口停留片刻 —— 然后弹进去。\n配对对象能看到你身上的效果。");
         ImGui.SameLine();
-        ImGui.TextColored(new System.Numerics.Vector4(1f, 0.25f, 0.25f, 1f), "(Experimental)");
+        ImGui.TextColored(new System.Numerics.Vector4(1f, 0.25f, 0.25f, 1f), "（实验性）");
         if(!config.KnotOn) ImGui.BeginDisabled();
         ImGui.SetNextItemWidth(160 * scale);
-        changed |= ImGui.SliderFloat("From the base##knotat", ref config.KnotAtCm, 0f, 40f, "%.1f cm");
-        if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("Where the knot is on the shaft.");
+        changed |= ImGui.SliderFloat("从根部起算##knotat", ref config.KnotAtCm, 0f, 40f, "%.1f cm");
+        if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("结在柱体上的位置。");
         ImGui.SetNextItemWidth(160 * scale);
-        changed |= ImGui.SliderFloat("Pops in after##knotgive", ref config.KnotGiveCm, 0.5f, 10f, "%.1f cm");
-        if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("How much further it's pushed, held at the opening, before it pops in - more: a longer squeeze.");
+        changed |= ImGui.SliderFloat("弹入时机##knotgive", ref config.KnotGiveCm, 0.5f, 10f, "%.1f cm");
+        if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("在弹进去之前，在入口处再推进多少 —— 更多：挤压更久。");
         if(!config.KnotOn) ImGui.EndDisabled();
         return changed;
     }

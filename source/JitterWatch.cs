@@ -77,8 +77,8 @@ public sealed partial class Plugin {
             if(frozen > 0) track.Frozen++;
             if(Vector3.Distance(rootAt, track.At) > 0.002f) track.Walking++;
             track.At = rootAt;
-            track.Posed = (carryCarriers.Contains(actor) ? "carrying " : "") + (carryPosed.Contains(actor) ? "carried " : "") + (kissStances.ContainsKey(actor) ? "legs-stance " : "") +
-                (kissWeight.ContainsKey(actor) ? "kissing " : "") + (handsBowLast.ContainsKey(actor) ? "hands-bow " : "") + (CrouchLevelOf(actor) > 0.001f ? "crouch-key " : "") +
+            track.Posed = (carryCarriers.Contains(actor) ? "抱着 " : "") + (carryPosed.Contains(actor) ? "被抱 " : "") + (kissStances.ContainsKey(actor) ? "腿部站姿 " : "") +
+                (kissWeight.ContainsKey(actor) ? "正在亲吻 " : "") + (handsBowLast.ContainsKey(actor) ? "手部弓形 " : "") + (CrouchLevelOf(actor) > 0.001f ? "蹲下键 " : "") +
                 (handsPosedNow.ContainsKey(actor) ? "hands " : "") + (phoneWeight.ContainsKey(actor) ? "phone " : "") + (BodyFor(actor).LocalDelta != null ? "C+ " : "");
             var undo = Quaternion.Inverse(hipsTurn);
             for(var k = 0; k < WatchedLegs.Length; k++) {
@@ -124,8 +124,8 @@ public sealed partial class Plugin {
             if(frozen > 0) track.FrozenFrames++;
             if(frozenAfter > 0) track.FrozenAfterOthers++;
             if(leashCancelled.Contains(actor)) track.Cancelled++;
-            var posed = (handsPosedNow.ContainsKey(actor) ? "hands " : "") + (leashFistPosed.ContainsKey((actor, 0)) || leashFistPosed.ContainsKey((actor, 1)) ? "leash-fists " : "") +
-                (phoneWeight.ContainsKey(actor) ? "phone " : "") + (carryWeight.ContainsKey(actor) ? "carrying " : "");
+            var posed = (handsPosedNow.ContainsKey(actor) ? "hands " : "") + (leashFistPosed.ContainsKey((actor, 0)) || leashFistPosed.ContainsKey((actor, 1)) ? "锁链握拳 " : "") +
+                (phoneWeight.ContainsKey(actor) ? "phone " : "") + (carryWeight.ContainsKey(actor) ? "抱着 " : "");
             if(posed.Length > 0) track.Posed = posed;
             for(var side = 0; side < 2; side++) {
                 if(!Read(pose, BoneIndex(body, pose, $"j_te_{SideName[side]}"), out var wrist, out var wristTurn)) continue;

@@ -10,7 +10,7 @@ using FFXIVClientStructs.Havok.Common.Base.Math.QsTransform;
 
 namespace GrabbySlappy;
 
-// "Grab with hands": your own character reaches out and grabs the part with a hand - the arm bends to put the palm
+// "用手抓": your own character reaches out and grabs the part with a hand - the arm bends to put the palm
 // just off the surface, facing it, and the fingers curl. Out of reach, the normal mouse grab is used instead.
 // Everything is done on your own bones after the game has posed you, like the jiggles.
 public sealed partial class Plugin {
@@ -100,7 +100,7 @@ public sealed partial class Plugin {
         public bool SlapGroup;              // (one of a group slap's two hands)
         public nint Slapper;                // (a pair's slap: whose hand it is - its side of the penis is theirs)
         public int GripFrom;
-        public float GripTopRoom = GripTopStart;   // ("The top" / "Underneath": how far round from the side grip the hand turns toward it, degrees - natural arms widen / narrow it by the wrist's bend)
+        public float GripTopRoom = GripTopStart;   // ("顶部" / "底部": how far round from the side grip the hand turns toward it, degrees - natural arms widen / narrow it by the wrist's bend)
         public int GripTopFrom;                     // (the GripFrom that room is for: another, and it starts afresh)
         public int GripAroundThumb;
         public Vector3 StrokeAt, StrokeDir;  // (a stroking hand: where on the shaft, eased - in the shaft owner's own frame)
@@ -339,7 +339,7 @@ public sealed partial class Plugin {
             var aimAt = pick[i].Centre + outward * (0.03f + (HandDistanceLocked ? LockedHandDistance : config.HandDistance));
             var reaches = HandReaches(self.Address, sides[i], aimAt, out var armReach, out var armDistance);
             // (why not, for the log: how far the shoulder is from it, the arm's reach, how much higher / lower it is)
-            handsMissWhy = $"{(sides[i] == 0 ? "left" : "right")} hand {armDistance:0.00} m from it, reaches {armReach * GrabStretch + 0.06f:0.00}, it's {aimAt.Y - ActorAt(self.Address).Y:0.00} m up from your feet";
+            handsMissWhy = $"{(sides[i] == 0 ? "左" : "右")} hand {armDistance:0.00} m from it, reaches {armReach * GrabStretch + 0.06f:0.00}, it's {aimAt.Y - ActorAt(self.Address).Y:0.00} m up from your feet";
             if(!reaches) return false;
             // (walking over to it: not at the very edge of reach - that much closer first)
             if(reachFactor < 1f && armDistance > (armReach + 0.06f) * reachFactor) return false;
@@ -522,7 +522,7 @@ public sealed partial class Plugin {
         if(pressed) upDownMirror = !upDownMirror;
         // (the note: not with the game's UI hidden, nor if you've ticked it away)
         if(!upDownMirror || config.HideMirrorNote || GameGui.GameUiHidden) return;
-        var text = $"Group grab: up / down mirrored ({ComboLabel(config.UpDownMirrorKey)} to switch back)";
+        var text = $"群体抓取：上下镜像（{ComboLabel(config.UpDownMirrorKey)} 切回）";
         var at = ImGuiHelpers.MainViewport.Pos + new Vector2(20, 80) * UiScale;
         ImGui.GetForegroundDrawList().AddText(at, ImGui.GetColorU32(new Vector4(0.6f, 0.85f, 1f, 1f)), text);
     }
@@ -565,14 +565,14 @@ public sealed partial class Plugin {
 
     private void DrawLockNote() {
         if(!handLock || config.HideLockNote || GameGui.GameUiHidden || Client.IsGPosing) return;   // (GPose: its window shows it)
-        var text = $"Hands locked ({ComboLabel(config.HandLockKey)} to let go)";
+        var text = $"手已锁定（{ComboLabel(config.HandLockKey)} 放开）";
         var at = ImGuiHelpers.MainViewport.Pos + new Vector2(20, 60) * UiScale;
         ImGui.GetForegroundDrawList().AddText(at, ImGui.GetColorU32(new Vector4(1f, 0.6f, 0.85f, 1f)), text);
     }
 
     internal static string KeyLabel(VirtualKey key) {
         switch(key) {
-            case 0: return "not set";
+            case 0: return "未设定";
             case VirtualKey.MENU: return "Alt";
             case VirtualKey.CONTROL: return "Ctrl";
             case VirtualKey.SHIFT: return "Shift";
@@ -587,16 +587,16 @@ public sealed partial class Plugin {
             case VirtualKey.END: return "End";
             case VirtualKey.HOME: return "Home";
             case VirtualKey.INSERT: return "Insert";
-            case VirtualKey.DELETE: return "Delete";
-            case VirtualKey.LEFT: return "Left";
-            case VirtualKey.RIGHT: return "Right";
+            case VirtualKey.DELETE: return "删除";
+            case VirtualKey.LEFT: return "左";
+            case VirtualKey.RIGHT: return "右";
             case VirtualKey.UP: return "Up";
-            case VirtualKey.DOWN: return "Down";
+            case VirtualKey.DOWN: return "向下";
             case VirtualKey.XBUTTON1: return "Mouse 4";
             case VirtualKey.XBUTTON2: return "Mouse 5";
-            case VirtualKey.MBUTTON: return "Middle Click";
-            case VirtualKey.LBUTTON: return "Left Click";
-            case VirtualKey.RBUTTON: return "Right Click";
+            case VirtualKey.MBUTTON: return "中键";
+            case VirtualKey.LBUTTON: return "左键";
+            case VirtualKey.RBUTTON: return "右键";
             case VirtualKey.MULTIPLY: return "Numpad *";
             case VirtualKey.ADD: return "Numpad +";
             case VirtualKey.SUBTRACT: return "Numpad -";
@@ -847,7 +847,7 @@ public sealed partial class Plugin {
             hold.GripWrongSince = null;
         } else if(hold.GripThumb == 0) {
             hold.GripThumb = wanted != 0 ? wanted : (az >= -0.1f ? 1 : -1);
-            Log.Debug($"[grip] {(side == 1 ? "right" : "left")} hand: thumb toward the {(hold.GripThumb > 0 ? "tip" : "base")} (reach {a.X:0.00},{a.Y:0.00},{a.Z:0.00}; lean {lean:0.00})");
+            Log.Debug($"[grip] {(side == 1 ? "右" : "左")} hand: thumb toward the {(hold.GripThumb > 0 ? "tip" : "base")} (reach {a.X:0.00},{a.Y:0.00},{a.Z:0.00}; lean {lean:0.00})");
         } else if(wanted != 0 && wanted != hold.GripThumb && MathF.Abs(lean) > 0.4f) {
             hold.GripWrongSince ??= now;
             if((now - hold.GripWrongSince.Value).TotalSeconds > 0.4 && hold.GripHasLast) {
@@ -857,7 +857,7 @@ public sealed partial class Plugin {
                 hold.GripFlipping = true;
                 hold.GripThumb = wanted;
                 hold.GripWrongSince = null;
-                Log.Debug($"[grip] {(side == 1 ? "right" : "left")} hand: turned over to its own side (lean {lean:0.00})");
+                Log.Debug($"[grip] {(side == 1 ? "右" : "左")} hand: turned over to its own side (lean {lean:0.00})");
             }
         } else hold.GripWrongSince = null;
         var thumbWay = z * hold.GripThumb;
@@ -883,7 +883,7 @@ public sealed partial class Plugin {
     }
 
     private const float GripContact = 0.22f;
-    // "The top" / "Underneath" turned from the side grip: this far to start with (and always, without natural arms); then
+    // "顶部" / "底部" turned from the side grip: this far to start with (and always, without natural arms); then
     // natural arms keep the wrist inside about what the game's own clips bend it (Knowledge Vault, Arm and Leg Joint Ranges)
     private const float GripTopStart = 45f, WristEasyBend = 50f, WristEasySide = 45f;
     private const float ThumbOntoShaftBend = 45f;   // (the thumb's turn onto the shaft at a full curl - degrees)   // (the shaft this much of the hand's length nearer the knuckles than the palm's middle)
@@ -1047,7 +1047,7 @@ public sealed partial class Plugin {
             : joints == ButtGrip.Joints ? (side == 0 ? ThumbButtLeft : ThumbButtRight) : null;
         if(exact != null) ExactThumb(body, pose, side, exact, touched);
         // then each finger curls as one (both joints together) until it just touches - eased, not snapped
-        if((tubeOn || contactOn) && config.WrapFingers && wrapHold != null && !handsCheapNow) using(Time("hands: fingers wrap")) WrapFingers(body, pose, side, touched, wrapHold);
+        if((tubeOn || contactOn) && config.WrapFingers && wrapHold != null && !handsCheapNow) using(Time("手部：手指缠绕")) WrapFingers(body, pose, side, touched, wrapHold);
     }
 
     // ---------------------------------------------------------------- the thumb, exactly as in the examples
@@ -1927,7 +1927,7 @@ public sealed partial class Plugin {
         hold.HasArmSwing = true;
         if(LoggingOn && (arm.WristExcess > 5 || arm.UpperExcess > 0) && (DateTime.UtcNow - naturalArmLogged[side]).TotalSeconds > 1) {
             naturalArmLogged[side] = DateTime.UtcNow;
-            Log.Warning(FormattableString.Invariant($"[arm] {(you ? "you" : "them")}, {(side == 0 ? "left" : "right")}: wrist {arm.WristExcess:0}° past its range, upper arm {arm.UpperExcess:0}°, elbow swung {picked:0}°{(hold.ArmGoal != null ? " (crossing over)" : "")}"));
+            Log.Warning(FormattableString.Invariant($"[arm] {(you ? "you" : "them")}, {(side == 0 ? "左" : "右")}: wrist {arm.WristExcess:0}° past its range, upper arm {arm.UpperExcess:0}°, elbow swung {picked:0}°{(hold.ArmGoal != null ? " (crossing over)" : "")}"));
         }
     }
 
@@ -1943,7 +1943,7 @@ public sealed partial class Plugin {
         if(keepTwist) {
             hold.NaturalTwist = arm.Twist; hold.HasNaturalTwist = true;
             hold.NaturalRoll = arm.ForeRoll; hold.NaturalAngles = arm.HandAngles;
-            // "The top" / "Underneath": turned toward it only as far as the wrist bends easily - narrowed while it's bent
+            // "顶部" / "底部": turned toward it only as far as the wrist bends easily - narrowed while it's bent
             // further, widened again while it's well inside
             if(hold.GripFrom is 1 or 2) {
                 var step = Math.Clamp(dt, 0, 0.1f);
@@ -2133,24 +2133,24 @@ public sealed partial class Plugin {
         if(AnyHand) {
             var self = SelfActor();
             if(self == null) hands[0] = hands[1] = null;
-            else using(Time("hands: yours")) ApplyHandSet(self.Address, hands, true, followed, true);
+            else using(Time("手部：你的")) ApplyHandSet(self.Address, hands, true, followed, true);
         }
         // paired players' hands (sync): the same, on their characters
         // (off the screen or far from the camera: not posed at all; some way off: posed, without the fine work - the
         // fingers wrapped, the hand stuck to the skin's own points. Anything with you in it: always in full)
         foreach(var remote in remotes.Values)
             if(remote.Owner != 0 && (remote.Hands[0] != null || remote.Hands[1] != null) && HandsDetail(remote.Owner, remote.Hands) is var detail and < 2)
-                using(Time("hands: pairs'")) {
+                using(Time("手部：配对的")) {
                     handsCheapNow = detail == 1;
                     try { ApplyHandSet(remote.Owner, remote.Hands, false, followed, true); } finally { handsCheapNow = false; }
                 }
         // (GPose: the other actors' grabs, kept)
-        using(Time("hands: gpose")) ApplyGposeHands(followed);
+        using(Time("手部：拍照模式")) ApplyGposeHands(followed);
         // hands being held: their arms come to meet the hand holding them
-        using(Time("hands: partners find")) UpdatePartners();
+        using(Time("手部：伴侣寻找")) UpdatePartners();
         foreach(var (who, set) in partners)
             if((set[0] != null || set[1] != null) && HandsDetail(who, set) is var detail and < 2)
-                using(Time("hands: held ones' arms")) {
+                using(Time("手部：被牵者的手臂")) {
                     handsCheapNow = detail == 1;
                     try { ApplyHandSet(who, set, false, followed); } finally { handsCheapNow = false; }
                 }
@@ -2158,7 +2158,7 @@ public sealed partial class Plugin {
         if(HeadLookOn) UpdateHeadLooks();
         if(followed.Count == 0) return;
         // the bones as we leave them (the hands' owners, and whoever is held): compared with how they're drawn, for Customize+ & co
-        using(Time("hands: C+ record")) foreach(var a in followed) RecordPre(a);
+        using(Time("手部：C+ 记录")) foreach(var a in followed) RecordPre(a);
         deltaActors = followed.ToArray();
     }
 
@@ -2921,14 +2921,14 @@ public sealed partial class Plugin {
                     // resting on the skin: the area's hand shape (else the open hand), then each finger (and the thumb)
                     // curls until it lies on it
                     if(hold.Preset is { } shape) ExactHand(body, pose, side, side == 0 ? shape.Left : shape.Right, touched);
-                    if(contactOn && config.WrapFingers && !handsCheapNow) using(Time("hands: fingers wrap")) WrapFingers(body, pose, side, touched, hold);
+                    if(contactOn && config.WrapFingers && !handsCheapNow) using(Time("手部：手指缠绕")) WrapFingers(body, pose, side, touched, hold);
                 }
                 else if(partGrip != null && PartShapeFor(def.Kind, hold.Actor != actor, hold.Actor != actor ? ApproachOf(actor, hold.Actor) : 0,
                             hold.Actor == actor && (def.Bone.EndsWith("_r", StringComparison.Ordinal) ? side == 0 : def.Bone.EndsWith("_l", StringComparison.Ordinal) && side == 1)) is { } partShape) {
                     // someone else's breasts / butt, or across yourself: the fitted hand (fingers and thumb on the skin),
                     // then curled onto it as it is now
                     ExactHand(body, pose, side, side == 0 ? partShape.Left : partShape.Right, touched);
-                    if(contactOn && config.WrapFingers && !handsCheapNow) using(Time("hands: fingers wrap")) WrapFingers(body, pose, side, touched, hold);
+                    if(contactOn && config.WrapFingers && !handsCheapNow) using(Time("手部：手指缠绕")) WrapFingers(body, pose, side, touched, hold);
                 }
                 else if(partGrip != null) {
                     PoseFingers(body, pose, side, touched, 0, partGrip.Joints);
@@ -3008,8 +3008,8 @@ public sealed partial class Plugin {
                     TubeRadius = tubeRadius * rootScale.Y,
                     SkinInfo = !config.SnapToSkin ? string.Empty : onSkin
                         ? string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                            $"skin: {(grip ? $"shaft {tubeRadius * rootScale.Y * 200:0.0} cm thick here" : $"{contactAt.Count} skin pts round the hand")}, palm skin {(measuredDepth > 0 ? $"{measuredDepth * rootScale.Y * 100:0.0} cm deep" : "unknown")}, Customize+ moves your hand {Vector3.Distance(palmAt, Vector3.Transform(palmAt, handDelta)) * rootScale.Y * 100:0.0} cm")
-                        : "skin: not on it (not read yet / none near)",
+                            $"skin: {(grip ? $"shaft {tubeRadius * rootScale.Y * 200:0.0} cm thick here" : $"手部周围 {contactAt.Count} 个皮肤点")}, palm skin {(measuredDepth > 0 ? $"{measuredDepth * rootScale.Y * 100:0.0} cm 深" : "unknown")}, Customize+ moves your hand {Vector3.Distance(palmAt, Vector3.Transform(palmAt, handDelta)) * rootScale.Y * 100:0.0} cm")
+                        : "皮肤：未贴合（尚未读取 / 附近没有）",
                     ContactPoints = DebugPoints(contactAt, 150, ToWorld),
                     HandPoints = HandSkin(body, pose, actor, side, null, handPoints) > 0 ? DebugPoints(handPoints, 150, ToWorld) : null,
                     DrawnHand = CaptureHand(handPoints, handDelta, ToWorld),

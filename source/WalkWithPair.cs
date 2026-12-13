@@ -9,7 +9,7 @@ using GameObjectStruct = FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject;
 
 namespace GrabbySlappy;
 
-// Walking with a pair who leads you by the hand (opt-in: "Walk with a pair who leads me"): their plugin sends the spot
+// Walking with a pair who leads you by the hand (opt-in: "跟随牵我的配对对象行走"): their plugin sends the spot
 // beside them (or in front, face to face) and how they move; yours walks you there - through the game's own movement
 // input, the very thing your keys / stick feed (what navigation plugins use): never a position set, nothing sped up.
 // Any key or stick of yours takes over at once (and for a couple of seconds after).
@@ -123,8 +123,8 @@ public sealed partial class Plugin {
             unsafe { walkHook = Interop.HookFromSignature<RmiWalkDelegate>(RmiWalkSignature, WalkDetour); }
             walkHook.Enable();
         } catch(Exception ex) {
-            walkProblem = "Couldn't find the game's movement input (a game update may have moved it) - walking with a pair is off.";
-            Log.Error(ex, "Movement input hook failed.");
+            walkProblem = "找不到游戏的移动输入（可能被游戏更新挪了位置）—— 与配对同行的功能已关闭。";
+            Log.Error(ex, "移动输入挂钩失败。");
         }
     }
 
@@ -148,7 +148,7 @@ public sealed partial class Plugin {
                     additiveSaidAt = DateTime.UtcNow;
                     Log.Warning($"[walk] additive pass: before (forward {preForward:0.00} left {preLeft:0.00} turn {preTurn:0.00}) after (forward {*sumForward:0.00} left {*sumLeft:0.00} turn {*sumTurnLeft:0.00}) - mouse walk {mouseWalk}, auto-run {autoRunning}");
                 }
-                // what this pass adds is yours too (auto-run comes through here - the game's own "is auto-running" didn't
+                // what this pass adds is yours too (auto-run comes through here - the game's own "正在自动运行" didn't
                 // say so): turned on - you take the lead; on from before they took the lead - let go of while you follow
                 var addsNow = MathF.Abs(*sumLeft - preLeft) > 0.01f || MathF.Abs(*sumForward - preForward) > 0.01f || MathF.Abs(*sumTurnLeft - preTurn) > 0.01f;
                 if(addsNow) additiveLastAt = DateTime.UtcNow;
@@ -212,7 +212,7 @@ public sealed partial class Plugin {
             // (your keys / stick just now: a moment before steering again - short, so after getting yourself unstuck you
             // set off with them at once)
             if(walkTarget is not { } target || (DateTime.UtcNow - userMovedAt).TotalSeconds < 0.5) {
-                if(approaching && (DateTime.UtcNow - approachWhyAt).TotalSeconds > 1) { approachWhyAt = DateTime.UtcNow; Log.Warning($"[hands] walking over: not steering ({(walkTarget == null ? "no target" : "you moved just now")})"); }
+                if(approaching && (DateTime.UtcNow - approachWhyAt).TotalSeconds > 1) { approachWhyAt = DateTime.UtcNow; Log.Warning($"[hands] walking over: not steering ({(walkTarget == null ? "no target" : "你刚刚移动了")})"); }
                 return;
             }
             // (only where the game itself would read movement input now)
@@ -282,8 +282,8 @@ public sealed partial class Plugin {
             lastSteeredAt = DateTime.UtcNow;
             if(!steerSaid) { steerSaid = true; Log.Warning($"[walk] steering: {distance:0.0} m to go, left {*sumLeft:0.00} forward {*sumForward:0.00} (legacy {LegacyMovement()})"); }
         } catch(Exception ex) {
-            Log.Error(ex, "Walking with a pair failed - off till reloaded.");
-            walkProblem = "Walking with a pair failed and was switched off - reload the plugin to try again. See /xllog.";
+            Log.Error(ex, "与配对同行失败 —— 已关闭，直到重载插件。");
+            walkProblem = "与配对同行失败并已自动关闭 —— 重载插件后再试。详见 /xllog。";
             walkTarget = null;
             leashedByPair = false;
             walkHook?.Disable();
@@ -393,7 +393,7 @@ public sealed partial class Plugin {
             if(notFollowingSince == default) { notFollowingSince = DateTime.UtcNow; return; }
             if((DateTime.UtcNow - notFollowingSince).TotalSeconds < 1.5) return;
             RestoreLegacyMovement();
-        } catch(Exception ex) { Log.Warning(ex, "Couldn't switch the movement setting."); }
+        } catch(Exception ex) { Log.Warning(ex, "无法切换移动设置。"); }
     }
 
     /// <summary>Legacy movement back on, if we switched it off for following.</summary>
@@ -474,22 +474,22 @@ public sealed partial class Plugin {
         // (not walking anywhere any more: no hop waiting)
         if((DateTime.UtcNow - lastSteeredAt).TotalSeconds > 0.5) { softJump = false; softJumpAt = null; }
         // (a duty / PvP: nothing walks you anywhere)
-        if(NoFollowHere) { WalkWhy("in a duty / PvP - nobody leads you here"); return; }
+        if(NoFollowHere) { WalkWhy("在副本 / PvP 中 —— 这里没人牵引你"); return; }
         if(UpdateClickMove()) { StuckJump(true); return; }
         if(UpdateGrabApproach()) return;
         if(!config.WalkWithPair || walkHook == null || Client.IsGPosing || SelfRiding() || Objects.LocalPlayer is not { } self) {
-            WalkWhy(!config.WalkWithPair ? "off in settings" : walkHook == null ? "no movement hook" : "gpose / riding / not logged in");
+            WalkWhy(!config.WalkWithPair ? "在设置中关闭" : walkHook == null ? "没有移动钩子" : "拍照模式 / 骑乘 / 未登录");
             return;
         }
         PutTargetBack();
-        var why = "no pair is leading you";
+        var why = "没有配对对象在牵你";
         // (just let go of everything: walking with nobody for a moment, till their hands have let go too)
         var lettingGo = DateTime.UtcNow < letGoUntil;
-        if(lettingGo) why = "let go of everything";
+        if(lettingGo) why = "松开一切";
         foreach(var remote in remotes.Values) {
             if(lettingGo) break;
             if(remote.Lead is not { } lead) continue;
-            if(remote.Owner == 0) { why = "a pair sends where to walk, but they aren't around here"; continue; }
+            if(remote.Owner == 0) { why = "配对对象发来了行走目标，但对方不在这里"; continue; }
             var holdsMine = false;
             foreach(var h in remote.Hands)
                 if(h is { Releasing: false } && ZoneDef.All[h.Zone].Kind == ZoneKind.Hand && h.Actor == self.Address) holdsMine = true;
@@ -499,16 +499,16 @@ public sealed partial class Plugin {
             var calling = lead.Calling && HandsAgreed(remote);
             if(LeashedBy(remote.Owner)) holdsMine = true;   // (on their leash - accepted: LeashConsent.cs)
             if(holdsMine || IHoldHandOf(remote.Owner)) remote.JoinedAt = DateTime.UtcNow;
-            else if(!calling && (DateTime.UtcNow - remote.JoinedAt).TotalSeconds > 1.5) { why = "they send where to walk, but your hands aren't joined here"; continue; }
-            if(!WalkAgreed(remote)) { why = "hand holding / the leash not accepted yet"; continue; }
-            if(!calling && ILead(remote)) { why = "you lead (you pressed a movement key last)"; continue; }
+            else if(!calling && (DateTime.UtcNow - remote.JoinedAt).TotalSeconds > 1.5) { why = "对方发来了行走目标，但你们的手这里并没有牵着"; continue; }
+            if(!WalkAgreed(remote)) { why = "牵手 / 锁链尚未被接受"; continue; }
+            if(!calling && ILead(remote)) { why = "你来领路（最后按移动键的是你）"; continue; }
             // (too far for a hand to be held: not this)
             // (fallen behind - a backpedal, a strafe, a wall: still following, running to catch up; only really far is it off -
             // the leader lets go of one stuck that far anyway)
-            if(LeaderReallyAt(remote.Owner) is { } leaderAt && Vector3.Distance(leaderAt, lead.Spot) > 12) { why = "their spot for you is far from where they are"; continue; }
-            if(Vector3.Distance(self.Position, lead.Spot) > 20) { why = $"their spot for you is {Vector3.Distance(self.Position, lead.Spot):0.0} m away (over 20)"; continue; }
-            WalkWhy("walking with them");
-            // ("Delayed random following": what they sent a moment ago - all of it - FollowNatural.cs)
+            if(LeaderReallyAt(remote.Owner) is { } leaderAt && Vector3.Distance(leaderAt, lead.Spot) > 12) { why = "对方给你安排的位置离对方太远"; continue; }
+            if(Vector3.Distance(self.Position, lead.Spot) > 20) { why = $"对方给你安排的位置距离 {Vector3.Distance(self.Position, lead.Spot):0.0} 米（超过 20）"; continue; }
+            WalkWhy("与他们同行");
+            // ("延迟随机跟随": what they sent a moment ago - all of it - FollowNatural.cs)
             if(FollowLateOn) lead = LateLead(remote.Owner, lead);
             if(!followingPair || remote.ClaimAt > followingSince) followingSince = remote.ClaimAt == default ? DateTime.UtcNow : remote.ClaimAt;
             followingPair = true;
@@ -518,7 +518,7 @@ public sealed partial class Plugin {
             // no network steps); standing (holding your hand in an emote, say) or copies off: the real one, nudged
             // (the game's /follow: their real character must stay where the server has them - it's what /follow walks to -
             // so never held / swapped for a copy then; only drawn beside you)
-            // ("Stay in their hand on my screen": you're drawn at your spot beside them - and they against that - FollowDrawn.cs)
+            // ("在我的画面上留在对方手中": you're drawn at your spot beside them - and they against that - FollowDrawn.cs)
             var shownAt = self.Position;
             if((config.PairCopies || config.RealPairs) && lead.Led && !VanillaFollowOn) { ShowLeader(0, null, default); LeaderCopy(remote.Owner, lead, shownAt); }
             else { EndLeaderCopy(); ShowLeader(remote.Owner, lead, shownAt); }
@@ -528,14 +528,14 @@ public sealed partial class Plugin {
             MatchWalkToggle(!catchingUp);
             // your own choice: the game's /follow walks you after them - nothing steered here
             if(VanillaFollowOn) {
-                WalkWhy("following them with the game's /follow");
+                WalkWhy("用游戏的 /follow 跟随对方");
                 FollowWithGame(remote.Owner, lead, self);
-                if(lead.Jumping && !leadWasJumping) Jump("your pair jumped - jumping with them");
+                if(lead.Jumping && !leadWasJumping) Jump("你的配对对象跳了 —— 跟着跳");
                 leadWasJumping = lead.Jumping;
-                if(!walkSaid) { walkSaid = true; CloneSay("following the pair who leads you (the game's /follow)"); }
+                if(!walkSaid) { walkSaid = true; CloneSay("跟随牵你的配对对象（游戏的 /follow）"); }
                 return;
             }
-            StopGameFollow("walking with them the plugin's way now");
+            StopGameFollow("现在用插件的方式与他们同行");
             // a little ahead of where they want you, by how they move (what's sent is a moment old)
             walkTarget = FollowTrail(lead, self.Position);
             walkTargetWalking = lead.Walking;
@@ -548,11 +548,11 @@ public sealed partial class Plugin {
                 walkFacing = WrapPi(leadFacing + turnOffset.Value);
             } else turnOffset = null;
             // they jumped: you jump too (the game's own Jump - as if you'd pressed it)
-            if(lead.Jumping && !leadWasJumping) Jump("your pair jumped - jumping with them");
+            if(lead.Jumping && !leadWasJumping) Jump("你的配对对象跳了 —— 跟着跳");
             leadWasJumping = lead.Jumping;
             StuckJump(false);
             SettleRemember(remote.Owner, lead, walkFacing, !catchingUp);
-            if(!walkSaid) { walkSaid = true; CloneSay("walking with the pair who leads you by the hand"); }
+            if(!walkSaid) { walkSaid = true; CloneSay("和牵你手的配对对象一起走"); }
             return;
         }
         // let go of: not stopped dead wherever you'd got to - on to your place beside them, facing as they do (FollowNatural.cs)
@@ -563,7 +563,7 @@ public sealed partial class Plugin {
             leadWasJumping = false;
             turnOffset = null;
             pairTrail.Clear();
-            WalkWhy("let go of - stepping to your place beside them");
+            WalkWhy("已松手 —— 走到他们身旁属于你的位置");
             ShowLeader(0, null, default);
             EndLeaderCopy();
             MatchWalkToggle(settleWalk);
@@ -602,12 +602,12 @@ public sealed partial class Plugin {
         if(gameFollowing != leader) {
             // (standing hand in hand: nothing yet - once they walk off)
             if(!(lead.Moving || off > 2.5f) || youMoved) return;
-            AskGameFollow(leader, "they walk off");
+            AskGameFollow(leader, "他们走开");
             return;
         }
         // following, but you've stood still while they're off a way: the game's follow dropped - again (not too often)
         var still = (now - gameFollowStillSince).TotalSeconds > 1.5;
-        if(still && off > 3f && !youMoved && (now - gameFollowAskedAt).TotalSeconds > 3) AskGameFollow(leader, $"it dropped ({off:0.0} m off, you stood still)");
+        if(still && off > 3f && !youMoved && (now - gameFollowAskedAt).TotalSeconds > 3) AskGameFollow(leader, $"已移出（偏离 {off:0.0} 米，你站着没动）");
     }
 
     private void AskGameFollow(nint leader, string why) {
@@ -739,8 +739,10 @@ public sealed partial class Plugin {
                 StartRotation = obj->Rotation, Facing = obj->Rotation, UsePosition = false,
             };
             led[owner] = l;
-            if(config.RealPairs && HoldReal(realLeader)) { l.UsePosition = true; CloneSay($"being led by object {obj->ObjectIndex} - their real character walks with you"); }
-            else { CloneSay($"being led by object {obj->ObjectIndex} - a copy of them walks with you"); StartClone(realLeader, true); }
+            // 人形化宠物 / 伙伴：一律抓本体摆位，绝不复制 —— 复制体是新建的 BattleChara，宠物的 CharacterData 布局对不上，抱起就崩
+            if(IsHumanizedPet(realLeader) ? HoldReal(realLeader) : (config.RealPairs && HoldReal(realLeader))) { l.UsePosition = true; CloneSay($"领着对象 {obj->ObjectIndex} —— 它的本体跟你一起走"); }
+            else if(IsHumanizedPet(realLeader)) CloneSay($"领着对象 {obj->ObjectIndex} —— 人形化宠物，不做复制体");
+            else { CloneSay($"领着对象 {obj->ObjectIndex} —— 它的复制体跟着你"); StartClone(realLeader, true); }
         }
         l.External = true;
         l.Releasing = false;
@@ -750,9 +752,9 @@ public sealed partial class Plugin {
         if(!hasCopy && DateTime.UtcNow > copyRetryAt) {
             copyRetryAt = DateTime.UtcNow.AddSeconds(1);
             cloneTried.Remove(realLeader);
-            if(config.RealPairs && HoldReal(realLeader)) l.UsePosition = true;
-            else {
-                CloneSay($"being led by object {((GameObjectStruct*)realLeader)->ObjectIndex} - their copy was missing, making it again");
+            if(IsHumanizedPet(realLeader) ? HoldReal(realLeader) : (config.RealPairs && HoldReal(realLeader))) l.UsePosition = true;
+            else if(!IsHumanizedPet(realLeader)) {
+                CloneSay($"领着对象 {((GameObjectStruct*)realLeader)->ObjectIndex} —— 复制体不见了，重新做一个");
                 StartClone(realLeader, true);
             }
         }
@@ -857,7 +859,7 @@ public sealed partial class Plugin {
         if(clickMove && stuckJumps >= 3) {
             clickQueue.Clear();
             walkTarget = null;
-            CloneSay("click-to-move: stuck even jumping - gave up");
+            CloneSay("点击移动：连跳都卡住 —— 已放弃");
             return;
         }
         stuckJumps++;
@@ -875,7 +877,7 @@ public sealed partial class Plugin {
         jumpFrom = me.Position;
         jumpFromRunning = !softJump;
         var used = FFXIVClientStructs.FFXIV.Client.Game.ActionManager.Instance()->UseAction(FFXIVClientStructs.FFXIV.Client.Game.ActionType.GeneralAction, 2);
-        CloneSay(why + (used ? "" : " (the game said no)"));
+        CloneSay(why + (used ? "" : "（游戏拒绝了）"));
     }
 
     // ---- test: Shift + left-click the ground and your character walks there (the same movement input as walking with a pair)
@@ -904,7 +906,7 @@ public sealed partial class Plugin {
         var clicked = down && !mouseWasDown;
         mouseWasDown = down;
         if(clicked && (GetAsyncKeyState(0x10) & 0x8000) != 0 && GameInFront()) {
-            if(!GameGui.ScreenToWorld(io.MousePos, out var hit, 200)) CloneSay("click-to-move: no ground under the mouse");
+            if(!GameGui.ScreenToWorld(io.MousePos, out var hit, 200)) CloneSay("点击移动：鼠标下没有地面");
             else {
                 // queued after the ones already there (LoL shift-queue): walked in order
                 if(clickQueue.Count == 0) { stuckJumps = 0; clickFacing = me.Rotation; }
@@ -916,10 +918,10 @@ public sealed partial class Plugin {
         }
         if(clickQueue.Count == 0) return false;
         // a key / stick of yours: stop (the queue goes)
-        if((DateTime.UtcNow - userMovedAt).TotalSeconds < 0.5) { clickQueue.Clear(); CloneSay("click-to-move: you moved yourself - stopped"); return false; }
+        if((DateTime.UtcNow - userMovedAt).TotalSeconds < 0.5) { clickQueue.Clear(); CloneSay("点击移动：你自己移动了 —— 已停止"); return false; }
         // reached the next point: on to the one after (the last one: a little closer before stopping)
         while(clickQueue.Count > 0 && FlatDistance(clickQueue[0], me.Position) < (clickQueue.Count > 1 ? 0.6f : 0.3f)) clickQueue.RemoveAt(0);
-        if(clickQueue.Count == 0) { CloneSay("click-to-move: there"); return false; }
+        if(clickQueue.Count == 0) { CloneSay("点击移动：已在目标处"); return false; }
         // the path: a ring at each point, lines between (from you)
         var draw = Dalamud.Bindings.ImGui.ImGui.GetForegroundDrawList();
         Vector2? from = GameGui.WorldToScreen(me.Position, out var mine) ? mine : null;
@@ -1028,7 +1030,7 @@ public sealed partial class Plugin {
                 // (a player who isn't your pair: they can't be told - but your pairs watching are, so on their screens
                 // they walk with you too, as on yours)
                 if(IsPlayer(who)) Tell(who, l.At, l.FaceToFace, true);
-                else LeadWhy(who, "not a synced pair - not told where to walk");
+                else LeadWhy(who, "不是同步配对——不会被告知往哪走");
                 continue;
             }
             Tell(who, l.At, l.FaceToFace, true);

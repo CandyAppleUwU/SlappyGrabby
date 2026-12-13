@@ -325,7 +325,7 @@ public sealed partial class Plugin {
     internal string LoadSignShapes(string path) {
         try {
             using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(path));
-            if(!doc.RootElement.TryGetProperty("signs", out var signs)) return "No \"signs\" in it.";
+            if(!doc.RootElement.TryGetProperty("signs", out var signs)) return "文件里没有 signs 段。";
             var got = new Dictionary<string, float[]>(BuiltInSignShapes);
             var count = 0;
             foreach(var sign in signs.EnumerateObject()) {
@@ -339,9 +339,9 @@ public sealed partial class Plugin {
                 if(ok) { got[sign.Name] = values; count++; }
             }
             signShapes = got;
-            return $"{count} sign(s) loaded.";
+            return $"已载入 {count} 个手势。";
         } catch(Exception e) {
-            return "Couldn't read it: " + e.Message;
+            return "读不出来：" + e.Message;
         }
     }
 
@@ -378,7 +378,7 @@ public sealed partial class Plugin {
                 if(on) ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(case4.X * 0.8f, case4.Y * 0.8f, case4.Z * 0.8f, 1));
                 if(ImGui.Button(SignLabels[i] + "##sign" + i, size)) mySign = on ? 0 : i + 1;
                 if(on) ImGui.PopStyleColor();
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip(on ? "Click again to drop it." : $"Make the sign with your {(config.PhoneRightHand ? "left" : "right")} hand.");
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip(on ? "再点一次即可放下。" : $"Make the sign with your {(config.PhoneRightHand ? "左" : "右")} hand.");
             }
         }
         ImGui.End();

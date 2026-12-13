@@ -6,7 +6,7 @@ using FFXIVClientStructs.Havok.Animation.Rig;
 namespace GrabbySlappy;
 
 // Kissing, the legs: how the body gets its lips to a spot too low (or too far) for a lean - worked out from the spot,
-// on the body's own lengths (the "kneeling to kiss" simulation). Two ways, the cheaper one that reaches taken:
+// on the body's own lengths (the "跪着亲吻" simulation). Two ways, the cheaper one that reaches taken:
 //   - standing: stepped in up to 30 cm, leant forward from the ankles, the hips lowered by bent knees;
 //   - on both knees: the knees slid forward (never past the spot), the thighs from leant a little forward, through
 //     upright, to sat right back on the heels.

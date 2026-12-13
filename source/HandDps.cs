@@ -529,8 +529,8 @@ public sealed partial class Plugin {
         return HandStrokeGrip(phase, two ? MathF.Min(lowest + handWidth, 0.9f) : lowest, amount);
     }
 
-    private static readonly string[] HandThumbWays = { "The tip", "The base" };
-    private static readonly string[] HandStrokeFroms = { "The side", "The top", "Underneath" };
+    private static readonly string[] HandThumbWays = { "顶部", "底部" };
+    private static readonly string[] HandStrokeFroms = { "侧面", "顶部", "底部" };
 
     /// <summary>(The DPS window) your hand's strokes: how fast, how much of the shaft.</summary>
     private int handsPicked;   // (the Hands dropdown: which hand's settings - 0 left, 1 right)
@@ -541,14 +541,14 @@ public sealed partial class Plugin {
         var used = new bool[2];
         foreach(var key in handDps.Keys) if(key.Side is 0 or 1) used[key.Side] = true;
         var green = new Vector4(0.18f, 0.55f, 0.25f, 1f);
-        if(!optionsWindow.DpsSection(0, "Hands##handdpshead", used[0] || used[1], green)) return false;
+        if(!optionsWindow.DpsSection(0, "手部##handdpshead", used[0] || used[1], green)) return false;
         for(var pick = 0; pick < 2; pick++) {
             if(pick == 1) ImGui.SameLine(0, 0);
             var on = handsPicked == pick;
             var colour = used[pick] ? green : on ? new Vector4(0.75f, 0.25f, 0.55f, 0.85f) : new Vector4(0.25f, 0.25f, 0.28f, 1f);
             ImGui.PushStyleColor(ImGuiCol.Button, on ? colour : colour * new Vector4(0.7f, 0.7f, 0.7f, 1f));
             ImGui.PushStyleColor(ImGuiCol.ButtonHovered, colour * new Vector4(1.15f, 1.15f, 1.15f, 1f));
-            if(ImGui.Button(pick == 0 ? "Left##handspick" : "Right##handspick", new Vector2(70 * scale, 0))) handsPicked = pick;
+            if(ImGui.Button(pick == 0 ? "左手##handspick" : "右手##handspick", new Vector2(70 * scale, 0))) handsPicked = pick;
             ImGui.PopStyleColor(2);
         }
         {
@@ -557,42 +557,42 @@ public sealed partial class Plugin {
             ImGui.PushID(side == 0 ? "lefthand" : "righthand");
             var width = MathF.Min(200 * scale, ImGui.CalcItemWidth());   // (no wider than the pane it's in leaves room for the words)
             ImGui.SetNextItemWidth(width);
-            changed |= ImGui.SliderFloat("Speed", ref set.Speed, 10f, 240f, "%.0f a minute");
+            changed |= ImGui.SliderFloat("速度", ref set.Speed, 10f, 240f, "%.0f 次/分");
             var amount = set.Amount * 100f;
             ImGui.SetNextItemWidth(width);
-            if(ImGui.SliderFloat("Amount", ref amount, 10f, 100f, "%.0f%% of it")) { set.Amount = amount / 100f; changed = true; }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("On a shaft: how much of it the strokes take.\nOn a pussy: from rubbing her (low) to the fingers in (high).");
+            if(ImGui.SliderFloat("幅度", ref amount, 10f, 100f, "%.0f%% 占比")) { set.Amount = amount / 100f; changed = true; }
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("在柱体上：抽动覆盖多长。\n在私处上：从揉（低）到手指进入（高）。");
             // fingering: the hand moved off her pussy - its own, apart from a shaft's
-            ImGui.TextDisabled("Fingering");
+            ImGui.TextDisabled("手指动作");
             var fingerLeft = set.FingerLeft * 100f;
             ImGui.SetNextItemWidth(width);
-            if(ImGui.SliderFloat("Left / right##finger", ref fingerLeft, -5f, 5f, "%.1f cm")) { set.FingerLeft = fingerLeft / 100f; changed = true; }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Toward her left (+) or her right (-).");
+            if(ImGui.SliderFloat("左 / 右##finger", ref fingerLeft, -5f, 5f, "%.1f cm")) { set.FingerLeft = fingerLeft / 100f; changed = true; }
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("朝她左侧（+）或右侧（-）。");
             var fingerHigh = set.FingerHigh * 100f;
             ImGui.SetNextItemWidth(width);
-            if(ImGui.SliderFloat("Up / down##finger", ref fingerHigh, -5f, 5f, "%.1f cm")) { set.FingerHigh = fingerHigh / 100f; changed = true; }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Up her body (+) or down, toward her feet (-).");
+            if(ImGui.SliderFloat("上 / 下##finger", ref fingerHigh, -5f, 5f, "%.1f cm")) { set.FingerHigh = fingerHigh / 100f; changed = true; }
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("沿她身体向上（+）或向下朝脚（-）。");
             var fingerForward = set.FingerForward * 100f;
             ImGui.SetNextItemWidth(width);
-            if(ImGui.SliderFloat("Forward / back##finger", ref fingerForward, -5f, 5f, "%.1f cm")) { set.FingerForward = fingerForward / 100f; changed = true; }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Toward her front (+) or her back (-).");
-            ImGui.TextDisabled("Stroking");
+            if(ImGui.SliderFloat("前 / 后##finger", ref fingerForward, -5f, 5f, "%.1f cm")) { set.FingerForward = fingerForward / 100f; changed = true; }
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("朝她身前（+）或身后（-）。");
+            ImGui.TextDisabled("抚摸");
             ImGui.SetNextItemWidth(width);
-            changed |= ImGui.Combo("Grip from", ref set.From, HandStrokeFroms, HandStrokeFroms.Length);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Stroking only.");
+            changed |= ImGui.Combo("握持方向", ref set.From, HandStrokeFroms, HandStrokeFroms.Length);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("仅抚摸。");
             ImGui.SetNextItemWidth(width);
-            changed |= ImGui.Combo("Thumb toward", ref set.Thumb, HandThumbWays, HandThumbWays.Length);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Stroking only.");
+            changed |= ImGui.Combo("拇指朝向", ref set.Thumb, HandThumbWays, HandThumbWays.Length);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("仅抚摸。");
             var left = set.Left * 100f;
             ImGui.SetNextItemWidth(width);
-            if(ImGui.SliderFloat("Left / right", ref left, -10f, 10f, "%.1f cm")) { set.Left = left / 100f; changed = true; }
+            if(ImGui.SliderFloat("左 / 右", ref left, -10f, 10f, "%.1f cm")) { set.Left = left / 100f; changed = true; }
             var up = set.Up * 100f;
             ImGui.SetNextItemWidth(width);
-            if(ImGui.SliderFloat("Up / down", ref up, -10f, 10f, "%.1f cm")) { set.Up = up / 100f; changed = true; }
+            if(ImGui.SliderFloat("上 / 下", ref up, -10f, 10f, "%.1f cm")) { set.Up = up / 100f; changed = true; }
             var thick = set.Thick * 100f;
             ImGui.SetNextItemWidth(width);
-            if(ImGui.SliderFloat("Thickness", ref thick, -2f, 4f, "%+.1f cm")) { set.Thick = thick / 100f; changed = true; }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Stroking only.");
+            if(ImGui.SliderFloat("粗细", ref thick, -2f, 4f, "%+.1f cm")) { set.Thick = thick / 100f; changed = true; }
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("仅抚摸。");
             ImGui.PopID();
         }
         return changed;

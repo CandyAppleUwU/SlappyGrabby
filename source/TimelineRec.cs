@@ -219,8 +219,8 @@ public sealed partial class Plugin {
     internal unsafe void TimelineRecordStart() {
         var who = TimelineWho();
         var (key, gamePath, file) = TimelineNowOf(who);
-        if(key.Length == 0) { Say("[Slappy & Grabby] nothing's playing to record."); return; }
-        if(TimelineBase(who, out _, out var length) == null || length <= 0) { Say("[Slappy & Grabby] can't read that animation's frames."); return; }
+        if(key.Length == 0) { Say("[Slappy & Grabby] 没有正在播放的内容可录。"); return; }
+        if(TimelineBase(who, out _, out var length) == null || length <= 0) { Say("[Slappy & Grabby] 读不到那个动画的帧。"); return; }
         var frames = Math.Max(1, (int)MathF.Round(length * TimelineFps));
         TimelineRecordings.TryGetValue(TimelineKeyOf(file, key), out var had);
         var rec = new TimelineRecording { Pins = had?.Pins ?? new(), Key = key, GamePath = gamePath, File = file, Frames = frames,
@@ -250,8 +250,8 @@ public sealed partial class Plugin {
         animSyncs.Enqueue((who, partner));
         timelineRecordingWho = who;
         timelineRecordingNow = rec;
-        Say(partner != 0 ? "[Slappy & Grabby] recording you both (started over together): let it play once all the way through."
-                         : "[Slappy & Grabby] recording: let it play once all the way through.");
+        Say(partner != 0 ? "[Slappy & Grabby] 正在录制你们两人（一起重新开始）：让它完整播一遍。"
+                         : "[Slappy & Grabby] 录制中：让它完整播一遍。");
     }
 
     /// <summary>The name of the timeline leading on them now (cheap - for the bone update).</summary>
@@ -269,7 +269,7 @@ public sealed partial class Plugin {
         timelineRecordingNow = null;
         timelinePartnerRecording = null;
         SaveTimelineRecordings();
-        Say($"[Slappy & Grabby] recorded {rec.SeenCount} of {rec.Frames} frames - saved.");
+        Say($"[Slappy & Grabby] 已录制 {rec.SeenCount}/{rec.Frames} 帧 —— 已保存。");
     }
 
     internal static string TimelineKeyOf(string file, string key) => file.Length > 0 ? file : key;
@@ -285,7 +285,7 @@ public sealed partial class Plugin {
             timelineRecordingNow = null;
             timelinePartnerRecording = null;
             SaveTimelineRecordings();
-            Say($"[Slappy & Grabby] recorded all {rec.Frames} frames - saved. Put pins on it now.");
+            Say($"[Slappy & Grabby] 已录下全部 {rec.Frames} 帧 —— 已保存。现在可以给它打关键帧了。");
         }
     }
 
@@ -344,20 +344,20 @@ public sealed partial class Plugin {
         public override void OnClose() { plugin.SequenceStop(); if(plugin.TimelinePausedNow) plugin.TimelinePause(false); }
 
         public override unsafe void Draw() {
-            ImGui.Checkbox("Target's", ref plugin.timelineTarget);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Your target's animation instead of yours.");
+            ImGui.Checkbox("目标的", ref plugin.timelineTarget);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("用你目标的动画代替你的。");
             ImGui.SameLine();
-            ImGui.Checkbox("Hold the partner too", ref plugin.timelineWithPartner);
+            ImGui.Checkbox("同时抱住对方", ref plugin.timelineWithPartner);
             DrawPartner();
             ImGui.Separator();
             var who = plugin.TimelineWho();
             var (key, gamePath, file) = plugin.TimelineNowOf(who);
-            if(key.Length == 0) { ImGui.TextDisabled("Nothing playing."); return; }
+            if(key.Length == 0) { ImGui.TextDisabled("没有正在播放的。"); return; }
             ImGui.TextUnformatted($"Timeline: {key}");
             ImGui.TextWrapped($"Game file: {(gamePath.Length > 0 ? gamePath : "?")}");
             var modded = file.Length > 0 && !string.Equals(file, gamePath, StringComparison.OrdinalIgnoreCase);
             ImGui.TextWrapped($"Playing: {(modded ? file : "the game's own")}");
-            if(TimelineBase(who, out var time, out var length) == null || length <= 0) { ImGui.TextDisabled("Its frames can't be read."); return; }
+            if(TimelineBase(who, out var time, out var length) == null || length <= 0) { ImGui.TextDisabled("读不到它的帧。"); return; }
             var frames = Math.Max(1, (int)MathF.Round(length * TimelineFps));
             var frame = Math.Clamp((int)(time * TimelineFps), 0, frames - 1);
             plugin.TimelineRecordings.TryGetValue(TimelineKeyOf(file, key), out var rec);
@@ -371,7 +371,7 @@ public sealed partial class Plugin {
             ImGui.SameLine();
             if(ImGui.Button(">")) { if(!plugin.TimelinePausedNow) plugin.TimelinePause(true); plugin.TimelineSeek((frame + 1) % frames); }
             ImGui.SameLine();
-            ImGui.TextUnformatted($"Frame {frame} / {frames}   ({time:0.00} s of {length:0.00} s)");
+            ImGui.TextUnformatted($"帧 {frame} / {frames}   （{time:0.00} 秒 / 共 {length:0.00} 秒）");
             // the bar: the recording drawn on it, the pins, where it is - click / drag to go to a frame
             var draw = ImGui.GetWindowDrawList();
             var at = ImGui.GetCursorScreenPos();
@@ -434,29 +434,29 @@ public sealed partial class Plugin {
             ImGui.SameLine();
             ImGui.TextColored(new Vector4(1f, 0.41f, 0.71f, 1f), "— depth");
             ImGui.SameLine();
-            ImGui.TextColored(new Vector4(0.6f, 1f, 0.4f, 1f), "— pair's hips");
+            ImGui.TextColored(new Vector4(0.6f, 1f, 0.4f, 1f), "——配对的髋部");
             // record
             ImGui.Separator();
             if(plugin.timelineRecordingNow is { } recording) {
-                ImGui.TextUnformatted($"Recording: {recording.SeenCount} / {recording.Frames} frames - let it play through.");
+                ImGui.TextUnformatted($"录制中：{recording.SeenCount} / {recording.Frames} 帧 —— 让它播完。");
                 ImGui.SameLine();
-                if(ImGui.Button("Stop")) plugin.TimelineRecordStop();
+                if(ImGui.Button("停止")) plugin.TimelineRecordStop();
             } else {
-                if(ImGui.Button(rec == null ? "Record this animation" : "Record it again")) plugin.TimelineRecordStart();
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("Notes one full playthrough, frame by frame - only while this animation plays.");
-                if(rec != null) { ImGui.SameLine(); ImGui.TextDisabled($"recorded: {rec.SeenCount} / {rec.Frames} frames"); }
+                if(ImGui.Button(rec == null ? "录制此动画" : "重新录制")) plugin.TimelineRecordStart();
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("逐帧记录一次完整播放——仅在此动画播放时进行。");
+                if(rec != null) { ImGui.SameLine(); ImGui.TextDisabled($"已录制：{rec.SeenCount} / {rec.Frames} 帧"); }
             }
             plugin.DrawSequenceRow(rec != null);
             // pins
-            if(rec == null) { ImGui.TextDisabled("Record it to put pins on it."); return; }
+            if(rec == null) { ImGui.TextDisabled("录制它，以便在上面打点。"); return; }
             ImGui.Separator();
             ImGui.SetNextItemWidth(90);
             ImGui.Combo("##pinkind", ref pinKind, Kinds, Kinds.Length);
             ImGui.SameLine();
             ImGui.SetNextItemWidth(220);
-            ImGui.InputTextWithHint("##pinlabel", "what it is (climax, rest...)", ref pinLabel, 64);
+            ImGui.InputTextWithHint("##pinlabel", "当前状态（高潮、休息……）", ref pinLabel, 64);
             ImGui.SameLine();
-            if(ImGui.Button($"Pin at frame {frame}")) {
+            if(ImGui.Button($"在第 {frame} 帧打点")) {
                 rec.Pins.Add(new TimelinePin { Frame = frame, Kind = pinKind, Label = pinLabel.Trim() });
                 rec.Pins.Sort((a, b) => a.Frame.CompareTo(b.Frame));
                 plugin.SaveTimelineRecordings();
@@ -481,7 +481,7 @@ public sealed partial class Plugin {
                     var label = pin.Label;
                     if(ImGui.InputText("##l", ref label, 64)) { pin.Label = label; changed = true; }
                     ImGui.TableNextColumn();
-                    if(ImGui.Button("Go")) { if(!plugin.TimelinePausedNow) plugin.TimelinePause(true); plugin.TimelineSeek(pin.Frame); }
+                    if(ImGui.Button("跳到")) { if(!plugin.TimelinePausedNow) plugin.TimelinePause(true); plugin.TimelineSeek(pin.Frame); }
                     ImGui.SameLine();
                     if(ImGui.Button("x")) remove = pin;
                     ImGui.PopID();
@@ -500,23 +500,23 @@ public sealed partial class Plugin {
         /// <summary>The partner copy: made in front of you, given an animation (yours, or any emote's), the two synced.</summary>
         private void DrawPartner() {
             ImGui.Separator();
-            ImGui.TextUnformatted("Partner copy");
+            ImGui.TextUnformatted("伴侣复制体");
             ImGui.SameLine();
             if(plugin.testClone == 0) {
-                if(ImGui.Button("Spawn in front of me")) plugin.TimelineSpawnPartner();
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("A copy of you, facing you, doing what you're doing. Only on your screen.");
+                if(ImGui.Button("在我面前生成")) plugin.TimelineSpawnPartner();
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("一个你的复制体，面向你，跟着你做同样的动作。仅在你的画面上。");
                 return;
             }
-            if(ImGui.Button("Same as mine")) plugin.TimelinePartnerSameAsMine();
+            if(ImGui.Button("与我相同")) plugin.TimelinePartnerSameAsMine();
             ImGui.SameLine();
-            if(ImGui.Button("Sync us")) plugin.TimelineSync();
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Both started over from the first frame together.");
+            if(ImGui.Button("同步我们")) plugin.TimelineSync();
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("两人一起从第一帧重新开始。");
             ImGui.SameLine();
-            if(ImGui.Button("Stop it")) plugin.TimelinePartnerPlay(0);
+            if(ImGui.Button("停下")) plugin.TimelinePartnerPlay(0);
             ImGui.SameLine();
-            if(ImGui.Button("Remove")) plugin.RemoveTestClone();
+            if(ImGui.Button("移除")) plugin.RemoveTestClone();
             ImGui.SetNextItemWidth(220);
-            ImGui.InputTextWithHint("##emotefind", "Its animation: find an emote...", ref emoteFind, 48);
+            ImGui.InputTextWithHint("##emotefind", "它的动画：找一个动作表情……", ref emoteFind, 48);
             if(emoteFind.Length > 0) {
                 if(ImGui.BeginChild("##emotes", new Vector2(0, 120), true))
                     foreach(var (name, command, loop) in plugin.TimelineEmotes()) {

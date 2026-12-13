@@ -15,17 +15,17 @@ using TempSetting = (bool Inherit, bool Enabled, int Priority, System.Collection
 
 namespace GrabbySlappy;
 
-// Partial undressing (the Undress tab's "Allow partial undressing" - a setting of whoever is being undressed): before
+// Partial undressing (the Undress tab's "允许部分脱衣" - a setting of whoever is being undressed): before
 // they're asked, the piece of gear under the hand is looked up (the outermost shown piece the hand rests on, from the
 // models as worn) and, if one of their mods has an option that hides just that piece - the gear's own IMC attributes
 // (atr_tv_b...) or Penumbra's atrx_ ones - that option is switched as a Penumbra temporary setting instead of the whole
-// slot coming off ("... wants to take off PART OF your top"). /slappy redress and unloading take ours back off.
+// slot coming off ("……想脱掉你上衣的一部分"). /slappy redress and unloading take ours back off.
 //   - only the one being undressed needs this: the hand's spot already comes with the hand ("c", RemoteHands.cs).
 //   - no redraw: Penumbra / the sync plugin pick the setting change up.
 //   - options with no files or swaps only: a Multi or IMC group's option switched, or a Single group's choice changed
 //     from one such option to another; gear slots only.
 //   - of the options that hide the piece, the one that hides or shows the fewest other pieces of that gear wins (a
-//     cape over the shoulders: "cape off" over "shoulders off", which takes the cape with it); skin pieces don't count
+//     cape over the shoulders: "披风脱掉" over "肩部脱掉", which takes the cape with it); skin pieces don't count
 //     (mods hide and show those to swap body parts). None: the whole slot.
 //   - a mod your Glamourer design or Penumbra's own window turned on (a temporary setting): the option's switched
 //     inside that setting, which stays theirs, and switched back on redress if nothing has changed that setting since;
@@ -33,7 +33,7 @@ namespace GrabbySlappy;
 public sealed partial class Plugin {
     private const int PartialKey = -2771;          // (our temporary settings' key: redress removes only these)
     // the character's gear models (0 head ... 4 feet): Penumbra's slot name, Glamourer's slot, the IMC attribute letter
-    private static readonly (string Equip, int Slot, char Letter)[] GearModels = { ("Head", 3, 'm'), ("Body", 4, 't'), ("Hands", 5, 'g'), ("Legs", 7, 'd'), ("Feet", 8, 's') };
+    private static readonly (string Equip, int Slot, char Letter)[] GearModels = { ("头部", 3, 'm'), ("身体", 4, 't'), ("手部", 5, 'g'), ("腿部", 7, 'd'), ("脚部", 8, 's') };
     private static readonly Regex SkinMaterial = new(@"mt_c\d{4}b\d{4}", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private sealed class PartialLookup {
@@ -171,7 +171,7 @@ public sealed partial class Plugin {
                 var (queried, _, holder) = QueryTemporary(collection, dir);
                 var left = LeftAlone(queried, holder, presets);
                 if(left) locked.Add(dir);
-                temporary.Add($"{dir} ({(s.Item1 ? "on" : "off")} p{s.Item2}, '{holder}' {queried}{(left ? ", left alone" : "")})");
+                temporary.Add($"{dir} ({(s.Item1 ? "已开" : "关闭")} p{s.Item2}, '{holder}' {queried}{(left ? ", left alone" : "")})");
             }
             var why = $"presets {presets}; temporary settings: {string.Join("; ", temporary)}";
             var (at, facing, race, parents) = (spot.Rest, Vector3.Normalize(spot.RestNormal), cloud.Race, cloud.Parents);
@@ -213,7 +213,7 @@ public sealed partial class Plugin {
             Log.Warning($"[undress] partial: why: {ExplainMiss(mods, piece, switchable, locked, vanilla)} | mods root '{root}', on but unreadable: {string.Join(", ", unread)} | {why}");
             return null;
         }
-        Log.Warning($"[undress] partial: hand on {where} - {pick.ModName} / {pick.Group} / {pick.Option} {(pick.On ? "on" : "off")}{(pick.Previous != null ? $" (was {pick.Previous})" : "")} hides {pick.Attribute}" +
+        Log.Warning($"[undress] partial: hand on {where} - {pick.ModName} / {pick.Group} / {pick.Option} {(pick.On ? "已开" : "关闭")}{(pick.Previous != null ? $" (was {pick.Previous})" : "")} hides {pick.Attribute}" +
             $" ({(pick.Cost >= PieceCost ? $"{pick.Cost / PieceCost} other piece(s) with it" : "nothing else")})");
         return new PartialOption(slot, hit.Model, pick.Mod, pick.ModName, pick.Group, pick.GroupId, pick.Option, pick.OptionId, pick.On, pick.NamesSafe, pick.Attribute, hit.File,
             mdl.Attributes, pick.Previous, pick.PreviousId);
@@ -528,20 +528,20 @@ public sealed partial class Plugin {
         try {
             var (valid, _, (collection, _)) = Interface.GetIpcSubscriber<int, (bool, bool, (Guid, string))>("Penumbra.GetCollectionForObject.V5").InvokeFunc(0);
             if(!valid || Objects.LocalPlayer == null) {
-                Say("[Slappy & Grabby] your character isn't there right now - nothing came off.");
+                Say("[Slappy & Grabby] 你的角色现在不在 —— 什么都没脱下来。");
                 return true;
             }
             var (code, now) = Interface.GetIpcSubscriber<Guid, string, string, bool, bool, int, (int, (bool, int, Dictionary<string, List<string>>, bool, bool)?)>("Penumbra.GetCurrentModSettingsWithTemp")
                 .InvokeFunc(collection, part.Mod, string.Empty, false, false, PartialKey);
             if(code != 0 || now is not { } current || !current.Item1) {
-                Say("[Slappy & Grabby] that mod changed meanwhile - nothing came off.");
+                Say("[Slappy & Grabby] 那个 mod 在此期间变了 —— 什么都没脱下来。");
                 Log.Warning($"[undress] partial: {part.ModName} settings unreadable or off (code {code})");
                 return true;
             }
             // (set that way meanwhile - a design applied while asking: nothing to switch, nothing to put back)
             if((current.Item3.FirstOrDefault(g => string.Equals(g.Key, part.Group, StringComparison.OrdinalIgnoreCase)).Value?.Contains(part.Option) ?? false) == part.On) {
-                Say($"[Slappy & Grabby] that part of your {UndressName(part.Slot)} is already off.");
-                Log.Warning($"[undress] partial: {part.ModName} / {part.Group} / {part.Option} already {(part.On ? "on" : "off")}");
+                Say($"[Slappy & Grabby] 你的 {UndressName(part.Slot)} 那一部分已经脱掉了。");
+                Log.Warning($"[undress] partial: {part.ModName} / {part.Group} / {part.Option} already {(part.On ? "已开" : "关闭")}");
                 return true;
             }
             // whose setting the option goes into: none there - a new one of ours; ours, or Glamourer's - switched inside
@@ -549,7 +549,7 @@ public sealed partial class Plugin {
             var (queried, held, holder) = QueryTemporary(collection, part.Mod);
             var owner = held == null ? PartialSource : holder;
             if(queried != 0 || !PartialOwners.TryGetValue(owner, out var key)) {
-                Say("[Slappy & Grabby] another plugin is setting that mod right now - nothing came off.");
+                Say("[Slappy & Grabby] 另一个插件正在设置那个 mod —— 什么都没脱下来。");
                 Log.Warning($"[undress] partial: {part.ModName} has someone else's temporary setting ({holder}, code {queried}) - left alone");
                 return true;
             }
@@ -561,7 +561,7 @@ public sealed partial class Plugin {
                 // (an older Penumbra: the whole mod's settings sent back by name - a group left out would go to its
                 // default - with the one option switched; into a setting of ours only)
                 if(owner != PartialSource || !part.NamesSafe) {
-                    Say("[Slappy & Grabby] your Penumbra is too old to switch just that option of that mod - nothing came off.");
+                    Say("[Slappy & Grabby] 你的 Penumbra 版本太旧，无法只切换那个 mod 的那一个选项 —— 什么都没脱下来。");
                     Log.Warning($"[undress] partial: no ApplyPreset, and {part.ModName} is {owner}'s or has options named twice that are on - left alone");
                     return true;
                 }
@@ -582,7 +582,7 @@ public sealed partial class Plugin {
                     .InvokeFunc(0, part.Mod, string.Empty, (false, true, current.Item2, options), PartialSource, PartialKey);
             }
             if(result != 0) {
-                Say($"[Slappy & Grabby] Penumbra couldn't switch that mod option (code {result}) - nothing came off.");
+                Say($"[Slappy & Grabby] Penumbra 无法切换那个 mod 选项（代码 {result}）—— 什么都没脱下来。");
                 Log.Warning($"[undress] partial: Penumbra said {result} to {part.ModName} / {part.Group} / {part.Option}");
                 return true;
             }
@@ -595,8 +595,8 @@ public sealed partial class Plugin {
                 if(held == null)
                     Interface.GetIpcSubscriber<Guid, string, string, int, int>("Penumbra.RemoveTemporaryModSettings.V5").InvokeFunc(collection, part.Mod, string.Empty, PartialKey);
                 else if(inherit) Undo(collection, part.Mod, part.GroupId, part.Group, part.OptionId, part.Option, part.On, part.Previous, part.PreviousId, true, key, owner);   // (inheriting again)
-                Say("[Slappy & Grabby] Penumbra didn't switch that mod option - nothing came off.");
-                Log.Warning($"[undress] partial: {part.ModName} / {part.Group} / {part.Option} not {(part.On ? "on" : "off")} after the switch");
+                Say("[Slappy & Grabby] Penumbra 没有切换那个 mod 选项 —— 什么都没脱下来。");
+                Log.Warning($"[undress] partial: {part.ModName} / {part.Group} / {part.Option} not {(part.On ? "已开" : "关闭")} after the switch");
                 return true;
             }
             // (the setting as we leave it: redress switches the option back only while it's still just that)
@@ -604,10 +604,10 @@ public sealed partial class Plugin {
                 owner, inherit, QueryTemporary(collection, part.Mod).Held));
             partialWatch = (part.Model, part.Attribute, part.File, part.Attributes, DateTime.UtcNow.AddSeconds(5));
             Count(ref config.StatUndressed);
-            Say($"[Slappy & Grabby] part of your {UndressName(part.Slot)} came off ({by}) - /slappy redress puts everything back.");
-            Log.Warning($"[undress] partial: {part.ModName} / {part.Group} / {part.Option} {(part.On ? "on" : "off")}{(part.Previous != null ? $" (was {part.Previous})" : "")} ({by}, in {owner}'s setting)");
+            Say($"[Slappy & Grabby] 你的 {UndressName(part.Slot)} 有一部分脱掉了（{by}）—— /slappy redress 可以把全部穿回去。");
+            Log.Warning($"[undress] partial: {part.ModName} / {part.Group} / {part.Option} {(part.On ? "已开" : "关闭")}{(part.Previous != null ? $" (was {part.Previous})" : "")} ({by}, in {owner}'s setting)");
         } catch(Exception ex) {
-            Say("[Slappy & Grabby] partial undressing needs Penumbra - it isn't there (or is too old).");
+            Say("[Slappy & Grabby] 部分脱衣需要 Penumbra —— 它不在（或版本太旧）。");
             Log.Warning($"[undress] partial: Penumbra: {ex.Message}");
         }
         return true;
@@ -645,7 +645,7 @@ public sealed partial class Plugin {
                 Log.Warning($"[undress] partial: Penumbra: {ex.Message}");
             }
         }
-        if(takenOver.Count > 0) Say($"[Slappy & Grabby] another plugin took over {string.Join(", ", takenOver.Distinct())} - what came off there stays off until you set it back in Penumbra.");
+        if(takenOver.Count > 0) Say($"[Slappy & Grabby] 另一个插件接管了 {string.Join("、", takenOver.Distinct())} —— 那里脱下的东西会一直保持脱掉，直到你在 Penumbra 里恢复。");
         if(partialSwitches.Count == 0) partialWatch = null;
         return true;
     }
@@ -784,7 +784,7 @@ public sealed partial class Plugin {
         try {
             using var json = ParseJson(file);
             var top = json.RootElement;
-            meta = new ModMeta { Name = MetaStr(top, "Name") };
+            meta = new ModMeta { Name = MetaStr(top, "名字") };
             var groups = new List<JsonElement>();
             var olds = new List<JsonDocument>();
             try {
@@ -803,7 +803,7 @@ public sealed partial class Plugin {
                 var groupNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach(var g in groups) {
                     var group = new MetaGroup {
-                        Name = MetaStr(g, "Name"), Type = MetaStr(g, "Type"), Priority = MetaNum(g, "Priority", 0), Index = meta.Groups.Count, Conditional = MetaHas(g, "Condition"),
+                        Name = MetaStr(g, "名字"), Type = MetaStr(g, "类型"), Priority = MetaNum(g, "Priority", 0), Index = meta.Groups.Count, Conditional = MetaHas(g, "Condition"),
                         Id = Guid.TryParse(MetaStr(g, "Id"), out var groupId) ? groupId : Guid.Empty,
                     };
                     if(!groupNames.Add(group.Name)) meta.Unsure = true;
@@ -819,7 +819,7 @@ public sealed partial class Plugin {
                     if(g.TryGetProperty("Options", out var options) && options.ValueKind == JsonValueKind.Array)
                         foreach(var o in options.EnumerateArray()) {
                             var option = new MetaOption {
-                                Name = MetaStr(o, "Name"), Priority = MetaNum(o, "Priority", 0), Index = group.Options.Count, Conditional = MetaHas(o, "Condition"),
+                                Name = MetaStr(o, "名字"), Priority = MetaNum(o, "Priority", 0), Index = group.Options.Count, Conditional = MetaHas(o, "Condition"),
                                 Disable = MetaFlag(o, "IsDisableSubMod"), Mask = (ushort)(MetaNum(o, "AttributeMask", 0) & 0x3FF),
                                 OnlyMeta = !MetaNotEmpty(o, "Files") && !MetaNotEmpty(o, "FileSwaps"),
                                 Id = Guid.TryParse(MetaStr(o, "Id"), out var optionId) ? optionId : Guid.Empty,
@@ -859,7 +859,7 @@ public sealed partial class Plugin {
         foreach(var m in list.EnumerateArray()) {
             count++;
             if(!m.TryGetProperty("Manipulation", out var x)) continue;
-            switch(MetaStr(m, "Type")) {
+            switch(MetaStr(m, "类型")) {
                 case "Imc" when x.TryGetProperty("Entry", out var entry):
                     into.Add(new MetaEdit(true, MetaStr(x, "ObjectType"), MetaStr(x, "EquipSlot"), MetaNum(x, "PrimaryId", -1), MetaNum(x, "Variant", -1),
                         (ushort)(MetaNum(entry, "AttributeMask", 0) & 0x3FF), string.Empty, 0, true));

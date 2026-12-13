@@ -36,9 +36,9 @@ public sealed partial class Plugin {
                 var name = emote.Name.ExtractText();
                 if(name.Length == 0) continue;
                 var expression = emote.EmoteCategory.RowId == 3;
-                var pucker = name.Equals("Pucker Up", StringComparison.OrdinalIgnoreCase) || (emote.TextCommand.ValueNullable is { } said &&
+                var pucker = name.Equals("嘟嘴", StringComparison.OrdinalIgnoreCase) || (emote.TextCommand.ValueNullable is { } said &&
                     (said.Command.ExtractText().Equals("/puckerup", StringComparison.OrdinalIgnoreCase) || said.Alias.ExtractText().Equals("/puckerup", StringComparison.OrdinalIgnoreCase)));
-                var straight = name.Equals("Straight Face", StringComparison.OrdinalIgnoreCase) || (emote.TextCommand.ValueNullable is { } plain &&
+                var straight = name.Equals("面无表情", StringComparison.OrdinalIgnoreCase) || (emote.TextCommand.ValueNullable is { } plain &&
                     (plain.Command.ExtractText().Equals("/straightface", StringComparison.OrdinalIgnoreCase) || plain.Alias.ExtractText().Equals("/straightface", StringComparison.OrdinalIgnoreCase)));
                 foreach(var t in emote.ActionTimeline) {
                     if(t.RowId == 0 || t.ValueNullable is not { } row || !row.Key.ExtractText().StartsWith("facial/pose/", StringComparison.Ordinal)) continue;
@@ -185,22 +185,22 @@ public sealed partial class Plugin {
             var small = new Vector2(h * 1.4f, h);
             var gap = ImGui.GetStyle().ItemSpacing.X;
             if(ImGui.Button("<##expback", small)) StepFace(-1);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The face before.");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("上一个表情。");
             ImGui.SameLine();
             var middle = ImGui.GetContentRegionAvail().X - small.X * 2 - gap * 2;
-            var held = myFace != 0 && faceIndex != null && faceIndex.TryGetValue(myFace, out var at) ? $"{list[at].Name}  ({at + 1}/{list.Count})" : $"Faces ({list.Count})";
+            var held = myFace != 0 && faceIndex != null && faceIndex.TryGetValue(myFace, out var at) ? $"{list[at].Name}  ({at + 1}/{list.Count})" : $"表情（{list.Count}）";
             if(ImGui.Button(held + "##expnow", new Vector2(middle, h))) {
                 if(myFace == 0) StepFace(faceAt < 0 ? 1 : 0); else myFacePlays++;
             }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip(myFace == 0 ? "Your face poses - click to start." : "Held while chosen. Click: again from the start.");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip(myFace == 0 ? "你的面部姿势 —— 点击开始。" : "选择期间保持。点击：从头再来一次。");
             ImGui.SameLine();
             if(ImGui.Button(">##expnext", small)) StepFace(1);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The next face.");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("下一个表情。");
             ImGui.SameLine();
             ImGui.BeginDisabled(myFace == 0);
             if(ImGui.Button("x##expoff", small)) StopFace();
             ImGui.EndDisabled();
-            if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("Let go - your own face back.");
+            if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("松开 —— 恢复你自己的表情。");
         }
         ImGui.End();
         ImGui.PopStyleVar(3);

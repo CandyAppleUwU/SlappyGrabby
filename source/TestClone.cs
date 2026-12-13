@@ -17,9 +17,9 @@ public sealed partial class Plugin {
     internal string testCloneNote = string.Empty;
     internal float TestCloneDistance = 0.6f;
     internal int TestCloneSpot;   // 0 in front facing you, 1 in front facing away, 2 on your left facing you, 3 on your right facing you
-    internal static readonly string[] TestCloneSpots = { "In front, facing you", "In front, back to you", "On your left, facing you", "On your right, facing you" };
+    internal static readonly string[] TestCloneSpots = { "在前方，面向你", "在前方，背对你", "在你左侧，面向你", "在你右侧，面向你" };
     internal int TestCloneLying;   // 0 standing, 1 on its back, 2 on its stomach
-    internal static readonly string[] TestCloneLyings = { "Standing", "On its back", "On its stomach" };
+    internal static readonly string[] TestCloneLyings = { "Standing", "仰卧", "俯卧" };
 
     /// <summary>(The bone update, first) the copy laid down as set: its whole model tipped over round its feet and raised
     /// off the floor by its body's thickness - head away from you. Everything else (hands, the skin, the shots) goes by
@@ -44,14 +44,14 @@ public sealed partial class Plugin {
 
     internal unsafe void SpawnTestClone() {
         RemoveTestClone();
-        if(Objects.LocalPlayer is not { } self) { testCloneNote = "no character"; return; }
+        if(Objects.LocalPlayer is not { } self) { testCloneNote = "无角色"; return; }
         var com = ClientObjectManager.Instance();
-        if(com == null) { testCloneNote = "no client object manager"; return; }
+        if(com == null) { testCloneNote = "没有客户端对象管理器"; return; }
         var index = com->CreateBattleCharacter();
-        if(index == 0xFFFFFFFF) { testCloneNote = "no free slot for a copy"; return; }
+        if(index == 0xFFFFFFFF) { testCloneNote = "没有空闲槽位创建复制体"; return; }
         cloneIndices.Add((ushort)index);   // (taken away with every other copy of ours, whatever happens)
         var clone = com->GetObjectByIndex((ushort)index);
-        if(clone == null) { testCloneNote = $"copy #{index} made but not found"; DeleteCloneIndex((ushort)index); return; }
+        if(clone == null) { testCloneNote = $"复制体 #{index} 已创建但找不到"; DeleteCloneIndex((ushort)index); return; }
         var source = (CharacterStruct*)self.Address;
         // (not your name: a copy of ours with your name is taken for your GPose self)
         clone->CharacterSetup.CopyFromCharacter(source, CharacterSetupContainer.CopyFlags.Position);
@@ -95,7 +95,7 @@ public sealed partial class Plugin {
         if(testClone == 0) return;
         var com = ClientObjectManager.Instance();
         if(com == null || (nint)com->GetObjectByIndex(testCloneIndex) != testClone) {
-            testClone = 0; testCloneIndex = ushort.MaxValue; testCloneNote = "the copy's gone";
+            testClone = 0; testCloneIndex = ushort.MaxValue; testCloneNote = "复制体不见了";
             return;
         }
         if(!testCloneDrawn) { ((GameObjectStruct*)testClone)->EnableDraw(); testCloneDrawn = true; }

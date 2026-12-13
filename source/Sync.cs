@@ -65,7 +65,7 @@ public sealed partial class Plugin {
     private volatile SyncEndpoint? syncEndpoint;
     private SyncEndpoint? draftEndpoint;
     private string syncServerDraft = string.Empty;
-    private string SyncStatus => syncEndpoint == null ? "Invalid sync server" : sync?.Status ?? "Waiting for your character";
+    private string SyncStatus => syncEndpoint == null ? "同步服务器无效" : sync?.Status ?? "正在等待你的角色";
 
     private SyncClient? sync;
     private string syncUid = string.Empty;                       // ours, from the server
@@ -215,7 +215,7 @@ public sealed partial class Plugin {
             if(!added) {
                 if(pinSaid.Add(uid + ident)) {
                     Log.Warning($"[sync] {uid} says they're a character first seen with another code ({pin.Uid}) - not taken");
-                    Say("[Slappy & Grabby] Someone claimed to be a character that has a different sync code - ignored.");
+                    Say("[Slappy & Grabby] 有人声称是某个角色，但同步码不一致 —— 已忽略。");
                 }
                 return string.Empty;
             }
@@ -304,7 +304,7 @@ public sealed partial class Plugin {
                     syncUid = localUid;
                     Log.Warning($"[sync] connected as {syncUid}");
                     syncProblem = string.Empty;
-                    if(sync != null) sync.Status = "Connected";
+                    if(sync != null) sync.Status = "已连接";
                     SendPairs();
                     break;
                 case "pairs":
@@ -390,7 +390,7 @@ public sealed partial class Plugin {
     private float PairsNaturalWidth() {
         var style = ImGui.GetStyle();
         var scale = UiScale;
-        var status = MathF.Max(ImGui.CalcTextSize("Offline").X, ImGui.CalcTextSize("Paused").X);
+        var status = MathF.Max(ImGui.CalcTextSize("离线").X, ImGui.CalcTextSize("已暂停").X);
         var buttons = IconButtonWidth(FontAwesomeIcon.Cog) + IconButtonWidth(FontAwesomeIcon.Pause) + IconButtonWidth(FontAwesomeIcon.Trash) + style.ItemSpacing.X + 12 * scale + 12 * scale;
         var scrollbar = config.SyncPairs.Count > 15 ? style.ScrollbarSize : 0;
         return ImGui.CalcTextSize("XXXXX-XXXXX").X + 150 * scale + status + buttons + style.CellPadding.X * 8 + scrollbar;
@@ -400,12 +400,12 @@ public sealed partial class Plugin {
     internal float SyncLayoutWidth() {
         var style = ImGui.GetStyle();
         var scale = UiScale;
-        var width = ImGui.GetFrameHeight() + style.ItemInnerSpacing.X + ImGui.CalcTextSize("Connect to sync").X;
+        var width = ImGui.GetFrameHeight() + style.ItemInnerSpacing.X + ImGui.CalcTextSize("连接同步").X;
         if(!config.SyncEnabled) return width;
-        var auto = ImGui.GetFrameHeight() + style.ItemInnerSpacing.X + ImGui.CalcTextSize("Auto-pair with sync plugin pairs around you").X;
-        if(config.AutoPair) auto += style.ItemSpacing.X + ImGui.CalcTextSize(autoFound.Count > 0 ? $"({string.Join(", ", autoFound.Distinct())})" : "(no sync plugin found)").X;
+        var auto = ImGui.GetFrameHeight() + style.ItemInnerSpacing.X + ImGui.CalcTextSize("与你附近同步插件的配对对象自动配对").X;
+        if(config.AutoPair) auto += style.ItemSpacing.X + ImGui.CalcTextSize(autoFound.Count > 0 ? $"({string.Join(", ", autoFound.Distinct())})" : "（未找到同步插件）").X;
         width = MathF.Max(width, auto);
-        width = MathF.Max(width, 140 * scale + style.ItemSpacing.X + ImGui.CalcTextSize("Add pair").X + style.FramePadding.X * 2);
+        width = MathF.Max(width, 140 * scale + style.ItemSpacing.X + ImGui.CalcTextSize("添加配对").X + style.FramePadding.X * 2);
         if(config.SyncPairs.Count > 0) width = MathF.Max(width, PairsNaturalWidth());
         return width;
     }
@@ -472,41 +472,41 @@ public sealed partial class Plugin {
     /// <summary>(Dev window:) how walking with pairs works - toggles, sliders, the server.</summary>
     private bool DrawSyncDevSettings() {
         var changed = false;
-        if(ImGui.Checkbox("Follow a pair who leads me by the hand", ref config.FollowWhenLed)) changed = true;
-        if(ImGui.IsItemHovered()) ImGui.SetTooltip("When a pair holding your hand walks off, your game follows them (/follow).");
-        if(ImGui.Checkbox("Walk with a pair who leads me by the hand (instead of /follow)", ref config.WalkWithPair)) changed = true;
-        if(ImGui.IsItemHovered()) ImGui.SetTooltip("A pair leading you by the hand: your character walks beside them, through the game's own movement input.");
-        if(ImGui.Checkbox("Slow-walk while holding hands", ref config.WalkWhenHolding)) changed = true;
-        if(ImGui.IsItemHovered()) ImGui.SetTooltip("Holding someone's hand: your walk toggle goes on (back as it was once you let go).");
+        if(ImGui.Checkbox("牵手时跟随牵我的配对对象", ref config.FollowWhenLed)) changed = true;
+        if(ImGui.IsItemHovered()) ImGui.SetTooltip("配对对象牵着你的手走开时，你的游戏会跟随他们（/follow）。");
+        if(ImGui.Checkbox("和牵我手的配对对象一起走（不用 /follow）", ref config.WalkWithPair)) changed = true;
+        if(ImGui.IsItemHovered()) ImGui.SetTooltip("配对对象牵着你走时：你的角色会走在他们身旁，通过游戏自身的移动输入实现。");
+        if(ImGui.Checkbox("牵手时慢走", ref config.WalkWhenHolding)) changed = true;
+        if(ImGui.IsItemHovered()) ImGui.SetTooltip("牵着别人的手时：行走切换打开（松开后恢复原状）。");
         var width = 200 * UiScale;
         var trail = config.LeadTrail * 100f;
         ImGui.SetNextItemWidth(width);
-        if(ImGui.SliderFloat("Trail behind", ref trail, 0f, 100f, "%.0f%%")) { config.LeadTrail = trail / 100f; changed = true; }
-        if(ImGui.IsItemHovered()) ImGui.SetTooltip("How far someone you lead by the hand walks behind your shoulder, once they've got going.");
+        if(ImGui.SliderFloat("落后距离", ref trail, 0f, 100f, "%.0f%%")) { config.LeadTrail = trail / 100f; changed = true; }
+        if(ImGui.IsItemHovered()) ImGui.SetTooltip("被你牵着的人起步之后，走在你肩后多远。");
         var start = config.LeadStart * 100f;
         ImGui.SetNextItemWidth(width);
-        if(ImGui.SliderFloat("Catch up start", ref start, 0f, 100f, "%.0f%%")) { config.LeadStart = start / 100f; changed = true; }
-        if(ImGui.IsItemHovered()) ImGui.SetTooltip("The trail and drag they start with as you set off.");
+        if(ImGui.SliderFloat("起步追赶", ref start, 0f, 100f, "%.0f%%")) { config.LeadStart = start / 100f; changed = true; }
+        if(ImGui.IsItemHovered()) ImGui.SetTooltip("你起步时他们初始的落后与拖拽程度。");
         ImGui.SetNextItemWidth(width);
-        if(ImGui.SliderFloat("Catch up time", ref config.LeadSettle, 0.2f, 8f, "%.1f s")) changed = true;
-        if(ImGui.IsItemHovered()) ImGui.SetTooltip("How long they take to ease from the catch up start to the trail / drag.");
+        if(ImGui.SliderFloat("追赶时间", ref config.LeadSettle, 0.2f, 8f, "%.1f s")) changed = true;
+        if(ImGui.IsItemHovered()) ImGui.SetTooltip("从起步追赶过渡到正常落后 / 拖拽需要多久。");
         var drag = config.LeadDrag * 100f;
         ImGui.SetNextItemWidth(width);
-        if(ImGui.SliderFloat("Drag", ref drag, 0f, 100f, "%.0f%%")) { config.LeadDrag = drag / 100f; changed = true; }
-        if(ImGui.IsItemHovered()) ImGui.SetTooltip("How sluggishly they take your steps.");
-        if(ImGui.Checkbox("Pairs walking with me: their real character (held and placed - no copy)", ref config.RealPairs)) changed = true;
+        if(ImGui.SliderFloat("拖拽", ref drag, 0f, 100f, "%.0f%%")) { config.LeadDrag = drag / 100f; changed = true; }
+        if(ImGui.IsItemHovered()) ImGui.SetTooltip("他们跟随你步伐有多迟缓。");
+        if(ImGui.Checkbox("与我同行的配对对象：用真实角色（被抱住并定位 —— 不复制）", ref config.RealPairs)) changed = true;
         ImGui.BeginDisabled(config.RealPairs);
-        if(ImGui.Checkbox("Show a pair I lead as a copy (smooth)", ref config.PairCopies)) changed = true;
+        if(ImGui.Checkbox("把被我牵着的配对对象显示为复制体（更顺滑）", ref config.PairCopies)) changed = true;
         ImGui.EndDisabled();
-        if(ImGui.Checkbox("Keep facing while walking (strafe / backpedal)", ref config.MatchFacing)) changed = true;
+        if(ImGui.Checkbox("行走时保持朝向（横移 / 后退）", ref config.MatchFacing)) changed = true;
         ImGui.Spacing();
-        ImGui.TextDisabled("Server");
+        ImGui.TextDisabled("服务器");
         ImGui.SetNextItemWidth(-1);
         if(ImGui.InputTextWithHint("##syncserver", SyncEndpoint.DefaultServer, ref syncServerDraft, SyncEndpoint.MaxLength))
             draftEndpoint = SyncEndpoint.Parse(syncServerDraft);
-        ImGui.TextWrapped("Leave empty for the default. Only use a relay you trust. It receives your sync key.");
+        ImGui.TextWrapped("留空则用默认值。只使用你信任的中继。它会收到你的同步密钥。");
         if(draftEndpoint == null) ImGui.TextWrapped(SyncEndpoint.InvalidServer);
-        else if(ImGui.Button("Apply and reconnect")) {
+        else if(ImGui.Button("应用并重新连接")) {
             StopSync();
             config.SyncServer = syncServerDraft;
             syncEndpoint = draftEndpoint;
@@ -521,41 +521,41 @@ public sealed partial class Plugin {
     /// <summary>(Settings:) connecting, your code, your pairs.</summary>
     private bool DrawSyncSettings() {
         var changed = false;
-        if(ImGui.Checkbox("Connect to sync", ref config.SyncEnabled)) {
+        if(ImGui.Checkbox("连接同步", ref config.SyncEnabled)) {
             if(!config.SyncEnabled) StopSync();
             changed = true;
         }
-        if(ImGui.IsItemHovered()) ImGui.SetTooltip("Connects to the Slappy & Grabby server, so the people you pair with see your grabs, leashes and phone - and you theirs.\nOff: only you see what you do.");
+        if(ImGui.IsItemHovered()) ImGui.SetTooltip("连接到 Slappy & Grabby 服务器，这样你的配对对象能看到你的抓取、锁链和手机 —— 你也能看到他们的。\n关闭：只有你自己看得到你的操作。");
         if(config.SyncEnabled) changed |= DrawAutoPairToggle();
         if(walkProblem.Length > 0) ImGui.TextColored(new System.Numerics.Vector4(1f, 0.5f, 0.4f, 1f), walkProblem);
         if(!config.SyncEnabled) {
-            ImGui.TextDisabled("Not connected.");
+            ImGui.TextDisabled("未连接。");
             return changed;
         }
         var status = SyncStatus;
-        var good = status == "Connected";
+        var good = status == "已连接";
         ImGui.TextColored(good ? new Vector4(0.5f, 1f, 0.5f, 1f) : new Vector4(1f, 0.8f, 0.4f, 1f), status);
         if(syncProblem.Length > 0) ImGui.TextColored(new Vector4(1f, 0.5f, 0.5f, 1f), syncProblem);
 
-        ImGui.TextUnformatted("Your sync code:");
-        if(ImGui.IsItemHovered()) ImGui.SetTooltip("This character's code - each of your characters has its own, and its own pairs.");
+        ImGui.TextUnformatted("你的同步码：");
+        if(ImGui.IsItemHovered()) ImGui.SetTooltip("此角色的同步码 —— 你的每个角色都有自己的同步码和自己的配对。");
         ImGui.SameLine();
         if(syncUid.Length > 0) {
             ImGui.TextColored(new Vector4(1f, 0.6f, 0.85f, 1f), FormatUid(syncUid));
             ImGui.SameLine();
-            if(ImGui.SmallButton("Copy##synccode")) ImGui.SetClipboardText(FormatUid(syncUid));
-        } else ImGui.TextDisabled("(after connecting)");
+            if(ImGui.SmallButton("复制##synccode")) ImGui.SetClipboardText(FormatUid(syncUid));
+        } else ImGui.TextDisabled("（连接后）");
 
         ImGui.SetNextItemWidth(140 * UiScale);
         var enter = ImGui.InputTextWithHint("##addpair", "XXXXX-XXXXX", ref addPairText, 16, ImGuiInputTextFlags.EnterReturnsTrue);
         ImGui.SameLine();
-        if(ImGui.IsItemHovered()) ImGui.SetTooltip("A friend's sync code. You both add each other's code - paired only once both have.");
-        if(ImGui.Button("Add pair") || enter) {
+        if(ImGui.IsItemHovered()) ImGui.SetTooltip("好友的同步码。双方都要添加对方的码 —— 都添加后才算配对。");
+        if(ImGui.Button("添加配对") || enter) {
             var uid = CleanUid(addPairText);
-            if(uid.Length == 0) addPairProblem = "That isn't a sync code (10 letters / digits).";
-            else if(uid == syncUid) addPairProblem = "That's your own code.";
-            else if(config.SyncPairs.Any(p => p.Uid == uid)) addPairProblem = "Already added.";
-            else if(config.SyncPairs.Count >= 200) addPairProblem = "That's the most pairs (200).";
+            if(uid.Length == 0) addPairProblem = "这不是同步码（10 位字母或数字）。";
+            else if(uid == syncUid) addPairProblem = "那是你自己的代码。";
+            else if(config.SyncPairs.Any(p => p.Uid == uid)) addPairProblem = "已经添加过了。";
+            else if(config.SyncPairs.Count >= 200) addPairProblem = "配对数量已达上限（200）。";
             else {
                 if(autoPairUids.Remove(uid)) ForgetPeer(uid);
                 config.SyncPairs.Add(new SyncPair { Uid = uid, HandsOk = config.DefHandsOk, LeashOk = config.DefLeashOk, CarryOk = config.DefCarryOk, KissOk = config.DefKissOk, UndressOk = config.DefUndressOk, DpsOk = config.DefDpsOk, TouchOk = config.DefTouchOk });   // (starting from your defaults: the cog's Consent tab)
@@ -569,22 +569,22 @@ public sealed partial class Plugin {
         // a search: only the pairs that match, whichever list they're in - the drop-downs out of the way meanwhile
         ImGui.Spacing();
         ImGui.SetNextItemWidth(-1);
-        ImGui.InputTextWithHint("##pairsearch", "Search pairs (name, note or code)", ref pairSearch, 60);
+        ImGui.InputTextWithHint("##pairsearch", "搜索配对（名字、备注或代码）", ref pairSearch, 60);
         var find = pairSearch.Trim();
         if(find.Length > 0) {
             bool Match(string text) => text.Contains(find, StringComparison.OrdinalIgnoreCase);
             var direct = config.SyncPairs.Where(p => Match(p.Note) || Match(p.Uid) || Match(FormatUid(p.Uid))).ToList();
             var auto = config.AutoPair ? AutoRows().FindAll(r => Match(r.Name)) : new();
-            if(direct.Count == 0 && auto.Count == 0) ImGui.TextDisabled("No pairs match.");
+            if(direct.Count == 0 && auto.Count == 0) ImGui.TextDisabled("没有匹配的配对。");
             if(direct.Count > 0) changed |= DirectPairsTable(direct);
             if(auto.Count > 0) changed |= DrawAutoTable("##autofound", auto, false);
             return changed;
         }
         // your pairs (added by code) - a drop-down, open to start with
-        var pairsOpen = ImGui.CollapsingHeader($"Direct Pairs ({config.SyncPairs.Count})###directpairs", ImGuiTreeNodeFlags.DefaultOpen);
+        var pairsOpen = ImGui.CollapsingHeader($"直接配对（{config.SyncPairs.Count}）###directpairs", ImGuiTreeNodeFlags.DefaultOpen);
         if(!pairsOpen) {
         } else if(config.SyncPairs.Count == 0) {
-            ImGui.TextDisabled("No pairs yet.");
+            ImGui.TextDisabled("还没有配对。");
         } else changed |= DirectPairsTable(config.SyncPairs);
         changed |= DrawAutoPairs();
         return changed;
@@ -600,9 +600,9 @@ public sealed partial class Plugin {
     private bool DirectPairsTable(List<SyncPair> pairs) {
         var changed = false;
         if(!PairsTable(pairs.Count)) return false;
-            ImGui.TableSetupColumn("Code", ImGuiTableColumnFlags.WidthFixed);
-            ImGui.TableSetupColumn("Note", ImGuiTableColumnFlags.WidthStretch);   // (the note: whatever's left - narrow windows keep the buttons)
-            ImGui.TableSetupColumn("Status", ImGuiTableColumnFlags.WidthFixed);
+            ImGui.TableSetupColumn("同步码", ImGuiTableColumnFlags.WidthFixed);
+            ImGui.TableSetupColumn("备注", ImGuiTableColumnFlags.WidthStretch);   // (the note: whatever's left - narrow windows keep the buttons)
+            ImGui.TableSetupColumn("状态", ImGuiTableColumnFlags.WidthFixed);
             ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthFixed, PairButtonsWidth());   // (the buttons - the trash can at the far right)
             SyncPair? remove = null;
             foreach(var pair in pairs) {
@@ -613,31 +613,31 @@ public sealed partial class Plugin {
                 ImGui.TextUnformatted(FormatUid(pair.Uid));
                 ImGui.TableNextColumn();
                 ImGui.SetNextItemWidth(-1);
-                if(ImGui.InputTextWithHint("##note", "name / note", ref pair.Note, 40)) changed = true;
+                if(ImGui.InputTextWithHint("##note", "名字 / 备注", ref pair.Note, 40)) changed = true;
                 ImGui.TableNextColumn();
                 ImGui.AlignTextToFramePadding();
                 syncPeers.TryGetValue(pair.Uid, out var peer);
                 if(pair.Paused) {
-                    ImGui.TextColored(new Vector4(1f, 0.75f, 0.35f, 1f), "Paused");
+                    ImGui.TextColored(new Vector4(1f, 0.75f, 0.35f, 1f), "已暂停");
                 } else if(peer is { Online: true }) {
-                    ImGui.TextColored(new Vector4(0.5f, 1f, 0.5f, 1f), "Online");
+                    ImGui.TextColored(new Vector4(0.5f, 1f, 0.5f, 1f), "在线");
                 } else {
-                    ImGui.TextDisabled("Offline");
+                    ImGui.TextDisabled("离线");
                 }
                 ImGui.TableNextColumn();
                 // this pair's settings: a gear - its drop-down has the whitelist ticks
                 if(IconButton("settings", Dalamud.Interface.FontAwesomeIcon.Cog)) ImGui.OpenPopup("##pairsettings");
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("Settings for this pair");
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("此配对的设置");
                 if(ImGui.BeginPopup("##pairsettings")) {
-                    if(ImGui.Checkbox("Hands", ref pair.HandsOk)) { changed = true; if(!pair.HandsOk) handsUnticked[pair.Uid] = DateTime.UtcNow; } ConsentTip("Hands");
-                    if(ImGui.Checkbox("Leash", ref pair.LeashOk)) changed = true; ConsentTip("Leash");
-                    if(ImGui.Checkbox("Carry", ref pair.CarryOk)) changed = true; ConsentTip("Carry");
-                    if(ImGui.Checkbox("Kiss", ref pair.KissOk)) changed = true; ConsentTip("Kiss");
-                    if(ImGui.Checkbox("Undress", ref pair.UndressOk)) changed = true; ConsentTip("Undress");
+                    if(ImGui.Checkbox("手部", ref pair.HandsOk)) { changed = true; if(!pair.HandsOk) handsUnticked[pair.Uid] = DateTime.UtcNow; } ConsentTip("手部");
+                    if(ImGui.Checkbox("锁链", ref pair.LeashOk)) changed = true; ConsentTip("锁链");
+                    if(ImGui.Checkbox("抱起", ref pair.CarryOk)) changed = true; ConsentTip("抱起");
+                    if(ImGui.Checkbox("亲吻", ref pair.KissOk)) changed = true; ConsentTip("亲吻");
+                    if(ImGui.Checkbox("脱衣", ref pair.UndressOk)) changed = true; ConsentTip("脱衣");
                     if(ImGui.Checkbox("DPS", ref pair.DpsOk)) changed = true; ConsentTip("DPS");
-                    if(ImGui.Checkbox("Touch", ref pair.TouchOk)) changed = true; ConsentTip("Touch");
+                    if(ImGui.Checkbox("触碰", ref pair.TouchOk)) changed = true; ConsentTip("触碰");
                     ImGui.Separator();
-                    if(ImGui.Button("Reset to defaults##pairreset")) {
+                    if(ImGui.Button("重置为默认##pairreset")) {
                         if(pair.HandsOk && !config.DefHandsOk) handsUnticked[pair.Uid] = DateTime.UtcNow;
                         pair.HandsOk = config.DefHandsOk; pair.LeashOk = config.DefLeashOk; pair.CarryOk = config.DefCarryOk; pair.KissOk = config.DefKissOk;
                         pair.UndressOk = config.DefUndressOk; pair.DpsOk = config.DefDpsOk; pair.TouchOk = config.DefTouchOk;
@@ -656,7 +656,7 @@ public sealed partial class Plugin {
                     } else ForgetPeer(pair.Uid);   // resume needs a fresh presence
                     SendPairs();
                 }
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip(pair.Paused ? "Resume: paired again - you see each other again." : "Pause: not paired for now (they see nothing of yours, you nothing of theirs) - without removing them.");
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip(pair.Paused ? "恢复：重新配对 —— 你们又能看到彼此。" : "暂停：暂时不配对（对方看不到你的，你也看不到对方的）—— 但不移除对方。");
                 ImGui.SameLine();
                 // (the trash can over at the right edge - a gap between it and the rest)
                 ImGui.PushFont(UiBuilder.IconFont);
@@ -665,14 +665,14 @@ public sealed partial class Plugin {
                 var trashFrom = ImGui.GetCursorPosX();
                 ImGui.SetCursorPosX(MathF.Max(trashFrom + 12 * UiScale, trashFrom + ImGui.GetContentRegionAvail().X - trashWidth));
                 if(IconButton("remove", Dalamud.Interface.FontAwesomeIcon.Trash, new Vector4(1f, 0.35f, 0.35f, 1f))) ImGui.OpenPopup("##removepair");
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("Remove this pair");
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("移除此配对");
                 if(ImGui.BeginPopup("##removepair")) {
-                    ImGui.TextUnformatted($"Remove {(pair.Note.Length > 0 ? pair.Note : FormatUid(pair.Uid))} from your pairs?");
-                    ImGui.TextDisabled("You'd have to add each other's codes again.");
+                    ImGui.TextUnformatted($"要把 {(pair.Note.Length > 0 ? pair.Note : FormatUid(pair.Uid))} 从配对里移除吗？");
+                    ImGui.TextDisabled("你们需要重新互相添加同步码。");
                     ImGui.Spacing();
-                    if(ImGui.Button("Remove##yes", new Vector2(90 * UiScale, 0))) { remove = pair; ImGui.CloseCurrentPopup(); }
+                    if(ImGui.Button("移除##yes", new Vector2(90 * UiScale, 0))) { remove = pair; ImGui.CloseCurrentPopup(); }
                     ImGui.SameLine();
-                    if(ImGui.Button("Cancel##no", new Vector2(90 * UiScale, 0))) ImGui.CloseCurrentPopup();
+                    if(ImGui.Button("取消##no", new Vector2(90 * UiScale, 0))) ImGui.CloseCurrentPopup();
                     ImGui.EndPopup();
                 }
                 ImGui.PopID();
@@ -691,7 +691,7 @@ public sealed partial class Plugin {
     // ------------------------------------------------------------------ the connection (its own thread)
 
     internal sealed class SyncClient : IDisposable {
-        public volatile string Status = "Connecting...";
+        public volatile string Status = "连接中…";
         public readonly ConcurrentQueue<string> Inbox = new();
         private readonly ConcurrentQueue<string> outbox = new();
         private readonly SemaphoreSlim wake = new(0);
@@ -707,7 +707,7 @@ public sealed partial class Plugin {
 
         public void Dispose() {
             cancel.Cancel();
-            Status = "Off";
+            Status = "已关闭";
         }
 
         private async Task Loop(SyncEndpoint endpoint, string key, CancellationToken token) {
@@ -718,21 +718,21 @@ public sealed partial class Plugin {
                 using(var connection = CancellationTokenSource.CreateLinkedTokenSource(token)) {
                     socket.Options.KeepAliveInterval = TimeSpan.FromSeconds(20);
                     try {
-                        Status = "Connecting...";
+                        Status = "连接中…";
                         using(var timeout = CancellationTokenSource.CreateLinkedTokenSource(token)) {
                             timeout.CancelAfter(TimeSpan.FromSeconds(15));
                             await socket.ConnectAsync(endpoint.Socket, transport, timeout.Token);
                         }
                         var connectedAt = DateTime.UtcNow;
                         while(outbox.TryDequeue(out _)) { }          // anything queued while away is stale
-                        Status = "Signing in...";
+                        Status = "登录中…";
                         await SendText(socket, "{\"t\":\"hello\",\"v\":1,\"key\":\"" + key + "\"}", token);
                         var receiving = Receive(socket, connection.Token);
                         var sending = SendQueued(socket, connection.Token);
                         // (dropped without a goodbye - Wi-Fi, sleep, Cloudflare: the error read and noted quietly, not left
                         // for the finalizer to shout about; we're back in a few seconds either way)
-                        _ = receiving.ContinueWith(job => Log.Debug($"Sync connection dropped: {job.Exception?.GetBaseException().Message}"), TaskContinuationOptions.OnlyOnFaulted);
-                        _ = sending.ContinueWith(job => Log.Debug($"Sync send stopped: {job.Exception?.GetBaseException().Message}"), TaskContinuationOptions.OnlyOnFaulted);
+                        _ = receiving.ContinueWith(job => Log.Debug($"同步连接中断：{job.Exception?.GetBaseException().Message}"), TaskContinuationOptions.OnlyOnFaulted);
+                        _ = sending.ContinueWith(job => Log.Debug($"同步发送停止：{job.Exception?.GetBaseException().Message}"), TaskContinuationOptions.OnlyOnFaulted);
                         await Task.WhenAny(receiving, sending);
                         connection.Cancel();
                         // (it held a while: back quickly; closed on us straight away - refused, say: slower each time)
@@ -741,13 +741,13 @@ public sealed partial class Plugin {
                     } catch(OperationCanceledException) when(token.IsCancellationRequested) {
                         break;
                     } catch(Exception ex) {
-                        Log.Debug($"Sync connection: {ex.Message}");
+                        Log.Debug($"同步连接：{ex.Message}");
                     }
                 }
                 Inbox.Enqueue("{\"t\":\"_closed\"}");
                 if(token.IsCancellationRequested) break;
                 var seconds = wait + Random.Shared.NextDouble() * wait;     // spread out, so everyone doesn't come back at once
-                Status = $"Not connected - trying again in {seconds:0} s";
+                Status = $"未连接 —— {seconds:0} 秒后重试";
                 try { await Task.Delay(TimeSpan.FromSeconds(seconds), token); } catch(OperationCanceledException) { break; }
                 wait = Math.Min(wait * 2, 60);
             }

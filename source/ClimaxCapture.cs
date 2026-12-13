@@ -33,7 +33,7 @@ public sealed partial class Plugin {
     internal void CaptureCommand() {
         if(CaptureOn) { CaptureStop(); return; }
         CaptureStart(60);
-        Say("[Slappy & Grabby] capture started (up to a minute) - /slappy capture again to stop it.");
+        Say("[Slappy & Grabby] 开始取样（最多一分钟）—— 再输入 /slappy capture 停止。");
     }
 
     internal void CaptureStart(double seconds) {

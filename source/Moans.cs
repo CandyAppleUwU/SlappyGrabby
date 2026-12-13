@@ -12,12 +12,12 @@ namespace GrabbySlappy;
 // after each; and with no impacts (slow, or the mouth) one now and then anyway. Never the same take twice running.
 public sealed partial class Plugin {
     // (the female voices first, then the male ones - a voice sent to pairs is its place in the whole list)
-    internal static readonly string[] MoanNames = { "Deep", "Erotic", "Sexy", "Sexier", "Kinky", "Hentai", "Mommy", "Shy", "Soft", "Laughing", "Gagged",
-        "Male Medium Moan", "Male Deep Moan", "Femboy Moan", "Femboy Closed Mouth", "Softboy Moans", "Softboy Closed Mouth", "Male Grunt" };
+    internal static readonly string[] MoanNames = { "低沉", "情色", "性感", "更性感", "怪癖", "淫靡", "母性", "羞怯", "柔软", "笑喘", "堵嘴",
+        "男声 中音呻吟", "男声 低沉呻吟", "伪娘 呻吟", "伪娘 闭口", "软萌男 呻吟", "软萌男 闭口", "男声 闷哼" };
     private static readonly string[] MoanFamilies = { "moan_deep", "moan_erotic", "moan_sexy2", "moan_sexy3", "moan_kinky", "moan_hentai", "moan_mommy", "moan_shy", "moan_soft", "moan_laughing", "moan_gagged",
         "moan_male_medium", "moan_male_deep", "moan_femboy", "moan_femboy_closed", "moan_softboy", "moan_softboy_closed", "moan_male_grunt" };
     private const int MoanFemaleCount = 11;
-    internal static readonly string[] MoanGenderNames = { "As my character", "Female", "Male" };
+    internal static readonly string[] MoanGenderNames = { "以我的角色", "女声", "男声" };
 
     /// <summary>Whether someone's body is a woman's (as drawn).</summary>
     private static unsafe bool DrawnFemale(nint actor) {
@@ -155,7 +155,7 @@ public sealed partial class Plugin {
     internal bool DrawMoans() {
         var changed = false;
         var scale = UiScale;
-        const string tip = "Your own moans while you're in a DPS - giving or taking: now and then, and more with the thrusts.\nFrom your head; pairs hear them.";
+        const string tip = "你在 DPS 中（无论主动或被动）自己的呻吟 —— 时不时发出，抽动时更多。\n从你头部发出；配对对象能听到。";
         changed |= ImGui.Checkbox("##moanon", ref config.MoanOn);
         if(ImGui.IsItemHovered()) ImGui.SetTooltip(tip);
         ImGui.SameLine();
@@ -163,26 +163,26 @@ public sealed partial class Plugin {
         // (whose voice: as your character is - or the one you've said)
         ImGui.SetNextItemWidth(160 * scale);
         var gender = Math.Clamp(config.MoanGender, 0, 2);
-        if(ImGui.Combo("Gender##moangender", ref gender, MoanGenderNames, MoanGenderNames.Length)) { config.MoanGender = gender; changed = true; }
+        if(ImGui.Combo("性别##moangender", ref gender, MoanGenderNames, MoanGenderNames.Length)) { config.MoanGender = gender; changed = true; }
         ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetFrameHeight() + ImGui.GetStyle().ItemSpacing.X);
         ImGui.SetNextItemWidth(160 * scale);
         var male = MyVoiceMale();
         var names = male ? MoanNames[MoanFemaleCount..] : MoanNames[..MoanFemaleCount];
         var voice = male ? Math.Clamp(config.MoanVoiceMale, 0, names.Length - 1) : Math.Clamp(config.MoanVoice, 0, names.Length - 1);
-        if(ImGui.Combo("Voice##moanvoice", ref voice, names, names.Length)) { if(male) config.MoanVoiceMale = voice; else config.MoanVoice = voice; changed = true; }
+        if(ImGui.Combo("声线##moanvoice", ref voice, names, names.Length)) { if(male) config.MoanVoiceMale = voice; else config.MoanVoice = voice; changed = true; }
         if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(tip);
         ImGui.SameLine();
         ImGui.SetNextItemWidth(110 * scale);
         var percent = Math.Clamp(config.MoanVolume, 0f, 2f) * 100f;
         if(ImGui.SliderFloat("##moanvolume", ref percent, 0f, 200f, "%.0f%%")) { config.MoanVolume = Math.Clamp(percent / 100f, 0f, 2f); changed = true; }
-        if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("How loud.");
+        if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("有多响。");
         ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetFrameHeight() + ImGui.GetStyle().ItemSpacing.X);
         ImGui.SetNextItemWidth(160 * scale);
         var often = Math.Clamp(config.MoanRate, 0.1f, 2f) * 100f;
-        if(ImGui.SliderFloat("How often##moanrate", ref often, 10f, 200f, "%.0f%%")) { config.MoanRate = Math.Clamp(often / 100f, 0.1f, 2f); changed = true; }
-        if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("Higher: moans come more often - lower: less.");
+        if(ImGui.SliderFloat("频率##moanrate", ref often, 10f, 200f, "%.0f%%")) { config.MoanRate = Math.Clamp(often / 100f, 0.1f, 2f); changed = true; }
+        if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("更高：呻吟更频繁 —— 更低：更少。");
         ImGui.SameLine();
-        if(ImGui.Button("Hear one##moantry") && SelfActor() is { } me) {
+        if(ImGui.Button("试听##moantry") && SelfActor() is { } me) {
             var family = MoanFamilies[MyMoanVoice()];
             var takes = MoanTakes(family);
             if(takes > 0) PlaySound($"{family}_{random.Next(1, takes + 1)}", HeadWorld(me.Address), Math.Clamp(config.MoanVolume, 0f, 2f), fx: config.RoomEcho, voice: true);

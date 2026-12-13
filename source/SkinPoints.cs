@@ -238,8 +238,8 @@ public sealed partial class Plugin {
             foreach(var file in files) if(Path.IsPathRooted(file)) gamePaths[file] = GamePathOf(file, objectIndex);
             Task.Run(() => LoadSkin(cloud, files, gamePaths));
         } catch(Exception ex) {
-            Log.Warning(ex, "Couldn't start reading the skin.");
-            cloud.Note = "Couldn't start reading the skin.";
+            Log.Warning(ex, "无法开始读取皮肤。");
+            cloud.Note = "无法开始读取皮肤。";
             cloud.Done = true;
         }
     }
@@ -289,7 +289,7 @@ public sealed partial class Plugin {
                 try {
                     var pbd = Data.GetFile("chara/xls/boneDeformer/human.pbd")?.Data;
                     if(pbd != null) raceDeformer = new RaceDeformer(pbd);
-                } catch(Exception ex) { Log.Warning(ex, "[skin] couldn't read the race deformer"); }
+                } catch(Exception ex) { Log.Warning(ex, "[skin] 读不到种族变形数据"); }
             }
             // a renamed mod file doesn't say its race: assume the one most of the other models are made for
             // (other than the character's own - e.g. Midlander-woman bodies worn by every race)
@@ -450,7 +450,7 @@ public sealed partial class Plugin {
                     if(hp.Top.StartsWith("j_te_", StringComparison.Ordinal)) onPalm++;
                     else fingersCovered.Add(hp.Top.Split('_')[1]);
                 }
-                var sideName = side == 0 ? "left" : "right";
+                var sideName = side == 0 ? "左" : "右";
                 // (gloves are low on points: fewer will do there)
                 var glove = SlotOf(Path.GetFileName(Known(bestFile))) == "glv";
                 if(chosen.Count < (glove ? 80 : 300) || onPalm < (glove ? 10 : 40) || fingersCovered.Count < 3) {
@@ -473,7 +473,7 @@ public sealed partial class Plugin {
                     var moved = new List<SkinVertex>();
                     foreach(var v in list) { v.Kind = ZoneKind.Skin; moved.Add(v); }
                     skinFiles[file + "#thighs"] = moved;
-                    groupNames[file + "#thighs"] = groupNames.GetValueOrDefault(file, file) + " (thighs)";
+                    groupNames[file + "#thighs"] = groupNames.GetValueOrDefault(file, file) + " （大腿）";
                 }
                 foreach(var file in new List<string>(thighFiles.Keys)) if(file != thighBest) thighFiles.Remove(file);
             }
@@ -517,7 +517,7 @@ public sealed partial class Plugin {
             for(var i = 0; i < cloud.Vertices.Count; i++) cloud.Vertices[i].Index = i;
             cloud.Note = $"Drawn as race {cloud.Race:0000} ({cloud.RaceFrom}).\nUsing: {(kept.Count > 0 ? string.Join(", ", kept) : "nothing")}.\n" + string.Join("\n", report);
         } catch(Exception ex) {
-            Log.Warning(ex, "Reading the skin failed.");
+            Log.Warning(ex, "读取皮肤失败。");
             cloud.Note = $"Reading the skin failed: {ex.Message}\n" + string.Join("\n", report);
         } finally {
             cloud.Done = true;
@@ -621,7 +621,7 @@ public sealed partial class Plugin {
         foreach(var actor in actors) {
             RequestSkin(actor);
             if(!skins.TryGetValue(actor, out var cloud)) continue;
-            var note = cloud.Done ? cloud.Note : "Reading the models...";
+            var note = cloud.Done ? cloud.Note : "正在读取模型……";
             if(actor == self.Address) SkinNote = note;
             else SkinNote += $"\n\nThe character in your hand:\n{note}";
             if(!cloud.Done || !Root(actor, out var rootAt, out var rootTurn, out var rootScale)) continue;
@@ -1155,7 +1155,7 @@ public sealed partial class Plugin {
             if(cloud.Patches == null) MakePatches(cloud);
             var state = new PickState(cloud.BoneNames.Count, cloud.Patches!.Length);
             float front;
-            using(Time("pick: bones")) front = PickBonesNear(who, cloud, at, turn, scale, mouse, camera, wide + cell * 2, state);
+            using(Time("拾取：骨骼")) front = PickBonesNear(who, cloud, at, turn, scale, mouse, camera, wide + cell * 2, state);
             // (someone else's hands, to hold them: not by their bones' skin - looked at whatever)
             if(HoldsHandsWith(who) && SelfActor() is { } holder && who != holder.Address) front = 0;
             if(front == float.MaxValue) continue;
@@ -1169,10 +1169,10 @@ public sealed partial class Plugin {
             pickPatchesAll += state.Near.Length;
             foreach(var isNear in state.Near) if(isNear) pickPatchesNear++;
             bool any;
-            using(Time("pick: skin")) any = PickSkin(who, cloud, state, pickScratch, pickWhich);
+            using(Time("拾取：皮肤")) any = PickSkin(who, cloud, state, pickScratch, pickWhich);
             if(!any) continue;
             pickPointsSeen += pickScratch.Count;
-            using var onScreen = Time("pick: on screen");
+            using var onScreen = Time("拾取：屏幕上");
             for(var i = 0; i < pickScratch.Count; i++) {
                 var (model, _, partKind) = pickScratch[i];
                 // (put on the screen once: near the mouse or not at all)
@@ -1281,7 +1281,7 @@ public sealed partial class Plugin {
         return true;
     }
 
-    /// <summary>A spot on a character's skin as a target (the "anywhere on the body" zone): where it is now, its facing.</summary>
+    /// <summary>A spot on a character's skin as a target (the "身体任意部位" zone): where it is now, its facing.</summary>
     private readonly Dictionary<(SkinCloud Cloud, int Side), int> wristSkin = new();
 
     /// <summary>The skin point at someone's wrist (the hand's own skin isn't one a hand rests on): nearest the hand's

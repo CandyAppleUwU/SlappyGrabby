@@ -42,13 +42,13 @@ public sealed partial class Plugin {
             emoteFrames = emoteSkipped = 0;
             emoteRecording = true;
             emoteSavedAt = clock.Elapsed.TotalSeconds;
-            Say($"[Slappy & Grabby] emote record on: play emotes, dances, combat, sitting... every bone's furthest turn is noted ({emoteRanges.Count} bones known from before). /slappy emote record again: stop and save.");
+            Say($"[Slappy & Grabby] 表情录制开启：去播放表情、舞蹈、战斗、坐下…… 每根骨骼的最大转动都会被记录（已知 {emoteRanges.Count} 根骨骼）。再次 /slappy emote record：停止并保存。");
             return;
         }
         emoteRecording = false;
         var saved = SaveEmoteRanges();
-        Say(saved ? $"[Slappy & Grabby] emote record off: {emoteRanges.Count} bones, {emoteFrames} frames noted ({emoteSkipped} skipped while posed) - saved to emote_limits.json in the plugin's folder."
-                  : "[Slappy & Grabby] emote record off - saving failed (see /xllog).");
+        Say(saved ? $"[Slappy & Grabby] 表情录制关闭：记录了 {emoteRanges.Count} 根骨骼、{emoteFrames} 帧（摆姿势时跳过 {emoteSkipped} 帧）—— 已保存到插件目录下的 emote_limits.json。"
+                  : "[Slappy & Grabby] 表情录制关闭 —— 保存失败（见 /xllog）。");
     }
 
     /// <summary>The bone update, first thing (before anything of ours poses you): your bones as the game animated them.</summary>
@@ -164,7 +164,7 @@ public sealed partial class Plugin {
                             bend_max = r.BendMax.Select(v => MathF.Round(v, 1)).ToArray(), bend_most = MathF.Round(r.BendMost, 1), split_samples = r.SplitSamples }
                     : (object)new { min = r.Min.Select(v => MathF.Round(v, 1)).ToArray(), max = r.Max.Select(v => MathF.Round(v, 1)).ToArray(), most = MathF.Round(r.Most, 1), samples = r.Samples };
             }
-            var json = JsonSerializer.Serialize(new { note = "degrees off each bone's rest turn against its parent, about its own rest X / Y / Z (min, max) and in all (most); split: the twist round X (min, max) and the bend left over about Y / Z (bend_min, bend_max, bend_most)", bones }, new JsonSerializerOptions { WriteIndented = true });
+            var json = JsonSerializer.Serialize(new { note = "每根骨骼相对父骨骼静止朝向的偏转角度，绕自身静止 X / Y / Z 轴（最小，最大）以及总计（多数）；拆分：绕 X 的扭转（最小，最大）与余下绕 Y / Z 的弯曲（bend_min, bend_max, bend_most）", bones }, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(EmoteRecordFile, json);
             return true;
         } catch(Exception ex) { Log.Warning($"[emote record] saving failed ({ex.Message})"); return false; }

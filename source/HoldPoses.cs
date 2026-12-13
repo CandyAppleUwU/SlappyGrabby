@@ -110,15 +110,15 @@ public sealed partial class Plugin {
         // (both hands: only with your other hand free - else straight round to the first way)
         var bothFree = MyHandOn(partner) is var on and >= 0 && (HoldSlotOf(1 - on) is var otherHand && (otherHand == 0 || otherHand == partner));
         if(at == list.Length - 1 && MyHandOn(partner) >= 0 && (facing || bothFree)) {
-            if(!facing) { if(SetBothHands(partner, true)) Say("[Slappy & Grabby] holding hands: both hands."); return true; }
-            if(SetBothHands(partner, false)) { SetHoldPose(partner, 0, false); Say($"[Slappy & Grabby] holding hands: {HoldName(SideKinds[0], false).ToLowerInvariant()}."); }
+            if(!facing) { if(SetBothHands(partner, true)) Say("[Slappy & Grabby] 牵手：双手。"); return true; }
+            if(SetBothHands(partner, false)) { SetHoldPose(partner, 0, false); Say($"[Slappy & Grabby] 牵手：{HoldName(SideKinds[0], false).ToLowerInvariant()}。"); }
             return true;
         }
-        if(list.Length < 2) { Say("[Slappy & Grabby] holding both hands: there's only the one way for now."); return true; }
+        if(list.Length < 2) { Say("[Slappy & Grabby] 双手相牵：目前只有这一种方式。"); return true; }
         PickHoldStep(partner, (at + 1) % list.Length);
         var kind = HoldKindFor(self.Address, partner, facing);
-        var name = kind >= 0 ? HoldKinds[kind].Name : facing ? "both hands held, the plain way" : "hand in hand";
-        Say($"[Slappy & Grabby] holding hands: {name}.");
+        var name = kind >= 0 ? HoldKinds[kind].Name : facing ? "双手都被握住，普通方式" : "手牵手";
+        Say($"[Slappy & Grabby] 牵手：{name}。");
         Log.Warning($"[hands] hold pose: {name}");
         return true;
     }

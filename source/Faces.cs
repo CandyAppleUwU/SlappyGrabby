@@ -319,7 +319,7 @@ public sealed partial class Plugin {
 
     /// <summary>The DPS window's Facial expressions section.</summary>
     internal bool DrawFaces() {
-        var changed = ImGui.Checkbox("Reactive faces##faceson", ref config.FacesOn);
+        var changed = ImGui.Checkbox("反应表情##faceson", ref config.FacesOn);
         ImGui.SameLine(130 * UiScale);
         ImGui.SetNextItemWidth(160 * UiScale);
         if(!config.FacesOn) ImGui.BeginDisabled();

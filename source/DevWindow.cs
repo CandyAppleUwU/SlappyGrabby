@@ -40,7 +40,7 @@ public sealed partial class Plugin {
         private readonly Plugin plugin;
         private string yankFind = "landing";
 
-        public DevWindow(Plugin plugin) : base("Slappy & Grabby - Dev###GrabbySlappyDev") {
+        public DevWindow(Plugin plugin) : base("Slappy & Grabby - 开发者###GrabbySlappyDev") {
             this.plugin = plugin;
             Size = new Vector2(460, 560);
             SizeCondition = ImGuiCond.FirstUseEver;
@@ -53,15 +53,15 @@ public sealed partial class Plugin {
             var changed = false;
             DrawOnlineCount();
             if(ImGui.BeginTabBar("##devtabs")) {
-                if(ImGui.BeginTabItem("Grab")) { changed |= Grab(config); ImGui.EndTabItem(); }
-                if(ImGui.BeginTabItem("Parts")) { changed |= Parts(config); ImGui.EndTabItem(); }
-                if(ImGui.BeginTabItem("Walking")) { changed |= Walking(config); ImGui.EndTabItem(); }
-                if(ImGui.BeginTabItem("Leash")) { changed |= Leash(config); ImGui.EndTabItem(); }
-                if(ImGui.BeginTabItem("Phone")) { changed |= Phone(config); ImGui.EndTabItem(); }
-                if(ImGui.BeginTabItem("Signs")) { changed |= Signs(config); ImGui.EndTabItem(); }
-                if(ImGui.BeginTabItem("Sync")) { changed |= plugin.DrawSyncDevSettings(); ImGui.EndTabItem(); }
-                if(ImGui.BeginTabItem("Sound FX")) { changed |= plugin.DrawSoundFx(); ImGui.EndTabItem(); }
-                if(ImGui.BeginTabItem("Advanced")) { changed |= Advanced(config); ImGui.EndTabItem(); }
+                if(ImGui.BeginTabItem("抓取")) { changed |= Grab(config); ImGui.EndTabItem(); }
+                if(ImGui.BeginTabItem("部位")) { changed |= Parts(config); ImGui.EndTabItem(); }
+                if(ImGui.BeginTabItem("行走")) { changed |= Walking(config); ImGui.EndTabItem(); }
+                if(ImGui.BeginTabItem("锁链")) { changed |= Leash(config); ImGui.EndTabItem(); }
+                if(ImGui.BeginTabItem("手机")) { changed |= Phone(config); ImGui.EndTabItem(); }
+                if(ImGui.BeginTabItem("手势")) { changed |= Signs(config); ImGui.EndTabItem(); }
+                if(ImGui.BeginTabItem("同步")) { changed |= plugin.DrawSyncDevSettings(); ImGui.EndTabItem(); }
+                if(ImGui.BeginTabItem("音效")) { changed |= plugin.DrawSoundFx(); ImGui.EndTabItem(); }
+                if(ImGui.BeginTabItem("高级")) { changed |= Advanced(config); ImGui.EndTabItem(); }
                 ImGui.EndTabBar();
             }
             if(changed) plugin.Save();
@@ -80,11 +80,11 @@ public sealed partial class Plugin {
                 ImGui.SameLine();
                 var same = MathF.Abs(value - def) < 1e-5f;
                 ImGui.BeginDisabled(same);
-                if(ImGui.SmallButton("Reset##" + label)) { value = def; changed = true; }
+                if(ImGui.SmallButton("重置##" + label)) { value = def; changed = true; }
                 ImGui.EndDisabled();
             }
             if(plugin.mySign != 0 && plugin.mySign != signEditFollows) { signEditFollows = plugin.mySign; signEdit = plugin.mySign; }
-            ImGui.TextWrapped("Signs are made from the phone's bar, with the hand not holding the phone. Settings for:");
+            ImGui.TextWrapped("手势由手机界面的条栏做出，用的是没拿手机的那只手。设置项：");
             for(var i = 0; i < SignKeys.Length; i++) {
                 if(i % 4 != 0) ImGui.SameLine();
                 if(ImGui.RadioButton(SignLabels[i] + "##signedit", signEdit == i + 1)) signEdit = i + 1;
@@ -93,34 +93,34 @@ public sealed partial class Plugin {
             var d = SignDefault(signEdit);
             ImGui.Spacing();
             if(signEdit == FlexSign) {
-                Slider("Upper arm out##sg", ref p.Side, d.Side, 0f, 1.5f, "x%.2f", "Where the fist is: out to the side, as much of the upper arm's length.");
-                Slider("Fist up##sg", ref p.Up, d.Up, -0.5f, 1.5f, "x%.2f", "Up from the shoulder, as much of the forearm's length.");
-                Slider("Forward##sg", ref p.Dist, d.Dist, -0.4f, 0.6f, "%.3f m", "Forward (+) or back (-) from the shoulder.");
-                Slider("Fist turned##sg", ref p.Turn, d.Turn, -180f, 180f, "%.0f deg", "The fist turned round its own length.");
-                Slider("Fist tipped in##sg", ref p.Tilt, d.Tilt, -90f, 90f, "%.0f deg", "The fist tipped in toward your head (+) or out.");
-                Slider("Bicep bulge##sg", ref p.Bulge, d.Bulge, 0f, 1f, "%.2f", "How much the upper arm grows round (0: none).");
-                Slider("Upper arm twisted (alone)##sgf", ref p.UpperTwist, d.UpperTwist, -180f, 180f, "%.0f deg", "The upper arm twisted round its own length - only it (its skin): the elbow, forearm and fist don't move.");
-                Slider("Forearm twisted##sgf", ref p.ForeTwist, d.ForeTwist, -180f, 180f, "%.0f deg", "The forearm twisted round its own length, the fist turning with it - the elbow and upper arm don't move.");
+                Slider("上臂外展##sg", ref p.Side, d.Side, 0f, 1.5f, "x%.2f", "拳头所在位置：向侧面，长度约等于上臂长度。");
+                Slider("拳向上##sg", ref p.Up, d.Up, -0.5f, 1.5f, "x%.2f", "从肩部向上，长度约等于前臂长度。");
+                Slider("向前##sg", ref p.Dist, d.Dist, -0.4f, 0.6f, "%.3f m", "从肩部向前（+）或向后（-）。");
+                Slider("拳头旋转##sg", ref p.Turn, d.Turn, -180f, 180f, "%.0f 度", "拳头绕自身长度旋转。");
+                Slider("拳内倾##sg", ref p.Tilt, d.Tilt, -90f, 90f, "%.0f 度", "拳头朝你的头部（+）或朝外倾斜。");
+                Slider("二头肌凸起##sg", ref p.Bulge, d.Bulge, 0f, 1f, "%.2f", "上臂的圆润增加量（0：无）。");
+                Slider("上臂扭转（单独）##sgf", ref p.UpperTwist, d.UpperTwist, -180f, 180f, "%.0f 度", "上臂绕自身长度扭转 —— 只转上臂（含皮肤）：肘、前臂和拳头不动。");
+                Slider("前臂扭转##sgf", ref p.ForeTwist, d.ForeTwist, -180f, 180f, "%.0f 度", "前臂绕自身长度扭转，拳头随之转动 —— 肘和上臂不动。");
             } else {
-                Slider("Out toward the camera##sg", ref p.Dist, d.Dist, -0.2f, 1f, "%.3f m", "How far out from your face toward the phone (its camera) the hand is.");
-                Slider("To the side##sg", ref p.Side, d.Side, -0.6f, 0.6f, "%.3f m", "To the sign hand's side (+) or across your face (-).");
-                Slider("Up##sg", ref p.Up, d.Up, -0.6f, 0.6f, "%.3f m", "Up (+) or down (-) from your face.");
-                Slider("Turned round the fingers##sg", ref p.Turn, d.Turn, -180f, 180f, "%.0f deg", "0: the palm to the camera, 180: the back of the hand; in between: a side toward it.");
-                Slider("Tipped to the side##sg", ref p.Tilt, d.Tilt, -90f, 90f, "%.0f deg", "The fingers tipped outward (+) or inward from straight up.");
-                Slider("Upper arm twisted (alone)##sg", ref p.UpperTwist, d.UpperTwist, -180f, 180f, "%.0f deg", "The upper arm twisted round its own length - only it (its skin): the elbow, forearm and hand don't move.");
-                Slider("Forearm twisted##sg", ref p.ForeTwist, d.ForeTwist, -180f, 180f, "%.0f deg", "The forearm twisted round its own length, the hand (and fingers) turning with it - the elbow and upper arm don't move.");
+                Slider("朝向镜头##sg", ref p.Dist, d.Dist, -0.2f, 1f, "%.3f m", "手从你的面部朝手机（其相机）方向伸出多远。");
+                Slider("侧向##sg", ref p.Side, d.Side, -0.6f, 0.6f, "%.3f m", "朝手势手那侧（+）或横过你的脸（-）。");
+                Slider("向上##sg", ref p.Up, d.Up, -0.6f, 0.6f, "%.3f m", "从你的面部向上（+）或向下（-）。");
+                Slider("绕手指旋转##sg", ref p.Turn, d.Turn, -180f, 180f, "%.0f 度", "0：掌心朝向镜头；180：手背朝向镜头；中间值：侧面朝向镜头。");
+                Slider("侧倾##sg", ref p.Tilt, d.Tilt, -90f, 90f, "%.0f 度", "手指从竖直位置向外（+）或向内倾斜。");
+                Slider("上臂扭转（单独）##sg", ref p.UpperTwist, d.UpperTwist, -180f, 180f, "%.0f 度", "上臂绕自身长度扭转 —— 只转上臂（含皮肤）：肘、前臂和手不动。");
+                Slider("前臂扭转##sg", ref p.ForeTwist, d.ForeTwist, -180f, 180f, "%.0f 度", "前臂绕自身长度扭转，手（含手指）随之转动 —— 肘和上臂不动。");
             }
             ImGui.Spacing();
             ImGui.Separator();
-            ImGui.TextWrapped("Shapes from Blender (the Hand Signs add-on's JSON) - only on your screen till they're built in:");
+            ImGui.TextWrapped("来自 Blender 的形状（Hand Signs 插件的 JSON）—— 在内置之前仅本机可见：");
             ImGui.SetNextItemWidth(Width * 1.6f);
             changed |= ImGui.InputText("##signfile", ref config.SignFile, 400);
             ImGui.SameLine();
-            if(ImGui.Button("Load##signfile")) signLoadSaid = plugin.LoadSignShapes(config.SignFile.Trim().Trim('"'));
+            if(ImGui.Button("载入##signfile")) signLoadSaid = plugin.LoadSignShapes(config.SignFile.Trim().Trim('"'));
             ImGui.SameLine();
-            if(ImGui.Button("Built-in##signfile")) { plugin.BuiltInSigns(); signLoadSaid = "Back to the built-in shapes."; }
+            if(ImGui.Button("内置##signfile")) { plugin.BuiltInSigns(); signLoadSaid = "恢复内置形状。"; }
             if(signLoadSaid.Length > 0) ImGui.TextDisabled(signLoadSaid);
-            if(ImGui.Button("Copy placements##signs")) {
+            if(ImGui.Button("复制摆位##signs")) {
                 var text = new System.Text.StringBuilder();
                 for(var i = 0; i < SignKeys.Length; i++) {
                     var q = plugin.MySignPlace(i + 1);
@@ -128,12 +128,12 @@ public sealed partial class Plugin {
                 }
                 ImGui.SetClipboardText(text.ToString());
             }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Copies every sign's placement - paste them to me to make them the defaults.");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("复制每个手势的摆位 —— 粘贴给我就能把它们设为默认。");
             return changed;
         }
 
         private int phoneEditMode = 2, phoneEditFollows = -1;
-        private static readonly string[] editNames = { "Selfie", "Back", "Me", "Others see" };
+        private static readonly string[] editNames = { "Selfie", "向后", "Me", "他人所见" };
         private PhonePose EditPose(int m) => m switch { 0 => plugin.config.PhoneSelfie, 1 => plugin.config.PhoneBack, 3 => plugin.config.PhoneSeen, _ => plugin.config.PhoneMe };
         private void SetEditPose(int m, PhonePose to) {
             var config = plugin.config;
@@ -153,10 +153,10 @@ public sealed partial class Plugin {
                 ImGui.SameLine();
                 var same = MathF.Abs(value - def) < 1e-5f;
                 ImGui.BeginDisabled(same);
-                if(ImGui.SmallButton("Reset##" + label)) { value = def; changed = true; }
+                if(ImGui.SmallButton("重置##" + label)) { value = def; changed = true; }
                 ImGui.EndDisabled();
                 if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-                    ImGui.SetTooltip(same ? "Already the default." : $"Back to the default: {def.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)}");
+                    ImGui.SetTooltip(same ? "已是默认值。" : $"Back to the default: {def.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)}");
             }
             bool Section(string title, Vector4 colour, bool open = true) {
                 ImGui.PushStyleColor(ImGuiCol.Header, colour);
@@ -169,29 +169,29 @@ public sealed partial class Plugin {
             var cameraColour = new Vector4(0.75f, 0.42f, 0.10f, 1f);
             var modeColour = new Vector4(0.20f, 0.45f, 0.70f, 1f);
             var otherColour = new Vector4(0.30f, 0.30f, 0.38f, 1f);
-            string[] names = { "Selfie", "Back", "Me" };
-            if(ImGui.Button(plugin.phoneUp ? "Put the phone away" : "Phone out")) plugin.PhoneCommand();
+            string[] names = { "Selfie", "向后", "Me" };
+            if(ImGui.Button(plugin.phoneUp ? "收起手机" : "手机取出")) plugin.PhoneCommand();
             if(plugin.phoneUp) {
                 for(var m = 0; m < 3; m++) {
                     ImGui.SameLine();
                     if(ImGui.Button(names[m] + "##phmode")) plugin.phoneCam = m;
                 }
             }
-            changed |= ImGui.Checkbox("Show 1:1 frame##phg", ref config.PhoneGuideSquare);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Debug: the biggest square that fits, centred (with thirds) - what a 1:1 crop keeps.");
+            changed |= ImGui.Checkbox("显示 1:1 画框##phg", ref config.PhoneGuideSquare);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("调试：能放下的最大正方形，居中（带三分线）—— 1:1 裁剪保留的范围。");
             ImGui.SameLine();
-            changed |= ImGui.Checkbox("Show 16:9 frame##phg", ref config.PhoneGuideWide);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Debug: the biggest 16:9 frame that fits, centred (with thirds) - what a 16:9 crop keeps.");
+            changed |= ImGui.Checkbox("显示 16:9 画框##phg", ref config.PhoneGuideWide);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("调试：能放下的最大 16:9 画框，居中（带三分线）—— 16:9 裁剪保留的范围。");
             ImGui.SetNextItemWidth(Width);
-            changed |= ImGui.SliderFloat("Phone size (every mode)##ph", ref config.PhoneSize, 0.4f, 3f, "x%.2f");
-            changed |= ImGui.Checkbox("Hide the phone hand in Selfie / Back (your screen only)##phh", ref config.PhoneHideHand);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The hand holding the phone is shrunk away on your own screen in Selfie / Back - it's right at the camera. Pairs still see it.");
+            changed |= ImGui.SliderFloat("手机大小（所有模式）##ph", ref config.PhoneSize, 0.4f, 3f, "x%.2f");
+            changed |= ImGui.Checkbox("自拍 / 背面视角里隐藏拿手机的手（仅本机）##phh", ref config.PhoneHideHand);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("自拍 / 背面视角下，你自己屏幕上拿手机的手会缩掉 —— 它就贴在镜头上。配对对象那边照旧能看到。");
             ImGui.Spacing();
 
             // ---- which mode's settings: the one you're in (switching mode switches these), or pick one
             if(plugin.phoneUp && plugin.phoneCam != phoneEditFollows) { phoneEditFollows = plugin.phoneCam; phoneEditMode = Math.Clamp(plugin.phoneCam, 0, 2); }
             ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted("Settings for:");
+            ImGui.TextUnformatted("设置对象：");
             for(var m = 0; m < 4; m++) {
                 ImGui.SameLine();
                 if(ImGui.RadioButton(editNames[m] + "##phedit", phoneEditMode == m)) phoneEditMode = m;
@@ -200,55 +200,55 @@ public sealed partial class Plugin {
             var dp = phoneEditMode switch { 0 => PhonePose.SelfieDefault(), 1 => PhonePose.BackDefault(), 3 => PhonePose.SeenDefault(), _ => PhonePose.MeDefault() };
             var name = editNames[phoneEditMode];
             ImGui.TextDisabled(phoneEditMode switch {
-                2 => "\"Me\" before any selfie: how you hold it, and how pairs see you (Back too).",
-                3 => "How pairs see you hold it while you take a selfie - and in \"Me\" after one (you see it so too). Your own selfie screen stays as Selfie.",
-                1 => "Back: only where the camera is.",
-                _ => "Only on your screen, while you're in Selfie - pairs see you as \"Others see\".",
+                2 => "\"Me\" 在自拍之前：你怎么拿它，以及配对对象看到的你（背面也一样）。",
+                3 => "配对对象看到的你自拍时怎么拿手机 —— 以及在「Me」里拍完之后（你自己也会这样看到）。你自己的自拍画面仍保持自拍模式。",
+                1 => "背面：只有相机所在的位置。",
+                _ => "只在你自己的画面上，当你在自拍时 —— 配对对象看到的你是「Others see」。",
             });
-            if(phoneEditMode != 1) ImGui.TextDisabled("Copy into this mode from:");
+            if(phoneEditMode != 1) ImGui.TextDisabled("把设置复制进此模式：");
             for(var m = 0; m < 4; m++) {
                 if(m == phoneEditMode || phoneEditMode == 1 || m == 1) continue;
                 ImGui.SameLine();
                 if(ImGui.SmallButton(editNames[m] + "##phcopy")) {
                     var from = EditPose(m).Copy();
-                    from.ShiftX = p.ShiftX; from.ShiftY = p.ShiftY; from.ShiftZ = p.ShiftZ;   // (the shift stays - it's only "Others see"'s)
+                    from.ShiftX = p.ShiftX; from.ShiftY = p.ShiftY; from.ShiftZ = p.ShiftZ;   // (the shift stays - it's only "他人所见"'s)
                     SetEditPose(phoneEditMode, from);
                     p = from;
                     changed = true;
                 }
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip($"Every {name} setting below made the same as {editNames[m]}'s.");
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip($"下面所有 {name} 设置都改成和 {editNames[m]} 一样。");
             }
             ImGui.Spacing();
 
             // ---- the phone camera's zoom (Selfie and Back - shared)
-            if(phoneEditMode is 0 or 1 && Section("PHONE CAMERA ZOOM (shared)###phfov", cameraColour)) {
-                ImGui.TextWrapped("Field of view, in radians like the game and Cammy (the game's own: 0.78; 0.69 zoomed in). The mouse wheel zooms 0.087 (5 degrees) a notch, between the least and most:");
-                Slider("Starting##phfov", ref config.PhoneFovStart, PhoneDefaults.PhoneFovStart, 0.05f, 2.5f, "%.2f", "The phone camera's view each time it comes out. Smaller: zoomed in. The game's own: 0.78.");
-                Slider("Least (zoomed in all the way)##phfov", ref config.PhoneFovLeast, PhoneDefaults.PhoneFovLeast, 0.05f, 2.5f, "%.2f", "How far the wheel can zoom in.");
-                Slider("Most (zoomed out all the way)##phfov", ref config.PhoneFovMost, PhoneDefaults.PhoneFovMost, 0.05f, 2.5f, "%.2f", "How far the wheel can zoom out. Keep it well under 3.14 - past that the game can lag or crash in some weather.");
+            if(phoneEditMode is 0 or 1 && Section("手机镜头缩放（共享）###phfov", cameraColour)) {
+                ImGui.TextWrapped("视野角度，按游戏和 Cammy 的弧度制（游戏本身：0.78；拉近后 0.69）。滚轮每格缩放 0.087（5 度），在最小值与最大值之间：");
+                Slider("起始##phfov", ref config.PhoneFovStart, PhoneDefaults.PhoneFovStart, 0.05f, 2.5f, "%.2f", "每次取出手机时的相机视野。数值越小越放大。游戏自带视角约为 0.78。");
+                Slider("最近（放到最大）##phfov", ref config.PhoneFovLeast, PhoneDefaults.PhoneFovLeast, 0.05f, 2.5f, "%.2f", "滚轮能放大到什么程度。");
+                Slider("最远（缩到最小）##phfov", ref config.PhoneFovMost, PhoneDefaults.PhoneFovMost, 0.05f, 2.5f, "%.2f", "滚轮能缩小到什么程度。请保持在 3.14 以下 —— 超过后在某些天气下游戏会卡顿甚至崩溃。");
             }
 
             // ---- where it's held: each mode its own way
             if(phoneEditMode == 0) {
-                if(Section("SELFIE CAMERA - where the camera is (shared)###phcam", cameraColour)) {
-                    ImGui.TextWrapped("How far you can swing the phone (dragging the mouse) - the camera stays inside:");
-                    Slider("To your left (the phone hand's side)##phl", ref config.PhoneSelfieLeft, PhoneDefaults.PhoneSelfieLeft, 0f, 89f, "%.0f deg", "How far round to your left (the side the phone's in) the phone (and camera) can go.");
-                    Slider("To your right##phl", ref config.PhoneSelfieRight, PhoneDefaults.PhoneSelfieRight, 0f, 89f, "%.0f deg", "How far round to your right (across your face) the phone (and camera) can go.");
-                    Slider("Up (above your face)##phl", ref config.PhoneSelfieUp, PhoneDefaults.PhoneSelfieUp, 0f, 89f, "%.0f deg", "How high above your face the phone (and camera) can go.");
-                    Slider("Down (below your face)##phl", ref config.PhoneSelfieDown, PhoneDefaults.PhoneSelfieDown, 0f, 89f, "%.0f deg", "How low below your face the phone (and camera) can go. Big (60-80): down by your belly, looking up.");
-                    ImGui.TextWrapped("Camera only - the arm and phone stay put:");
-                    Slider("Camera off the phone: toward your face##phc", ref config.PhoneCamToward, PhoneDefaults.PhoneCamToward, -0.8f, 0.8f, "%.3f m", "The selfie camera moved off the phone toward your face (+) or back behind the phone (-). The arm doesn't move.");
-                    Slider("Camera off the phone: up##phc", ref config.PhoneCamUp, PhoneDefaults.PhoneCamUp, -0.8f, 0.8f, "%.3f m", "The selfie camera moved up (+) or down (-) from the phone. The arm doesn't move.");
-                    Slider("Camera off the phone: right in the shot##phc", ref config.PhoneCamSide, PhoneDefaults.PhoneCamSide, -0.8f, 0.8f, "%.3f m", "The selfie camera moved to the right (+) or left (-) of the phone, as you see it. The arm doesn't move.");
-                    Slider("Camera straight up##phc", ref config.PhoneCamHeight, PhoneDefaults.PhoneCamHeight, -0.5f, 0.5f, "%.3f m", "The selfie / back camera moved straight up (+) or down (-) - level with the ground, whichever way the phone's held. Times your character's size.");
+                if(Section("自拍镜头 —— 镜头所在位置（共享）###phcam", cameraColour)) {
+                    ImGui.TextWrapped("手机能甩多远（拖动鼠标）—— 镜头始终在其中：");
+                    Slider("向你的左侧（持手机那侧）##phl", ref config.PhoneSelfieLeft, PhoneDefaults.PhoneSelfieLeft, 0f, 89f, "%.0f 度", "手机（和相机）能向你的左侧（手机所在那侧）转多远。");
+                    Slider("向你的右侧##phl", ref config.PhoneSelfieRight, PhoneDefaults.PhoneSelfieRight, 0f, 89f, "%.0f 度", "手机（和相机）能向你的右侧（横过面部）转多远。");
+                    Slider("向上（面部以上）##phl", ref config.PhoneSelfieUp, PhoneDefaults.PhoneSelfieUp, 0f, 89f, "%.0f 度", "手机（和相机）能高于你的面部多少。");
+                    Slider("向下（面部以下）##phl", ref config.PhoneSelfieDown, PhoneDefaults.PhoneSelfieDown, 0f, 89f, "%.0f 度", "手机（和相机）能低于你的面部多少。数值大（60-80）：放到腹部位置向上仰拍。");
+                    ImGui.TextWrapped("仅镜头 —— 手臂和手机不动：");
+                    Slider("镜头相对手机：朝你的面部##phc", ref config.PhoneCamToward, PhoneDefaults.PhoneCamToward, -0.8f, 0.8f, "%.3f m", "自拍相机从手机朝你的面部移动（+）或退到手机后方（-）。手臂不动。");
+                    Slider("镜头相对手机：向上##phc", ref config.PhoneCamUp, PhoneDefaults.PhoneCamUp, -0.8f, 0.8f, "%.3f m", "自拍相机从手机向上（+）或向下（-）移动。手臂不动。");
+                    Slider("镜头相对手机：画面右侧##phc", ref config.PhoneCamSide, PhoneDefaults.PhoneCamSide, -0.8f, 0.8f, "%.3f m", "自拍相机相对手机向你视角的右（+）或左（-）移动。手臂不动。");
+                    Slider("镜头垂直向上##phc", ref config.PhoneCamHeight, PhoneDefaults.PhoneCamHeight, -0.5f, 0.5f, "%.3f m", "自拍 / 背面相机垂直向上（+）或向下（-）移动 —— 与地面平行，与手机怎么拿无关。按角色体型缩放。");
                     // your race / body as drawn: its own nudge on top (the others kept - each set while drawn as that race)
                     var raceKey = Objects.LocalPlayer is { } meNow ? DrawnRaceKey(meNow.Address) : null;
                     if(raceKey != null) {
-                        ImGui.TextWrapped($"This race / body ({raceKey}) only - on top of the above:");
+                        ImGui.TextWrapped($"仅这个种族 / 体型（{raceKey}），叠加在上面那些之上：");
                         var nudge = config.PhoneCamRace.TryGetValue(raceKey, out var had) ? had : Vector2.Zero;
                         float nx = nudge.X, ny = nudge.Y;
-                        Slider($"{raceKey}: camera up##phrace", ref ny, 0f, -0.5f, 0.5f, "%.3f m", "Straight up (+) or down (-), only when you're drawn as this race / body. Times your size.");
-                        Slider($"{raceKey}: camera right in the shot##phrace", ref nx, 0f, -0.5f, 0.5f, "%.3f m", "To the right (+) or left (-) in the shot (mirrored with the other hand), only for this race / body. Times your size.");
+                        Slider($"{raceKey}：镜头向上##phrace", ref ny, 0f, -0.5f, 0.5f, "%.3f m", "垂直向上（+）或向下（-），仅在你以该种族 / 体型渲染时生效。按你的体型缩放。");
+                        Slider($"{raceKey}：镜头在画面里向右##phrace", ref nx, 0f, -0.5f, 0.5f, "%.3f m", "画面中向右（+）或向左（-）（换手时镜像），仅对该种族 / 体型生效。按你的体型缩放。");
                         if(nx != nudge.X || ny != nudge.Y) {
                             if(MathF.Abs(nx) < 1e-5f && MathF.Abs(ny) < 1e-5f) config.PhoneCamRace.Remove(raceKey);
                             else config.PhoneCamRace[raceKey] = new Vector2(nx, ny);
@@ -256,94 +256,94 @@ public sealed partial class Plugin {
                         }
                     }
                     if(config.PhoneCamRace.Count > 0) {
-                        ImGui.TextDisabled("Set: " + string.Join(", ", System.Linq.Enumerable.Select(config.PhoneCamRace,
-                            kv => System.FormattableString.Invariant($"{kv.Key} {kv.Value.Y:+0.000;-0.000} up {kv.Value.X:+0.000;-0.000} right"))));
-                        if(ImGui.SmallButton("Copy race camera values")) ImGui.SetClipboardText("[race camera] " + string.Join("; ", System.Linq.Enumerable.Select(config.PhoneCamRace,
-                            kv => System.FormattableString.Invariant($"{kv.Key}: up {kv.Value.Y:0.###} right {kv.Value.X:0.###}"))));
+                        ImGui.TextDisabled("数值：" + string.Join(", ", System.Linq.Enumerable.Select(config.PhoneCamRace,
+                            kv => System.FormattableString.Invariant($"{kv.Key} 上 {kv.Value.Y:+0.000;-0.000} 右 {kv.Value.X:+0.000;-0.000}"))));
+                        if(ImGui.SmallButton("复制种族镜头数值")) ImGui.SetClipboardText("[种族镜头] " + string.Join("; ", System.Linq.Enumerable.Select(config.PhoneCamRace,
+                            kv => System.FormattableString.Invariant($"{kv.Key}：上 {kv.Value.Y:0.###} 右 {kv.Value.X:0.###}"))));
                     }
-                    Slider("Sat down: camera lower by##phc", ref config.PhoneSitDown, PhoneDefaults.PhoneSitDown, -0.5f, 0.8f, "%.3f m", "While sat (/sit on a chair, /groundsit): the selfie / back camera brought down this much (- : up). Eased in as you sit.");
+                    Slider("坐下时：镜头下移##phc", ref config.PhoneSitDown, PhoneDefaults.PhoneSitDown, -0.5f, 0.8f, "%.3f m", "坐下时（/sit 坐椅、/groundsit 席地）：自拍 / 背面相机下移这么多（-：上移）。坐下时平滑过渡。");
                 }
-                if(Section("SELFIE - where the phone's held###phselfie", modeColour)) {
-                    ImGui.TextWrapped("The phone goes round as your arm does (round your shoulder), looking back at your face. Drag the mouse to swing it (the wheel zooms the camera):");
-                    Slider("Arm stretched##phs", ref p.ArmStretch, dp.ArmStretch, 0.3f, 1.05f, "x%.2f", "How straight the arm holding the phone is (1: fully out). Less: the phone held closer.");
-                    Slider("Swings round: up from the head##phs", ref p.HoldUp, dp.HoldUp, -0.4f, 0.4f, "%.3f m", "The point the phone circles round when you drag, and that the camera looks at - about your eyes.");
-                    Slider("Swings round: forward##phs", ref p.HoldForward, dp.HoldForward, -0.4f, 0.4f, "%.3f m", "The point the phone circles round when you drag, and that the camera looks at - about your eyes.");
+                if(Section("自拍 —— 手机握在哪里###phselfie", modeColour)) {
+                    ImGui.TextWrapped("手机随手臂绕肩转动，回望你的脸。拖动鼠标可甩动（滚轮缩放镜头）：");
+                    Slider("手臂伸直##phs", ref p.ArmStretch, dp.ArmStretch, 0.3f, 1.05f, "x%.2f", "持手机手臂的伸直程度（1：完全伸直）。数值越小手机越贴近身体。");
+                    Slider("甩动中心：头部以上##phs", ref p.HoldUp, dp.HoldUp, -0.4f, 0.4f, "%.3f m", "拖动时手机绕其旋转、且相机注视的点 —— 大约在你的眼睛位置。");
+                    Slider("甩动中心：向前##phs", ref p.HoldForward, dp.HoldForward, -0.4f, 0.4f, "%.3f m", "拖动时手机绕其旋转、且相机注视的点 —— 大约在你的眼睛位置。");
                 }
             } else if(phoneEditMode == 1) {
-                if(Section("BACK - where the camera is###phback", modeColour)) {
-                    ImGui.TextWrapped("You're held as in \"Me\" (you don't see yourself - pairs see \"Me\" too). The camera's out in front of your face, tipped the way you look, looking away from you:");
-                    Slider("Out in front of your face##phb", ref p.BackOut, dp.BackOut, 0.05f, 1.5f, "%.2f m", "How far out in front of your face the back camera is.");
-                    Slider("Up / down##phb", ref p.HoldUp, dp.HoldUp, -0.5f, 0.5f, "%.3f m", "The back camera moved up (+) or down (-) from your face.");
+                if(Section("背面 —— 镜头所在位置###phback", modeColour)) {
+                    ImGui.TextWrapped("按「我」的方式被抱住（你看不到自己 —— 配对对象同样看到「我」）。镜头在你脸前方，随你的视线倾斜，朝你身后看：");
+                    Slider("面部前方的距离##phb", ref p.BackOut, dp.BackOut, 0.05f, 1.5f, "%.2f m", "背面相机在你的面部前方多远。");
+                    Slider("上 / 下##phb", ref p.HoldUp, dp.HoldUp, -0.5f, 0.5f, "%.3f m", "背面相机从你的面部向上（+）或向下（-）移动。");
                 }
             } else if(phoneEditMode == 3) {
-                if(Section("OTHERS SEE - where the phone's held###phseen", modeColour)) {
-                    ImGui.TextWrapped("Where your selfie has the phone (swung with the mouse), brought in / out and moved - for pairs, and for you in \"Me\" after a selfie:");
-                    Slider("Arm stretched##phw", ref p.ArmStretch, dp.ArmStretch, 0.3f, 1.05f, "x%.2f", "How straight the arm is (1: fully out) - the phone brought in toward your face or out from it, the way your selfie has it. As Selfie's: out as far as in your selfie.");
-                    Slider("Moved to the side (+ your left)##phw", ref p.ShiftX, dp.ShiftX, -0.6f, 0.6f, "%.3f m", "The phone moved to your side. + is your left (the phone hand's side; mirrored in the right hand).");
-                    Slider("Moved up##phw", ref p.ShiftY, dp.ShiftY, -0.6f, 0.6f, "%.3f m", "The phone moved up (+) or down (-).");
-                    Slider("Moved in front##phw", ref p.ShiftZ, dp.ShiftZ, -0.6f, 0.6f, "%.3f m", "The phone moved out in front (+) or back toward you (-).");
+                if(Section("他人所见 —— 手机握在哪里###phseen", modeColour)) {
+                    ImGui.TextWrapped("自拍时手机所在的位置（随鼠标甩动），可拉近 / 拉远和移动 —— 用于配对对象，以及自拍后切到「我」的你自己：");
+                    Slider("手臂伸直##phw", ref p.ArmStretch, dp.ArmStretch, 0.3f, 1.05f, "x%.2f", "手臂的伸直程度（1：完全伸直）—— 手机随之朝面部靠拢或远离，与你自拍时的姿态一致。「同自拍」：与自拍时一样远。");
+                    Slider("侧向移动（+ 为左侧）##phw", ref p.ShiftX, dp.ShiftX, -0.6f, 0.6f, "%.3f m", "手机向你的侧面移动。+ 为你的左侧（持手机那侧；右手时镜像）。");
+                    Slider("向上移动##phw", ref p.ShiftY, dp.ShiftY, -0.6f, 0.6f, "%.3f m", "手机向上（+）或向下（-）移动。");
+                    Slider("向前移动##phw", ref p.ShiftZ, dp.ShiftZ, -0.6f, 0.6f, "%.3f m", "手机向前伸出（+）或朝你退回（-）。");
                 }
             } else {
-                if(Section("ME - where the phone's held (pairs see this)###phme", modeColour)) {
-                    Slider("Phone to the side (+ your left)##phm", ref p.MeX, dp.MeX, -0.8f, 0.8f, "%.3f m", "The phone to your side (from your head). + is your left (the phone hand's side).");
-                    Slider("Phone up##phm", ref p.MeY, dp.MeY, -0.8f, 0.8f, "%.3f m", "The phone up from your head.");
-                    Slider("Phone in front##phm", ref p.MeZ, dp.MeZ, 0f, 1f, "%.3f m", "The phone out in front of your face.");
-                    Slider("How far out##phm", ref p.Distance, dp.Distance, 0.3f, 1.5f, "x%.2f", "Brings it closer (arm bent) or further out (arm straight) - keeps the angle.");
-                    Slider("Your face: up from the head##phm", ref p.HoldUp, dp.HoldUp, -0.4f, 0.4f, "%.3f m", "Where your face is (what \"How far out\" brings it toward, what the screen faces).");
-                    Slider("Your face: forward##phm", ref p.HoldForward, dp.HoldForward, -0.4f, 0.4f, "%.3f m", "Where your face is (what \"How far out\" brings it toward, what the screen faces).");
+                if(Section("我 —— 手机握在哪里（配对对象看到此设置）###phme", modeColour)) {
+                    Slider("手机侧向（+ 为左侧）##phm", ref p.MeX, dp.MeX, -0.8f, 0.8f, "%.3f m", "手机相对你的头部向侧面。+ 为你的左侧（持手机那侧）。");
+                    Slider("手机上移##phm", ref p.MeY, dp.MeY, -0.8f, 0.8f, "%.3f m", "手机相对你的头部向上。");
+                    Slider("手机前伸##phm", ref p.MeZ, dp.MeZ, 0f, 1f, "%.3f m", "手机在你的面部前方。");
+                    Slider("伸出的距离##phm", ref p.Distance, dp.Distance, 0.3f, 1.5f, "x%.2f", "把它拉近（手臂弯曲）或推远（手臂伸直）—— 保持角度。");
+                    Slider("你的面部：头部以上##phm", ref p.HoldUp, dp.HoldUp, -0.4f, 0.4f, "%.3f m", "你的面部位置（「How far out」使它指向哪里，以及屏幕朝哪边）。");
+                    Slider("你的面部：向前##phm", ref p.HoldForward, dp.HoldForward, -0.4f, 0.4f, "%.3f m", "你的面部位置（「How far out」使它指向哪里，以及屏幕朝哪边）。");
                 }
             }
             ImGui.Spacing();
 
             // ---- the rest of this mode's: how it's held (not Back's - you're held as in "Me" there)
-            if(phoneEditMode != 1 && Section($"{name}: the phone in the hand###phhand", otherColour)) {
-                Slider("Out from the palm##ph", ref p.PalmOut, dp.PalmOut, -0.1f, 0.2f, "%.3f m", "The phone's back off the palm's skin.");
-                Slider("Up the fingers##ph", ref p.Along, dp.Along, -0.2f, 0.2f, "%.3f m", "The phone slid up / down the fingers.");
-                Slider("Across (toward the thumb)##ph", ref p.Across, dp.Across, -0.2f, 0.2f, "%.3f m", "The phone slid across the palm.");
-                Slider("Tipped back / forward##ph", ref p.Pitch, dp.Pitch, -180f, 180f, "%.0f deg", "The phone's own tilt in the hand.");
-                Slider("Turned on its long way##ph", ref p.Yaw, dp.Yaw, -180f, 180f, "%.0f deg", "The phone's own turn in the hand.");
-                Slider("Spun on the screen##ph", ref p.Roll, dp.Roll, -180f, 180f, "%.0f deg", "The phone spun flat in the hand.");
+            if(phoneEditMode != 1 && Section($"{name}：手中的手机###phhand", otherColour)) {
+                Slider("离开掌心##ph", ref p.PalmOut, dp.PalmOut, -0.1f, 0.2f, "%.3f m", "手机背面离开掌心的距离。");
+                Slider("沿手指方向##ph", ref p.Along, dp.Along, -0.2f, 0.2f, "%.3f m", "手机沿手指上下滑动。");
+                Slider("横向（朝拇指）##ph", ref p.Across, dp.Across, -0.2f, 0.2f, "%.3f m", "手机在掌面上横向滑动。");
+                Slider("前后倾##ph", ref p.Pitch, dp.Pitch, -180f, 180f, "%.0f 度", "手机在手中的自身倾斜。");
+                Slider("绕长轴转动##ph", ref p.Yaw, dp.Yaw, -180f, 180f, "%.0f 度", "手机在手中的自身转向。");
+                Slider("屏幕平面旋转##ph", ref p.Roll, dp.Roll, -180f, 180f, "%.0f 度", "手机在手中平面旋转。");
             }
-            if(phoneEditMode != 1 && Section($"{name}: the hand and arm###pharm", otherColour)) {
-                Slider("Hand tipped back / forward##ph", ref p.HandTilt, dp.HandTilt, -180f, 180f, "%.0f deg", "The whole hand (and phone) tipped.");
-                Slider("Hand turned##ph", ref p.HandRoll, dp.HandRoll, -180f, 180f, "%.0f deg", "The whole hand (and phone) turned on the screen's axis.");
-                Slider("Wrist behind the palm##ph", ref p.WristBack, dp.WristBack, -0.1f, 0.3f, "%.3f m", "Where the arm aims the wrist, behind the phone (the hand's then corrected onto the spot).");
-                Slider("Shoulder goes with it##ph", ref p.ShoulderShare, dp.ShoulderShare, 0f, 1f, "%.2f", "How much the shoulder (collarbone) turns toward where the hand's going - up, forward, across.");
-                Slider("Shoulder turns at most##ph", ref p.ShoulderMost, dp.ShoulderMost, 0f, 60f, "%.0f deg", "How far the shoulder turns at most.");
-                Slider("Elbow out##ph", ref p.ElbowOut, dp.ElbowOut, -5f, 5f, "%.2f", "Which way the elbow bends: out to the side.");
-                Slider("Elbow down##ph", ref p.ElbowDown, dp.ElbowDown, -5f, 5f, "%.2f", "Which way the elbow bends: down.");
-                Slider("Elbow back##ph", ref p.ElbowBack, dp.ElbowBack, -5f, 5f, "%.2f", "Which way the elbow bends: back.");
-                Slider("Fingers bent##ph", ref p.FingerBend, dp.FingerBend, 0f, 6f, "x%.2f", "How much the fingers wrap the phone.");
-                Slider("Thumb bent##ph", ref p.ThumbBend, dp.ThumbBend, 0f, 6f, "x%.2f", "How much the thumb bends.");
-                Slider("Thumb across##ph", ref p.ThumbAcross, dp.ThumbAcross, -3f, 3f, "%.2f", "The thumb moved across the phone.");
+            if(phoneEditMode != 1 && Section($"{name}：手和手臂###pharm", otherColour)) {
+                Slider("手前后倾##ph", ref p.HandTilt, dp.HandTilt, -180f, 180f, "%.0f 度", "整只手（含手机）倾斜。");
+                Slider("手转动##ph", ref p.HandRoll, dp.HandRoll, -180f, 180f, "%.0f 度", "整只手（含手机）绕屏幕轴旋转。");
+                Slider("腕在掌心后方##ph", ref p.WristBack, dp.WristBack, -0.1f, 0.3f, "%.3f m", "手臂把腕部指向手机后方的位置（随后手会被校正到该点）。");
+                Slider("肩部随动##ph", ref p.ShoulderShare, dp.ShoulderShare, 0f, 1f, "%.2f", "肩部（锁骨）朝手的目标方向转动的程度 —— 向上、向前、横过。");
+                Slider("肩部最大转动##ph", ref p.ShoulderMost, dp.ShoulderMost, 0f, 60f, "%.0f 度", "肩部最多转动多少。");
+                Slider("肘部外展##ph", ref p.ElbowOut, dp.ElbowOut, -5f, 5f, "%.2f", "肘部弯曲方向：向侧面。");
+                Slider("肘部向下##ph", ref p.ElbowDown, dp.ElbowDown, -5f, 5f, "%.2f", "肘部弯曲方向：向下。");
+                Slider("肘部向后##ph", ref p.ElbowBack, dp.ElbowBack, -5f, 5f, "%.2f", "肘部弯曲方向：向后。");
+                Slider("手指弯曲##ph", ref p.FingerBend, dp.FingerBend, 0f, 6f, "x%.2f", "手指包住手机的程度。");
+                Slider("拇指弯曲##ph", ref p.ThumbBend, dp.ThumbBend, 0f, 6f, "x%.2f", "拇指弯曲程度。");
+                Slider("拇指横移##ph", ref p.ThumbAcross, dp.ThumbAcross, -3f, 3f, "%.2f", "拇指在手机上横向移动。");
             }
-            if(phoneEditMode != 1 && Section($"{name}: wrist and twists (the arm stays)###phwrist", otherColour)) {
-                ImGui.TextWrapped("Each turns only its own part - the wrist ones and the forearm twist turn the hand (fingers and phone with it), the upper arm twist only that bone; the rest of the arm doesn't move:");
-                Slider("Wrist bent back / forward##ph", ref p.WristBend, dp.WristBend, -180f, 180f, "%.0f deg", "The hand bent at the wrist, back (toward the back of the hand) or forward (toward the palm). The arm stays.");
-                Slider("Wrist to the side##ph", ref p.WristSide, dp.WristSide, -180f, 180f, "%.0f deg", "The hand bent sideways at the wrist (toward the thumb or the little finger). The arm stays.");
-                Slider("Forearm twisted##ph", ref p.ForeTwist, dp.ForeTwist, -180f, 180f, "%.0f deg", "The forearm twisted round its own length, the hand (fingers, phone) turning with it - the elbow and upper arm don't move, the wrist stays where it is.");
-                Slider("Upper arm twisted (alone)##ph", ref p.UpperTwist, dp.UpperTwist, -180f, 180f, "%.0f deg", "The upper arm twisted round its own length - only it (its skin): the shoulder, elbow, forearm, hand and phone don't move.");
-                Slider("Wrist twisted##ph", ref p.WristTwist, dp.WristTwist, -180f, 180f, "%.0f deg", "The hand twisted round its own length (palm turned up / down). The arm stays.");
+            if(phoneEditMode != 1 && Section($"{name}：手腕和扭转（手臂不动）###phwrist", otherColour)) {
+                ImGui.TextWrapped("每一根只转动自己那一段 —— 手腕和绕前臂旋转带动整只手（手指和手机跟着动），上臂旋转只动那根骨头；手臂其余部分不动：");
+                Slider("腕部前后弯##ph", ref p.WristBend, dp.WristBend, -180f, 180f, "%.0f 度", "手在腕部弯曲，向后（朝手背）或向前（朝掌心）。手臂不动。");
+                Slider("腕部侧弯##ph", ref p.WristSide, dp.WristSide, -180f, 180f, "%.0f 度", "手在腕部侧向弯曲（朝拇指或小指）。手臂不动。");
+                Slider("前臂扭转##ph", ref p.ForeTwist, dp.ForeTwist, -180f, 180f, "%.0f 度", "前臂绕自身长度扭转，手（含手指、手机）随之转动 —— 肘和上臂不动，腕部位置不变。");
+                Slider("上臂扭转（单独）##ph", ref p.UpperTwist, dp.UpperTwist, -180f, 180f, "%.0f 度", "上臂绕自身长度扭转 —— 只转上臂（含皮肤）：肩、肘、前臂、手和手机都不动。");
+                Slider("腕部扭转##ph", ref p.WristTwist, dp.WristTwist, -180f, 180f, "%.0f 度", "手绕自身长度扭转（掌心朝上 / 朝下）。手臂不动。");
             }
-            if(phoneEditMode != 1 && Section($"{name}: head and eyes###phlook", otherColour, false)) {
-                changed |= ImGui.Checkbox("Head turns to look at the phone##ph", ref p.Look);
-                Slider("Chest's share##ph", ref p.ChestShare, dp.ChestShare, 0f, 1f, "%.2f", "How much the upper body twists toward the phone.");
-                Slider("Neck's share##ph", ref p.NeckShare, dp.NeckShare, 0f, 1f, "%.2f", "How much of the turn the neck takes (the head does the rest).");
-                Slider("Head turns at most##ph", ref p.LookMost, dp.LookMost, 0f, 180f, "%.0f deg", "How far the head turns at most.");
-                Slider("Where your eyes are: up##ph", ref p.EyesUp, dp.EyesUp, -0.3f, 0.3f, "%.3f m", "Where on your head the eyes are (from the head bone) - what's aimed at the phone / camera.");
-                Slider("Where your eyes are: forward##ph", ref p.EyesForward, dp.EyesForward, -0.3f, 0.3f, "%.3f m", "Where on your head the eyes are (from the head bone) - what's aimed at the phone / camera.");
-                changed |= ImGui.Checkbox("Eyes look at it too##ph", ref p.Eyes);
-                Slider("Eyes turn at most##ph", ref p.EyesMost, dp.EyesMost, 0f, 45f, "%.0f deg", "How far the eyes turn at most.");
-                ImGui.TextDisabled("In Selfie the eyes look right at the camera (at the phone otherwise).");
+            if(phoneEditMode != 1 && Section($"{name}：头和眼睛###phlook", otherColour, false)) {
+                changed |= ImGui.Checkbox("头转向手机##ph", ref p.Look);
+                Slider("上半身分担##ph", ref p.ChestShare, dp.ChestShare, 0f, 1f, "%.2f", "上半身朝手机扭转的程度。");
+                Slider("颈部承担##ph", ref p.NeckShare, dp.NeckShare, 0f, 1f, "%.2f", "颈部承担多少转动（其余由头部完成）。");
+                Slider("头部最大转动##ph", ref p.LookMost, dp.LookMost, 0f, 180f, "%.0f 度", "头部最多转动多少。");
+                Slider("眼睛位置：向上##ph", ref p.EyesUp, dp.EyesUp, -0.3f, 0.3f, "%.3f m", "眼睛在你头部的位置（相对头骨）—— 用来对准手机 / 相机。");
+                Slider("眼睛位置：向前##ph", ref p.EyesForward, dp.EyesForward, -0.3f, 0.3f, "%.3f m", "眼睛在你头部的位置（相对头骨）—— 用来对准手机 / 相机。");
+                changed |= ImGui.Checkbox("眼睛也看向它##ph", ref p.Eyes);
+                Slider("眼睛最大转动##ph", ref p.EyesMost, dp.EyesMost, 0f, 45f, "%.0f 度", "眼睛最多转动多少。");
+                ImGui.TextDisabled("自拍时眼睛直视镜头（其余模式看手机）。");
             }
             ImGui.Spacing();
-            if(ImGui.Button($"Reset {name}##phone")) {
+            if(ImGui.Button($"重置 {name}##phone")) {
                 SetEditPose(phoneEditMode, dp);
                 changed = true;
             }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip($"Every {name} setting back to its default (the other modes as they are).");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip($"把 {name} 的所有设置恢复默认（其他模式保持不变）。");
             ImGui.SameLine();
-            if(ImGui.Button("Copy values##phone")) {
+            if(ImGui.Button("复制数值##phone")) {
                 var c = config;
                 var colour = c.PhoneCaseColor ?? new Vector3(1f, 0.74545455f, 0.9884299f);
                 string Pose(string label, PhonePose q) =>
@@ -352,21 +352,21 @@ public sealed partial class Plugin {
                     System.FormattableString.Invariant($"shoulder {q.ShoulderShare:0.##}/{q.ShoulderMost:0} me {q.MeX:0.###}/{q.MeY:0.###}/{q.MeZ:0.###} shift {q.ShiftX:0.###}/{q.ShiftY:0.###}/{q.ShiftZ:0.###} far {q.Distance:0.##} held {q.HoldUp:0.###}/{q.HoldForward:0.###} stretch {q.ArmStretch:0.##} reach {q.Reach:0.###} backOut {q.BackOut:0.###} ") +
                     System.FormattableString.Invariant($"look {(q.Look ? 1 : 0)} chest {q.ChestShare:0.##} neck {q.NeckShare:0.##} most {q.LookMost:0} eyesAt {q.EyesUp:0.###}/{q.EyesForward:0.###} eyes {(q.Eyes ? 1 : 0)} eyesMost {q.EyesMost:0}\n");
                 ImGui.SetClipboardText(
-                    Pose("Selfie", c.PhoneSelfie) + Pose("Back", c.PhoneBack) + Pose("Me", c.PhoneMe) + Pose("Seen", c.PhoneSeen) +
+                    Pose("Selfie", c.PhoneSelfie) + Pose("向后", c.PhoneBack) + Pose("Me", c.PhoneMe) + Pose("Seen", c.PhoneSeen) +
                     System.FormattableString.Invariant($"[shared] size {c.PhoneSize:0.###} cam {c.PhoneCamToward:0.###}/{c.PhoneCamUp:0.###}/{c.PhoneCamSide:0.###} height {c.PhoneCamHeight:0.###} limits L{c.PhoneSelfieLeft:0}/R{c.PhoneSelfieRight:0}/U{c.PhoneSelfieUp:0}/D{c.PhoneSelfieDown:0} lowFar {c.PhoneSelfieLowFar:0.##} hideHand {(c.PhoneHideHand ? 1 : 0)} ") +
                     System.FormattableString.Invariant($"case {colour.X:0.###}/{colour.Y:0.###}/{colour.Z:0.###}"));
             }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Copies every phone setting - all four sets - paste them to me to make them the defaults.");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("复制全部手机设置 —— 四套全都在内 —— 粘贴给我就能把它们设为默认。");
             return changed;
         }
 
         private void DrawOnlineCount() {
             plugin.KeepOnlineCount();
-            ImGui.TextDisabled("Connected to sync:");
+            ImGui.TextDisabled("已连接的同步：");
             ImGui.SameLine();
             ImGui.TextColored(new Vector4(0.5f, 1f, 0.5f, 1f), plugin.onlineText);
             ImGui.SameLine();
-            if(ImGui.SmallButton("Refresh##online")) plugin.AskOnline();
+            if(ImGui.SmallButton("刷新##online")) plugin.AskOnline();
             ImGui.Spacing();
         }
 
@@ -374,103 +374,103 @@ public sealed partial class Plugin {
 
         private bool Grab(Settings config) {
             var changed = false;
-            changed |= ImGui.Checkbox("Pick parts on the body", ref config.MeshPick);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Grab / slap exactly where the mouse is on the body's real skin (read from the models)\n" +
-                "instead of by circles. Circles still work where the skin isn't known.");
+            changed |= ImGui.Checkbox("在身体上挑选部位", ref config.MeshPick);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("按鼠标在身体真实皮肤上的位置精确抓取 / 拍打（从模型读出）\n" +
+                "而不是用圆圈。皮肤未知处仍用圆圈。");
             if(config.MeshPick) {
                 ImGui.Indent();
                 ImGui.SetNextItemWidth(Width);
-                changed |= ImGui.SliderFloat("Dot pick distance", ref config.PickDistance, 4f, 60f, "%.0f px");
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("How close the mouse has to be to a skin dot to grab it (pixels, default 48).");
+                changed |= ImGui.SliderFloat("取点距离", ref config.PickDistance, 4f, 60f, "%.0f px");
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("鼠标离皮肤点多近才能抓到（像素，默认 48）。");
                 ImGui.Unindent();
             }
-            changed |= ImGui.Checkbox("Show circles", ref config.ShowCircles);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Off: nothing is drawn, but you can still grab and slap the same spots.");
-            changed |= ImGui.Checkbox("Grab surfaces (test)", ref config.WorldGrabTest);
-            changed |= ImGui.Checkbox("Grab with hands", ref config.UseHands);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Holding a part makes your character grab it with a hand (both with the group key).\n" +
-                "Too far for your arm: the normal grab instead.");
+            changed |= ImGui.Checkbox("显示圆圈", ref config.ShowCircles);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("关闭：不绘制任何东西，但仍然能抓和拍同样的位置。");
+            changed |= ImGui.Checkbox("抓取表面（测试）", ref config.WorldGrabTest);
+            changed |= ImGui.Checkbox("用手抓", ref config.UseHands);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("按住某个部位，你的角色就会用手去抓它（配合组键则是双手）。\n" +
+                "超出你手臂的范围：改用普通抓取。");
             if(config.UseHands) {
-                changed |= ImGui.Checkbox("...too far: walk over to them first", ref config.GrabApproach);
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("Grabbing someone out of your arm's reach (button held): you walk over to them and your hand takes hold.\nAny movement key of yours stops it.");
-                changed |= ImGui.Checkbox("Slap with hands", ref config.HandSlaps);
+                changed |= ImGui.Checkbox("……太远了：先走过去", ref config.GrabApproach);
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("抓住手臂够不到的人时（按住按钮）：你会走过去，手抓住对方。\n按任意移动键即中断。");
+                changed |= ImGui.Checkbox("用手拍", ref config.HandSlaps);
             }
             ImGui.Spacing();
-            ImGui.TextDisabled("Who");
-            changed |= ImGui.Checkbox("Yourself", ref config.Self);
+            ImGui.TextDisabled("对象");
+            changed |= ImGui.Checkbox("自己", ref config.Self);
             ImGui.SameLine();
-            changed |= ImGui.Checkbox("Other characters", ref config.Others);
+            changed |= ImGui.Checkbox("其他角色", ref config.Others);
             ImGui.Spacing();
-            ImGui.TextDisabled("Feel");
+            ImGui.TextDisabled("触感");
             ImGui.SetNextItemWidth(Width);
-            changed |= Percent("Strength", ref config.Strength, 0.1f, 1.5f, "How hard slaps hit and how much grabs pull.");
+            changed |= Percent("力度", ref config.Strength, 0.1f, 1.5f, "拍打的力度和抓取的拉力。");
             ImGui.SetNextItemWidth(Width);
-            changed |= Percent("Pull limit", ref config.PullLimit, 0.2f, 2.5f, "How far a grab can stretch a part before it stops.");
+            changed |= Percent("拉伸上限", ref config.PullLimit, 0.2f, 2.5f, "抓取能把部位拉伸多远才停止。");
             ImGui.SetNextItemWidth(Width);
             if(config.Bounce > 1f) { config.Bounce = 1f; changed = true; }
-            changed |= Percent("Bounce speed", ref config.Bounce, 0.25f, 1f, "100%: quick, tight jiggle. Lower: slower, heavier wobble.");
+            changed |= Percent("回弹速度", ref config.Bounce, 0.25f, 1f, "100%：快速紧绷的抖动；更低：更慢、更沉的晃动。");
             return changed;
         }
 
         private bool Parts(Settings config) {
             var changed = false;
-            changed |= ImGui.Checkbox("Butt", ref config.Butt);
+            changed |= ImGui.Checkbox("臀部", ref config.Butt);
             ImGui.SameLine();
-            changed |= ImGui.Checkbox("Breasts", ref config.Breasts);
+            changed |= ImGui.Checkbox("胸部", ref config.Breasts);
             ImGui.SameLine();
-            if(ImGui.Checkbox("Vanilla Belly", ref config.Belly)) { if(config.Belly) config.RueBelly = false; changed = true; }
+            if(ImGui.Checkbox("原版腹部", ref config.Belly)) { if(config.Belly) config.RueBelly = false; changed = true; }
             ImGui.SameLine();
-            if(ImGui.Checkbox("Vanilla Thighs", ref config.Thighs)) { if(config.Thighs) config.ThighJiggleBones = false; changed = true; }
-            changed |= ImGui.Checkbox("Penis", ref config.Penis);
+            if(ImGui.Checkbox("原版大腿", ref config.Thighs)) { if(config.Thighs) config.ThighJiggleBones = false; changed = true; }
+            changed |= ImGui.Checkbox("阴茎", ref config.Penis);
             ImGui.SameLine();
-            changed |= ImGui.Checkbox("Balls", ref config.Balls);
+            changed |= ImGui.Checkbox("睾丸", ref config.Balls);
             if(Settings.LooseGrabOn) {
-                changed |= ImGui.Checkbox("Ears", ref config.Ears);
-                changed |= ImGui.Checkbox("Tail", ref config.Tail);
+                changed |= ImGui.Checkbox("耳部", ref config.Ears);
+                changed |= ImGui.Checkbox("尾巴", ref config.Tail);
             }
-            if(ImGui.Checkbox("Rue belly", ref config.RueBelly)) { if(config.RueBelly) config.Belly = false; changed = true; }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The belly's own soft bones (iv_fukubu_phys) instead of the lower spine.");
+            if(ImGui.Checkbox("Rue 腹部", ref config.RueBelly)) { if(config.RueBelly) config.Belly = false; changed = true; }
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("用腹部自身的软骨骼（iv_fukubu_phys）代替下段脊椎。");
             ImGui.SameLine();
-            if(ImGui.Checkbox("Thigh jiggle bones", ref config.ThighJiggleBones)) { if(config.ThighJiggleBones) config.Thighs = false; changed = true; }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The soft bones inside the thighs (iv_daitai_phys) instead of the thigh bone.");
+            if(ImGui.Checkbox("大腿晃动骨骼", ref config.ThighJiggleBones)) { if(config.ThighJiggleBones) config.Thighs = false; changed = true; }
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("用大腿内部的软骨骼（iv_daitai_phys）代替大腿骨。");
             if(plugin.missingBones.Count > 0)
-                ImGui.TextColored(new Vector4(1f, 0.6f, 0.3f, 1f), "Not in the skeleton (can't move): " + string.Join(", ", plugin.missingBones));
+                ImGui.TextColored(new Vector4(1f, 0.6f, 0.3f, 1f), "不在骨骼里（无法移动）：" + string.Join(", ", plugin.missingBones));
             return changed;
         }
 
         private bool Walking(Settings config) {
             var changed = false;
-            changed |= ImGui.Checkbox("Walk hand in hand", ref config.LeadByHand);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Holding someone's hand and moving off: on your screen they come along beside you.");
+            changed |= ImGui.Checkbox("牵手同行", ref config.LeadByHand);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("牵着别人走开时：在你的屏幕上，对方会跟着走在你身旁。");
             if(config.LeadByHand) {
                 ImGui.Indent();
-                changed |= ImGui.Checkbox("Keep NPCs with you out of range", ref config.KeepNpcsInView);
-                if(config.KeepNpcsInView) changed |= ImGui.Checkbox("...and through teleports", ref config.NpcsThroughTeleports);
-                changed |= ImGui.Checkbox("Test: players who aren't synced count as pairs (your screen only)", ref config.LeadStrangersTest);
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("For testing without sync: you can grab, slap, lead and leash any player -\ntheir real character held and walked by us, like a pair. Only you see it - turn off before a release.");
+                changed |= ImGui.Checkbox("让随行的 NPC 不受距离限制", ref config.KeepNpcsInView);
+                if(config.KeepNpcsInView) changed |= ImGui.Checkbox("……传送时也一样", ref config.NpcsThroughTeleports);
+                changed |= ImGui.Checkbox("测试：未同步的玩家也按配对处理（仅本机）", ref config.LeadStrangersTest);
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("用于未同步时的测试：你可以抓、拍、牵引和给任意玩家上锁链 ——\n他们的真实角色会像配对一样被我们抱住、带着走。只有你看得到 —— 发布前记得关掉。");
                 ImGui.Unindent();
             }
             ImGui.Spacing();
             ImGui.Separator();
-            ImGui.TextUnformatted("Test copy of you (your screen only)");
+            ImGui.TextUnformatted("你的测试复制体（仅本机可见）");
             if(plugin.testClone == 0) {
-                if(ImGui.Button("Make a copy of me##testclone")) plugin.SpawnTestClone();
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("An NPC copy of you - your look and your mods - to grab, hold hands with, leash or film.\nNothing's sent: only you see it.");
+                if(ImGui.Button("做一个我的复制体##testclone")) plugin.SpawnTestClone();
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("一个你的 NPC 复制体 —— 外观和模组都一致 —— 用来抓、牵手、上锁链或拍摄。\n不会发送任何数据：只有你看得到。");
             } else {
-                if(ImGui.Button("Remove the copy##testclone")) plugin.RemoveTestClone();
+                if(ImGui.Button("移除复制体##testclone")) plugin.RemoveTestClone();
                 ImGui.SameLine();
-                if(ImGui.Button("Put it here again##testclone")) plugin.PlaceTestClone();
+                if(ImGui.Button("把它放回这里##testclone")) plugin.PlaceTestClone();
             }
             ImGui.SetNextItemWidth(Width);
-            if(ImGui.Combo("Where##testclone", ref plugin.TestCloneSpot, TestCloneSpots, TestCloneSpots.Length)) plugin.PlaceTestClone();
+            if(ImGui.Combo("位置##testclone", ref plugin.TestCloneSpot, TestCloneSpots, TestCloneSpots.Length)) plugin.PlaceTestClone();
             ImGui.SetNextItemWidth(Width);
-            if(ImGui.SliderFloat("How far (m)##testclone", ref plugin.TestCloneDistance, 0.2f, 3f, "%.2f")) plugin.PlaceTestClone();
+            if(ImGui.SliderFloat("距离（米）##testclone", ref plugin.TestCloneDistance, 0.2f, 3f, "%.2f")) plugin.PlaceTestClone();
             if(plugin.testClone != 0) {
-                if(!plugin.fightDummyOn) { if(ImGui.Button("Fight the copy##testclone")) plugin.FightDummyStart(); }
-                else if(ImGui.Button("Stop the fight##testclone")) plugin.FightCommand("leave");
+                if(!plugin.fightDummyOn) { if(ImGui.Button("和复制体对打##testclone")) plugin.FightDummyStart(); }
+                else if(ImGui.Button("停止对打##testclone")) plugin.FightCommand("leave");
                 ImGui.SameLine();
-                ImGui.Checkbox("It hits back##testclone", ref plugin.FightDummyHitsBack);
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("The copy swings at you now and then (and blocks) - so being hit, staggered and knocked out can be tried.\nAlso: /slappy fight with the copy targeted.");
+                ImGui.Checkbox("它会还手##testclone", ref plugin.FightDummyHitsBack);
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("复制体会时不时挥拳打你（也会格挡）—— 方便测试被击中、踉跄和击倒。\n另：目标选为复制体时 /slappy fight。");
             }
             if(plugin.testCloneNote.Length > 0) ImGui.TextDisabled(plugin.testCloneNote);
             return changed;
@@ -481,37 +481,37 @@ public sealed partial class Plugin {
             ImGui.SetNextItemWidth(Width);
             changed |= LeashSpots(config);
             ImGui.Spacing();
-            changed |= ImGui.Checkbox("Leash sounds", ref config.SoundLeash);
+            changed |= ImGui.Checkbox("锁链音效", ref config.SoundLeash);
             ImGui.SameLine();
             ImGui.SetNextItemWidth(Width * 0.7f);
-            changed |= Percent("Volume##sound", ref config.SoundVolume, 0f, 2f, "On top of the game's own sound effects volume.");
+            changed |= Percent("音量##sound", ref config.SoundVolume, 0f, 2f, "叠加在游戏本身音效音量之上。");
             ImGui.Spacing();
             ImGui.SetNextItemWidth(Width);
-            changed |= Percent("Leash size", ref config.LeashSize, 0.5f, 2f, "The whole leash - chain, clip and handle - bigger or smaller (longer or shorter too).");
+            changed |= Percent("锁链大小", ref config.LeashSize, 0.5f, 2f, "整条锁链 —— 链条、扣环和握把 —— 放大或缩小（长度也随之变化）。");
             ImGui.SetNextItemWidth(Width);
-            changed |= Percent("Chain thickness", ref config.LeashThickness, 0.3f, 3f, "The chain's links thicker or thinner (the same length).");
-            ImGui.TextDisabled($"Leash length now: {1.314f * config.LeashSize:0.00} m");
+            changed |= Percent("链条粗细", ref config.LeashThickness, 0.3f, 3f, "链条的链节变粗或变细（长度不变）。");
+            ImGui.TextDisabled($"锁链长度现在是：{1.314f * config.LeashSize:0.00} m");
             ImGui.Spacing();
-            changed |= ImGui.Checkbox("Leashes window", ref config.LeashWindow);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Opens when you clip a leash on someone: who's on which leash (drag to move them about).\n/slappy leashes opens it too.");
-            changed |= ImGui.Checkbox("Yanks", ref config.LeashYank);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Click someone on your leash: a yank - their body jerked toward your hand\n(and, while you're walking, a step toward you).");
+            changed |= ImGui.Checkbox("锁链窗口", ref config.LeashWindow);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("给别人挂上锁链时打开：谁在哪条锁链上（拖动可挪动它们）。\n/slappy leashes 也能打开。");
+            changed |= ImGui.Checkbox("拉扯", ref config.LeashYank);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("点击锁链上的人：拉一下 —— 对方身体会被拽向你的手\n（你在走时还会向你迈一步）。");
             if(config.LeashYank) {
                 ImGui.Indent();
                 ImGui.SetNextItemWidth(Width);
-                changed |= ImGui.SliderFloat("Jerked over", ref config.LeashYankBend, 0f, 70f, "%.0f deg");
+                changed |= ImGui.SliderFloat("被拽过来", ref config.LeashYankBend, 0f, 70f, "%.0f 度");
                 ImGui.SetNextItemWidth(Width);
-                changed |= ImGui.SliderFloat("Pulled a step", ref config.LeashYankStep, 0f, 1f, "%.2f m");
+                changed |= ImGui.SliderFloat("被拉一步", ref config.LeashYankStep, 0f, 1f, "%.2f m");
                 ImGui.SetNextItemWidth(Width);
-                changed |= ImGui.SliderFloat("Your arm jerks back", ref config.LeashYankArm, 0f, 60f, "%.0f deg");
-                changed |= ImGui.Checkbox("Stagger animation", ref config.LeashYankAnimOn);
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("They play one of the game's own animations as they're yanked - the hard landing stagger (normal/damage), unless another's picked below.");
+                changed |= ImGui.SliderFloat("手臂猛然收回", ref config.LeashYankArm, 0f, 60f, "%.0f 度");
+                changed |= ImGui.Checkbox("踉跄动画", ref config.LeashYankAnimOn);
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("被拉时播放游戏自带的动画 —— 硬着陆踉跄（普通/受伤），除非下面另选了别的。");
                 if(config.LeashYankAnimOn) {
                     ImGui.SameLine();
                     ImGui.TextDisabled(plugin.YankAnimName());
                     ImGui.SetNextItemWidth(Width);
-                    ImGui.InputText("Find an animation##yankfind", ref yankFind, 64);
-                    if(ImGui.IsItemHovered()) ImGui.SetTooltip("Part of an animation's name (e.g. landing, damage, stagger, knock) - Try plays it on the first one\non your leash (else your target, else you); Use makes it the yank's.");
+                    ImGui.InputText("查找动画##yankfind", ref yankFind, 64);
+                    if(ImGui.IsItemHovered()) ImGui.SetTooltip("动画名字的一部分（例如 landing、damage、stagger、knock）—— 「试试」会在你锁链上的第一个对象上播放\n（没有则用目标，再没有则用你）；「采用」会把它设为拉扯动画。");
                     if(yankFind.Length >= 2) {
                         // (EndChild always - even when the box is scrolled out of sight and BeginChild says no: skipped, it
                         // broke the window - it jumped back to the top, with an error, every frame)
@@ -525,132 +525,132 @@ public sealed partial class Plugin {
                             }
                         ImGui.EndChild();
                     }
-                    if(config.LeashYankAnim != "normal/damage" && ImGui.SmallButton("Back to normal/damage")) { config.LeashYankAnim = "normal/damage"; changed = true; }
+                    if(config.LeashYankAnim != "normal/damage" && ImGui.SmallButton("回到普通/受伤")) { config.LeashYankAnim = "normal/damage"; changed = true; }
                 }
                 ImGui.Unindent();
             }
             ImGui.SetNextItemWidth(Width);
-            changed |= ImGui.SliderFloat("Clip on within", ref config.LeashReach, 0.6f, 4f, "%.2f m");
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Clipping a leash on (the key, or Ctrl / Alt + click): only someone this close to you.");
-            changed |= ImGui.Checkbox("Tall ones bend down to the leash", ref config.LeashBend);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Someone taller than the one clipping a leash on them bends down toward the hand reaching for\ntheir throat (more the taller they are) - and straightens up again once it's on.");
+            changed |= ImGui.SliderFloat("挂上距离", ref config.LeashReach, 0.6f, 4f, "%.2f m");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("给别人挂锁链时（按键，或 Ctrl / Alt + 点击）：只对离你这么近的人生效。");
+            changed |= ImGui.Checkbox("个子高的会为锁链弯腰", ref config.LeashBend);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("比挂锁链的人更高时，会朝伸向自己喉咙的手弯下腰\n（个子越高弯得越多）—— 挂好后重新站直。");
             if(config.LeashBend) {
                 ImGui.Indent();
-                changed |= ImGui.Checkbox("Whatever their heights", ref config.LeashBendAlways);
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("To try it out: they bend the whole way even if they're not taller.");
+                changed |= ImGui.Checkbox("不管身高差多少", ref config.LeashBendAlways);
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("仅用于试用：即使不比对方高也整段弯下。");
                 ImGui.SetNextItemWidth(Width);
-                changed |= ImGui.SliderFloat("Bend at most", ref config.LeashBendMax, 0f, 80f, "%.0f deg");
+                changed |= ImGui.SliderFloat("最大弯曲", ref config.LeashBendMax, 0f, 80f, "%.0f 度");
                 ImGui.SetNextItemWidth(Width);
-                changed |= ImGui.SliderFloat("All the way once taller by", ref config.LeashBendRange, 0.05f, 1.2f, "%.2f m");
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("Their neck this much higher than the holder's: the full bend (less: less).");
+                changed |= ImGui.SliderFloat("完全弯下所需高差", ref config.LeashBendRange, 0.05f, 1.2f, "%.2f m");
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("脖子比持链者高出这么多时完全弯下（更少则弯得更少）。");
                 ImGui.SetNextItemWidth(Width);
-                changed |= Percent("Head back up", ref config.LeashBendHead, 0f, 1f, "How much of the bend the head turns back up - looking at them, not the floor.");
+                changed |= Percent("头部回抬", ref config.LeashBendHead, 0f, 1f, "头部回抬多少以抵消弯身 —— 看着对方，而不是地面。");
                 ImGui.SetNextItemWidth(Width);
-                changed |= Percent("Arms keep hanging", ref config.LeashBendArmsHang, 0f, 1f, "100%: the arms hang as they were while the body bends (the shoulders go with it);\n0%: the arms swing along with the body.");
+                changed |= Percent("手臂保持下垂", ref config.LeashBendArmsHang, 0f, 1f, "100%：身体弯曲时手臂保持原来的下垂姿态（肩部随之移动）；\n0%：手臂随身体一起摆动。");
                 ImGui.Unindent();
             }
-            if(ImGui.CollapsingHeader("Carrying a free leash (the pose)")) {
+            if(ImGui.CollapsingHeader("拿着空锁链的姿势")) {
                 if(config.CarryPalmRoll is not { Length: 2 }) config.CarryPalmRoll = new[] { 77f, -16f };
                 if(config.CarryWristUp is not { Length: 2 }) config.CarryWristUp = new[] { -53f, 0f };
                 if(config.CarryWristIn is not { Length: 2 }) config.CarryWristIn = new[] { -29f, -22f };
                 ImGui.SetNextItemWidth(Width);
-                changed |= ImGui.SliderFloat("Upper arms out", ref config.CarryUpperOut, -30f, 60f, "%.1f deg");
+                changed |= ImGui.SliderFloat("上臂外展", ref config.CarryUpperOut, -30f, 60f, "%.1f 度");
                 ImGui.SetNextItemWidth(Width);
-                changed |= ImGui.SliderFloat("Upper arms forward", ref config.CarryUpperForward, -30f, 80f, "%.1f deg");
+                changed |= ImGui.SliderFloat("上臂前伸", ref config.CarryUpperForward, -30f, 80f, "%.1f 度");
                 ImGui.SetNextItemWidth(Width);
-                changed |= ImGui.SliderFloat("Forearms in", ref config.CarryForeIn, -40f, 60f, "%.1f deg");
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("The forearms turned in toward each other (negative: out).");
+                changed |= ImGui.SliderFloat("前臂内收", ref config.CarryForeIn, -40f, 60f, "%.1f 度");
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("两只前臂互相内旋（负值为外旋）。");
                 ImGui.SetNextItemWidth(Width);
-                changed |= ImGui.SliderFloat("Forearms up", ref config.CarryForeUp, -40f, 70f, "%.1f deg");
+                changed |= ImGui.SliderFloat("前臂抬起", ref config.CarryForeUp, -40f, 70f, "%.1f 度");
                 for(var hand = 0; hand < 2; hand++) {
-                    ImGui.TextDisabled(hand == 0 ? "The handle hand (right)" : "The clip hand (left)");
+                    ImGui.TextDisabled(hand == 0 ? "握把的手（右）" : "夹扣的手（左）");
                     ImGui.SetNextItemWidth(Width);
-                    changed |= ImGui.SliderFloat($"Palm turned up##roll{hand}", ref config.CarryPalmRoll[hand], -90f, 180f, "%.0f deg");
-                    if(ImGui.IsItemHovered()) ImGui.SetTooltip("0: the palm faces the other hand; 90: up; -90: down; 180: out.");
+                    changed |= ImGui.SliderFloat($"掌心朝上##roll{hand}", ref config.CarryPalmRoll[hand], -90f, 180f, "%.0f 度");
+                    if(ImGui.IsItemHovered()) ImGui.SetTooltip("0：掌心朝向另一只手；90：朝上；-90：朝下；180：朝外。");
                     ImGui.SetNextItemWidth(Width);
-                    changed |= ImGui.SliderFloat($"Wrist bent up##up{hand}", ref config.CarryWristUp[hand], -70f, 70f, "%.0f deg");
+                    changed |= ImGui.SliderFloat($"手腕向上弯##up{hand}", ref config.CarryWristUp[hand], -70f, 70f, "%.0f 度");
                     ImGui.SetNextItemWidth(Width);
-                    changed |= ImGui.SliderFloat($"Wrist bent in##in{hand}", ref config.CarryWristIn[hand], -60f, 60f, "%.0f deg");
+                    changed |= ImGui.SliderFloat($"手腕向内弯##in{hand}", ref config.CarryWristIn[hand], -60f, 60f, "%.0f 度");
                 }
-                if(ImGui.Button("Reset##carry")) {
+                if(ImGui.Button("重置##carry")) {
                     config.CarryUpperOut = 21.2f; config.CarryUpperForward = 15.6f; config.CarryForeIn = 8.4f; config.CarryForeUp = 6.2f;
                     config.CarryPalmRoll = new[] { 77f, -16f }; config.CarryWristUp = new[] { -53f, 0f }; config.CarryWristIn = new[] { -29f, -22f };
                     changed = true;
                 }
             }
             ImGui.Spacing();
-            if(ImGui.CollapsingHeader("Leash skins (the metal's look)")) changed |= SkinTuner(config);
-            if(ImGui.CollapsingHeader("Leash types (where they go)")) {
+            if(ImGui.CollapsingHeader("锁链外观（金属质感）")) changed |= SkinTuner(config);
+            if(ImGui.CollapsingHeader("锁链类型（挂在哪里）")) {
                 void Slider(string label, ref float value, float min, float max, string format = "%.3f m") { ImGui.SetNextItemWidth(Width); changed |= ImGui.SliderFloat(label, ref value, min, max, format); }
-                ImGui.TextDisabled("Plug");
-                Slider("Back from the hip joints##plug", ref config.LeashPlugBack, -0.05f, 0.2f);
-                Slider("Down##plug", ref config.LeashPlugDown, -0.1f, 0.15f);
-                Slider("Tipped up##plug", ref config.LeashPlugTilt, -1f, 2f, "%.2f");
-                ImGui.TextDisabled("Nipple chain");
-                Slider("Out from the tip##nip", ref config.LeashNippleOut, -0.03f, 0.1f);
-                Slider("Down##nip", ref config.LeashNippleDown, -0.05f, 0.05f);
-                Slider("Out of the skin (a picked spot)##nip", ref config.LeashNippleSkinOut, -0.02f, 0.05f, "%.3f");
-                ImGui.TextDisabled("Handcuffs (from the hips)");
-                Slider("Behind: back##cuff", ref config.LeashCuffBackOut, 0f, 0.35f);
-                Slider("Behind: up##cuff", ref config.LeashCuffBackUp, -0.2f, 0.3f);
-                Slider("In front: out##cuff", ref config.LeashCuffFrontOut, 0f, 0.45f);
-                Slider("In front: up##cuff", ref config.LeashCuffFrontUp, -0.2f, 0.4f);
-                ImGui.TextDisabled("Penis ring");
-                Slider("Along the shaft##ring", ref config.LeashRingAlong, 0f, 1f, "%.2f");
-                Slider("Ring size##ring", ref config.LeashRingSize, 0.3f, 3f, "%.2fx");
-                ImGui.TextDisabled("Clipped to the crotch (chastity)");
-                Slider("Out in front##crotch", ref config.LeashCrotchOut, -0.05f, 0.12f);
-                Slider("Down##crotch", ref config.LeashCrotchDown, -0.08f, 0.08f);
-                ImGui.TextDisabled("On a minion");
-                Slider("Out of its skin##minion", ref config.LeashMinionOut, -0.02f, 0.05f, "%.3f");
-                changed |= ImGui.Checkbox("Kneel down to clip it on (when it's low)##minion", ref config.LeashKneel);
-                if(config.LeashKneel) Slider("...when this far below your hand##minion", ref config.LeashKneelBelow, 0.1f, 1.2f);
-                ImGui.TextDisabled("Crash test");
-                changed |= ImGui.Checkbox("Leash stand-in: a different, plain minion (none of our files)##vanilla", ref config.LeashVanillaTest);
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("For testing only: a new leash comes out as some other plain minion (no rope, not the Wind-Up Leviathan) -\nif the hot spring crash still happens with this, our leash files aren't the cause.");
-                ImGui.TextDisabled("Retractable");
-                Slider("Cord goes out to##ret", ref config.LeashRetractMax, 0.5f, 8f, "%.1f m");
-                Slider("Reel size##ret", ref config.LeashReelSize, 0.3f, 3f, "%.2fx");
+                ImGui.TextDisabled("肛塞");
+                Slider("髋关节后移##plug", ref config.LeashPlugBack, -0.05f, 0.2f);
+                Slider("向下##plug", ref config.LeashPlugDown, -0.1f, 0.15f);
+                Slider("上翘##plug", ref config.LeashPlugTilt, -1f, 2f, "%.2f");
+                ImGui.TextDisabled("乳链");
+                Slider("离开尖端##nip", ref config.LeashNippleOut, -0.03f, 0.1f);
+                Slider("向下##nip", ref config.LeashNippleDown, -0.05f, 0.05f);
+                Slider("离开皮肤（选点处）##nip", ref config.LeashNippleSkinOut, -0.02f, 0.05f, "%.3f");
+                ImGui.TextDisabled("手铐（从髋部连出）");
+                Slider("身后：后移##cuff", ref config.LeashCuffBackOut, 0f, 0.35f);
+                Slider("身后：上移##cuff", ref config.LeashCuffBackUp, -0.2f, 0.3f);
+                Slider("身前：前伸##cuff", ref config.LeashCuffFrontOut, 0f, 0.45f);
+                Slider("身前：上移##cuff", ref config.LeashCuffFrontUp, -0.2f, 0.4f);
+                ImGui.TextDisabled("阴茎环");
+                Slider("沿柱方向##ring", ref config.LeashRingAlong, 0f, 1f, "%.2f");
+                Slider("环大小##ring", ref config.LeashRingSize, 0.3f, 3f, "%.2fx");
+                ImGui.TextDisabled("扣在胯部（贞操）");
+                Slider("向前伸出##crotch", ref config.LeashCrotchOut, -0.05f, 0.12f);
+                Slider("向下##crotch", ref config.LeashCrotchDown, -0.08f, 0.08f);
+                ImGui.TextDisabled("挂在宠物上");
+                Slider("离开皮肤##minion", ref config.LeashMinionOut, -0.02f, 0.05f, "%.3f");
+                changed |= ImGui.Checkbox("跪下挂上（位置太低时）##minion", ref config.LeashKneel);
+                if(config.LeashKneel) Slider("……低于你的手这么多时##minion", ref config.LeashKneelBelow, 0.1f, 1.2f);
+                ImGui.TextDisabled("崩溃测试");
+                changed |= ImGui.Checkbox("锁链替身：换成一个别的普通宠物（不用我们的文件）##vanilla", ref config.LeashVanillaTest);
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("仅供测试：新锁链会变成别的普通宠物（没有绳子，也不是发条利维坦）——\n如果这样在水里依然崩溃，那问题就不在我们的锁链文件。");
+                ImGui.TextDisabled("可伸缩");
+                Slider("绳可伸出到##ret", ref config.LeashRetractMax, 0.5f, 8f, "%.1f m");
+                Slider("卷盘大小##ret", ref config.LeashReelSize, 0.3f, 3f, "%.2fx");
             }
             ImGui.Spacing();
-            ImGui.TextUnformatted("The handle in the hand");
+            ImGui.TextUnformatted("手中的把手");
             ImGui.SetNextItemWidth(Width);
-            changed |= ImGui.SliderFloat("Loop length", ref config.LeashHandleLength, 0.3f, 1.5f, "x%.2f");
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip($"The hand loop shorter / longer (now {21.5f * config.LeashHandleLength:0} cm).");
+            changed |= ImGui.SliderFloat("手环长度", ref config.LeashHandleLength, 0.3f, 1.5f, "x%.2f");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip($"手柄圈更短 / 更长（现在 {21.5f * config.LeashHandleLength:0} cm）。");
             ImGui.SetNextItemWidth(Width);
-            changed |= ImGui.SliderFloat("Loop width", ref config.LeashHandleWidth, 0.5f, 3f, "x%.2f");
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip($"The hand loop narrower / wider (now {8.5f * config.LeashHandleWidth:0.0} cm across).");
+            changed |= ImGui.SliderFloat("手环宽度", ref config.LeashHandleWidth, 0.5f, 3f, "x%.2f");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip($"手柄圈更窄 / 更宽（现在宽 {8.5f * config.LeashHandleWidth:0.0} cm）。");
             ImGui.SetNextItemWidth(Width);
-            changed |= ImGui.SliderFloat("Strap width", ref config.LeashHandleThick, 0.5f, 6f, "x%.1f");
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The hand loop's strap made thicker across (the model's is a thin flat band).");
+            changed |= ImGui.SliderFloat("带子宽度", ref config.LeashHandleThick, 0.5f, 6f, "x%.1f");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("把手环的带子加厚加宽（模型本身是一条薄扁带）。");
             ImGui.SetNextItemWidth(Width);
-            changed |= ImGui.SliderFloat("Handle twist", ref config.LeashHandleTwist, -90f, 90f, "%.0f deg");
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The handle turned about its own length in the fist.");
+            changed |= ImGui.SliderFloat("把手旋转", ref config.LeashHandleTwist, -90f, 90f, "%.0f 度");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("把手在拳中绕自身长度方向旋转。");
             ImGui.SetNextItemWidth(Width);
-            changed |= ImGui.SliderFloat("In the fist: out from the palm", ref config.LeashGripOut, -0.03f, 0.06f, "%.3f m");
+            changed |= ImGui.SliderFloat("握在拳中：从掌心向外", ref config.LeashGripOut, -0.03f, 0.06f, "%.3f m");
             ImGui.SetNextItemWidth(Width);
-            changed |= ImGui.SliderFloat("In the fist: toward the fingertips", ref config.LeashGripAlong, -0.05f, 0.06f, "%.3f m");
+            changed |= ImGui.SliderFloat("握在拳中：朝指尖方向", ref config.LeashGripAlong, -0.05f, 0.06f, "%.3f m");
             ImGui.SetNextItemWidth(Width);
-            changed |= ImGui.SliderFloat("In the fist: toward the thumb", ref config.LeashGripSide, -0.05f, 0.05f, "%.3f m");
+            changed |= ImGui.SliderFloat("握在拳中：朝拇指方向", ref config.LeashGripSide, -0.05f, 0.05f, "%.3f m");
             ImGui.SetNextItemWidth(Width);
-            changed |= ImGui.SliderFloat("Fingers curled on", ref config.LeashGripCurl, -20f, 70f, "%.0f deg");
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("How much tighter than the usual grip the fingers close round the strap.");
+            changed |= ImGui.SliderFloat("手指卷握程度", ref config.LeashGripCurl, -20f, 70f, "%.0f 度");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("手指比平常握得更紧多少。");
             ImGui.SetNextItemWidth(Width);
-            changed |= ImGui.SliderFloat("Thumb curled on", ref config.LeashThumbCurl, -60f, 80f, "%.0f deg");
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The thumb bent on in over the fingers (negative: further out).");
+            changed |= ImGui.SliderFloat("拇指压握程度", ref config.LeashThumbCurl, -60f, 80f, "%.0f 度");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("拇指压到手指上方（负值为更靠外）。");
             ImGui.Spacing();
             ImGui.SetNextItemWidth(Width);
-            changed |= ImGui.SliderFloat("Keeps off the body", ref config.LeashClearance, 0f, 0.5f, "%.3f m");
+            changed |= ImGui.SliderFloat("不贴身体", ref config.LeashClearance, 0f, 0.5f, "%.3f m");
             ImGui.SetNextItemWidth(Width);
-            changed |= ImGui.SliderFloat("Clip forward", ref config.LeashClipForward, -0.05f, 0.2f, "%.3f m");
+            changed |= ImGui.SliderFloat("扣件前移", ref config.LeashClipForward, -0.05f, 0.2f, "%.3f m");
             ImGui.SetNextItemWidth(Width);
-            changed |= ImGui.SliderFloat("Clip down", ref config.LeashClipDown, -0.1f, 0.15f, "%.3f m");
-            changed |= ImGui.Checkbox("Ring slides round the collar", ref config.LeashRingSlides);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The clip slides round the neck toward the hand pulling - walked in front of you, it's at the\nback of the neck, so the chain doesn't run back through them. Off: always at the throat.");
+            changed |= ImGui.SliderFloat("扣件下移", ref config.LeashClipDown, -0.1f, 0.15f, "%.3f m");
+            changed |= ImGui.Checkbox("环沿颈圈滑动", ref config.LeashRingSlides);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("扣件沿脖子滑向拉扯的手 —— 被牵在你前面时它位于脖子后方，\n这样链条不会从对方身体里穿回来。关闭：始终在喉咙处。");
             if(config.LeashRingSlides) {
                 ImGui.SetNextItemWidth(Width);
-                changed |= ImGui.SliderFloat("Clip back", ref config.LeashClipBack, 0f, 0.2f, "%.3f m");
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("Slid round to the back of the neck: how far behind the neck bone the ring sits.");
+                changed |= ImGui.SliderFloat("扣件后移", ref config.LeashClipBack, 0f, 0.2f, "%.3f m");
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("滑到脖子后方时：环位于颈骨之后多远。");
             }
             return changed;
         }
@@ -658,32 +658,32 @@ public sealed partial class Plugin {
         private bool Advanced(Settings config) {
             var changed = false;
             ImGui.SetNextItemWidth(Width);
-            changed |= ImGui.SliderFloat("Reach", ref config.MaxDistance, 1.5f, 12f, "%.1f m");
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("How far the camera can be from a character (scaled by the character's size).");
+            changed |= ImGui.SliderFloat("可达距离", ref config.MaxDistance, 1.5f, 12f, "%.1f m");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("镜头能离角色多远（按角色体型缩放）。");
             ImGui.SetNextItemWidth(Width);
             var ms = (int)MathF.Round(config.ClickTime * 1000);
-            if(ImGui.SliderInt("Slap / grab time", ref ms, 80, 500, "%d ms")) { config.ClickTime = ms / 1000f; changed = true; }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("A click shorter than this is a slap; holding longer grabs.");
+            if(ImGui.SliderInt("拍 / 抓判定时间", ref ms, 80, 500, "%d 毫秒")) { config.ClickTime = ms / 1000f; changed = true; }
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("点击短于此值算拍；按得更久则抓。");
             ImGui.SetNextItemWidth(Width);
             var cm = Plugin.HandDistanceLocked ? Plugin.LockedHandDistance * 100 : config.HandDistance * 100;
             ImGui.BeginDisabled(Plugin.HandDistanceLocked);
-            if(ImGui.SliderFloat("Hand distance", ref cm, Plugin.HandCloser * 100, Plugin.HandFurther * 100, "%+.1f cm")) { config.HandDistance = cm / 100; changed = true; }
+            if(ImGui.SliderFloat("手部距离", ref cm, Plugin.HandCloser * 100, Plugin.HandFurther * 100, "%+.1f cm")) { config.HandDistance = cm / 100; changed = true; }
             ImGui.EndDisabled();
             ImGui.Spacing();
-            if(ImGui.Checkbox("Logging", ref config.DebugLog)) { LoggingOn = config.DebugLog; changed = true; }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Everything to the log (off: only errors). Anyone can turn it on with /slappy debug.");
+            if(ImGui.Checkbox("日志", ref config.DebugLog)) { LoggingOn = config.DebugLog; changed = true; }
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("把一切都写进日志（关闭时只记错误）。任何人都能用 /slappy debug 打开。");
             // (always clickable: greyed out with logging off, a ticked box couldn't be unticked)
-            changed |= ImGui.Checkbox("Perf timings", ref config.PerfLog);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The time each step takes per frame, logged every few seconds (only while Logging is on).");
+            changed |= ImGui.Checkbox("性能计时", ref config.PerfLog);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("每帧各步骤的耗时，每隔几秒记录一次（仅在日志开启时）。");
             ImGui.Spacing();
-            if(ImGui.Button("Tuning...")) plugin.tuningWindow.Toggle();
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Every number of every part, to try values live (/slappy tuning).");
+            if(ImGui.Button("调参……")) plugin.tuningWindow.Toggle();
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("每个部位的每个数值，可实时试值（/slappy tuning）。");
             ImGui.SameLine();
-            if(ImGui.Button("Floor watch")) plugin.StartFloorProbe();
+            if(ImGui.Button("地面监视")) plugin.StartFloorProbe();
             ImGui.SameLine();
-            if(ImGui.Button(plugin.frozen != 0 ? "Unfreeze target" : "Freeze target (test)")) plugin.ToggleFreezeTest();
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("/slappy freeze: blocks the game moving your target (another player) on your screen - chat says if it works.");
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("/slappy floor: logs what changes under you (road / water) - on / off.");
+            if(ImGui.Button(plugin.frozen != 0 ? "解冻目标" : "冻结目标（测试）")) plugin.ToggleFreezeTest();
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("/slappy freeze：阻止游戏在你的屏幕上移动你的目标（其他玩家）—— 聊天栏会告诉你是否生效。");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("/slappy floor：记录你脚下变化的东西（路面 / 水面）—— 开 / 关。");
             return changed;
         }
 
@@ -694,50 +694,50 @@ public sealed partial class Plugin {
             if(config.LeashSpotDistance is not { Length: 6 }) { config.LeashSpotDistance = new[] { 1.15f, 1.36f, 1.72f, 1.44f, 1.65f, 1.74f }; changed = true; }
             if(config.LeashFrontAngle is not { Length: 6 }) { config.LeashFrontAngle = new[] { 20f, 46f, 70f, 20f, 46f, 70f }; changed = true; }
             if(config.LeashFrontDistance is not { Length: 6 }) { config.LeashFrontDistance = new[] { 1.45f, 1.20f, 1.58f, 1.45f, 1.20f, 1.58f }; changed = true; }
-            ImGui.TextUnformatted("Mode:");
+            ImGui.TextUnformatted("模式：");
             ImGui.SameLine();
-            changed |= ImGui.RadioButton("Pulled behind", ref config.LeashMode, 0);
+            changed |= ImGui.RadioButton("被拉到身后", ref config.LeashMode, 0);
             ImGui.SameLine();
-            changed |= ImGui.RadioButton("Walked in front", ref config.LeashMode, 1);
+            changed |= ImGui.RadioButton("被牵在身前", ref config.LeashMode, 1);
             ImGui.SameLine();
-            changed |= ImGui.RadioButton("Free Mode", ref config.LeashMode, 2);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("/slappy cpose switches between these. Each mode has its own spots - the ones below are the mode picked here.");
+            changed |= ImGui.RadioButton("自由模式", ref config.LeashMode, 2);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("/slappy cpose 在几种之间切换。每个模式有自己的位置点 —— 下面这些属于此处选中的模式。");
             var front = config.LeashMode == 1;
             var angles = front ? config.LeashFrontAngle : config.LeashSpotAngle;
             var distances = front ? config.LeashFrontDistance : config.LeashSpotDistance;
             if(front) {
                 ImGui.SetNextItemWidth(Width);
-                changed |= ImGui.SliderFloat("Arms forward", ref config.LeashFrontArm, 0f, 70f, "%.0f deg");
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("Walking them in front: the arms holding leashes swung forward at the shoulder.");
+                changed |= ImGui.SliderFloat("手臂前伸", ref config.LeashFrontArm, 0f, 70f, "%.0f 度");
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("把他们牵在身前时：持链的手臂在肩部向前摆。");
                 ImGui.SetNextItemWidth(Width);
-                changed |= ImGui.SliderFloat("Forearms up", ref config.LeashFrontForearm, 0f, 70f, "%.0f deg");
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("...and the forearms bent on up that much more at the elbow.");
+                changed |= ImGui.SliderFloat("前臂抬起", ref config.LeashFrontForearm, 0f, 70f, "%.0f 度");
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("……前臂在肘部再向上弯这么多。");
             }
-            changed |= ImGui.Checkbox("Show the spots", ref config.LeashShowSpots);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The six spots drawn on the ground round you: blue the left hand's, orange the right's,\nbright where someone's on that leash (a white line to where they really are).");
+            changed |= ImGui.Checkbox("显示位置点", ref config.LeashShowSpots);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("在你周围地面画出六个位置点：蓝色是左手的，橙色是右手的，\n有人在那条锁链上时会变亮（并用白线连到其真实位置）。");
             ImGui.SameLine();
-            changed |= ImGui.Checkbox("Put them there now", ref config.LeashPlaceNow);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The leashed walk straight onto their spots and stay on them, standing too, facing your way -\nto see how it looks while you set it up. Off: they're only pulled there as you walk.");
-            changed |= ImGui.Checkbox("Sized to the leashed one", ref config.LeashScaleByBody);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The leash bigger / smaller with the one on it (race and height - their neck's height standing),\nand their spots that much nearer / further too.");
+            changed |= ImGui.Checkbox("立刻把他们放上去", ref config.LeashPlaceNow);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("被牵的人会直接走到自己的位置点上并留在那里，站立时也一样，朝向你这边 ——\n方便你在调整时预览效果。关闭：只有你走时才会被拉过去。");
+            changed |= ImGui.Checkbox("按被牵者体型缩放", ref config.LeashScaleByBody);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("锁链随被牵者变大 / 变小（种族和身高 —— 站立时脖子的高度），\n他们的位置点也相应更近 / 更远。");
             if(config.LeashScaleByBody) {
                 ImGui.SetNextItemWidth(Width);
-                changed |= ImGui.SliderFloat("Made for a neck at", ref config.LeashBodyHeight, 0.8f, 2f, "%.2f m");
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("Someone whose neck is this high gets the leash at its plain size (and the spots as set).");
+                changed |= ImGui.SliderFloat("基准脖高", ref config.LeashBodyHeight, 0.8f, 2f, "%.2f m");
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("脖子高度为此值的人拿到的锁链是原始大小（位置点也按设定值）。");
                 foreach(var line in plugin.leashLines)
                     ImGui.TextDisabled($"  {plugin.NameOf(line.Actor)}: {plugin.LeashBodyScaleKnown(line.Actor) * 100:0}%");
             }
             ImGui.SetNextItemWidth(Width);
-            changed |= ImGui.SliderFloat("Keep apart", ref config.LeashKeepApart, 0.2f, 1.2f, "%.2f m");
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("How close two leashed ones (or one and you) can stand - the rings' size.");
-            ImGui.TextDisabled(front ? "Angle: round from straight ahead of you, toward that hand's side (negative: past the front).\nDistance: how far out in front they're walked."
-                : "Angle: round from right behind you, toward that hand's side (negative: past behind).\nDistance: closer than it they stay put, further you pull them.");
+            changed |= ImGui.SliderFloat("保持间距", ref config.LeashKeepApart, 0.2f, 1.2f, "%.2f m");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("两个被牵者（或一个和你）能站多近 —— 即这些环的大小。");
+            ImGui.TextDisabled(front ? "角度：从你的正前方绕向那只手的一侧（负值：越过正前方）。\n距离：他们被牵引到你前方多远。"
+                : "角度：从你的正后方绕向那只手的一侧（负值：越过正后方）。\n距离：小于该值时他们原地不动，大于则被你拉过来。");
             plugin.leashSpotHovered = -1;
             var hovered = -1;
             if(ImGui.BeginTable("##leashspots", 3, ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.RowBg)) {
-                ImGui.TableSetupColumn("Spot", ImGuiTableColumnFlags.WidthFixed, 40);
-                ImGui.TableSetupColumn("Angle");
-                ImGui.TableSetupColumn("Distance");
+                ImGui.TableSetupColumn("位置", ImGuiTableColumnFlags.WidthFixed, 40);
+                ImGui.TableSetupColumn("角度");
+                ImGui.TableSetupColumn("距离");
                 ImGui.TableHeadersRow();
                 for(var i = 0; i < 6; i++) {
                     var side = i / 3;
@@ -747,7 +747,7 @@ public sealed partial class Plugin {
                     var rowHovered = ImGui.IsItemHovered();
                     ImGui.TableNextColumn();
                     ImGui.SetNextItemWidth(-1);
-                    changed |= ImGui.SliderFloat($"##angle{i}", ref angles[i], -90f, 180f, "%.0f deg");
+                    changed |= ImGui.SliderFloat($"##angle{i}", ref angles[i], -90f, 180f, "%.0f 度");
                     rowHovered |= ImGui.IsItemHovered() || ImGui.IsItemActive();
                     ImGui.TableNextColumn();
                     ImGui.SetNextItemWidth(-1);
@@ -761,21 +761,21 @@ public sealed partial class Plugin {
             var chain = 1.314f * config.LeashSize;
             for(var i = 0; i < 6; i++)
                 if(distances[i] > chain + 0.25f) {
-                    ImGui.TextColored(new Vector4(1f, 0.6f, 0.3f, 1f), $"Some spots are further than the chain reaches ({chain:0.00} m) - it'll stretch.");
+                    ImGui.TextColored(new Vector4(1f, 0.6f, 0.3f, 1f), $"有些挂点比链条能够到的还远（{chain:0.00} m）—— 会被拉长。");
                     break;
                 }
-            if(ImGui.Button("Left onto right")) {
+            if(ImGui.Button("左手的镜像到右手")) {
                 for(var i = 0; i < 3; i++) { angles[3 + i] = angles[i]; distances[3 + i] = distances[i]; }
                 changed = true;
             }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The right hand's spots made the mirror of the left's.");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("右手的位置点设为左手的镜像。");
             ImGui.SameLine();
-            if(ImGui.Button("Right onto left")) {
+            if(ImGui.Button("右手镜像到左手")) {
                 for(var i = 0; i < 3; i++) { angles[i] = angles[3 + i]; distances[i] = distances[3 + i]; }
                 changed = true;
             }
             ImGui.SameLine();
-            if(ImGui.Button("Reset##spots")) {
+            if(ImGui.Button("重置##spots")) {
                 if(front) {
                     config.LeashFrontAngle = new[] { 20f, 46f, 70f, 20f, 46f, 70f };
                     config.LeashFrontDistance = new[] { 1.45f, 1.20f, 1.58f, 1.45f, 1.20f, 1.58f };
@@ -785,11 +785,11 @@ public sealed partial class Plugin {
                 }
                 changed = true;
             }
-            if(ImGui.Button("Copy the numbers")) {
+            if(ImGui.Button("复制数值")) {
                 static string List(float[] v, string f) => string.Join(", ", Array.ConvertAll(v, x => x.ToString(f, System.Globalization.CultureInfo.InvariantCulture) + "f"));
                 ImGui.SetClipboardText($"LeashSpotAngle = {{ {List(config.LeashSpotAngle, "0")} }};\nLeashSpotDistance = {{ {List(config.LeashSpotDistance, "0.00")} }};\nLeashFrontAngle = {{ {List(config.LeashFrontAngle, "0")} }};\nLeashFrontDistance = {{ {List(config.LeashFrontDistance, "0.00")} }};\nLeashKeepApart = {config.LeashKeepApart.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}f;");
             }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("To the clipboard - paste them to me to make them the defaults.");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("复制到剪贴板 —— 粘贴给我就能把它们设为默认。");
             return changed;
         }
 
@@ -799,7 +799,7 @@ public sealed partial class Plugin {
         private bool SkinTuner(Settings config) {
             var changed = false;
             ImGui.SetNextItemWidth(Width);
-            if(ImGui.BeginCombo("Skin##tuneskin", LeashSkinName(tuneSkin))) {
+            if(ImGui.BeginCombo("皮肤##tuneskin", LeashSkinName(tuneSkin))) {
                 foreach(var (id, name, _) in LeashSkins) if(id != LeashSkinClassic && ImGui.Selectable(name, id == tuneSkin)) tuneSkin = id;
                 ImGui.EndCombo();
             }
@@ -808,42 +808,42 @@ public sealed partial class Plugin {
             var apply = false;
             void Done() { if(ImGui.IsItemDeactivatedAfterEdit()) apply = true; }
             ImGui.SetNextItemWidth(Width);
-            edited |= ImGui.ColorEdit3("Metal colour", ref look.Metal); Done();
+            edited |= ImGui.ColorEdit3("金属颜色", ref look.Metal); Done();
             ImGui.SetNextItemWidth(Width);
-            edited |= ImGui.SliderFloat("Metal roughness", ref look.MetalRough, 0.02f, 1f, "%.2f"); Done();
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Low: a sharp mirror shine; high: soft, brushed.");
+            edited |= ImGui.SliderFloat("金属粗糙度", ref look.MetalRough, 0.02f, 1f, "%.2f"); Done();
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("低：锐利的镜面反光；高：柔和的磨砂感。");
             ImGui.SetNextItemWidth(Width);
-            edited |= ImGui.SliderFloat("Metalness", ref look.Metalness, 0f, 1f, "%.2f"); Done();
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("1: all metal (its colour from reflections - darker where there's little to reflect);\nlower: some of its own colour lit too (brighter, less like metal).");
+            edited |= ImGui.SliderFloat("金属度", ref look.Metalness, 0f, 1f, "%.2f"); Done();
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("1：纯金属（颜色来自反射 —— 没什么可反射的地方更暗）；\n更低：自身颜色也会被照亮（更亮，不那么像金属）。");
             ImGui.SetNextItemWidth(Width);
-            edited |= ImGui.SliderFloat("Shine", ref look.Shine, 0f, 4f, "%.2f"); Done();
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("How bright its highlights are.");
+            edited |= ImGui.SliderFloat("高光", ref look.Shine, 0f, 4f, "%.2f"); Done();
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("高光有多亮。");
             ImGui.SetNextItemWidth(Width);
-            edited |= ImGui.SliderFloat("Glow", ref look.Glow, 0f, 0.5f, "%.3f"); Done();
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("A little light of its own (its colour) - lifts it out of the dark.");
+            edited |= ImGui.SliderFloat("自发光", ref look.Glow, 0f, 0.5f, "%.3f"); Done();
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("带一点自身的光（本体颜色）—— 让它在暗处也能看清。");
             ImGui.SetNextItemWidth(Width);
-            edited |= ImGui.ColorEdit3("Leather colour", ref look.Leather); Done();
+            edited |= ImGui.ColorEdit3("皮革颜色", ref look.Leather); Done();
             ImGui.SetNextItemWidth(Width);
-            edited |= ImGui.SliderFloat("Leather roughness", ref look.LeatherRough, 0.02f, 1f, "%.2f"); Done();
+            edited |= ImGui.SliderFloat("皮革粗糙度", ref look.LeatherRough, 0.02f, 1f, "%.2f"); Done();
             if(edited) {
                 config.LeashSkinLooks ??= new();
                 config.LeashSkinLooks[tuneSkin] = look;
                 changed = true;
             }
             if(apply) plugin.RefreshSkin(tuneSkin);
-            if(ImGui.Button("Back as it comes##skinreset")) {
+            if(ImGui.Button("恢复初始##skinreset")) {
                 config.LeashSkinLooks?.Remove(tuneSkin);
                 plugin.RefreshSkin(tuneSkin);
                 changed = true;
             }
             ImGui.SameLine();
-            if(ImGui.Button("Copy the numbers##skincopy")) {
+            if(ImGui.Button("复制数值##skincopy")) {
                 var ci = System.Globalization.CultureInfo.InvariantCulture;
                 string F(float v) => v.ToString("0.###", ci) + "f";
                 string V(Vector3 v) => $"new({F(v.X)}, {F(v.Y)}, {F(v.Z)})";
                 ImGui.SetClipboardText($"\"{tuneSkin}\" => new() {{ Metal = {V(look.Metal)}, MetalRough = {F(look.MetalRough)}, Metalness = {F(look.Metalness)}, Shine = {F(look.Shine)}, Glow = {F(look.Glow)}, Leather = {V(look.Leather)}, LeatherRough = {F(look.LeatherRough)} }},");
             }
-            ImGui.TextDisabled("Have a leash out in this skin to see it change.");
+            ImGui.TextDisabled("在此外观下拿着一条锁链才能看到变化。");
             return changed;
         }
 

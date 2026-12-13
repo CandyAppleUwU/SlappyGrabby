@@ -42,8 +42,8 @@ public sealed partial class Plugin {
         if(ended.Count == 0) return;
         var names = string.Join(", ", new HashSet<string>(ended));
         Say(selfMounted
-            ? $"[Slappy & Grabby] You got on a mount - let go of {names}."
-            : $"[Slappy & Grabby] {names} got on a mount - let go.");
+            ? $"[Slappy & Grabby] 你骑上了坐骑 —— 松开了 {names}。"
+            : $"[Slappy & Grabby] {names} 骑上了坐骑 —— 松开了。");
         Log.Warning($"[mount] let go on a mount ({(selfMounted ? "you" : "them")}): {string.Join(", ", ended)}");
     }
 }

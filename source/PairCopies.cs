@@ -22,7 +22,7 @@ public sealed partial class Plugin {
                 CloneSay($"Penumbra: copy (object {copyIndex}) linked to them (object {originalIndex}): {result}");
                 return;
             } catch(Exception) { }
-        CloneSay("couldn't link the copy to them in Penumbra (Penumbra missing?) - it may show without their mods");
+        CloneSay("无法在 Penumbra 里把复制体链接到他们（Penumbra 缺失？）—— 可能显示时没有他们的模组");
     }
 
     private readonly System.Collections.Generic.Dictionary<nint, string> bodyScales = new();   // (a pair's profile, by the real one)
@@ -254,7 +254,7 @@ public sealed partial class Plugin {
     }
 
     // ---- targeting a pair hidden behind their copy: the game's target circle / arrow off for the while (its own setting,
-    // as Simple Tweaks' "Hide Target Circle" does it) - put back as it was once you target anyone else
+    // as Simple Tweaks' "隐藏目标圈" does it) - put back as it was once you target anyone else
     private bool? targetCircleWas;
 
     private unsafe void UpdateTargetCircle() {

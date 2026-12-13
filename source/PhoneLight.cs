@@ -127,21 +127,21 @@ public sealed partial class Plugin {
             draw.AddCircleFilled(centre, r, ImGui.GetColorU32(fill), 32);
             DrawTorchIcon(draw, centre, r * 0.78f, on);
             if(hovered) ImGui.SetTooltip(phoneLightFailed
-                ? "The torch couldn't be made on this game version - it's off."
-                : $"Torch {(on ? "on" : "off")} - a light on the phone in Selfie / Back, lighting your face (only you see it).\nRight click: how bright, how far, its colour.");
+                ? "此游戏版本无法创建手电筒 —— 已关闭。"
+                : $"Torch {(on ? "已开" : "关闭")} —— 自拍 / 后摄时手机上的灯，照亮你的脸（只有你看得到）。\n右键：亮度、距离、颜色。");
             if(ImGui.BeginPopup("##phonelightset")) {
                 var changed = false;
                 ImGui.SetNextItemWidth(160 * scale);
-                changed |= ImGui.SliderFloat("Brightness##plb", ref config.PhoneLightBrightness, 0f, 1.5f, "%.2f");
+                changed |= ImGui.SliderFloat("亮度##plb", ref config.PhoneLightBrightness, 0f, 1.5f, "%.2f");
                 ImGui.SetNextItemWidth(160 * scale);
-                changed |= ImGui.SliderFloat("Reach##plr", ref config.PhoneLightRange, 0.3f, 5f, "%.2f m");
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("How far the light reaches (times your character's size).");
+                changed |= ImGui.SliderFloat("照射距离##plr", ref config.PhoneLightRange, 0.3f, 5f, "%.2f m");
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("光照能照多远（乘以角色体型）。");
                 ImGui.SetNextItemWidth(160 * scale);
-                changed |= ImGui.SliderFloat("Out from the lens##plo", ref config.PhoneLightOut, 0f, 0.5f, "%.2f m");
-                if(ImGui.IsItemHovered()) ImGui.SetTooltip("Moved from the camera toward your face (Back: the way it looks) - more: less on the hand holding it.");
+                changed |= ImGui.SliderFloat("从镜头向外##plo", ref config.PhoneLightOut, 0f, 0.5f, "%.2f m");
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("从镜头朝你的脸移动（背面：朝视线方向）—— 更多：拿手机的手上更少。");
                 var colour = config.PhoneLightColour;
-                if(ImGui.ColorEdit3("Colour##plc", ref colour, ImGuiColorEditFlags.NoInputs)) { config.PhoneLightColour = colour; changed = true; }
-                if(ImGui.Button("Reset##plreset")) {
+                if(ImGui.ColorEdit3("颜色##plc", ref colour, ImGuiColorEditFlags.NoInputs)) { config.PhoneLightColour = colour; changed = true; }
+                if(ImGui.Button("重置##plreset")) {
                     var d = new Settings();
                     config.PhoneLightBrightness = d.PhoneLightBrightness;
                     config.PhoneLightRange = d.PhoneLightRange;

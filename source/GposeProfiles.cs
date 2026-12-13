@@ -7,7 +7,7 @@ using Dalamud.Bindings.ImGui;
 
 namespace GrabbySlappy;
 
-// GPose: each actor there its own DPS settings - picked at the top of the DPS settings window ("Editing: You / ..."),
+// GPose: each actor there its own DPS settings - picked at the top of the DPS settings window ("编辑中：你 / ……"),
 // each starting as a copy of yours. Shown on that actor as a pair's are: their settings put in the same form a pair's
 // plugin sends (StyleFor) - so everything that goes by a pair's settings goes by these. Forgotten when GPose ends; the
 // preset bar saves and loads them like your own (while that actor's picked).
@@ -89,16 +89,16 @@ public sealed partial class Plugin {
     /// <summary>/slappy test gpose: whose DPS settings are whose, said in chat - each actor, the one being edited, a few
     /// of each one's settings (and which settings object - the same number twice: the same settings).</summary>
     internal void GposeSettingsDebug() {
-        if(!Client.IsGPosing) { Chat.Print("[Slappy & Grabby] not in GPose"); return; }
+        if(!Client.IsGPosing) { Chat.Print("[Slappy & Grabby] 当前不在 GPose 中"); return; }
         static string Of(Settings s) =>
-            $"#{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(s) % 10000} moans {(s.MoanOn ? "on" : "off")} v{s.MoanVoice}, plap {s.PlapSound}, cum ({s.CumColor.X:0.00},{s.CumColor.Y:0.00},{s.CumColor.Z:0.00}), dyn.penis {(s.PenisRests ? "on" : "off")}, jiggle {string.Join("", Array.ConvertAll(s.JiggleOn ?? Array.Empty<bool>(), b => b ? "1" : "0"))}";
+            $"#{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(s) % 10000} moans {(s.MoanOn ? "已开" : "关闭")} v{s.MoanVoice}, plap {s.PlapSound}, cum ({s.CumColor.X:0.00},{s.CumColor.Y:0.00},{s.CumColor.Z:0.00}), dyn.penis {(s.PenisRests ? "已开" : "关闭")}, jiggle {string.Join("", Array.ConvertAll(s.JiggleOn ?? Array.Empty<bool>(), b => b ? "1" : "0"))}";
         var target = Targets.GPoseTarget?.Address ?? 0;
         Chat.Print($"[gpose] you: {Of(mainConfig)}");
         Chat.Print($"[gpose] editing: {(gposeEditing == 0 ? "you" : GposeActorName(gposeEditing))}, GPose target: {(target == 0 ? "none" : GposeActorName(target))}");
         foreach(var o in Objects) {
             if(o.ObjectIndex < 200 || o is not Dalamud.Game.ClientState.Objects.Types.ICharacter) continue;
             var a = o.Address;
-            var own = gposeSettings.TryGetValue(a, out var s) ? Of(s) : "no settings of its own (yours / none)";
+            var own = gposeSettings.TryGetValue(a, out var s) ? Of(s) : "它自己没有设置（你的 / 无）";
             Chat.Print($"[gpose] {o.ObjectIndex} {GposeActorName(a)}{(GposeSelf(a) ? " (you)" : "")}{(a == gposeEditing ? " [editing]" : "")}: {own}{(gposeStyles.ContainsKey(a) ? "" : (gposeSettings.ContainsKey(a) ? " - NOT APPLIED" : ""))}");
         }
     }
@@ -174,11 +174,11 @@ public sealed partial class Plugin {
         var actors = DpsPoseActors();
         string NameHere(nint who) { foreach(var (address, name) in actors) if(address == who) return name; return NameOf(who); }
         if(gposeEditing != 0 && !actors.Any(a => a.Address == gposeEditing)) gposeEditing = 0;
-        ImGui.TextUnformatted("Editing:");
+        ImGui.TextUnformatted("正在编辑：");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(220 * scale);
-        if(ImGui.BeginCombo("##gposeediting", gposeEditing == 0 ? "You" : NameHere(gposeEditing) + (gposeSettings.ContainsKey(gposeEditing) ? "" : " (yours)"))) {
-            if(ImGui.Selectable("You", gposeEditing == 0)) gposeEditing = 0;
+        if(ImGui.BeginCombo("##gposeediting", gposeEditing == 0 ? "你" : NameHere(gposeEditing) + (gposeSettings.ContainsKey(gposeEditing) ? "" : " （你的）"))) {
+            if(ImGui.Selectable("你", gposeEditing == 0)) gposeEditing = 0;
             foreach(var (address, name) in actors)
                 if(ImGui.Selectable($"{name}{(gposeSettings.ContainsKey(address) ? " *" : "")}##gposeactor{address}", gposeEditing == address)) {
                     gposeEditing = address;
@@ -186,11 +186,11 @@ public sealed partial class Plugin {
                 }
             ImGui.EndCombo();
         }
-        if(ImGui.IsItemHovered()) ImGui.SetTooltip("GPose only: yours and each actor's DPS settings - changes here are put back when GPose ends.\nSave them with the preset bar while they're picked.");
+        if(ImGui.IsItemHovered()) ImGui.SetTooltip("仅拍照模式：你和每个角色的 DPS 设置——这里的改动会在拍照结束时还原。\n选中时用预设栏保存。");
         if(gposeEditing != 0 && gposeSettings.ContainsKey(gposeEditing)) {
             ImGui.SameLine();
-            if(ImGui.Button("Same as mine##gposereset")) { gposeSettings[gposeEditing] = CopyOfMySettings(); RebuildStyle(gposeEditing); }
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("This actor's settings made a copy of yours again.");
+            if(ImGui.Button("与我相同##gposereset")) { gposeSettings[gposeEditing] = CopyOfMySettings(); RebuildStyle(gposeEditing); }
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("该角色的设置又复制了一份你的。");
         }
         ImGui.Spacing();
     }

@@ -61,7 +61,7 @@ public sealed partial class Plugin {
         int left;
         lock(heldLock) left = held.Count;
         if(left == 0 && frozen == 0) { setPositionHook?.Disable(); setRotationHook?.Disable(); }
-        CloneSay("let go of a held real character - the game has them again");
+        CloneSay("松开被抱住的真实角色 —— 交还给游戏控制");
     }
 
     private unsafe bool EnsureHoldHooks() {
@@ -70,12 +70,12 @@ public sealed partial class Plugin {
             setRotationHook ??= Interop.HookFromAddress<SetRotationDelegate>((nint)GameObjectStruct.Addresses.SetRotation.Value, SetRotationDetour);
             return true;
         } catch(Exception ex) {
-            Log.Error(ex, "Couldn't hook set position / rotation - pairs shown as copies instead.");
+            Log.Error(ex, "无法挂钩位置 / 朝向设置 —— 配对对象改为以复制体显示。");
             return false;
         }
     }
 
-    /// <summary>The game's "set position": for one held, kept aside (unless it's us placing them).</summary>
+    /// <summary>The game's "设定位置": for one held, kept aside (unless it's us placing them).</summary>
     private unsafe bool HeldSetPosition(GameObjectStruct* obj, float x, float y, float z) {
         HeldOne? h;
         lock(heldLock) if(!held.TryGetValue((nint)obj, out h)) return false;

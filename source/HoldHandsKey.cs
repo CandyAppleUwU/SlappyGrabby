@@ -47,7 +47,7 @@ public sealed partial class Plugin {
         if(AnyHandHeld()) {
             foreach(var h in hands) if(h is { Releasing: false, Leash: false } && ZoneDef.All[h.Zone].Kind == ZoneKind.Hand) h.Releasing = true;
             Log.Warning("[hold hands] toggle: nobody targeted - let go of everyone");
-        } else Say("[Slappy & Grabby] target someone within 5 m to hold hands with.");
+        } else Say("[Slappy & Grabby] 选中 5 米内的人来牵手。");
         holdHandsMode.On = false;
         holdHandsCommand = false;
     }
@@ -60,7 +60,7 @@ public sealed partial class Plugin {
     /// <summary>/slappy yank: a yank on your target's leash - or, no target on one, the first one on your leash.</summary>
     private void YankCommand() {
         if(Objects.LocalPlayer is not { } self) return;
-        if(leashLines.Count == 0) { Say("[Slappy & Grabby] nobody's on your leash."); return; }
+        if(leashLines.Count == 0) { Say("[Slappy & Grabby] 你的锁链上没有人。"); return; }
         var who = leashLines[0].Actor;
         if(Targets.Target is { } target) {
             var real = PairOfCopy(target.Address) is var r and not 0 ? r : target.Address;
@@ -101,7 +101,7 @@ public sealed partial class Plugin {
             var pick = PickHoldHands(self);
             // (on toggle, with nobody in range: it doesn't go on at all)
             if(pick == 0) {
-                Say("[Slappy & Grabby] target someone within 5 m to hold hands with.");
+                Say("[Slappy & Grabby] 选中 5 米内的人来牵手。");
                 holdHandsCommand = false;
                 holdHandsMode.On = false;
                 Log.Warning("[hold hands] toggle: nobody to hold hands with in 5 m - stays off");
@@ -114,7 +114,7 @@ public sealed partial class Plugin {
             // (the leash carried: the key clips it on them instead - let go of the key, it's unclipped, back in your hands)
             if(leashCarry && pick != 0 && !MyLeashOn(pick)) { StartLeashReach(pick); return; }
             if(pick != 0 && RemoteFor(pick) is { } askedPair && !HandsAgreed(askedPair))
-                Say($"[Slappy & Grabby] asked {NameOf(pick)} to hold hands - waiting for them to accept.");
+                Say($"[Slappy & Grabby] 已向 {NameOf(pick)} 请求牵手 —— 等待对方同意。");
             Log.Warning(holdHandsWith == 0 ? "[hold hands] key held - nobody to hold hands with in 5 m"
                 : $"[hold hands] key held - holding hands with {NameOf(holdHandsWith)}");
         }

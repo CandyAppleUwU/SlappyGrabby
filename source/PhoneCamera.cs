@@ -4,7 +4,7 @@ using Dalamud.Hooking;
 
 namespace GrabbySlappy;
 
-// The phone's camera. The game's camera orbits a point (where it "looks at") at its zoom distance, turned as you turn
+// The phone's camera. The game's camera orbits a point (where it "看向") at its zoom distance, turned as you turn
 // it. With the phone up that point is ours (the camera's "get position" - its 17th virtual function, as Cammy's free cam
 // sets it): Selfie - your face, the zoom your arm's length: the camera sits out where you've turned it, on the phone
 // (the arm holds it there), looking at you. Back - the selfie turned round: the camera on the phone held out in front,
@@ -21,7 +21,7 @@ public sealed partial class Plugin {
     private volatile bool phonePivotKnown;
     private volatile float phoneBackZoom;             // (back camera: how far behind the point it orbits - that point's out in front of the lens)
     // the game lifts what its camera looks at above the point we give it - by more the taller the character (its own
-    // "look at the head" height): measured (where it looks vs what we gave it) and taken off, so it orbits the face itself
+    // "看向头部" height): measured (where it looks vs what we gave it) and taken off, so it orbits the face itself
     private volatile float phoneLift;                 // (how much the game adds on top - eased)
     private float phoneSentY = float.NaN;             // (the height we gave it last, to measure against)
     // the game's own "look at" height over your character (taller: higher - and Cammy's Look at Height Offset sets it):
@@ -109,7 +109,7 @@ public sealed partial class Plugin {
 
     internal static readonly string[] RaceNames = { "?", "Hyur", "Elezen", "Lalafell", "Miqo'te", "Roegadyn", "Au Ra", "Hrothgar", "Viera" };
 
-    /// <summary>A character's race and body as drawn (Glamourer / Mare's look, not their settings): "Viera F", "Hrothgar M"...
+    /// <summary>A character's race and body as drawn (Glamourer / Mare's look, not their settings): "Viera F", "硌狮族 男"...
     /// - the key for the per-race camera nudge. Null: not drawn as a person.</summary>
     internal static unsafe string? DrawnRaceKey(nint actor) {
         if(actor == 0) return null;

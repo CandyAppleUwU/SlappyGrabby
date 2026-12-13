@@ -38,14 +38,14 @@ public sealed partial class Plugin {
         if(!kissMode) { KissButton(lipKey); return; }
         var open = true;
         ImGui.SetNextWindowPos(ImGuiHelpers.MainViewport.Pos + new Vector2(60, 240) * UiScale, ImGuiCond.FirstUseEver);
-        if(ImGui.Begin("Kissing###GrabbySlappyKiss", ref open, Zoom.Flags(ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoFocusOnAppearing))) kissZoom.Run(this, () => {
+        if(ImGui.Begin("亲吻###GrabbySlappyKiss", ref open, Zoom.Flags(ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoFocusOnAppearing))) kissZoom.Run(this, () => {
             var now = Math.Clamp(config.KissSounds, 0, KissPacks.Length);
             var picked = now;
             for(var i = 0; i < KissPacks.Length; i++) if(ImGui.RadioButton(KissPacks[i].Name + "##kisssounds", now == i + 1)) picked = i + 1;
-            if(ImGui.RadioButton("No sound##kisssounds", now == 0)) picked = 0;
-            if(ImGui.Checkbox("Crouch and kneel##kisscrouch", ref config.KissCrouch)) Save();
+            if(ImGui.RadioButton("无声##kisssounds", now == 0)) picked = 0;
+            if(ImGui.Checkbox("蹲下和跪下##kisscrouch", ref config.KissCrouch)) Save();
             ImGui.Separator();
-            ImGui.Button("Kiss their lips (hold)##kisslips");
+            ImGui.Button("亲吻他们的嘴唇（按住）##kisslips");
             KissButton(ImGui.IsItemActive() || lipKey);
             if(picked != config.KissSounds) {
                 config.KissSounds = picked;
@@ -97,13 +97,13 @@ public sealed partial class Plugin {
     internal void KissTargetCommand() {
         if(kissTimedOn != 0) { kissTimedOn = 0; return; }
         if(Objects.LocalPlayer is not { } self) return;
-        if(!config.Enabled) { Say("[Slappy & Grabby] the plugin's turned off."); return; }
-        if(SelfLalafell) { Say("[Slappy & Grabby] kissing isn't available for Lalafell."); return; }
-        if(Targets.Target is not { } target) { Say("[Slappy & Grabby] target someone right by you to kiss them."); return; }
+        if(!config.Enabled) { Say("[Slappy & Grabby] 插件已关闭。"); return; }
+        if(SelfLalafell) { Say("[Slappy & Grabby] 拉拉肥无法使用亲吻。"); return; }
+        if(Targets.Target is not { } target) { Say("[Slappy & Grabby] 选中紧挨着你的人来亲吻。"); return; }
         if(!KissAllowed(target, self)) {
             Say(Vector3.Distance(self.Position, target.Position) > KissWithin
-                ? "[Slappy & Grabby] get right by them to kiss them."
-                : "[Slappy & Grabby] you can't kiss them - a player needs to be your pair (and not have just said no).");
+                ? "[Slappy & Grabby] 先凑到对方身边才能亲吻。"
+                : "[Slappy & Grabby] 亲不到对方 —— 其他玩家需要是你的配对对象（而且没有刚拒绝过）。");
             return;
         }
         kissTimedOn = target.Address;
@@ -117,14 +117,14 @@ public sealed partial class Plugin {
         if(kissTimedOn == 0) return false;
         var now = DateTime.UtcNow;
         if(!ObjectAlive(kissTimedOn) || now > kissTimedEnd || (kissTimedEnd == DateTime.MaxValue && now > kissTimedWait)) {
-            if(kissTimedEnd == DateTime.MaxValue && now > kissTimedWait) Say("[Slappy & Grabby] no answer to the kiss.");
+            if(kissTimedEnd == DateTime.MaxValue && now > kissTimedWait) Say("[Slappy & Grabby] 对亲吻没有回应。");
             kissTimedOn = 0;
             return false;
         }
         // (a pair's yes only comes back once the lips go for them - not met after a moment: they're being asked)
         if(!kissTimedSaid && kissTimedEnd == DateTime.MaxValue && now > kissTimedWait.AddSeconds(1.5 - KissTimedAsk)) {
             kissTimedSaid = true;
-            if(RemoteFor(kissTimedOn) != null) Say($"[Slappy & Grabby] asking {NameOf(kissTimedOn)} for a kiss...");
+            if(RemoteFor(kissTimedOn) != null) Say($"[Slappy & Grabby] 正在向 {NameOf(kissTimedOn)} 请求亲吻……");
         }
         return true;
     }
@@ -177,8 +177,8 @@ public sealed partial class Plugin {
         kissByButton = false;
         kissLocked = kissHeldDown = false;
         Say(kissMode
-            ? $"[Slappy & Grabby] kissing on: hold {ComboLabel(config.GroupKey)} and the left mouse button on someone right by you (the middle button slides; {ComboLabel(config.Key)} still grabs). /slappy kiss again: off."
-            : "[Slappy & Grabby] kissing off.");
+            ? $"[Slappy & Grabby] 亲吻已开启：按住 {ComboLabel(config.GroupKey)} 并对紧挨着你的人点左键（中键滑动；{ComboLabel(config.Key)} 仍是抓取）。再次 /slappy kiss：关闭。"
+            : "[Slappy & Grabby] 亲吻已关闭。");
     }
 
     /// <summary>The grab key's held, kissing on: the mouse held down on someone's skin - your lips go there.</summary>
@@ -298,7 +298,7 @@ public sealed partial class Plugin {
             else if(theirs.KissDenies.Contains(mine)) {
                 kissNoFrom[theirs.Uid] = now.AddSeconds(20);
                 kissMine = null; kissLocked = false; kissByButton = false; kissTilt = default; kissTimedOn = 0; lipKissOn = false;
-                Say($"[Slappy & Grabby] {NameOf(mineNow.Actor)} said no to the kiss.");
+                Say($"[Slappy & Grabby] {NameOf(mineNow.Actor)} 拒绝亲吻。");
             } else if(theirs.KissAccepts.Contains(mine)) (all ??= new()).Add((kisser, mineNow.Actor, mineNow.Vertex, kissTilt, KissHow));
         }
         foreach(var remote in remotes.Values) {
@@ -352,13 +352,13 @@ public sealed partial class Plugin {
         if(!ImGui.Begin("##kissprompt", flags)) { ImGui.End(); return; }
         ImGui.TextColored(new Vector4(1f, 0.6f, 0.85f, 1f), name);
         ImGui.SameLine(0, 4);
-        ImGui.TextUnformatted("wants to kiss you.");
+        ImGui.TextUnformatted("想亲吻你。");
         ImGui.Spacing();
         var width = 120 * UiScale;
         var row = width * 3 + ImGui.GetStyle().ItemSpacing.X * 2;
         var free = ImGui.GetContentRegionAvail().X - row;
         if(free > 0) ImGui.SetCursorPosX(ImGui.GetCursorPosX() + free / 2);
-        if(ImGui.Button("Accept Always", new Vector2(width, 0))) {
+        if(ImGui.Button("始终接受", new Vector2(width, 0))) {
             if(config.SyncPairs.Find(p => p.Uid == kissAsking) is { } pair) pair.KissOk = true;
             else if(AutoPrefMakeForUid(kissAsking, name) is { } auto) auto.KissOk = true;
             else kissOnce[kissAsking] = DateTime.UtcNow.AddMinutes(10);
@@ -366,9 +366,9 @@ public sealed partial class Plugin {
             kissAsking = string.Empty;
         }
         ImGui.SameLine();
-        if(ImGui.Button("Accept Once", new Vector2(width, 0))) { kissOnce[kissAsking] = DateTime.UtcNow.AddMinutes(10); kissAsking = string.Empty; }
+        if(ImGui.Button("接受一次", new Vector2(width, 0))) { kissOnce[kissAsking] = DateTime.UtcNow.AddMinutes(10); kissAsking = string.Empty; }
         ImGui.SameLine();
-        if(ImGui.Button("Deny", new Vector2(width, 0))) { kissDenied[kissAsking] = DateTime.UtcNow.AddSeconds(20); kissAsking = string.Empty; }
+        if(ImGui.Button("拒绝", new Vector2(width, 0))) { kissDenied[kissAsking] = DateTime.UtcNow.AddSeconds(20); kissAsking = string.Empty; }
         ImGui.End();
     }
 
@@ -606,10 +606,10 @@ public sealed partial class Plugin {
         kissPosed = KissLean(kisser, kissSpotWorld, normal == Vector3.Zero ? Vector3.Zero : Vector3.Transform(normal, tTurn), w, tilt, 1f, legs);
     }
 
-    // ---- mouth to mouth, shared out by height (the "lips - height difference" simulation): where the two mouths meet is
+    // ---- mouth to mouth, shared out by height (the "嘴唇——身高差" simulation): where the two mouths meet is
     // looked for - a handful of heights between them as they stand, a little nearer one or the other - and the one that's
     // the least strain on the two bodies together taken. The shorter may go up on tiptoes, the taller down on bent knees
-    // (or kneeling, a long way taller); each one's legs only if their own "crouch and kneel" is on. Worked out once for
+    // (or kneeling, a long way taller); each one's legs only if their own "蹲下与跪下" is on. Worked out once for
     // where the two stand; side on, on each body's own lengths.
     private readonly Dictionary<nint, int> kissLegTargets = new();   // (whose legs a kiss on them has - and the frame)
     private readonly Dictionary<nint, (nint Target, Vector3 Mine, Vector3 Theirs, int Frame, bool Legs, bool Ok, KissShared Found, int Made)> kissShares = new();

@@ -10,7 +10,7 @@ namespace GrabbySlappy;
 
 // The eyes on the phone: the game's own look-at (what turns characters' eyes toward things) told to look at the phone,
 // for whoever has one up - the eyes move as the game moves them (the eye bones turned by hand were put back by it).
-// Found as Brio finds it (its GPose "look at camera"): the look-at update, and the loop that runs it for each character.
+// Found as Brio finds it (its GPose "看向镜头"): the look-at update, and the loop that runs it for each character.
 public sealed partial class Plugin {
     private const string LookAtUpdateSignature = "E8 ?? ?? ?? ?? 8B D7 48 8B CB E8 ?? ?? ?? ?? 41 ?? ?? 8B D7 48 ?? ?? 48 ?? ?? ?? ?? 48 83 ?? ?? 5F";
     private const string LookAtLoopSignature = "E8 ?? ?? ?? ?? 48 83 C3 08 48 83 EF 01 75 CF 48 ?? ?? ?? ?? 48";

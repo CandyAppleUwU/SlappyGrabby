@@ -82,7 +82,7 @@ public sealed partial class Plugin {
                 leashWheelAt = DateTime.UtcNow;   // (the camera's zoom put back meanwhile - the game zooms on the wheel too)
                 KeepCameraZoom(false);
             }
-            var label = $"{NameOf(line.Actor)}'s clip: {line.SpotOut * 100:0} cm out  (Ctrl + wheel)";
+            var label = $"{NameOf(line.Actor)} 的挂点外移：{line.SpotOut * 100:0} cm  （Ctrl + 滚轮）";
             var labelAt = mouse + new Vector2(16, -18) * UiScale;
             ImGui.GetForegroundDrawList().AddText(labelAt + new Vector2(1, 1), 0xE0000000, label);
             ImGui.GetForegroundDrawList().AddText(labelAt, 0xFFFFFFFF, label);

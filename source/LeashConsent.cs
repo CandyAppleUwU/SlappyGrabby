@@ -33,7 +33,7 @@ public sealed partial class Plugin {
     private readonly Dictionary<string, DateTime> leashDenied = new();      // denied - not asked again till then
     private readonly Dictionary<string, DateTime> leashOnAt = new();        // (their leash last on you, for "once")
     private string leashAsking = string.Empty;                              // the pair being asked about now
-    private readonly HashSet<nint> leashWaitSaid = new();                   // (your leash on a pair: "waiting for them" said)
+    private readonly HashSet<nint> leashWaitSaid = new();                   // (your leash on a pair: "等待对方" said)
 
     /// <summary>This pair's grabs and slaps on you are taken (their Touch tick - on unless you took it off).</summary>
     private bool PairTouchAllowed(string uid) {
@@ -119,7 +119,7 @@ public sealed partial class Plugin {
             Log.Warning($"[leash] pair {remote.Uid} accepted your leash");
             foreach(var line in leashLines)
                 if(remote.Owner != 0 && RemoteFor(line.Actor) == remote && leashWaitSaid.Remove(line.Actor))
-                    Say($"[Slappy & Grabby] {NameOf(line.Actor)} accepted your leash.");
+                    Say($"[Slappy & Grabby] {NameOf(line.Actor)} 接受了你的锁链。");
         }
         remote.LeashAcceptsMe = accepts;
         var denies = Lists(d, "ln", syncUid);
@@ -128,7 +128,7 @@ public sealed partial class Plugin {
             Log.Warning($"[leash] pair {remote.Uid} denied your leash - taking it off");
             foreach(var line in leashLines.ToList())
                 if(RemoteFor(line.Actor) == remote) {
-                    Say($"[Slappy & Grabby] {NameOf(line.Actor)} said no to your leash.");
+                    Say($"[Slappy & Grabby] {NameOf(line.Actor)} 拒绝了你的锁链。");
                     TakeLeashOff(line, quiet: true);
                 }
         }
@@ -175,13 +175,13 @@ public sealed partial class Plugin {
         if(!ImGui.Begin("##leashprompt", flags)) { ImGui.End(); return; }
         ImGui.TextColored(new Vector4(1f, 0.6f, 0.85f, 1f), name);
         ImGui.SameLine(0, 4);
-        ImGui.TextUnformatted($"wants to put you on their {what} - on it they walk your character (/slappy unleash slips it off).");
+        ImGui.TextUnformatted($"想把你挂到他们的 {what} 上 —— 挂上后他们会带着你的角色走（/slappy unleash 可以卸下）。");
         ImGui.Spacing();
         var width = 120 * UiScale;
         var row = width * 3 + ImGui.GetStyle().ItemSpacing.X * 2;
         var free = ImGui.GetContentRegionAvail().X - row;
         if(free > 0) ImGui.SetCursorPosX(ImGui.GetCursorPosX() + free / 2);
-        if(ImGui.Button("Accept Always", new Vector2(width, 0))) {
+        if(ImGui.Button("始终接受", new Vector2(width, 0))) {
             // (a pair: its Leash tick; an auto pair: theirs - in the Auto-Pairs list)
             if(config.SyncPairs.FirstOrDefault(p => p.Uid == leashAsking) is { } pair) pair.LeashOk = true;
             else if(AutoPrefMakeForUid(leashAsking, name) is { } auto) auto.LeashOk = true;
@@ -191,14 +191,14 @@ public sealed partial class Plugin {
             leashAsking = string.Empty;
         }
         ImGui.SameLine();
-        if(ImGui.Button("Accept Once", new Vector2(width, 0))) {
+        if(ImGui.Button("接受一次", new Vector2(width, 0))) {
             leashOnce.Add(leashAsking);
             leashOnAt[leashAsking] = DateTime.UtcNow;
             Log.Warning($"[leash] {name}: accepted once");
             leashAsking = string.Empty;
         }
         ImGui.SameLine();
-        if(ImGui.Button("Deny", new Vector2(width, 0))) {
+        if(ImGui.Button("拒绝", new Vector2(width, 0))) {
             leashDenied[leashAsking] = DateTime.UtcNow.AddSeconds(15);
             Log.Warning($"[leash] {name}: denied");
             leashAsking = string.Empty;
@@ -209,6 +209,6 @@ public sealed partial class Plugin {
     /// <summary>Your leash just clipped on a pair who hasn't accepted yet: say so.</summary>
     private void SayLeashWaiting(nint who) {
         if(LeashAcceptedBy(who) || RemoteFor(who) == null || !leashWaitSaid.Add(who)) return;
-        Say($"[Slappy & Grabby] asked {NameOf(who)} - waiting for them to accept your leash.");
+        Say($"[Slappy & Grabby] 已向 {NameOf(who)} 请求 —— 等待对方接受你的锁链。");
     }
 }

@@ -26,14 +26,14 @@ public sealed partial class Plugin {
         if(faceRecord == null) {
             try {
                 faceRecord = new StreamWriter(FaceRecordFile, append: true, Encoding.UTF8, 1 << 16);
-            } catch(Exception e) { Say($"[Slappy & Grabby] face record: couldn't open the file - {e.Message}"); return; }
+            } catch(Exception e) { Say($"[Slappy & Grabby] 表情记录：打不开文件 —— {e.Message}"); return; }
             faceRecordSkeletons.Clear();
             faceRecordFrames = 0;
             faceRecordBytes = new FileInfo(FaceRecordFile).Length;
             faceRecordNamed.Clear();
             faceRecordStarted = clock.Elapsed.TotalSeconds;
             faceRecord.WriteLine("{\"session\":\"" + DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) + "\"}");
-            Say("[Slappy & Grabby] face record on: your face and body - and your target's, if you've one - are written down 20 times a second. /slappy face record again: stop.");
+            Say("[Slappy & Grabby] 表情记录已开启：你的面部与身体 —— 以及你的目标（若有）—— 每秒记录 20 次。再次 /slappy face record：停止。");
             return;
         }
         FaceRecordStop($"{faceRecordFrames} frames written to face_record.jsonl in the plugin's folder.");
@@ -42,7 +42,7 @@ public sealed partial class Plugin {
     private void FaceRecordStop(string what) {
         try { faceRecord?.Flush(); faceRecord?.Dispose(); } catch(Exception) { }
         faceRecord = null;
-        Say($"[Slappy & Grabby] face record off: {what}");
+        Say($"[Slappy & Grabby] 表情记录已关闭：{what}");
     }
 
     // (the body's bones noted with the face: where each is in the character's own space - turn and place)

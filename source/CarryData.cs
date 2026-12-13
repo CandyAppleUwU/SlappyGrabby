@@ -5,7 +5,7 @@ namespace GrabbySlappy;
 
 /// <summary>Ways of carrying someone: each solved twice - the carrier the same size as the carried one, and 1.3x.</summary>
 internal static class CarryData {
-    internal static readonly string[] Names = { "bridal carry", "piggyback", "lifted in front, legs round the waist", "over the shoulder", "right under arm", "by the legs, down the back", "dragged by the leg", "on the shoulders", "left under arm" };
+    internal static readonly string[] Names = { "公主抱", "背驮", "正面抱起，双腿绕腰", "扛在肩上", "右腋下夹抱", "抓腿，背在背后", "拖腿", "扛在肩上", "左腋下夹抱" };
 
     /// <summary>The body joints the poses turn (each: its turn against its parent, as a change from the rest pose, in model axes).</summary>
     internal static readonly string[] Bones = { "n_hara", "j_kosi", "j_sebo_a", "j_sebo_b", "j_sebo_c", "j_kubi", "j_kao", "j_sako_l", "j_ude_a_l", "j_ude_b_l", "j_te_l", "j_asi_a_l", "j_asi_b_l", "j_asi_c_l", "j_asi_d_l", "j_sako_r", "j_ude_a_r", "j_ude_b_r", "j_te_r", "j_asi_a_r", "j_asi_b_r", "j_asi_c_r", "j_asi_d_r" };
@@ -179,7 +179,7 @@ internal static class CarryData {
                 CarriedFingers = new Quaternion[]?[] { new Quaternion[] { new(-0.0046f, -0.0046f, -0.3944f, 0.9189f), new(0.0094f, 0.0095f, 0.8061f, -0.5916f), new(0.0111f, 0.0112f, 0.9511f, -0.3085f), new(-0.0044f, -0.0045f, -0.3797f, 0.9251f), new(0.0092f, 0.0092f, 0.7852f, -0.619f), new(0.011f, 0.011f, 0.936f, -0.3516f), new(-0.0043f, -0.0043f, -0.3657f, 0.9307f), new(0.009f, 0.009f, 0.7647f, -0.6442f), new(0.0108f, 0.0108f, 0.9201f, -0.3914f), new(-0.004f, -0.004f, -0.3403f, 0.9403f), new(0.0085f, 0.0085f, 0.7255f, -0.6881f), new(0.0104f, 0.0104f, 0.8869f, -0.4618f), new(-0.1892f, 0.175f, -0.0235f, 0.9659f), new(-0.1676f, 0.1265f, -0.0923f, 0.9733f) }, new Quaternion[] { new(-0.0043f, 0.0043f, 0.3692f, 0.9293f), new(-0.009f, 0.009f, 0.7699f, 0.638f), new(-0.0108f, 0.0108f, 0.9242f, 0.3815f), new(-0.0045f, 0.0045f, 0.3849f, 0.923f), new(-0.0093f, 0.0093f, 0.7927f, 0.6094f), new(-0.0111f, 0.0111f, 0.9416f, 0.3365f), new(-0.0047f, 0.0047f, 0.4021f, 0.9156f), new(-0.0096f, 0.0096f, 0.8168f, 0.5768f), new(-0.0112f, 0.0112f, 0.9583f, 0.2855f), new(-0.0046f, 0.0046f, 0.3952f, 0.9186f), new(-0.0095f, 0.0095f, 0.8073f, 0.59f), new(-0.0112f, 0.0112f, 0.9519f, 0.306f), new(-0.2974f, -0.275f, 0.0369f, 0.9135f), new(-0.2848f, -0.2197f, 0.1017f, 0.9275f) } },
                 CarrierFingers = new Quaternion[]?[] { null, null } } },
         // on the shoulders: put together by hand (not solved like the rest) - the rider sat astride the carrier's neck, thighs forward over the
-        // shoulders, shins down the chest; their arms left as the game has them; the carrier's arms: the ones that hold the calves in "by the legs"
+        // shoulders, shins down the chest; their arms left as the game has them; the carrier's arms: the ones that hold the calves in "抓腿"
         new[] {
             new Pose {
                 HoldJoint = new[] { "j_asi_c_l", "j_asi_c_r" }, HoldAt = new Vector3[] { new(0.067f, -0.2004f, -0.0327f), new(-0.067f, -0.2004f, -0.0327f) },

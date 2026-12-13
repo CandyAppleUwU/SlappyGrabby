@@ -21,13 +21,13 @@ public sealed partial class Plugin {
 
     // (the start of a climax: from where it's going, speeding up - no pauses - to coming, resting, and back at it)
     private static readonly SeqPart[] TestSequence = {
-        new() { Name = "Speeding up", Length = 4, From = 1.0f, To = 1.3f, Mood = 0.45f, Moans = 1.2f },
+        new() { Name = "加速", Length = 4, From = 1.0f, To = 1.3f, Mood = 0.45f, Moans = 1.2f },
         new() { Name = "Hard", Length = 5, From = 1.3f, To = 1.5f, Mood = 0.6f, Moans = 1.5f },
         new() { Name = "Faster", Length = 3, From = 1.5f, To = 1.7f, Mood = 0.75f, Moans = 1.8f },
-        new() { Name = "About to come", Length = 1.5, From = 1.7f, To = 1.85f, Mood = 0.9f, Moans = 2.2f },
+        new() { Name = "快要来了", Length = 1.5, From = 1.7f, To = 1.85f, Mood = 0.9f, Moans = 2.2f },
         new() { Name = "Came", Length = 6, Mode = 2, Mood = 1f, Moans = 0.6f },
         new() { Name = "Rest", Length = 7, From = 0.75f, To = 0.75f, Mood = -0.35f, Moans = 0.35f },
-        new() { Name = "Back at it", Length = 3, From = 0.75f, To = 1.0f, Mood = 0.4f, Moans = 1f },
+        new() { Name = "继续", Length = 3, From = 0.75f, To = 1.0f, Mood = 0.4f, Moans = 1f },
     };
 
     private double seqAt = -1;
@@ -182,7 +182,7 @@ public sealed partial class Plugin {
             var rest = MathF.Min(0.75f, seqBase);
             var (from, to) = p.Name switch {
                 "Rest" => (rest, rest),
-                "Back at it" => (rest, seqBase),
+                "继续" => (rest, seqBase),
                 _ => (MathF.Max(p.From, seqBase), MathF.Max(p.To, seqBase)),
             };
             var speed = from + (to - from) * (ease * ease * (3 - 2 * ease));
@@ -238,7 +238,7 @@ public sealed partial class Plugin {
         moanPace = p.Moans;
         foreach(var actor in moanPaced) FaceDrive(actor, p.Mood);
         // (about to: strained, now and then)
-        if(p.Name == "About to come" && now >= seqStrainAt) { seqStrainAt = now + 0.4; foreach(var actor in moanPaced) FaceDrive(actor, p.Mood, 3); }
+        if(p.Name == "快要来了" && now >= seqStrainAt) { seqStrainAt = now + 0.4; foreach(var actor in moanPaced) FaceDrive(actor, p.Mood, 3); }
         if(seqCameAt < 0) return;
         var since = now - seqCameAt;
         // (the taker: on each wave - as the spasms have them)
@@ -261,14 +261,14 @@ public sealed partial class Plugin {
     /// <summary>(The timeline window) the sequence's row: play / stop, and what part it's in.</summary>
     internal void DrawSequenceRow(bool recorded) {
         if(SequenceOn) {
-            if(ImGui.Button("Stop sequence")) SequenceStop();
+            if(ImGui.Button("停止序列")) SequenceStop();
             ImGui.SameLine();
             var total = 0.0; foreach(var part in TestSequence) total += part.Length;
             ImGui.TextUnformatted($"{SequencePartName}   ({clock.Elapsed.TotalSeconds - seqAt:0.0} / {total:0} s)");
         } else {
-            if(ImGui.Button("Play the test sequence")) SequenceStart();
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("This loop, at other speeds: slow, building, hard, bursts, flat out - held deep to come, rest, back at it.");
-            if(!recorded) { ImGui.SameLine(); ImGui.TextDisabled("(record it first for the deep hold)"); }
+            if(ImGui.Button("播放测试序列")) SequenceStart();
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("这个循环的其他速度：慢、渐强、猛、爆发、全力——深埋至高潮、休息、再来。");
+            if(!recorded) { ImGui.SameLine(); ImGui.TextDisabled("（先录制它，才能深握）"); }
         }
     }
 }

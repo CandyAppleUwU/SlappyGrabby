@@ -45,7 +45,7 @@ public sealed partial class Plugin {
         var me = self.Address;
         var draw = ImGui.GetForegroundDrawList();
         var mouse = ImGui.GetMousePos();
-        const string hint = "Click the very tip of your penis (Esc: cancel)";
+        const string hint = "点击你阴茎的最尖端（Esc：取消）";
         draw.AddText(mouse + new Vector2(19, 9), 0xE0000000, hint);
         draw.AddText(mouse + new Vector2(18, 8), 0xFFFFFFFF, hint);
         if(ImGui.GetIO().WantCaptureMouse) return true;
@@ -89,7 +89,7 @@ public sealed partial class Plugin {
             else { config.PenisTip = local; config.PenisTipSet = true; }
             Save();
             penisTipPicking = false;
-            Say("[Slappy & Grabby] your penis tip is set - the drips come out there.");
+            Say("[Slappy & Grabby] 你的阴茎顶端已设置好 —— 滴落会从那里出来。");
         }
         return true;
     }

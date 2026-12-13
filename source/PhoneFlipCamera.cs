@@ -4,7 +4,7 @@ using Dalamud.Bindings.ImGui;
 
 namespace GrabbySlappy;
 
-// (Experimental - Dev: "Camera follows flips") The selfie camera set by hand, right before the frame's drawn: on the
+// (Experimental - Dev: "相机跟随翻转") The selfie camera set by hand, right before the frame's drawn: on the
 // phone, looking at your face, and "up" the way your chest's up - so it rolls and goes over with you (a backflip, a
 // cartwheel), which the game's own camera never does (its horizon's always level, it stops short of straight up / down).
 // The game's view is written over: the scene camera's place, what it looks at, its up and its view matrix (and the
@@ -29,7 +29,7 @@ public sealed partial class Plugin {
             if(table == null || table[4] == 0) return;
             updateRenderHook = Interop.HookFromAddress<UpdateRenderDelegate>(table[4], UpdateRenderDetour);
             updateRenderHook.Enable();
-            Log.Warning("[phone] flip camera hooked");
+            Log.Warning("[phone] 翻转相机已挂钩");
         } catch(Exception ex) {
             updateRenderHookFailed = true;
             Log.Warning($"[phone] flip camera couldn't hook ({ex.Message})");

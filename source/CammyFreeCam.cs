@@ -7,7 +7,7 @@ namespace GrabbySlappy;
 
 // Cammy's free cam takes your movement keys for the camera - holding hands you'd be stuck. So taking someone's hand
 // (or them yours) with Cammy's free cam on and not locked: it's switched off (its own "/cammy freecam"). Cammy's lock
-// (its "cycle through enemies" key) leaves you free to walk, and is left alone.
+// (its "循环切换敌人" key) leaves you free to walk, and is left alone.
 public sealed partial class Plugin {
     private PropertyInfo? cammyEnabled;
     private FieldInfo? cammyLocked;
@@ -42,8 +42,8 @@ public sealed partial class Plugin {
         cammyToggledAt = DateTime.UtcNow;
         try {
             Commands.ProcessCommand("/cammy freecam");
-            Say("[Slappy & Grabby] free cam off while holding hands");
-            Log.Warning("[cammy] holding hands: Cammy's free cam switched off");
-        } catch(Exception ex) { Log.Warning(ex, "Couldn't switch Cammy's free cam off."); }
+            Say("[Slappy & Grabby] 牵手时已关闭自由视角");
+            Log.Warning("[cammy] 牵手：已关闭 Cammy 的自由视角");
+        } catch(Exception ex) { Log.Warning(ex, "无法关闭 Cammy 的自由视角。"); }
     }
 }

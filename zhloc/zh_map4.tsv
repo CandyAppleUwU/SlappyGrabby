@@ -1,0 +1,39 @@
+"People around you that Lightless, Snowcloak or PlayerSync syncs you with (a pair or a syncshell)\n"	Lightless、Snowcloak 或 PlayerSync 让你与之同步的附近玩家（配对或同步壳）\n
+"are paired here too, while you're near each other - if they have this on as well.\n"	在你彼此靠近时也在这里配对——前提是对方也开着这个。\n
+"Grab / slap exactly where the mouse is on the body's real skin (read from the models)\n"	按鼠标在身体真实皮肤上的位置精确抓取 / 拍打（从模型读出）\n
+"Holding a part makes your character grab it with a hand (both with the group key).\n"	按住某个部位，你的角色就会用手去抓它（配合组键则是双手）。\n
+"GPose only: yours and each actor's DPS settings - changes here are put back when GPose ends.\nSave them with the preset bar while they're picked."	仅拍照模式：你和每个角色的 DPS 设置——这里的改动会在拍照结束时还原。\n选中时用预设栏保存。
+"Undress.\nTicked: with a hand on you, their undress key takes that piece of your outfit off without asking.\nUnticked: you get asked first.\nIt happens in your own game through Glamourer; /slappy redress puts everything back."	脱衣。\n勾上：有手放在你身上时，对方按脱衣键会直接脱掉你身上那件，不先问。\n不勾：先问你。\n这在你自己的游戏里通过 Glamourer 发生；/slappy redress 会把衣服全部穿回。
+"On a shaft: how much of it the strokes take.\nOn a pussy: from rubbing her (low) to the fingers in (high)."	在柱体上：抽动覆盖多长。\n在私处上：从揉（低）到手指进入（高）。
+"The DPS sounds of other pairs' DPS near you - ones you're not part of.\nOff: only the scene you're in is heard - you, the ones in a DPS with you, and the ones in a DPS with them."	附近其他配对在做 DPS 时的音效——你不在其中的那些。\n关：只听得见你所在的场景——你、和你做 DPS 的人，以及和他们做 DPS 的人。
+"Every toy stops at once, and toys are turned off (the cog's Toys tab).\nWorks whatever job, HUD layout or weapon the other keys are kept to - but not while you're typing in a text box (chat too).\nThe Stop button in the Toys tab and /slappy toys stop always work."	所有玩具立刻停下，玩具也会关掉（齿轮的玩具页）。\n无论其他按键绑定的是什么职业、界面布局或武器都能用——但在文本框里打字时不行（聊天框也算）。\n玩具页的停止按钮和 /slappy toys stop 永远有效。
+"Hold it and hold the left mouse button on someone's skin: your lips go there (on their mouth: a kiss on the lips).\nThe middle button slides them; the hand lock keeps them there. Kissing mode on or not.\nToggle: the kiss stays after you let go of the mouse - press the key again to end it."	按住它，再用左键按在某人皮肤上：你的嘴唇就到那儿（按在嘴上就是亲嘴）。\n中键可以拖动；手部锁定会把它们留在那儿。无论亲吻模式开没开。\n切换式：松开鼠标后亲吻继续——再按一次键结束。
+"Hold it: you kiss your target on the lips."	按住它：亲上目标的嘴——不用点击（没选目标：最近的那个）。松开：亲吻结束。\n切换式：按一次开始亲，再按一次结束。无论亲吻模式开没开。
+"Selfie: hold it and turn the camera - the phone stays where it's held and only its view turns\n(tip it down to look over your body). Let go: the view stays turned. A quick tap: back on your face."	自拍：按住它并转动相机——手机留在被举着的位置，只有它的视野在转\n（往下倾，从身上看过去）。松开：视野保持转过的方向。快按一下：回到你的脸。
+"A DPS: the deeper it is, the stronger it buzzes - all the while.\nNot the mouth."	做 DPS 时：进得越深，震得越强——全程如此。\n嘴不算。
+"Every toy stops at once, and toys are turned off.\nAlso: the stop key (Keybinds), /slappy toys stop"	所有玩具立刻停下，玩具也会关掉。\n还有：停止键（按键绑定）、/slappy toys stop
+"Your toys buzz with what happens to you - impacts and depth in a DPS, slaps.\nNeeds Intiface Central running on this PC, its server started (intiface.com/central).\nNothing leaves this PC: only what you give or take reaches your toys, and none of it is sent anywhere."	你的玩具会随你身上发生的事震动——DPS 里的撞击与深度、拍打。\n需要这台电脑上运行 Intiface Central 并启动它的服务端（intiface.com/central）。\n什么都不会离开这台电脑：只有你给予或承受的内容会传到玩具，而且都不会发到任何地方。
+"(50: the default). It takes hold again once back 13 points inside that.\n"	（默认 50）。退回到这个范围内 13 点之后才会重新抓取。\n
+"Dots where the plugin thinks your butt (pink), breasts (blue) and penis (gold) skin is,\n"	插件认为你的臀（粉）、胸（蓝）和阴茎（金）皮肤所在处的圆点，\n
+"Draws the arm (blue; red = too far), the target (gold cross), the surface (gold ring)\n"	画出手臂（蓝；红 = 太远）、目标（金色十字）、表面（金色圆环）\n
+"How far past your arm's length (shoulder to wrist) the held spot can get before the hand lets go - for 0.3 s\n"	被按住的位置能超出臂长（肩到腕）多少，超过后手就会松开——持续 0.3 秒\n
+"The palm lands on the real skin (read from your models) and lies flat on it;\n"	掌心落在真实皮肤上（从你的模型读出）并平贴其上；\n
+"While a hand grabs, your Customize+ profile's changes to that arm (rotations on the arm,\n"	手抓着的时候，你 Customize+ 档案对那条手臂的改动（手臂上的旋转、\n
+"hand and finger bones, carried down the chain) are undone, so the arm is drawn exactly as posed.\nOff: the hand is aimed around them instead (less exact)."	手与手指骨骼，沿链传递的部分）会被撤销，手臂就完全按摆出的姿势绘制。\n关：改为绕开它们瞄准手（没那么精确）。
+"self face cheek grab"	自己，按住脸颊
+"self top head grab"	自己，按住头顶
+"neck self grab"	自己，按住脖颈
+"back self grab"	自己，按住后背
+"hip grab self"	自己，按住胯部
+"tummy self grab"	自己，按住小腹
+"ass lower grab self"	自己，按住臀下
+"yourself, on the other cheek"	自己抱自己，手放在另一侧臀部
+"Left / right pan##sfx"	左 / 右声像##sfx
+"[Slappy & Grabby] that isn't a player - only your pairs can be invited to a fight."	[Slappy & Grabby] 先选中要对打的对象（玩家、NPC 或人形化宠物）。
+"not set"	未设定
+"Not set"	未设定
+"Sync us"	同步我们
+"Stop it"	停下
+"Slappy & Grabby tuning\n"	"Slappy & Grabby 调校\n"
+"Hold it: you kiss your target on the lips - no click (nobody targeted: whoever's nearest). Let go: the kiss ends.\nToggle: press once to kiss, again to end it. Kissing mode on or not."	"按住它：亲上目标的嘴——不用点击（没选目标：最近的那个）。松开：亲吻结束。\n切换式：按一次开始亲，再按一次结束。无论亲吻模式开没开。"
+return "No \"signs\" in it.";	return "文件里没有 signs 段。";

@@ -72,9 +72,9 @@ public sealed partial class Plugin {
     internal void AnimSyncCommand() {
         var who = new HashSet<nint>();
         foreach(var (from, on, _, _) in dpsNow) { who.Add(from); who.Add(on); }
-        if(who.Count == 0) { Say("[Slappy & Grabby] nobody around you is in a DPS."); return; }
+        if(who.Count == 0) { Say("[Slappy & Grabby] 你附近没有人在 DPS 中。"); return; }
         foreach(var actor in who) animSyncs.Enqueue((actor, 0));
-        Say($"[Slappy & Grabby] synced: {who.Count} in a DPS started over together.");
+        Say($"[Slappy & Grabby] 已同步：DPS 中的 {who.Count} 人一起重新开始。");
     }
 
     /// <summary>Every animation on them back to its start (what's fading out left as it is).</summary>
@@ -123,7 +123,7 @@ public sealed partial class Plugin {
         if(which == 2 && bottom) Targets.Target = null;
         ResetLineUpOffset();
         if(!Heels(HeelsReset)) {
-            if(!lineUpHeelsMissingSaid) { lineUpHeelsMissingSaid = true; Say("[Slappy & Grabby] SimpleHeels isn't installed or enabled - the DPS starts without lining you up."); }
+            if(!lineUpHeelsMissingSaid) { lineUpHeelsMissingSaid = true; Say("[Slappy & Grabby] SimpleHeels 未安装或未启用 —— DPS 会在不对齐的情况下开始。"); }
             DpsBegin(who, ident, which, bottom);
             return;
         }
@@ -133,7 +133,7 @@ public sealed partial class Plugin {
         // (yours going in: hard at once - it's lined up by its hard shape)
         if(!bottom && me != 0) softSnapHard.Enqueue(SelfActor()?.Address ?? me);
         lineUp = new LineUpJob { Partner = who, Ident = ident, Which = which, Bottom = bottom, Started = clock.Elapsed.TotalSeconds, ReadyFrame = renderFrame + LineUpSettleFrames };
-        Say($"[Slappy & Grabby] lining you up with {NameOf(who)}...");
+        Say($"[Slappy & Grabby] 正在把你和 {NameOf(who)} 对齐……");
     }
 
     /// <summary>A line-up going on: stopped (the offset back to none).</summary>
@@ -141,7 +141,7 @@ public sealed partial class Plugin {
         if(lineUp == null) return;
         lineUp = null;
         Heels(HeelsReset);
-        if(say) Say("[Slappy & Grabby] lining up stopped.");
+        if(say) Say("[Slappy & Grabby] 对齐已停止。");
     }
 
     private void ResetLineUpOffset() {
@@ -256,12 +256,12 @@ public sealed partial class Plugin {
             ResetLineUpOffset();
         if(lineUp is not { } job) return;
         var me = Objects.LocalPlayer;
-        if(me == null || !ObjectAlive(job.Partner) || Client.IsGPosing || NoFollowHere) { Fail("they're gone."); return; }
-        if(clock.Elapsed.TotalSeconds - job.Started > 20) { Fail("it took too long."); return; }
+        if(me == null || !ObjectAlive(job.Partner) || Client.IsGPosing || NoFollowHere) { Fail("对方不见了。"); return; }
+        if(clock.Elapsed.TotalSeconds - job.Started > 20) { Fail("耗时太长了。"); return; }
         (long Frame, bool Ok, Vector3 From, Vector3 To, float MyYaw, float TheirYaw, float MyRotation) seen;
         lock(lineUpGate) seen = lineUpSeen;
         if(seen.Frame < job.ReadyFrame) return;
-        if(!seen.Ok) { Fail(job.Bottom ? $"{NameOf(job.Partner)}'s body has no shaft bones - or yours has no {DpsNames[job.Which]} bone." : $"your body has no shaft bones - or {NameOf(job.Partner)}'s has no {DpsNames[job.Which]} bone."); return; }
+        if(!seen.Ok) { Fail(job.Bottom ? $"{NameOf(job.Partner)} 的身体没有柱状骨骼 —— 或者你的身体没有 {DpsNames[job.Which]} 骨骼。" : $"你的身体没有柱状骨骼 —— 或者 {NameOf(job.Partner)} 的身体没有 {DpsNames[job.Which]} 骨骼。"); return; }
         if(!job.Zeroed) { job.Zeroed = true; job.ReadyFrame = seen.Frame + LineUpSettleFrames; return; }
 
         var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, seen.TheirYaw);
@@ -269,7 +269,7 @@ public sealed partial class Plugin {
             : job.Bottom ? seen.To + Vector3.Transform(LineUpMouthOffset, turn)    // (your lips: by their tip)
             : seen.To - Vector3.Transform(LineUpMouthOffset, turn);               // (your tip: by their lips)
         var rotationError = AngleDelta(seen.TheirYaw, seen.MyYaw) * 180f / MathF.PI;
-        if((target - seen.From).Length() > 4f) { Fail("you're too far apart - stand closer."); return; }
+        if((target - seen.From).Length() > 4f) { Fail("你们离得太远 —— 靠近一点。"); return; }
         // (two readings in a row that agree: it's stopped changing)
         var settle = target - seen.From;
         if(job.LastDelta is not { } lastDelta || Vector3.Distance(lastDelta, settle) > 0.0005f || job.LastRotationError is not { } lastRot || MathF.Abs(lastRot - rotationError) > 0.05f) {
@@ -282,7 +282,7 @@ public sealed partial class Plugin {
         job.SettleTries = 0;
         if(++job.Passes > 10) {
             if(job.Best is { } best && best.Error < 0.05f) { job.Auto = best.Auto; job.AutoRotation = best.Rotation; Finish(job); }
-            else Fail("one of you keeps moving.");
+            else Fail("你们中有人一直在动。");
             return;
         }
         // (turned first - turning moves every bone; how much a turn really turns, learned)
@@ -315,14 +315,14 @@ public sealed partial class Plugin {
         Finish(job);
 
         void Send(LineUpJob j, long frame) {
-            if(!Heels(HeelsSet(j.Auto, j.AutoRotation))) { Fail("SimpleHeels didn't take it."); return; }
+            if(!Heels(HeelsSet(j.Auto, j.AutoRotation))) { Fail("SimpleHeels 没有接受这个高度。"); return; }
             j.ReadyFrame = frame + LineUpSettleFrames;
         }
         void Fail(string why) {
             var failed = lineUp;
             lineUp = null;
             Heels(HeelsReset);
-            Say($"[Slappy & Grabby] couldn't line you up: {why} The DPS starts as you are.");
+            Say($"[Slappy & Grabby] 对齐失败：{why} DPS 就按你现在的位置开始。");
             if(failed != null && ObjectAlive(failed.Partner)) DpsBegin(failed.Partner, failed.Ident, failed.Which, failed.Bottom);
         }
         void Finish(LineUpJob j) {

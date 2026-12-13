@@ -36,7 +36,7 @@ public sealed class DpsHole {
 //   - Each game works the bend out itself from what it sees; only the spots and who's with whom are sent.
 // Never with a Lalafell on either side; never NPCs or players who aren't pairs (your own test copy: yes).
 public sealed partial class Plugin {
-    internal static readonly string[] DpsNames = { "pussy", "butthole", "mouth", "left hand", "right hand" };
+    internal static readonly string[] DpsNames = { "私处", "臀部", "口部", "左手", "右手" };
     internal const int DpsLeftHand = 3, DpsRightHand = 4;
     /// <summary>A hand (HandDps.cs): no spot to set up or bend into - the hand holds it and strokes.</summary>
     internal static bool DpsHand(int which) => which is DpsLeftHand or DpsRightHand;
@@ -187,11 +187,11 @@ public sealed partial class Plugin {
     // ---------------------------------------------------------------- the commands
 
     private static readonly string[][] DpsWords = {
-        new[] { "pussy", "vagina", "puss" },
-        new[] { "butthole", "ass", "asshole", "asspussy", "bussy", "anal", "butt" },
-        new[] { "mouth", "bj", "blowjob" },
-        new[] { "lhand", "lefthand", "left", "hand", "handjob", "hj" },
-        new[] { "rhand", "righthand", "right" },
+        new[] { "私处", "阴道", "puss" },
+        new[] { "臀部", "ass", "asshole", "asspussy", "bussy", "anal", "butt" },
+        new[] { "口部", "bj", "blowjob" },
+        new[] { "lhand", "lefthand", "左", "hand", "handjob", "hj" },
+        new[] { "rhand", "righthand", "右" },
     };
 
     private static int DpsWord(string word) {
@@ -207,12 +207,12 @@ public sealed partial class Plugin {
         var first = parts[0].ToLowerInvariant();
         if(first is "top" or "bot" or "bottom") {
             var which = parts.Length == 2 ? DpsWord(parts[1]) : -1;
-            if(which < 0) { Say("[Slappy & Grabby] /slappy top <pussy | butthole | mouth | lhand | rhand> - yours into your target's. /slappy bot <...> - theirs into yours. /slappy stop ends it."); return true; }
+            if(which < 0) { Say("[Slappy & Grabby] /slappy top <pussy | butthole | mouth | lhand | rhand> —— 你的进入目标的。/slappy bot <...> —— 对方的进入你的。/slappy stop 结束。"); return true; }
             DpsCommand(which, first != "top");
             return true;
         }
         if(parts.Length == 1 && DpsWord(first) is var spot and >= 0) { DpsCommand(spot, false); return true; }   // (the spot alone: top)
-        if(arg.Equals("dps stop", StringComparison.OrdinalIgnoreCase)) { DpsStopAll(); return true; }
+        if(arg.Equals("dps 停止", StringComparison.OrdinalIgnoreCase)) { DpsStopAll(); return true; }
         if(first == "dps" && parts.Length >= 2 && parts[1].Equals("log", StringComparison.OrdinalIgnoreCase)) {
             DpsLogStart(parts.Length >= 3 && float.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var seconds) ? seconds : 3f);
             return true;
@@ -228,35 +228,37 @@ public sealed partial class Plugin {
         // (being lined up: pressed again - stopped)
         if(lineUp != null) { CancelLineUp(); return; }
         if(!config.DpsOn) { config.DpsOn = true; Save(); }   // (used: on)
-        if(NoFollowHere || Client.IsGPosing) { Say("[Slappy & Grabby] not in a duty, PvP or GPose."); return; }
+        if(NoFollowHere || Client.IsGPosing) { Say("[Slappy & Grabby] 副本、PvP 或 GPose 中不行。"); return; }
         if(SelfLalafell) return;
         // (a hand: on yourself too - nobody targeted, or yourself)
         if(DpsHand(which) && (Targets.Target == null || Targets.Target.Address == self.Address)) {
-            if(myDps.FirstOrDefault(m => m.Target == self.Address && m.Hole == which) is { } own) { DpsStop(own, "stopped."); return; }
+            if(myDps.FirstOrDefault(m => m.Target == self.Address && m.Hole == which) is { } own) { DpsStop(own, "已停止。"); return; }
             // (no shaft, but a pussy: fingered - HandDps.cs)
-            if(!DpsChain(self.Address, out _) && Fingered(self.Address) != true) { Say("[Slappy & Grabby] your body has no shaft bones (it needs a body mod with them)."); return; }
+            if(!DpsChain(self.Address, out _) && Fingered(self.Address) != true) { Say("[Slappy & Grabby] 你的身体没有柱体骨骼（需要带这些骨骼的身体模组）。"); return; }
             DpsBegin(self.Address, string.Empty, which, false);
             return;
         }
-        if(Targets.Target is not { } target || target.Address == self.Address) { Say("[Slappy & Grabby] target who first."); return; }
+        if(Targets.Target is not { } target || target.Address == self.Address) { Say("[Slappy & Grabby] 先选中对象。"); return; }
         var who = PairOfCopy(target.Address) is var real and not 0 ? real : target.Address;
         // (the same again with them: that one stops - the rest go on)
-        if(myDps.FirstOrDefault(m => m.Target == who && m.Hole == which && m.Bottom == bottom) is { } again) { DpsStop(again, "stopped."); return; }
+        if(myDps.FirstOrDefault(m => m.Target == who && m.Hole == which && m.Bottom == bottom) is { } again) { DpsStop(again, "已停止。"); return; }
         if(DrawnLalafell(who)) return;
         // (a hand on a woman with no shaft: fingering her - HandDps.cs)
-        if(!bottom && !DpsChain(self.Address, out _) && !(DpsHand(which) && Fingered(self.Address) == true)) { Say("[Slappy & Grabby] your body has no shaft bones to bend (it needs a body mod with them) - /slappy bot is theirs into yours."); return; }
-        if(bottom && !DpsChain(who, out _) && !(DpsHand(which) && Fingered(who) == true)) { Say($"[Slappy & Grabby] {NameOf(who)}'s body has no shaft bones to bend - /slappy top is yours into theirs."); return; }
+        if(!bottom && !DpsChain(self.Address, out _) && !(DpsHand(which) && Fingered(self.Address) == true)) { Say("[Slappy & Grabby] 你的身体没有可弯曲的柱体骨骼（需要带这些骨骼的身体模组）—— /slappy bot 是对方的进入你的。"); return; }
+        if(bottom && !DpsChain(who, out _) && !(DpsHand(which) && Fingered(who) == true)) { Say($"[Slappy & Grabby] {NameOf(who)} 的身体没有可弯曲的柱体骨骼 —— /slappy top 是你的进入他的。"); return; }
         string ident;
         if(who == testClone && testClone != 0) ident = string.Empty;
+        // 本地角色（NPC、被画成人的宠物 / 坐骑）：不问也没法问 —— 只在你自己的屏幕上做，没有 ident 要发。
+        else if(LocalLookEditable(who)) ident = string.Empty;
         else {
-            if(IdentOf(who) is not { Length: > 0 } id) { Say("[Slappy & Grabby] only your pairs (and your test copy)."); return; }
+            if(IdentOf(who) is not { Length: > 0 } id) { Say("[Slappy & Grabby] 仅限你的配对对象（以及测试复制体）。"); return; }
             ident = id;
             if(RemoteFor(who) is not { } remote) {
-                if(PairUidHere(ident, out var why) is not { } uid) { Say($"[Slappy & Grabby] can't with {NameOf(who)}: {why}"); return; }
+                if(PairUidHere(ident, out var why) is not { } uid) { Say($"[Slappy & Grabby] 无法和 {NameOf(who)} 进行：{why}"); return; }
                 if(!remotes.ContainsKey(uid)) remotes[uid] = new RemotePlayer { Uid = uid };
                 remote = remotes[uid];
             }
-            if(!bottom && TheirHole(remote, which) is not { Set: true }) { Say($"[Slappy & Grabby] {NameOf(who)} has DPS off - or isn't on this version."); return; }
+            if(!bottom && TheirHole(remote, which) is not { Set: true }) { Say($"[Slappy & Grabby] {NameOf(who)} 关掉了 DPS —— 或者不在这个版本上。"); return; }
         }
         // (you're lined up with them first - SimpleHeels moves you: the shaft's bone on the spot's - then it starts)
         LineUpThenDps(who, ident, which, bottom);
@@ -264,11 +266,11 @@ public sealed partial class Plugin {
 
     /// <summary>The DPS itself, once you're lined up (or as you are).</summary>
     private void DpsBegin(nint who, string ident, int which, bool bottom) {
-        var what = bottom ? $"{NameOf(who)}'s into your {DpsNames[which]}" : $"yours into {NameOf(who)}'s {DpsNames[which]}";
+        var what = bottom ? $"{NameOf(who)} 的插进你的 {DpsNames[which]}" : $"你的插进 {NameOf(who)} 的 {DpsNames[which]}";
         var me = Objects.LocalPlayer?.Address ?? 0;
         // (a hand on a pussy: fingering)
         var fingers = DpsHand(which) && FingeredInWords(bottom ? who : me);
-        if(fingers) what = bottom ? $"you finger {NameOf(who)} with your {DpsNames[which]}" : $"{NameOf(who)} fingers you with their {DpsNames[which]}";
+        if(fingers) what = bottom ? $"你用你的 {DpsNames[which]} 手指 {NameOf(who)}" : $"{NameOf(who)} 用他们的 {DpsNames[which]} 手指你";
         // (your one shaft: in one place - a new top ends the one before; one of yours taken by one at a time - a new
         // bottom in the same spot ends the one before)
         foreach(var old in myDps.ToArray()) {
@@ -278,9 +280,9 @@ public sealed partial class Plugin {
         }
         if(myDps.Count >= 6) DpsStop(myDps[0], string.Empty);
         myDps.Add(new MyDps { Target = who, To = ident, Hole = which, Bottom = bottom, AskedAt = clock.Elapsed.TotalSeconds });
-        if(who == me) what = fingers ? $"you finger yourself with your {DpsNames[which]}" : $"your own in your {DpsNames[which]}";
-        Say(ident.Length == 0 ? $"[Slappy & Grabby] DPS: {what}{(who == testClone ? " (your copy)" : string.Empty)}. /slappy stop ends it."
-            : $"[Slappy & Grabby] DPS: {what} - they're asked first, unless they ticked DPS for you. /slappy stop ends it.");
+        if(who == me) what = fingers ? $"你用你的 {DpsNames[which]} 手指自己" : $"你自己的插进你的 {DpsNames[which]}";
+        Say(ident.Length == 0 ? $"[Slappy & Grabby] DPS：{what}{(who == testClone ? "（你的复制体）" : LocalLookEditable(who) ? "（本地）" : string.Empty)}。/slappy stop 结束。"
+            : $"[Slappy & Grabby] DPS：{what} —— 会先征求对方同意，除非对方已经为你勾选了 DPS。/slappy stop 结束。");
         if(config.DpsAutoOpen) dpsWindow.IsOpen = true;
     }
 
@@ -297,14 +299,14 @@ public sealed partial class Plugin {
     internal void SwitchDps(nint from, nint on, int which, int hole) {
         if(hole is < 0 or > 4 || hole == which || MyDpsOf(from, on, which) is not { } m) return;
         if(!m.Bottom && m.Target != testClone && (RemoteFor(m.Target) is not { } switchTo || TheirHole(switchTo, hole) is not { Set: true })) {
-            Say($"[Slappy & Grabby] {NameOf(m.Target)} has no {DpsNames[hole]} set up for DPS.");
+            Say($"[Slappy & Grabby] {NameOf(m.Target)} 没有为 DPS 设置 {DpsNames[hole]}。");
             return;
         }
         var me = Objects.LocalPlayer?.Address ?? 0;
         // (from a hand on a pussy to a spot a shaft goes into: none to go in)
         var giver = m.Bottom ? m.Target : me;
         if(!DpsHand(hole) && hole != 2 && (!DpsChain(giver, out _) || PenisModeOf(giver) == PenisNone)) {
-            Say(giver == me ? "[Slappy & Grabby] your body has no penis showing to put in." : $"[Slappy & Grabby] {NameOf(giver)}'s body has no penis showing to put in.");
+            Say(giver == me ? "[Slappy & Grabby] 你的身体没有露出来的阴茎可以放进去。" : $"[Slappy & Grabby] {NameOf(giver)} 的身体没有露出来的阴茎可以放进去。");
             return;
         }
         // (one of yours taken by one at a time: whoever was in that one already - out)
@@ -332,15 +334,15 @@ public sealed partial class Plugin {
         var bottom = on == me;
         // (your own hand on your own: whichever way it was started)
         if(from == me && on == me) {
-            if(myDps.FirstOrDefault(m => m.Target == me && m.Hole == which) is { } own) DpsStop(own, "stopped.");
+            if(myDps.FirstOrDefault(m => m.Target == me && m.Hole == which) is { } own) DpsStop(own, "已停止。");
             return;
         }
-        if(myDps.FirstOrDefault(m => (m.Target == other || PairOfCopy(other) == m.Target) && m.Hole == which && m.Bottom == bottom) is { } mine) { DpsStop(mine, "stopped."); return; }
+        if(myDps.FirstOrDefault(m => (m.Target == other || PairOfCopy(other) == m.Target) && m.Hole == which && m.Bottom == bottom) is { } mine) { DpsStop(mine, "已停止。"); return; }
         if(RemoteFor(other) is { } remote) {
             dpsDenied[remote.Uid] = DateTime.UtcNow.AddSeconds(DpsEndHoldSeconds);
             dpsEndedSoft.Add(remote.Uid);
             dpsOnce.Remove(remote.Uid);
-            Say("[Slappy & Grabby] DPS stopped.");
+            Say("[Slappy & Grabby] DPS 已停止。");
         }
     }
 
@@ -364,7 +366,7 @@ public sealed partial class Plugin {
             dpsOnce.Remove(remote.Uid);
             any = true;
         }
-        if(any) Say("[Slappy & Grabby] DPS stopped.");
+        if(any) Say("[Slappy & Grabby] DPS 已停止。");
     }
 
     // ---------------------------------------------------------------- every frame (UI)
@@ -378,20 +380,20 @@ public sealed partial class Plugin {
         var small = SelfLalafell;
         if(small) dpsPicking = -1;
         var off = !config.DpsOn || NoFollowHere || Client.IsGPosing;
-        if((off || small) && myDps.Count > 0) DpsStop("stopped.");
+        if((off || small) && myDps.Count > 0) DpsStop("已停止。");
 
         // yours: gone, too far for a moment, or ended by them - over
         foreach(var m in myDps.ToArray()) {
-            if(m.Target == testClone || m.Target == self.Address) { if(!ObjectAlive(m.Target)) { DpsStop(m, "stopped - they're gone."); continue; } }
+            if(m.Target == testClone || m.Target == self.Address) { if(!ObjectAlive(m.Target)) { DpsStop(m, "已停止——对方已离开。"); continue; } }
             else if(!ObjectAlive(m.Target) || RemoteFor(m.Target) == null) {
                 // (gone for a moment: paused - only gone a while is it over)
                 if(m.GoneSince < 0) m.GoneSince = now;
-                else if(now - m.GoneSince > DpsGraceSeconds) DpsStop(m, "stopped - they're gone.");
+                else if(now - m.GoneSince > DpsGraceSeconds) DpsStop(m, "已停止——对方已离开。");
                 continue;
             }
             m.GoneSince = -1;
             if(Root(self.Address, out var here, out _, out _) && Root(m.Target, out var there, out _, out _)) {
-                if(Vector3.Distance(here, there) > 5f) { if(m.FarSince < 0) m.FarSince = now; else if(now - m.FarSince > 0.6) { DpsStop(m, "stopped - too far apart."); continue; } }
+                if(Vector3.Distance(here, there) > 5f) { if(m.FarSince < 0) m.FarSince = now; else if(now - m.FarSince > 0.6) { DpsStop(m, "已停止 —— 距离太远。"); continue; } }
                 else m.FarSince = -1;
             }
             if(off) continue;
@@ -400,8 +402,8 @@ public sealed partial class Plugin {
             else if(RemoteFor(m.Target) is { } theirs) {
                 // (not said yes to: told no - or no answer for a while; the ask's over, not asked again and again)
                 if(!m.WasOn && !theirs.Dps.Accepts.Contains(mine)) {
-                    if(theirs.Dps.Denies.Contains(mine)) { DpsStop(m, $"- {NameOf(m.Target)} said no."); continue; }
-                    if(m.AskedAt >= 0 && now - m.AskedAt > 40) { DpsStop(m, $"- no answer from {NameOf(m.Target)}."); continue; }
+                    if(theirs.Dps.Denies.Contains(mine)) { DpsStop(m, $"- {NameOf(m.Target)} 拒绝了。"); continue; }
+                    if(m.AskedAt >= 0 && now - m.AskedAt > 40) { DpsStop(m, $"- {NameOf(m.Target)} 没有回应。"); continue; }
                 }
                 if(theirs.Dps.Accepts.Contains(mine)) {
                     m.WasOn = true;
@@ -410,9 +412,9 @@ public sealed partial class Plugin {
                     m.LostSince = -1;
                 } else if(m.WasOn) {
                     // (they said no: over now - their yes only missing for a moment: not yet)
-                    if(theirs.Dps.Denies.Contains(mine)) DpsStop(m, "stopped - they ended it.");
+                    if(theirs.Dps.Denies.Contains(mine)) DpsStop(m, "已停止——对方结束了。");
                     else if(m.LostSince < 0) m.LostSince = now;
-                    else if(now - m.LostSince > DpsGraceSeconds) DpsStop(m, "stopped - they ended it.");
+                    else if(now - m.LostSince > DpsGraceSeconds) DpsStop(m, "已停止——对方结束了。");
                 }
             }
         }
@@ -447,10 +449,10 @@ public sealed partial class Plugin {
                         if(d.Said.Add($"{hole}{(bottom ? 'b' : 't')}"))
                             // (a hand on a pussy: fingering - you, or them)
                             if(DpsHand(hole) && FingeredInWords(bottom ? self.Address : remote.Owner))
-                                Say(bottom ? $"[Slappy & Grabby] DPS: {NameOf(remote.Owner)} is fingering you with their {DpsNames[hole]}. /slappy stop ends it."
-                                    : $"[Slappy & Grabby] DPS: you're fingering {NameOf(remote.Owner)} with your {DpsNames[hole]}. /slappy stop ends it.");
-                            else Say(bottom ? $"[Slappy & Grabby] DPS: {NameOf(remote.Owner)} has yours going into their {DpsNames[hole]}. /slappy stop ends it."
-                                : $"[Slappy & Grabby] DPS: {NameOf(remote.Owner)}'s is going into your {DpsNames[hole]}. /slappy stop ends it.");
+                                Say(bottom ? $"[Slappy & Grabby] DPS：{NameOf(remote.Owner)} 正用 {DpsNames[hole]} 指着你。/slappy stop 结束。"
+                                    : $"[Slappy & Grabby] DPS：你正用 {DpsNames[hole]} 指着 {NameOf(remote.Owner)}。/slappy stop 结束。");
+                            else Say(bottom ? $"[Slappy & Grabby] DPS：{NameOf(remote.Owner)} 让你的进入他的 {DpsNames[hole]}。/slappy stop 结束。"
+                                : $"[Slappy & Grabby] DPS：{NameOf(remote.Owner)} 的进入你的 {DpsNames[hole]}。/slappy stop 结束。");
                         continue;
                     }
                     if(!byIdent.TryGetValue(to, out var onWhom) || onWhom == 0 || DrawnLalafell(onWhom)) continue;
@@ -513,23 +515,23 @@ public sealed partial class Plugin {
         var spotName = DpsNames[Math.Clamp(dpsAskingHole, 0, DpsNames.Length - 1)];
         // (a hand on a pussy: fingering - you, or them)
         if(DpsHand(dpsAskingHole) && FingeredInWords(dpsAskingBottom ? (SelfActor()?.Address ?? 0) : remote.Owner))
-            ImGui.TextUnformatted(dpsAskingBottom ? $"wants to finger you with their {spotName} (DPS)." : $"wants you to finger them with your {spotName} (DPS).");
-        else ImGui.TextUnformatted(dpsAskingBottom ? $"wants yours in their {spotName} (DPS)." : $"wants to put theirs in your {spotName} (DPS).");
+            ImGui.TextUnformatted(dpsAskingBottom ? $"想用他们的 {spotName} 手指你（DPS）。" : $"想让你用你的 {spotName} 手指他们（DPS）。");
+        else ImGui.TextUnformatted(dpsAskingBottom ? $"想让你的插进他们的 {spotName}（DPS）。" : $"想把他们的插进你的 {spotName}（DPS）。");
         ImGui.Spacing();
         var width = 120 * UiScale;
         var row = width * 3 + ImGui.GetStyle().ItemSpacing.X * 2;
         var free = ImGui.GetContentRegionAvail().X - row;
         if(free > 0) ImGui.SetCursorPosX(ImGui.GetCursorPosX() + free / 2);
-        if(ImGui.Button("Accept Always", new Vector2(width, 0))) {
+        if(ImGui.Button("始终接受", new Vector2(width, 0))) {
             if(config.SyncPairs.FirstOrDefault(p => p.Uid == dpsAsking) is { } pair) pair.DpsOk = true;
             else if(AutoPrefMakeForUid(dpsAsking, name) is { } auto) auto.DpsOk = true;
             else dpsOnce.Add(dpsAsking);
             Save();
         }
         ImGui.SameLine();
-        if(ImGui.Button("Accept Once", new Vector2(width, 0))) dpsOnce.Add(dpsAsking);
+        if(ImGui.Button("接受一次", new Vector2(width, 0))) dpsOnce.Add(dpsAsking);
         ImGui.SameLine();
-        if(ImGui.Button("Deny", new Vector2(width, 0))) dpsDenied[dpsAsking] = DateTime.UtcNow.AddSeconds(20);
+        if(ImGui.Button("拒绝", new Vector2(width, 0))) dpsDenied[dpsAsking] = DateTime.UtcNow.AddSeconds(20);
         ImGui.End();
     }
 
@@ -656,7 +658,7 @@ public sealed partial class Plugin {
         // the way in: from the spot toward the middle of the body - a spine bone inside it (the belly's; the mouth: the
         // neck's), so the tip heads up inside along the spine instead of straight through. (No such bone: as clicked.)
         var modelWay = SafeNormal(Vector3.Transform(hole.Way, boneTurn), Vector3.UnitZ);
-        // (everything set "left / up / forward" is in the BODY's own directions there - turned as its bones are turned
+        // (everything set "左 / 上 / 前" is in the BODY's own directions there - turned as its bones are turned
         // from how they rest: lying down, bent over, on all fours, "up" is still toward the head)
         var anchor = BoneIndex(body, pose, DpsBone(which));
         var lean = ReferenceModelTurn(pose, anchor, out var anchorRest) ? Quaternion.Normalize(boneTurn * Quaternion.Inverse(anchorRest)) : Quaternion.Identity;
@@ -1087,15 +1089,15 @@ public sealed partial class Plugin {
     /// <summary>(/slappy dps log [seconds]) What the bend does, frame by frame, for a few seconds - with your target
     /// (or everyone it's going on with, without one): into a file and onto the clipboard.</summary>
     private void DpsLogStart(float seconds) {
-        if(dpsLog != null) { Say("[Slappy & Grabby] DPS: already recording."); return; }
-        if(dpsNow.Length == 0) { Say("[Slappy & Grabby] DPS: nothing's going on to record - start it first."); return; }
+        if(dpsLog != null) { Say("[Slappy & Grabby] DPS：已经在录制。"); return; }
+        if(dpsNow.Length == 0) { Say("[Slappy & Grabby] DPS：没有正在进行的内容可录 —— 请先开始。"); return; }
         seconds = float.IsFinite(seconds) ? Math.Clamp(seconds, 0.5f, 10f) : 3f;
         dpsLogWho = Targets.Target?.Address ?? 0;
         if(dpsLogWho != 0 && !dpsNow.Any(a => a.Item1 == dpsLogWho || a.Item2 == dpsLogWho)) dpsLogWho = 0;
         dpsLog = new System.Text.StringBuilder();
-        dpsLog.Append("dps log ").Append(typeof(Plugin).Assembly.GetName().Version).Append(" - R: the bend (render), then each joint as it was / as left; U: the same joints as drawn (after everything else)\n");
+        dpsLog.Append("dps 日志 ").Append(typeof(Plugin).Assembly.GetName().Version).Append(" - R: the bend (render), then each joint as it was / as left; U: the same joints as drawn (after everything else)\n");
         dpsLogUntil = Environment.TickCount64 + (long)(seconds * 1000);
-        Say($"[Slappy & Grabby] DPS: recording for {seconds:0.#} s{(dpsLogWho != 0 ? " (your target's)" : string.Empty)}...");
+        Say($"[Slappy & Grabby] DPS：录制 {seconds:0.#} 秒{(dpsLogWho != 0 ? "（对方的）" : string.Empty)}……");
     }
 
     private void DpsLogTick() {
@@ -1107,8 +1109,8 @@ public sealed partial class Plugin {
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
             System.IO.File.WriteAllText(path, text);
             ImGui.SetClipboardText(text.Length > 400_000 ? text[..400_000] : text);
-            Say($"[Slappy & Grabby] DPS: recorded ({text.Length / 1024} KB) - on the clipboard, and in {path}");
-        } catch(Exception ex) { Say($"[Slappy & Grabby] DPS: the recording couldn't be saved - {ex.Message}"); }
+            Say($"[Slappy & Grabby] DPS：已录制（{text.Length / 1024} KB）—— 已复制到剪贴板，并保存到 {path}");
+        } catch(Exception ex) { Say($"[Slappy & Grabby] DPS：录制保存失败 —— {ex.Message}"); }
     }
 
     // by character: how far its shaft's skin goes on past the last joint, as a share of the shaft's length - per chain
@@ -1154,7 +1156,7 @@ public sealed partial class Plugin {
         var io = ImGui.GetIO();
         var draw = ImGui.GetForegroundDrawList();
         var mouse = ImGui.GetMousePos();
-        var hint = $"Click your {DpsNames[which]} on your own character (Esc: cancel)";
+        var hint = $"在自己角色身上点一下你的 {DpsNames[which]}（Esc：取消）";
         draw.AddText(mouse + new Vector2(18, 8) + new Vector2(1, 1), 0xE0000000, hint);
         draw.AddText(mouse + new Vector2(18, 8), 0xFFFFFFFF, hint);
         if(io.WantCaptureMouse) return true;   // (over a window: its own)
@@ -1211,7 +1213,7 @@ public sealed partial class Plugin {
             hole.Set = true;
             Save();
             dpsPicking = -1;
-            Say($"[Slappy & Grabby] your {DpsNames[which]} is set.");
+            Say($"[Slappy & Grabby] 你的 {DpsNames[which]} 已设置好。");
         }
         return true;
     }

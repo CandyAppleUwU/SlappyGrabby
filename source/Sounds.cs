@@ -104,7 +104,7 @@ public sealed partial class Plugin {
         UpdateSoundHush();
         while(soundQueue.TryDequeue(out var s)) {
             try { StartSound(s.Name, s.At, s.Volume, s.Offset, s.Fx, s.Voice); }
-            catch(Exception ex) { soundBroken = true; Log.Error(ex, "Sound playback failed - sounds are off till the plugin's reloaded."); }
+            catch(Exception ex) { soundBroken = true; Log.Error(ex, "声音播放失败 —— 声音已关闭，直到重载插件。"); }
         }
     }
 
@@ -152,7 +152,7 @@ public sealed partial class Plugin {
         soundHush.Voice = !master || !GameSoundsAlways("IsSoundVoiceAlways");
     }
 
-    /// <summary>One of the game's "play while inactive" boxes ticked - yes if it can't be read.</summary>
+    /// <summary>One of the game's "非活动时播放" boxes ticked - yes if it can't be read.</summary>
     private static bool GameSoundsAlways(string option) {
         try { return !GameConfig.System.TryGet(option, out bool always) || always; } catch(Exception) { return true; }
     }
@@ -172,7 +172,7 @@ public sealed partial class Plugin {
 
     // (a game controller's own audio - a DualSense's speaker and haptics, an Xbox pad's headset jack: the game plays
     // there too, but it's not where its sound is - never followed)
-    private static readonly string[] ControllerWords = { "wireless controller", "dualsense", "dualshock", "controller", "xbox", "gamepad", "haptic" };
+    private static readonly string[] ControllerWords = { "无线手柄", "dualsense", "dualshock", "controller", "xbox", "gamepad", "haptic" };
     private static System.Collections.Generic.HashSet<string>? controllerDevices;
     private static DateTime controllerDevicesAt;
 

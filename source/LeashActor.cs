@@ -35,13 +35,13 @@ public sealed partial class Plugin {
     // in [Hanzo] Rings and Nails - on the Dawntrail character shader); each skin its own Penumbra collection
     internal const string LeashSkinClassic = "classic";
     internal static readonly (string Id, string Name, Vector3 Swatch)[] LeashSkins = {
-        ("steel", "Steel", new(0.62f, 0.63f, 0.66f)),
-        ("silver", "Silver", new(0.95f, 0.95f, 0.97f)),
-        ("gold", "Gold", new(0.878f, 0.482f, 0.103f)),
-        ("rosegold", "Rose gold", new(0.90f, 0.50f, 0.40f)),
-        ("copper", "Copper", new(0.85f, 0.42f, 0.25f)),
-        ("black", "Black", new(0.10f, 0.10f, 0.11f)),
-        (LeashSkinClassic, "Default", new(0.30f, 0.30f, 0.32f)),
+        ("steel", "钢", new(0.62f, 0.63f, 0.66f)),
+        ("silver", "银", new(0.95f, 0.95f, 0.97f)),
+        ("gold", "金", new(0.878f, 0.482f, 0.103f)),
+        ("rosegold", "玫瑰金", new(0.90f, 0.50f, 0.40f)),
+        ("copper", "铜", new(0.85f, 0.42f, 0.25f)),
+        ("black", "黑色", new(0.10f, 0.10f, 0.11f)),
+        (LeashSkinClassic, "默认", new(0.30f, 0.30f, 0.32f)),
     };
     private const string LeashMaterialPath = "chara/monster/m8146/obj/body/b0001/material/v0001/mt_m8146b0001_a.mtrl";
     private const string LeashModelPath = "chara/monster/m8146/obj/body/b0001/model/m8146b0001.mdl";
@@ -49,14 +49,14 @@ public sealed partial class Plugin {
     // ---- types: the leash's model (each its own .mdl on the same skeleton - LeashFiles/m8146b0001_<type>.mdl)
     internal const string LeashTypeChain = "chain";
     internal static readonly (string Id, string Name)[] LeashTypes = {
-        (LeashTypeChain, "Chain"),
-        ("thin", "Thin chain"),
-        ("leather", "Leather"),
-        ("retract", "Retractable"),
-        ("nipple", "Nipple chain"),
-        ("plug", "Plug"),
-        ("cuffs", "Handcuffs"),
-        ("cockring", "Penis ring"),
+        (LeashTypeChain, "链条"),
+        ("thin", "细链"),
+        ("leather", "皮革"),
+        ("retract", "可伸缩"),
+        ("nipple", "乳链"),
+        ("plug", "肛塞"),
+        ("cuffs", "手铐"),
+        ("cockring", "阴茎环"),
     };
 
     internal static string LeashTypeName(string key) {
@@ -152,7 +152,7 @@ public sealed partial class Plugin {
         var file = Path.Combine(Interface.GetPluginConfigDirectory(), "leash", "skl_m8146b0001_cum.sklb");
         if(!File.Exists(file) || !cumSkeletonWritten) {
             using var stream = typeof(Plugin).Assembly.GetManifestResourceStream("GrabbySlappy.Leash.skl_m8146b0001_cum.sklb");
-            if(stream == null) throw new FileNotFoundException("skl_m8146b0001_cum.sklb missing from the plugin");
+            if(stream == null) throw new FileNotFoundException("插件缺少 skl_m8146b0001_cum.sklb");
             using var output = File.Create(file);
             stream.CopyTo(output);
             cumSkeletonWritten = true;
@@ -409,7 +409,7 @@ public sealed partial class Plugin {
         var holder = key.Holder;
         var com = ClientObjectManager.Instance();
         var index = com->CreateBattleCharacter();
-        if(index == 0xFFFFFFFF) { Log.Warning("[leash] no free object slot for a leash"); return; }
+        if(index == 0xFFFFFFFF) { Log.Warning("[leash] 没有空闲对象槽位放锁链"); return; }
         cloneIndices.Add((ushort)index);
         var made = com->GetObjectByIndex((ushort)index);
         if(made == null) { DeleteCloneIndex((ushort)index); return; }
@@ -457,7 +457,7 @@ public sealed partial class Plugin {
         if(leashSkinsFailed.Contains(skin)) return false;
         try {
             var paths = PathsFor(skin);   // (the material made by the plugin: LeashSkins.cs)
-            var (made, collection) = PenumbraFunc<string, string, (int, Guid)>("Penumbra.CreateTemporaryCollection.V6", "GrabbySlappy", $"Slappy Leash ({skin})");
+            var (made, collection) = PenumbraFunc<string, string, (int, Guid)>("Penumbra.CreateTemporaryCollection.V6", "GrabbySlappy", $"Slappy 锁链（{skin}）");
             if(made != 0 || collection == Guid.Empty) { leashSkinsFailed.Add(skin); return false; }
             var added = PenumbraFunc<string, Guid, Dictionary<string, string>, string, int, int>("Penumbra.AddTemporaryMod.V5", LeashModTag, collection, paths, string.Empty, 99);
             if(added != 0) { leashSkinsFailed.Add(skin); return false; }

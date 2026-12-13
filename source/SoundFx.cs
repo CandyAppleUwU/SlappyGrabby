@@ -135,34 +135,34 @@ public sealed partial class Plugin {
     internal bool DrawSoundFx() {
         var changed = false;
         var scale = UiScale;
-        changed |= ImGui.Checkbox("Room echo (yours - the DPS window's)##sfx", ref config.RoomEcho);
+        changed |= ImGui.Checkbox("空间回声（你的 —— DPS 窗口里的）##sfx", ref config.RoomEcho);
         ImGui.SameLine(0, 16 * scale);
-        changed |= ImGui.Checkbox("All sounds, with it on##sfx", ref config.SfxAll);
+        changed |= ImGui.Checkbox("开启后对所有声音生效##sfx", ref config.SfxAll);
         void Slide(string label, ref float value, float min, float max, string format) {
             ImGui.SetNextItemWidth(220 * scale);
             changed |= ImGui.SliderFloat(label, ref value, min, max, format);
         }
         ImGui.Spacing();
-        ImGui.TextDisabled("Reverb");
+        ImGui.TextDisabled("混响");
         Slide("Amount##sfx", ref config.SfxReverb, 0f, 1.5f, "%.2f");
-        Slide("Room size##sfx", ref config.SfxRoom, 0f, 1f, "%.2f");
-        Slide("Damping (duller tail)##sfx", ref config.SfxDamp, 0f, 1f, "%.2f");
+        Slide("空间大小##sfx", ref config.SfxRoom, 0f, 1f, "%.2f");
+        Slide("阻尼（尾音更闷）##sfx", ref config.SfxDamp, 0f, 1f, "%.2f");
         Slide("Width##sfx", ref config.SfxWidth, 0f, 1f, "%.2f");
-        Slide("Pre-delay (ms)##sfx", ref config.SfxPreDelayMs, 0f, 100f, "%.0f");
-        Slide("More reverb far off (x)##sfx", ref config.SfxFarReverb, 0f, 3f, "%.2f");
+        Slide("预延迟（毫秒）##sfx", ref config.SfxPreDelayMs, 0f, 100f, "%.0f");
+        Slide("远处混响更多（x）##sfx", ref config.SfxFarReverb, 0f, 3f, "%.2f");
         ImGui.Spacing();
-        ImGui.TextDisabled("Distance and placement");
-        Slide("Muffled far off##sfx", ref config.SfxMuffle, 0f, 1f, "%.2f");
-        Slide("Far-off highs cut at (Hz)##sfx", ref config.SfxFarCutoff, 500f, 18000f, "%.0f");
-        Slide("Left / right pan##sfx", ref config.SfxPan, 0f, 1f, "%.2f");
+        ImGui.TextDisabled("距离与定位");
+        Slide("远处声音发闷##sfx", ref config.SfxMuffle, 0f, 1f, "%.2f");
+        Slide("远处高频削减（Hz）##sfx", ref config.SfxFarCutoff, 500f, 18000f, "%.0f");
+        Slide("左 / 右声像##sfx", ref config.SfxPan, 0f, 1f, "%.2f");
         ImGui.Spacing();
-        if(ImGui.Button("Play an impact##sfx") && SelfActor() is { } me) {
+        if(ImGui.Button("播放一次撞击音##sfx") && SelfActor() is { } me) {
             var family = PlapFamilies[Math.Clamp(config.PlapSound, 0, PlapFamilies.Length - 1)];
             var takes = PlapTakes(family);
             if(takes > 0) PlaySound($"{family}_{random.Next(1, takes + 1)}", me.Position, 2f * Math.Clamp(config.PlapBoost, 0f, 2f), fx: true);
         }
         ImGui.SameLine();
-        if(ImGui.Button("Back to defaults##sfx")) {
+        if(ImGui.Button("恢复默认##sfx")) {
             var fresh = new Settings();
             config.SfxAll = fresh.SfxAll; config.SfxReverb = fresh.SfxReverb; config.SfxRoom = fresh.SfxRoom;
             config.SfxDamp = fresh.SfxDamp; config.SfxWidth = fresh.SfxWidth; config.SfxPreDelayMs = fresh.SfxPreDelayMs;

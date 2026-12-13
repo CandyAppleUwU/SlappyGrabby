@@ -147,7 +147,7 @@ public sealed partial class Plugin {
                     h.GapeSize = Math.Clamp(0.45f + 0.15f * Math.Clamp((h.Girth - 1f) / 0.8f, 0f, 1f) + (h.Filled && h.Used >= GapeAfterUse ? 0.1f : 0f), 0.4f, 0.75f);
                     h.GapeClose = 40f + random.NextSingle() * 20f;
                     h.GapeSeed = random.NextSingle() * 6.283f;
-                    if(LoggingOn) Log.Debug($"[hole] {(key.Which == 0 ? "pussy" : "anus")} left open ({(h.Filled ? "came in" : "used")} {h.Used:0} s) - closes over {GapeFlutter + h.GapeClose:0} s");
+                    if(LoggingOn) Log.Debug($"[hole] {(key.Which == 0 ? "私处" : "臀部")} left open ({(h.Filled ? "came in" : "used")} {h.Used:0} s) - closes over {GapeFlutter + h.GapeClose:0} s");
                     h.Used = 0f;
                     h.Filled = false;
                 }

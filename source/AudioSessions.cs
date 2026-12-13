@@ -77,11 +77,11 @@ public sealed partial class Plugin {
         var oursActive = false;
         var readAny = false;
         try {
-            var type = Type.GetTypeFromCLSID(ClsidDeviceEnumerator, false) ?? throw new InvalidOperationException("no audio device list");
+            var type = Type.GetTypeFromCLSID(ClsidDeviceEnumerator, false) ?? throw new InvalidOperationException("没有音频设备列表");
             made = Activator.CreateInstance(type);
-            if(made is not IDeviceEnumerator enumerator) throw new InvalidOperationException("no audio device list");
-            if(enumerator.EnumAudioEndpoints(0 /* render */, 1 /* active */, out devices) != 0 || devices == null) throw new InvalidOperationException("the devices couldn't be listed");
-            if(devices.GetCount(out var count) != 0) throw new InvalidOperationException("the devices couldn't be counted");
+            if(made is not IDeviceEnumerator enumerator) throw new InvalidOperationException("没有音频设备列表");
+            if(enumerator.EnumAudioEndpoints(0 /* render */, 1 /* active */, out devices) != 0 || devices == null) throw new InvalidOperationException("无法列出设备");
+            if(devices.GetCount(out var count) != 0) throw new InvalidOperationException("无法统计设备数量");
             for(uint d = 0; d < count && d < 64; d++) {
                 IAudioDevice? device = null;
                 object? managerObject = null;
@@ -119,7 +119,7 @@ public sealed partial class Plugin {
             LetGo(devices);
             LetGo(made);
         }
-        if(!readAny && found == null && !oursActive) throw new InvalidOperationException("no device's sound could be read");
+        if(!readAny && found == null && !oursActive) throw new InvalidOperationException("读不到任何设备的声音");
         return found ?? (oursActive ? ours : string.Empty);
     }
 }

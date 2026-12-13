@@ -88,7 +88,7 @@ public sealed partial class Plugin {
         public System.Collections.Generic.List<LeadInfo>? Watching;   // whom else they walk by the hand (watching them: Watchers.cs)
         public Vector3? SaysAt;                              // where they are (they say - following you): their real character's spot
         public DateTime SaysAtTime;
-        public int LetGoCount = -1;                          // their "let go of everything" presses - a new one: your hands on them let go
+        public int LetGoCount = -1;                          // their "松开一切" presses - a new one: your hands on them let go
         public LeadInfo? Lead;                               // leading you by the hand: where they want you (WalkWithPair.cs)
         public int ClaimCount = -1;                          // their movement key presses (LeadSwap.cs) - -1: not heard yet
         public DateTime ClaimAt;                             // when their last press reached you
@@ -477,7 +477,7 @@ public sealed partial class Plugin {
         // game's own idea of it isn't it)
         if(d.TryGetProperty("me", out var me) && Vec(me, 0, 3) is { } at && at.Length() < 100000) { remote.SaysAt = at; remote.SaysAtTime = DateTime.UtcNow; }
         else remote.SaysAt = null;
-        // (they pressed "let go of everything": your hands on them let go)
+        // (they pressed "松开一切": your hands on them let go)
         var letGo = Int(d, "lg", -1);
         if(letGo >= 0) {
             if(remote.LetGoCount >= 0 && letGo > remote.LetGoCount && remote.Owner != 0) {
@@ -488,7 +488,7 @@ public sealed partial class Plugin {
                 // (on your leash: they slipped off it)
                 foreach(var line in leashLines.ToList())
                     if(RemoteFor(line.Actor) == remote) {
-                        Say($"[Slappy & Grabby] {NameOf(line.Actor)} let go of everything - off your leash.");
+                        Say($"[Slappy & Grabby] {NameOf(line.Actor)} 松开了所有 —— 从你的锁链上脱离。");
                         TakeLeashOff(line, quiet: true);
                     }
                 Log.Warning($"[let go] pair {remote.Uid} let go of everything - your hands on them let go");

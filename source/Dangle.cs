@@ -298,7 +298,10 @@ public sealed partial class Plugin {
             if(obj is not Dalamud.Game.ClientState.Objects.Types.ICharacter || obj.Address == 0 || obj.Address == self) continue;
             var kind = obj.ObjectKind;
             var cutsceneActor = obj.ObjectIndex >= 200;
-            if(!cutsceneActor && kind is not (Dalamud.Game.ClientState.Objects.Enums.ObjectKind.EventNpc or Dalamud.Game.ClientState.Objects.Enums.ObjectKind.BattleNpc)) continue;
+            // 画成人的宠物 / 坐骑也算人（它现在有人的骨架，手能落上去）；本体还是宠物的不碰。
+            var petPerson = obj.Address != 0 && IsHumanizedPet(obj.Address);
+            if(!cutsceneActor && !petPerson &&
+               kind is not (Dalamud.Game.ClientState.Objects.Enums.ObjectKind.EventNpc or Dalamud.Game.ClientState.Objects.Enums.ObjectKind.BattleNpc)) continue;
             if(Client.IsGPosing && cutsceneActor) continue;   // (GPose's own copies: as you've posed them)
             var far = Vector3.Distance(camera, obj.Position);
             if(far >= CarryLooseWithin && !cutscene) continue;
@@ -521,16 +524,16 @@ public sealed partial class Plugin {
     /// <summary>The loose parts, each ticked or not with how limp - in their window, and in the DPS one. Changed: true.</summary>
     internal bool DrawDangleParts(float column = 90f) {
         var changed = false;
-        changed |= Part("Head", LooseHead);
-        changed |= Part("Torso", LooseTorso);
-        changed |= Part("Hips", LooseHips);
-        changed |= Part("Arms", LooseArms);
-        changed |= Part("Hands", LooseHands);
-        changed |= Part("Fingers", LooseFingers);
-        changed |= Part("Legs", LooseLegs);
-        changed |= Part("Feet", LooseFeet);
-        changed |= Part("Tail", LooseTail);
-        if(!SelfLalafell) changed |= Part("Penis", LoosePenis);
+        changed |= Part("头部", LooseHead);
+        changed |= Part("躯干", LooseTorso);
+        changed |= Part("臀部", LooseHips);
+        changed |= Part("手臂", LooseArms);
+        changed |= Part("手部", LooseHands);
+        changed |= Part("手指", LooseFingers);
+        changed |= Part("腿部", LooseLegs);
+        changed |= Part("脚部", LooseFeet);
+        changed |= Part("尾巴", LooseTail);
+        if(!SelfLalafell) changed |= Part("阴茎", LoosePenis);
         return changed;
 
         bool Part(string label, int bit) {
@@ -556,14 +559,14 @@ public sealed partial class Plugin {
 
     private sealed class DangleWindow : ZoomWindow {
 
-        public DangleWindow(Plugin plugin) : base(plugin, "Loose Limbs###GrabbySlappyDangle", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
+        public DangleWindow(Plugin plugin) : base(plugin, "悬荡###GrabbySlappyDangle", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
         }
 
         protected override void DrawBody() {
             var changed = plugin.DrawDangleParts();
             ImGui.Spacing();
-            changed |= ImGui.Checkbox("Enable for NPCs (Cutscenes too)##danglenpcs", ref plugin.config.DangleNpcs);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The same loose limbs on the NPCs close to the camera - in a cutscene, everyone in it. Only on your screen.");
+            changed |= ImGui.Checkbox("对 NPC 也启用（过场动画中也生效）##danglenpcs", ref plugin.config.DangleNpcs);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("对镜头附近的 NPC 做同样的松软四肢处理 —— 过场动画里则对出场所有人。仅本机可见。");
             if(changed) plugin.Save();
         }
     }

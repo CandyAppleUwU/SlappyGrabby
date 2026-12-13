@@ -12,7 +12,7 @@ namespace GrabbySlappy;
 
 // The selfie phone (/slappy phone): a phone in your left hand, held up. Selfie: the camera is the phone - it looks back
 // at you from your hand (turn the camera as usual: the arm follows it round). Back camera: the phone held out in front
-// of your face, the camera looking out the way you look. "Look at me": the camera's yours again - you see yourself
+// of your face, the camera looking out the way you look. "看着我": the camera's yours again - you see yourself
 // holding it. The phone is drawn by a leash stand-in (LeashActor.cs) with the phone's model on its first bone; pairs
 // see it in your hand.
 public sealed partial class Plugin {
@@ -26,7 +26,7 @@ public sealed partial class Plugin {
     private const float PhoneThick = 0.0095f, PhoneSkinGap = 0.004f;
 
     internal bool phoneUp;
-    internal int phoneCam;                        // 0 selfie, 1 back camera, 2 "look at me" (the camera free)
+    internal int phoneCam;                        // 0 selfie, 1 back camera, 2 "看我" (the camera free)
     private int phoneCamWas = -1;
     private bool backStarted;
     private DateTime phoneCamChangedAt;
@@ -44,8 +44,8 @@ public sealed partial class Plugin {
     // the "Me" spot. (Till you've taken one since the phone came out: the "Me" spot)
     private Vector3? lastSelfieOffset;
     private bool MeFromSelfie => phoneCam == 2 && lastSelfieOffset != null;
-    /// <summary>"Others see": the phone moved from where the selfie has it (in the body's frame - side mirrored in the right hand).</summary>
-    /// <summary>"Others see": the selfie's spot brought in / out from your face as its arm's stretched against Selfie's, then moved.</summary>
+    /// <summary>"他人所见": the phone moved from where the selfie has it (in the body's frame - side mirrored in the right hand).</summary>
+    /// <summary>"他人所见": the selfie's spot brought in / out from your face as its arm's stretched against Selfie's, then moved.</summary>
     private Vector3 SeenSpot(Vector3 selfieSpot) {
         var face = new Vector3(0, config.PhoneSelfie.HoldUp, config.PhoneSelfie.HoldForward);
         var k = Math.Clamp(config.PhoneSeen.ArmStretch, 0.3f, 1.05f) / Math.Clamp(config.PhoneSelfie.ArmStretch, 0.3f, 1.05f);
@@ -79,7 +79,7 @@ public sealed partial class Plugin {
         Log.Warning("[phone] out");
     }
 
-    // ---- the heads-up shown on taking the phone out (until "don't show again")
+    // ---- the heads-up shown on taking the phone out (until "不再显示")
     private bool phoneNoticeOpen;
 
     private void DrawPhoneNotice() {
@@ -89,15 +89,15 @@ public sealed partial class Plugin {
         ImGui.SetNextWindowPos(view.Pos + view.Size * 0.5f, ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
         ImGui.SetNextWindowSize(new Vector2(340 * scale, 0), ImGuiCond.Always);
         var open = true;
-        if(ImGui.Begin("Phone - heads up###SlappyPhoneNotice", ref open, ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoSavedSettings)) {
-            ImGui.TextColored(new Vector4(1f, 0.6f, 0.2f, 1f), "This is VERY unfinished!");
-            ImGui.TextWrapped("The phone is in here early so you can mess around with it. Expect bugs, a weird camera and things changing a lot.");
+        if(ImGui.Begin("手机 —— 注意事项###SlappyPhoneNotice", ref open, ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoSavedSettings)) {
+            ImGui.TextColored(new Vector4(1f, 0.6f, 0.2f, 1f), "这个功能非常不完整！");
+            ImGui.TextWrapped("手机功能提前放在这里，方便你先玩。会有 bug、奇怪的镜头，而且变化会很频繁。");
             ImGui.Spacing();
             var right = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - 60 * scale;
             var off = config.PhoneNoticeOff;
-            if(ImGui.Checkbox("Don't show this again", ref off)) { config.PhoneNoticeOff = off; Save(); }
+            if(ImGui.Checkbox("不再显示", ref off)) { config.PhoneNoticeOff = off; Save(); }
             ImGui.SameLine(right);
-            if(ImGui.Button("Got it", new Vector2(60 * scale, 0))) open = false;
+            if(ImGui.Button("知道了", new Vector2(60 * scale, 0))) open = false;
         }
         ImGui.End();
         if(!open) phoneNoticeOpen = false;
@@ -174,9 +174,9 @@ public sealed partial class Plugin {
         if(float.IsFinite(fovSet) && CamFov(camera, 2) != fovSet) fovMaxWas = CamFov(camera, 2);
         var fov = phoneFovNow;
         CamFov(camera, 1) = CamFov(camera, 2) = CamFov(camera, 0) = fov;
-        if(CamFov(camera, 3) != 0) { fovAddedWas = CamFov(camera, 3); CamFov(camera, 3) = 0; }   // (the game's "field of view" setting: not on top)
+        if(CamFov(camera, 3) != 0) { fovAddedWas = CamFov(camera, 3); CamFov(camera, 3) = 0; }   // (the game's "视野" setting: not on top)
         fovSet = fov;
-        // (the game's "3rd Person Camera Angle" setting tips the view up / down off what it orbits: none while it's the
+        // (the game's "第三人称视角角度" setting tips the view up / down off what it orbits: none while it's the
         // phone - it looks straight back at you, and where it sits is worked out from what it looks at)
         camera->TiltOffset = 0;
     }
@@ -206,9 +206,9 @@ public sealed partial class Plugin {
     private const float PhoneFovStep = 0.08726646f;   // (a wheel notch: 5 degrees - the game's own zoom step)
 
     /// <summary>The game's own UI hidden while you look through the phone (put back as it was after). Not its
-    /// "shortcuts": hidden too, the game took commands as unavailable (/dance: "unavailable at this time").</summary>
+    /// "shortcuts": hidden too, the game took commands as unavailable (/dance: "此刻不可用").</summary>
     private unsafe void ShowGameUi(bool show) {
-        if(!show) return;   // (not hidden any more: hidden, the game refused commands - /dance "unavailable at this time")
+        if(!show) return;   // (not hidden any more: hidden, the game refused commands - /dance "此刻不可用")
         if(show == !phoneUiHidden) return;
         if(!show && GameGui.GameUiHidden) return;   // (hidden already - by you: left as it is)
         var ui = FFXIVClientStructs.FFXIV.Client.UI.UIModule.Instance();
@@ -272,7 +272,7 @@ public sealed partial class Plugin {
             // (you're held as in "Me" - you don't see yourself, the camera's out in front of your face looking away)
             wanted = MeSpot;
         } else {
-            // "look at me": the camera's yours - the phone up in front, a little to the side, as for a selfie
+            // "看我": the camera's yours - the phone up in front, a little to the side, as for a selfie
             ReleasePhoneCamera();
             SetPhonePivot(-1);
             RemovePhoneLight();
@@ -351,7 +351,7 @@ public sealed partial class Plugin {
     private Vector3 SelfieArmShift => new(config.PhoneArmSide, -config.PhoneArmDown, config.PhoneArmForward);
 
     /// <summary>Arm's length at this height: swung down low, the arm reaches further down (the phone by your belly,
-    /// looking up at you) - up to "further when low" times at the lowest it goes.</summary>
+    /// looking up at you) - up to "低垂时更远" times at the lowest it goes.</summary>
     private float SelfieReachAt(Vector3 way) {
         var pitch = MathF.Asin(Math.Clamp(way.Y, -1, 1));
         if(pitch >= 0 || SelfieMostDown < 0.01f) return SelfieReach;
@@ -367,7 +367,7 @@ public sealed partial class Plugin {
     /// <summary>The way out from the face (model space, the body's frame) kept where an arm reaches: so far round each side, so far up / down.</summary>
     private Vector3 KeptInReach(Vector3 way) {
         way = SafeNormal(way, Vector3.UnitZ);
-        // (model +X: your left - the phone hand's side "left" is set for; in the right hand: mirrored)
+        // (model +X: your left - the phone hand's side "左" is set for; in the right hand: mirrored)
         var yaw = config.PhoneRightHand ? Math.Clamp(MathF.Atan2(way.X, way.Z), -SelfieMostLeft, SelfieMostRight)
             : Math.Clamp(MathF.Atan2(way.X, way.Z), -SelfieMostRight, SelfieMostLeft);
         var pitch = Math.Clamp(MathF.Asin(Math.Clamp(way.Y, -1, 1)), -SelfieMostDown, SelfieMostUp);
@@ -576,7 +576,7 @@ public sealed partial class Plugin {
         // it, held as Selfie holds it. Back: as "Me")
         // ("Me" after a selfie: where the selfie left it, as it was sent)
         var selfie = phoneCam == 0 && myArmKnown && float.IsFinite(myLiveOffset.X);
-        // (from a selfie: held as "Others see" sets it - your own selfie screen keeps Selfie's)
+        // (from a selfie: held as "他人所见" sets it - your own selfie screen keeps Selfie's)
         var me = selfie ? SeenSpot(myLiveOffset) : MeFromSelfie ? SeenSpot(lastSelfieOffset!.Value) : MeSpot;
         var holding = selfie || MeFromSelfie ? config.PhoneSeen : config.PhoneMe;
         var o = new Vector3(MathF.Round(me.X * 100) / 100, MathF.Round(me.Y * 100) / 100, MathF.Round(me.Z * 100) / 100);
@@ -623,7 +623,7 @@ public sealed partial class Plugin {
         }
         remote.PhoneOffset = spot;
         var look = d.TryGetProperty("phk", out var k) && k.ValueKind == System.Text.Json.JsonValueKind.String ? k.GetString() ?? string.Empty : string.Empty;
-        // how they hold it: the set's defaults ("Me", or "Others see" from a selfie) with what they changed on top. (An
+        // how they hold it: the set's defaults ("Me", or "他人所见" from a selfie) with what they changed on top. (An
         // older plugin sends the whole set: taken as it is)
         var baseSet = Int(d, "phw", 0) == 1 ? PhonePose.SeenDefault() : PhonePose.MeDefault();
         if(d.TryGetProperty("phm", out var held) && held.ValueKind == System.Text.Json.JsonValueKind.Array && held.GetArrayLength() <= 64) {
@@ -1167,14 +1167,14 @@ public sealed partial class Plugin {
                 Save();
             }
             if(ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) { phoneBarDrag = null; config.PhoneBarAt = null; Save(); }
-            if(ImGui.IsItemHovered() && !ImGui.IsItemActive()) ImGui.SetTooltip("Drag to move the phone's bars. Double-click: back to the bottom middle.");
+            if(ImGui.IsItemHovered() && !ImGui.IsItemActive()) ImGui.SetTooltip("拖动可移动手机条栏。双击：回到下方中间。");
             ImGui.SameLine();
             // the case's colour (put on once you let go of the picker - each colour's a new phone made)
             var colour = phoneCaseDraft ?? config.PhoneCaseColor ?? new Vector3(1f, 0.74545455f, 0.9884299f);
             ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, swatch / 2);
             if(ImGui.ColorButton("##phonecase", new Vector4(colour, 1), ImGuiColorEditFlags.NoTooltip, new Vector2(swatch, swatch))) ImGui.OpenPopup("##phonecasepick");
             ImGui.PopStyleVar();
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The case's colour");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("机身颜色");
             if(ImGui.BeginPopup("##phonecasepick")) {
                 if(ImGui.ColorPicker3("##phonecasecolour", ref colour, ImGuiColorEditFlags.NoSidePreview | ImGuiColorEditFlags.NoSmallPreview)) phoneCaseDraft = colour;
                 ImGui.EndPopup();
@@ -1189,7 +1189,7 @@ public sealed partial class Plugin {
             ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, swatch / 2);
             if(ImGui.Button((config.PhoneRightHand ? "R" : "L") + "##phonehand", new Vector2(swatch, swatch))) { config.PhoneRightHand = !config.PhoneRightHand; Save(); }
             ImGui.PopStyleVar();
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip($"Held in your {(config.PhoneRightHand ? "right" : "left")} hand - click to swap (everything mirrored). In Selfie, a right click anywhere swaps it too.");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip($"握在你的{(config.PhoneRightHand ? "右" : "左")} 手上 —— 点击切换（所有东西都会镜像）。自拍时在任何地方右键也能切换。");
             ImGui.SameLine();
             void Mode(string label, int mode) {
                 var on = phoneCam == mode;
@@ -1199,20 +1199,20 @@ public sealed partial class Plugin {
                 ImGui.SameLine();
             }
             Mode("Selfie", 0);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The camera on the phone, looking at you - turn the camera to move the phone round your face." +
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("手机上的镜头对着你——转动镜头可让手机绕你的脸移动。" +
                 (config.PhoneAimKey != 0 ? $"\nHold {ComboLabel(config.PhoneAimKey)} and turn: the phone stays put, only its view turns (down over your body). Tap it: back on your face." : ""));
-            Mode("Back", 1);
+            Mode("向后", 1);
             Mode("Me", 2);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("The camera back to normal - see yourself holding the phone.");
-            if(ImGui.Button("Close", size)) PutPhoneAway();
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("镜头恢复正常 —— 看到你自己拿着手机。");
+            if(ImGui.Button("关闭", size)) PutPhoneAway();
             // the grid (and the black round the shot) - on / off, remembered
             ImGui.SameLine();
             ImGui.SetCursorPosY(ImGui.GetCursorPosY() + MathF.Max(0, (swatch - ImGui.GetFrameHeight()) / 2));
             var grid = config.PhoneGrid;
             ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 3 * scale);
-            if(ImGui.Checkbox("Grid##phonegrid", ref grid)) { config.PhoneGrid = grid; Save(); }
+            if(ImGui.Checkbox("网格##phonegrid", ref grid)) { config.PhoneGrid = grid; Save(); }
             ImGui.PopStyleVar();
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Selfie / Back: the shot's grid (thirds), black outside it.");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("自拍 / 背面：取景网格（三分线），框外为黑。");
         }
         ImGui.End();
         ImGui.PopStyleVar(2);

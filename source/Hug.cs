@@ -27,11 +27,11 @@ public sealed partial class Plugin {
     internal void HugCommand() {
         if(hugOn != 0 || hugPending != 0) { HugRelease(); return; }
         if(Objects.LocalPlayer is not { } self) return;
-        if(!config.Enabled) { Say("[Slappy & Grabby] the plugin's turned off."); return; }
+        if(!config.Enabled) { Say("[Slappy & Grabby] 插件已关闭。"); return; }
         if(Client.IsPvP || Conditions[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat]) return;
-        if(Targets.Target is not { } target || target.Address == self.Address) { Say("[Slappy & Grabby] target someone right by you to hug them."); return; }
-        if(!Allowed(target) || HiddenForClone(target.Address)) { Say("[Slappy & Grabby] you can't hug them."); return; }
-        if(!HugNear(self.Address, target.Address)) { Say("[Slappy & Grabby] get right by them to hug them."); return; }
+        if(Targets.Target is not { } target || target.Address == self.Address) { Say("[Slappy & Grabby] 选中紧挨着你的人来拥抱。"); return; }
+        if(!Allowed(target) || HiddenForClone(target.Address)) { Say("[Slappy & Grabby] 你抱不了他们。"); return; }
+        if(!HugNear(self.Address, target.Address)) { Say("[Slappy & Grabby] 靠到他们身边才能拥抱。"); return; }
         RequestSkin(target.Address);
         hugPending = target.Address;
         hugPendingUntil = DateTime.UtcNow.AddSeconds(4);
@@ -57,14 +57,14 @@ public sealed partial class Plugin {
     private void UpdateHug() {
         if(hugPending != 0) {
             if(!ObjectAlive(hugPending) || DateTime.UtcNow > hugPendingUntil) {
-                if(DateTime.UtcNow > hugPendingUntil) Say("[Slappy & Grabby] couldn't hug them (their body couldn't be read).");
+                if(DateTime.UtcNow > hugPendingUntil) Say("[Slappy & Grabby] 抱不了他们（读不到他们的身体）。");
                 hugPending = 0;
                 return;
             }
             if(skins.TryGetValue(hugPending, out var cloud) && cloud.Done) {
                 var who = hugPending;
                 hugPending = 0;
-                if(!HugStart(who, cloud)) Say("[Slappy & Grabby] couldn't find where to put your arms round them.");
+                if(!HugStart(who, cloud)) Say("[Slappy & Grabby] 找不到能把手臂环上去的位置。");
             }
             return;
         }

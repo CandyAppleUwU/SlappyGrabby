@@ -132,7 +132,7 @@ public sealed partial class Plugin {
                 var ease = open * open * (3 - 2 * open);
                 var at = centre + corners[b] * reach / MathF.Sqrt(2f) * ease * 1.25f;
                 var usable = b switch { 2 => dirty, 3 => filled, _ => true };
-                var (name, label) = b switch { 0 => ("cum", "Cum"), 1 => ("settings", "Settings"), 2 => ("clean", "Clean up"), _ => ("push", "Push out") };
+                var (name, label) = b switch { 0 => ("cum", "射精"), 1 => ("settings", "设置"), 2 => ("clean", "清理"), _ => ("push", "推出") };
                 ImGui.SetCursorScreenPos(at - new Vector2(small / 2));
                 ImGui.InvisibleButton($"##heartbutton{b}", new Vector2(small));
                 var over = ImGui.IsItemHovered() && ease > 0.8f;

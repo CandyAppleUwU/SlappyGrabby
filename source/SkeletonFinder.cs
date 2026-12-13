@@ -12,7 +12,7 @@ namespace GrabbySlappy;
 // more pieces than the leash's sixteen: its skeleton borrowed, not its look.
 public sealed partial class Plugin {
     internal void SkeletonFinderCommand() {
-        Say("[Slappy & Grabby] counting every monster skeleton's bones - a moment...");
+        Say("[Slappy & Grabby] 正在统计每种怪物骨架的骨骼数 —— 稍等……");
         Task.Run(() => {
             try {
                 var minions = new Dictionary<uint, string>();
@@ -35,8 +35,8 @@ public sealed partial class Plugin {
                     sb.AppendLine($"{f.Bones,4} bones  m{f.Model:0000} b{f.Base:0000}  ModelChara {f.Row}{(f.Minion.Length > 0 ? $"  minion: {f.Minion}" : "")}  ({f.Sample} ...)");
                 File.WriteAllText(Path.Combine(Interface.GetPluginConfigDirectory(), "skeleton_bones.txt"), sb.ToString());
                 var minionsOnly = found.Where(f => f.Minion.Length > 0).Take(5).Select(f => $"{f.Minion} {f.Bones}");
-                Say($"[Slappy & Grabby] {found.Count} skeletons counted - the most bones: {found.FirstOrDefault().Bones}. Minions with the most: {string.Join(", ", minionsOnly)}. The list: skeleton_bones.txt in the plugin's folder.");
-            } catch(Exception ex) { Say($"[Slappy & Grabby] couldn't count them: {ex.Message}"); }
+                Say($"[Slappy & Grabby] 已统计 {found.Count} 种骨架 —— 骨骼最多的是：{found.FirstOrDefault().Bones}。宠物里最多的：{string.Join("、", minionsOnly)}。完整清单在插件目录下的 skeleton_bones.txt。");
+            } catch(Exception ex) { Say($"[Slappy & Grabby] 统计失败：{ex.Message}"); }
         });
     }
 

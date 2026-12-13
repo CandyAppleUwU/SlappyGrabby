@@ -17,10 +17,10 @@ namespace GrabbySlappy;
 public sealed partial class Plugin {
     private enum JiggleKind { Thigh, Breast, Butt }
     internal const int JiggleBreasts = 0, JiggleButt = 1, JiggleThighs = 2, JiggleBelly = 3;
-    internal static readonly string[] JiggleNames = { "Breasts", "Butt", "Thighs", "Belly" };
+    internal static readonly string[] JiggleNames = { "胸部", "臀部", "大腿", "腹部" };
 
     // (how it jiggles - every part's spring sped up or slowed, its bounce dying down sooner or later, and how far it goes)
-    internal static readonly string[] JiggleStyleNames = { "Classic", "Jello", "Soft", "Firm", "Bouncy", "Heavy" };
+    internal static readonly string[] JiggleStyleNames = { "经典", "果冻状", "柔软", "结实", "Q弹", "厚实" };
     private static readonly (float Hz, float Damp, float Amp)[] JiggleStyles = {
         (1f, 1f, 1f),          // Classic: as it was
         (1.8f, 0.35f, 1.1f),   // Jello: quick, wobbling on and on
@@ -399,7 +399,7 @@ public sealed partial class Plugin {
                 if(change > 6f && change > part.ShownDelta * 3f) {
                     var frozen = jiggleWritten.TryGetValue(((nint)pose, index), out var lastW) && lastW.Valid && Near(*bone, lastW.Result);
                     JiggleLog(actor, spec, FormattableString.Invariant(
-                        $"snapped {part.ShownAngle:0}->{shownAngle:0} deg, {part.ShownSlide * 100:0.0}->{shownSlide * 100:0.0} cm (frame before changed {part.ShownDelta:0.0}); strength {strength:0.00}; tip kick {tipPushRaw:0.00} m/s{(tipPushRaw > 3f ? " (cut to 3)" : "")}, impact shove {push.Length():0.00}, spin shove {spinPush:0.00}; lag {lagWas * 100:0.0} cm{(lagWas > mostLag ? $" (held at {mostLag * 100:0.0})" : "")}; spin {part.Spin * 180 / MathF.PI:0} deg; animation {(frozen ? "frozen (our last frame kept)" : "fresh")}; dt {dt * 1000:0} ms (real {lastDt * 1000:0}); taken {run.Taken}"));
+                        $"snapped {part.ShownAngle:0}->{shownAngle:0} deg, {part.ShownSlide * 100:0.0}->{shownSlide * 100:0.0} cm (frame before changed {part.ShownDelta:0.0}); strength {strength:0.00}; tip kick {tipPushRaw:0.00} m/s{(tipPushRaw > 3f ? " (cut to 3)" : "")}, impact shove {push.Length():0.00}, spin shove {spinPush:0.00}; lag {lagWas * 100:0.0} cm{(lagWas > mostLag ? $" (held at {mostLag * 100:0.0})" : "")}; spin {part.Spin * 180 / MathF.PI:0} deg; animation {(frozen ? "已冻结（保留最后一帧）" : "fresh")}; dt {dt * 1000:0} ms (real {lastDt * 1000:0}); taken {run.Taken}"));
                 }
                 part.ShownDelta = change;
                 part.ShownAngle = shownAngle;

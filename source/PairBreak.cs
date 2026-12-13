@@ -56,7 +56,7 @@ public sealed partial class Plugin {
             // and that key, if it's on toggle with them, goes off)
             retakes.RemoveAll(r => r.Real == real);
             if(holdHandsWith == real) { holdHandsMode.On = false; holdHandsWith = 0; }
-            CloneSay($"the one you lead got stuck {StuckFar:0.#} m+ behind - let go");
+            CloneSay($"你牵的人被卡在后面 {StuckFar:0.#} 米以上 —— 已松开");
         }
     }
 
@@ -93,7 +93,7 @@ public sealed partial class Plugin {
             }
             retakes.RemoveAt(i);
             retookAt = DateTime.UtcNow;
-            CloneSay("back by the one who got stuck - holding their hand again");
+            CloneSay("被卡住的那位回来了 —— 重新牵住他们的手");
         }
     }
 }

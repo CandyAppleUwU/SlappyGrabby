@@ -35,7 +35,7 @@ namespace GrabbySlappy;
 //     they hold - a trailer: it only moves when that ankle gets further off than their reach - turned toward it.
 //   - The carried one really walks along too - their keys don't move them: led to a spot of their own round the carrier
 //     (in front, front left, front right, behind - apart from each other), facing them (so that's where they stand once
-//     put down - not inside the carrier, nor each other), and a moment behind (as "Delayed random following" does,
+//     put down - not inside the carrier, nor each other), and a moment behind (as "延迟随机跟随" does,
 //     whatever their own setting: about half a second, each place a little later than the last - not all moving as one).
 //   - Far from the camera nothing dangles: the poses as they are.
 // Each side sends whom it carries, how and in which place ("cys"), whose carrying it accepts ("cyk") and whom it just said no to ("cyn").
@@ -201,49 +201,50 @@ public sealed partial class Plugin {
     internal void CarryCommand(int wantSlot = -1) {
         if(Objects.LocalPlayer is not { } self) return;
         var who = Targets.Target is { } target && target.Address != self.Address ? (PairOfCopy(target.Address) is var real and not 0 ? real : target.Address) : 0;
-        if(who != 0 && CarryOf(who) is { } held) { CarryStopOne(held, "put down."); return; }
-        unsafe { if(who != 0 && (IsMinion(who) || Pose(who, out _) == null)) { Say("[Slappy & Grabby] only someone with a body like yours can be carried."); return; } }
+        if(who != 0 && CarryOf(who) is { } held) { CarryStopOne(held, "已放下。"); return; }
+        unsafe { if(who != 0 && (IsMinion(who) || Pose(who, out _) == null)) { Say("[Slappy & Grabby] 只能抱起体型与你相仿的人。"); return; } }
         var onCarrier = who != 0 && carriedByOwner != 0 && (who == carriedByOwner || RemoteFor(who) is { } aimed && aimed.Owner == carriedByOwner);
         if(carriedByOwner != 0 && (onCarrier || (who == 0 && carries.Count == 0)) && RemoteFor(carriedByOwner) is { } by) {
             carryDenied[by.Uid] = DateTime.UtcNow.AddSeconds(20);
             carryOnce.Remove(by.Uid);
-            Say("[Slappy & Grabby] you got down - they can't pick you up again for 20 seconds.");
+            Say("[Slappy & Grabby] 你下来了 —— 他们 20 秒内不能再抱你。");
             return;
         }
         if(who == 0) {
             if(carries.Count > 0) carryWindow.IsOpen = true;
-            else Say("[Slappy & Grabby] target who to carry first.");
+            else Say("[Slappy & Grabby] 先选中要抱起的人。");
             return;
         }
-        if(carries.Count >= CarryMost) { Say($"[Slappy & Grabby] you carry {CarryMost} already - put someone down first (/slappy carries)."); return; }
-        if(!config.Enabled) { Say("[Slappy & Grabby] the plugin is off."); return; }
-        if(NoFollowHere || Client.IsGPosing) { Say("[Slappy & Grabby] no carrying in a duty, PvP or GPose."); return; }
-        if(SelfRiding()) { Say("[Slappy & Grabby] not from a mount."); return; }
+        if(carries.Count >= CarryMost) { Say($"[Slappy & Grabby] 你已经抱着 {CarryMost} 了 —— 先放下一个（/slappy carries）。"); return; }
+        if(!config.Enabled) { Say("[Slappy & Grabby] 插件已关闭。"); return; }
+        if(NoFollowHere || Client.IsGPosing) { Say("[Slappy & Grabby] 副本、PvP 或 GPose 中不能抱起。"); return; }
+        if(SelfRiding()) { Say("[Slappy & Grabby] 骑乘状态下不行。"); return; }
         if(Root(self.Address, out var here, out _, out _) && Root(who, out var there, out _, out _) && Vector3.Distance(here, there) > CarryPickUpWithin) {
-            Say("[Slappy & Grabby] too far away - stand right by them to pick them up.");
+            Say("[Slappy & Grabby] 太远了 —— 站到他们旁边才能抱起。");
             return;
         }
         if(who == testClone && testClone != 0) {
             var copy = CarryStart(who, string.Empty, wantSlot);
-            Say($"[Slappy & Grabby] carrying your copy: {CarryData.Names[copy.Kind]}. /slappy cpose: another way. /slappy carry on them: put down.");
+            Say($"[Slappy & Grabby] 正抱着你的复制体：{CarryData.Names[copy.Kind]}。/slappy cpose：换一种抱法。/slappy carry 再点他一次：放下。");
             return;
         }
         // an NPC: just picked up (nobody to ask) - on your screen only, like one led by the hand
         if(!IsPlayer(who)) {
-            if(IsCompanion(who) || !CarryBodyOk(who)) { Say("[Slappy & Grabby] that one can't be carried (it needs a person's body)."); return; }
+            // 画成人的宠物可以抱（它现在有人的骨架，CarryBodyOk 会验）；本体还是宠物的不行。
+            if((IsCompanion(who) && !IsHumanizedPet(who)) || !CarryBodyOk(who)) { Say("[Slappy & Grabby] 这个抱不起来（需要一个人类的身体）。"); return; }
             var npc = CarryStart(who, string.Empty, wantSlot);
-            Say($"[Slappy & Grabby] carrying {npc.Name}: {CarryData.Names[npc.Kind]}. /slappy cpose: another way. /slappy carry on them: put down.");
+            Say($"[Slappy & Grabby] 正抱着 {npc.Name}：{CarryData.Names[npc.Kind]}。/slappy cpose：换一种抱法。/slappy carry 再点他一次：放下。");
             return;
         }
-        if(IdentOf(who) is not { Length: > 0 } ident) { Say("[Slappy & Grabby] other players: only your pairs can be carried."); return; }
+        if(IdentOf(who) is not { Length: > 0 } ident) { Say("[Slappy & Grabby] 其他玩家：只有你的配对对象能被抱起。"); return; }
         if(RemoteFor(who) is not { } remote) {
-            if(PairUidHere(ident, out var why) is not { } uid) { Say($"[Slappy & Grabby] can't carry {NameOf(who)}: {why}"); return; }
+            if(PairUidHere(ident, out var why) is not { } uid) { Say($"[Slappy & Grabby] 抱不起 {NameOf(who)}：{why}"); return; }
             if(!remotes.ContainsKey(uid)) remotes[uid] = new RemotePlayer { Uid = uid };
             remote = remotes[uid];
         }
-        if(remote.Carry.Has(MyIdent())) { Say($"[Slappy & Grabby] {NameOf(who)} is asking to carry you - answer that first."); return; }
+        if(remote.Carry.Has(MyIdent())) { Say($"[Slappy & Grabby] {NameOf(who)} 在请求抱你 —— 先回应那个。"); return; }
         var asked = CarryStart(who, ident, wantSlot);
-        Say($"[Slappy & Grabby] asked {asked.Name} - once they accept you carry them. /slappy carry on them again: never mind.");
+        Say($"[Slappy & Grabby] 已向 {asked.Name} 发出请求 —— 对方同意后你就能抱他。/slappy carry 再点他一次：取消。");
     }
 
     private CarryOne CarryStart(nint who, string ident, int wantSlot = -1) {
@@ -260,14 +261,14 @@ public sealed partial class Plugin {
 
     private void CarryStopOne(CarryOne one, string why) {
         if(!carries.Remove(one)) return;
-        if(why.Length > 0) Say($"[Slappy & Grabby] {one.Name}: {why}");
+        if(why.Length > 0) Say($"[Slappy & Grabby] {one.Name}：{why}");
     }
 
     /// <summary>Everyone you carry: put down.</summary>
     internal void CarryStop(string why) {
         if(carries.Count == 0) return;
         carries.Clear();
-        if(why.Length > 0) Say($"[Slappy & Grabby] carrying: {why}");
+        if(why.Length > 0) Say($"[Slappy & Grabby] 抱起：{why}");
     }
 
     /// <summary>All of it over (let go of everything): whom you carry is put down, and you get down.</summary>
@@ -284,7 +285,7 @@ public sealed partial class Plugin {
     private void CarryNext(CarryOne one) {
         var place = Array.IndexOf(CarryData.Order, one.Kind);
         one.Kind = CarryData.Order[(place + 1) % CarryData.Order.Length];
-        Say($"[Slappy & Grabby] {one.Name}: {CarryData.Names[one.Kind]}.");
+        Say($"[Slappy & Grabby] {one.Name}：{CarryData.Names[one.Kind]}。");
     }
 
     /// <summary>/slappy cpose, carrying: the next way of carrying - the one of yours you've targeted, else the first.
@@ -292,7 +293,7 @@ public sealed partial class Plugin {
     private bool NextCarryPose() {
         if(carries.Count == 0) {
             if(carriedByOwner == 0) return false;
-            Say("[Slappy & Grabby] the one carrying you picks how (/slappy carry gets you down).");
+            Say("[Slappy & Grabby] 由抱你的人决定姿势（/slappy carry 可以让你下来）。");
             return true;
         }
         CarryNext(Targets.Target is { } target && CarryOf(target.Address) is { } aimed ? aimed : carries.OrderBy(c => c.Slot).First());
@@ -315,7 +316,7 @@ public sealed partial class Plugin {
 
     private sealed class CarryWindow : ZoomWindow {
 
-        public CarryWindow(Plugin plugin) : base(plugin, "Carrying###GrabbySlappyCarry", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
+        public CarryWindow(Plugin plugin) : base(plugin, "搬运中###GrabbySlappyCarry", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
         }
 
         protected override void DrawBody() {
@@ -334,17 +335,17 @@ public sealed partial class Plugin {
                     ImGui.TableNextColumn();
                     CarryOne? one = null;
                     foreach(var c in plugin.carries) if(c.Slot == slot) one = c;
-                    var label = $"{slot + 1}.  {(one != null ? (one.Name.Length > 0 ? one.Name : "?") + (one.On ? string.Empty : "  (asking)") : "-")}##carry{slot}";
+                    var label = $"{slot + 1}.  {(one != null ? (one.Name.Length > 0 ? one.Name : "?") + (one.On ? string.Empty : "  （询问中）") : "-")}##carry{slot}";
                     if(one == null) ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.2f, 0.2f, 0.2f, 0.35f));
                     var clicked = ImGui.Button(label, new Vector2(one != null ? width - height - 3 * scale : width, height));
                     if(one == null) ImGui.PopStyleColor();
                     if(one == null) {
-                        if(ImGui.IsItemHovered()) ImGui.SetTooltip("Free. A click: your target is picked up into this place (stand right by them).");
+                        if(ImGui.IsItemHovered()) ImGui.SetTooltip("免费。点一下：把你的目标抱到这个位置（先站到它旁边）。");
                         if(clicked) plugin.CarryCommand(slot);
                         ImGui.TextDisabled(" ");
                         continue;
                     }
-                    if(ImGui.IsItemHovered()) ImGui.SetTooltip($"{CarryData.Names[Math.Clamp(one.Kind, 0, CarryData.Names.Length - 1)]}\nA click: the next way of carrying them (the same as /slappy cpose with them targeted).");
+                    if(ImGui.IsItemHovered()) ImGui.SetTooltip($"{CarryData.Names[Math.Clamp(one.Kind, 0, CarryData.Names.Length - 1)]}\n单击：换下一种抱法（等同于选中他们后 /slappy cpose）。");
                     if(clicked) plugin.CarryNext(one);
                     ImGui.SameLine(0, 3 * scale);
                     ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.62f, 0.12f, 0.12f, 0.9f));
@@ -352,13 +353,13 @@ public sealed partial class Plugin {
                     ImGui.PushStyleColor(ImGuiCol.ButtonActive, new Vector4(0.95f, 0.25f, 0.25f, 1f));
                     if(ImGui.Button($"x##down{slot}", new Vector2(height, height))) down = one;
                     ImGui.PopStyleColor(3);
-                    if(ImGui.IsItemHovered()) ImGui.SetTooltip($"Put {one.Name} down");
+                    if(ImGui.IsItemHovered()) ImGui.SetTooltip($"放下 {one.Name}");
                     ImGui.TextDisabled(CarryData.Names[Math.Clamp(one.Kind, 0, CarryData.Names.Length - 1)]);
                 }
                 ImGui.EndTable();
             }
-            if(down != null) plugin.CarryStopOne(down, "put down.");
-            if(plugin.carries.Count > 1 && ImGui.Button("Put everyone down")) plugin.CarryStop("everyone put down.");
+            if(down != null) plugin.CarryStopOne(down, "已放下。");
+            if(plugin.carries.Count > 1 && ImGui.Button("把所有人放下")) plugin.CarryStop("所有人已放下。");
             plugin.CarryDevDraw();
         }
     }
@@ -415,16 +416,16 @@ public sealed partial class Plugin {
         var keep = false;
         ref var off = ref CarryNudges[at];
         ImGui.SetNextItemWidth(220 * UiScale);
-        ImGui.SliderFloat("left / right##carrydevx", ref off.X, -2f, 2f, "%.3f m");
+        ImGui.SliderFloat("左 / 右##carrydevx", ref off.X, -2f, 2f, "%.3f m");
         keep |= ImGui.IsItemDeactivatedAfterEdit();
         ImGui.SetNextItemWidth(220 * UiScale);
-        ImGui.SliderFloat("up / down##carrydevy", ref off.Y, -2f, 2f, "%.3f m");
+        ImGui.SliderFloat("上 / 下##carrydevy", ref off.Y, -2f, 2f, "%.3f m");
         keep |= ImGui.IsItemDeactivatedAfterEdit();
         ImGui.SetNextItemWidth(220 * UiScale);
-        ImGui.SliderFloat("forward / back##carrydevz", ref off.Z, -2f, 2f, "%.3f m");
+        ImGui.SliderFloat("前 / 后##carrydevz", ref off.Z, -2f, 2f, "%.3f m");
         keep |= ImGui.IsItemDeactivatedAfterEdit();
         off = Vector3.Clamp(off, new Vector3(-2f), new Vector3(2f));
-        if(ImGui.Button("Reset##carrydev")) { off = default; keep = true; }
+        if(ImGui.Button("重置##carrydev")) { off = default; keep = true; }
         if(keep) CarryNudgesKeep();
     }
 
@@ -445,26 +446,26 @@ public sealed partial class Plugin {
         }
         var mine = MyIdent();
         var off = !config.Enabled || NoFollowHere;   // (GPose: carried on, on the GPose actors - CarryShown)
-        if(off && carries.Count > 0) CarryStop("everyone put down.");
+        if(off && carries.Count > 0) CarryStop("所有人已放下。");
 
         // yours: each one - gone, or far off for a while: over; a pair: once they've said yes
         foreach(var one in carries.OrderBy(c => c.Slot).ToArray()) {   // (by place: your arms hold the lowest-numbered one)
             one.On = false;
-            if(!ObjectAlive(one.Target) || (one.To.Length > 0 && RemoteFor(one.Target) == null)) { CarryStopOne(one, "gone - not carried any more."); continue; }
+            if(!ObjectAlive(one.Target) || (one.To.Length > 0 && RemoteFor(one.Target) == null)) { CarryStopOne(one, "已消失 —— 不再被搬运。"); continue; }
             if(Root(self.Address, out var here, out _, out _) && Root(one.Target, out var there, out _, out _)) {
                 if(Vector3.Distance(here, there) > 20f) {
                     if(one.FarSince < 0) one.FarSince = now;
-                    else if(now - one.FarSince > 2) { CarryStopOne(one, "too far apart - not carried any more."); continue; }
+                    else if(now - one.FarSince > 2) { CarryStopOne(one, "距离太远 —— 不再被搬运。"); continue; }
                 } else one.FarSince = -1;
             }
             if(one.To.Length == 0) one.On = true;   // (an NPC, your test copy: nobody to ask)
             else if(RemoteFor(one.Target) is { } theirs) {
                 if(theirs.Carry.Accepts.Contains(mine)) {
-                    if(!one.WasOn) Say($"[Slappy & Grabby] {one.Name} said yes - you carry them: {CarryData.Names[one.Kind]}. /slappy cpose (them targeted) or their name in /slappy carries: another way.");
+                    if(!one.WasOn) Say($"[Slappy & Grabby] {one.Name} 同意了 —— 你抱起了他：{CarryData.Names[one.Kind]}。/slappy cpose（选中他）或在 /slappy carries 里点他的名字：换一种抱法。");
                     one.WasOn = true;
                     one.On = true;
-                } else if(one.WasOn) { CarryStopOne(one, "got down."); continue; }
-                else if(theirs.Carry.Denies.Contains(mine)) { CarryStopOne(one, "said no."); continue; }
+                } else if(one.WasOn) { CarryStopOne(one, "下来了。"); continue; }
+                else if(theirs.Carry.Denies.Contains(mine)) { CarryStopOne(one, "拒绝了。"); continue; }
             }
             if(one.On) active.Add((self.Address, one.Target, one.Kind, one.Fit));
         }
@@ -490,7 +491,7 @@ public sealed partial class Plugin {
                         active.Add((remote.Owner, self.Address, kind, theirFit));
                         if(!side.Said) {
                             side.Said = true;
-                            Say($"[Slappy & Grabby] {NameOf(remote.Owner)} carries you. /slappy carry gets you down.");
+                            Say($"[Slappy & Grabby] {NameOf(remote.Owner)} 抱着你。/slappy carry 能让你下来。");
                         }
                         continue;
                     }
@@ -673,13 +674,13 @@ public sealed partial class Plugin {
         if(!ImGui.Begin("##carryprompt", flags)) { ImGui.End(); return; }
         ImGui.TextColored(new Vector4(1f, 0.6f, 0.85f, 1f), name);
         ImGui.SameLine(0, 4);
-        ImGui.TextUnformatted("wants to pick you up and carry you - carried, they move your character (/slappy carry gets you down).");
+        ImGui.TextUnformatted("想把你抱起来 —— 被抱着时由他们移动你的角色（/slappy carry 可以让你下来）。");
         ImGui.Spacing();
         var width = 120 * UiScale;
         var row = width * 3 + ImGui.GetStyle().ItemSpacing.X * 2;
         var free = ImGui.GetContentRegionAvail().X - row;
         if(free > 0) ImGui.SetCursorPosX(ImGui.GetCursorPosX() + free / 2);
-        if(ImGui.Button("Accept Always", new Vector2(width, 0))) {
+        if(ImGui.Button("始终接受", new Vector2(width, 0))) {
             // (a pair: its Carry tick; an auto pair: theirs - in the Auto-Pairs list)
             if(config.SyncPairs.FirstOrDefault(p => p.Uid == carryAsking) is { } pair) pair.CarryOk = true;
             else if(AutoPrefMakeForUid(carryAsking, name) is { } auto) auto.CarryOk = true;
@@ -689,13 +690,13 @@ public sealed partial class Plugin {
             carryAsking = string.Empty;
         }
         ImGui.SameLine();
-        if(ImGui.Button("Accept Once", new Vector2(width, 0))) {
+        if(ImGui.Button("接受一次", new Vector2(width, 0))) {
             carryOnce.Add(carryAsking);
             Log.Warning($"[carry] {remote.Uid}: accepted");
             carryAsking = string.Empty;
         }
         ImGui.SameLine();
-        if(ImGui.Button("Deny", new Vector2(width, 0))) {
+        if(ImGui.Button("拒绝", new Vector2(width, 0))) {
             carryDenied[carryAsking] = DateTime.UtcNow.AddSeconds(20);
             Log.Warning($"[carry] {remote.Uid}: denied");
             carryAsking = string.Empty;
@@ -795,6 +796,7 @@ public sealed partial class Plugin {
         public int[] Data = Array.Empty<int>(), Finger = Array.Empty<int>(), Hand = Array.Empty<int>();
         public byte[] Side = Array.Empty<byte>();
         public bool[] Rest = Array.Empty<bool>(), Upper = Array.Empty<bool>(), Head = Array.Empty<bool>(), Spine = Array.Empty<bool>(), Chain = Array.Empty<bool>();
+        public bool[] Tail = Array.Empty<bool>();   // (n_sippo_ / j_sippo_: never posed on the one who carries)
     }
 
     private readonly Dictionary<nint, CarrySkeleton> carrySkeletons = new();
@@ -804,7 +806,8 @@ public sealed partial class Plugin {
         if(carrySkeletons.TryGetValue(key, out var known) && known.Count == count) return known;
         if(carrySkeletons.Count > 32) carrySkeletons.Clear();
         var made = new CarrySkeleton { Count = count, Data = new int[count], Finger = new int[count], Hand = new int[count], Side = new byte[count],
-            Rest = new bool[count], Upper = new bool[count], Head = new bool[count], Spine = new bool[count], Chain = new bool[count] };
+            Rest = new bool[count], Upper = new bool[count], Head = new bool[count], Spine = new bool[count], Chain = new bool[count],
+            Tail = new bool[count] };
         var bones = pose->Skeleton->Bones;
         var parents = pose->Skeleton->ParentIndices;
         var wrists = new[] { -1, -1 };
@@ -824,6 +827,7 @@ public sealed partial class Plugin {
             made.Head[i] = name is "j_kubi" or "j_kao";
             made.Spine[i] = name is "j_sebo_a" or "j_sebo_b" or "j_sebo_c";
             made.Chain[i] = made.Spine[i] || name is "n_hara" or "j_kosi";
+            made.Tail[i] = name.StartsWith("n_sippo_", StringComparison.Ordinal) || name.StartsWith("j_sippo_", StringComparison.Ordinal);
             if(name == "j_sebo_c") made.Chest = i;
         }
         for(var i = 0; i < count; i++) made.Hand[i] = made.Finger[i] >= 0 ? wrists[made.Side[i]] : -1;
@@ -977,8 +981,10 @@ public sealed partial class Plugin {
             if(carryDangles.Count > 16) carryDangles.Clear();
             carryDangles[actor] = run = new DangleRun();
         }
-        // (another way of being carried, or not carried a moment: everything hangs still to begin with)
-        if(run.Kind != kind || run.Parts.Length != specs.Length || now - run.Seen > 0.5) { run.Kind = kind; run.Parts = new Dangle[specs.Length]; }
+        // (another way of being carried: everything hangs still to begin with. A frame that simply didn't get here - or a
+        // carried body the game is animating under its own timeline - is no reason to snap a hanging limb back to rest:
+        // dropped and let go of, DangleStep takes it back to where it belongs anyway)
+        if(run.Kind != kind || run.Parts.Length != specs.Length) { run.Kind = kind; run.Parts = new Dangle[specs.Length]; }
         run.Seen = now;
         run.Bones = bones;
         run.Slot = slot;
@@ -1609,6 +1615,9 @@ public sealed partial class Plugin {
                     s.PureAt[i] = s.PureAt[parent] + Vector3.Transform(along, Quaternion.Normalize(s.PureDelta[parent] * s.Rest[parent]));
                 } else s.PureOk = false;
             }
+            // (the tail: on the one who carries it's the game's alone - left exactly as it is, so it can't be set shaking by
+            // a pose that's blended against a carried body the game is animating itself)
+            if(carrier && i < info.Tail.Length && info.Tail[i]) continue;
             if(measureOnly && !(only != null && i < only.Length && only[i])) continue;   // (posed already: only where things are - but for the one arm that's still to hold someone)
             // (the arm with the phone: as it is against what it hangs on - carried along, nothing more)
             if(s.Kept != null && i < s.Kept.Length && s.Kept[i]) {

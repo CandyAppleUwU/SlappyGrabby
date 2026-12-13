@@ -443,11 +443,11 @@ public sealed partial class Plugin {
     }
     internal static readonly SwingProfile[] SwingProfiles = {
         new("Natural", 90f, 0.45f, 0.35f, 1.0f, 120f, 0.3f, 0.5f, 0.02f),
-        new("Heavy", 60f, 0.6f, 0.5f, 1.0f, 80f, 0.45f, 0.7f, 0.025f),
-        new("Bouncy", 160f, 0.18f, 0.45f, 0.9f, 180f, 0.12f, 0.6f, 0.02f),
+        new("厚实", 60f, 0.6f, 0.5f, 1.0f, 80f, 0.45f, 0.7f, 0.025f),
+        new("Q弹", 160f, 0.18f, 0.45f, 0.9f, 180f, 0.12f, 0.6f, 0.02f),
         new("Tight", 260f, 0.7f, 0.15f, 0.75f, 300f, 0.6f, 0.25f, 0.01f),
         new("Floppy", 45f, 0.3f, 0.7f, 1.0f, 60f, 0.25f, 0.8f, 0.03f),
-        new("Old (floaty)", 22.5f, 0.55f, 0.25f, 1.0f, 120f, 0.3f, 0.5f, 0.02f),
+        new("旧版（飘）", 22.5f, 0.55f, 0.25f, 1.0f, 120f, 0.3f, 0.5f, 0.02f),
     };
 
     /// <summary>How the hips are speeding up (world, smoothed and capped - a jump: started over), for the swings.</summary>

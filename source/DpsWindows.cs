@@ -6,7 +6,7 @@ using Dalamud.Interface.Windowing;
 namespace GrabbySlappy;
 
 // The DPS window: up for both of you whenever a DPS starts (and on /slappy dps) - who with, the sound, the jiggle, the
-// dangling limbs. Its "DPS configurations" (top right): DPS itself, your spots, the test prop.
+// dangling limbs. Its "DPS 配置" (top right): DPS itself, your spots, the test prop.
 public sealed partial class Plugin {
     internal Window dpsWindow = null!, dpsConfigWindow = null!;
     private bool dpsWindowWasIn;
@@ -47,7 +47,7 @@ public sealed partial class Plugin {
     private sealed class DpsConfigWindow : Window {
         private readonly Plugin plugin;
 
-        public DpsConfigWindow(Plugin plugin) : base("Configure Holes###GrabbySlappyDpsConfig", ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse) {
+        public DpsConfigWindow(Plugin plugin) : base("配置孔位###GrabbySlappyDpsConfig", ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse) {
             this.plugin = plugin;
             Size = new Vector2(420, 120);
             SizeCondition = ImGuiCond.FirstUseEver;

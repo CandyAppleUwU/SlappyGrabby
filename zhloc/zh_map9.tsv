@@ -1,0 +1,3 @@
+"SYNC ({near})"	"同步 ({near})"
+"Connected  ·  {plugin.onlineText}"	"已连接  ·  {plugin.onlineText}"
+"Skip ({Math.Ceiling(left):0})"	"跳过 ({Math.Ceiling(left):0})"

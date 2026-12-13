@@ -93,7 +93,7 @@ public sealed partial class Plugin {
                 var unknownBones = new HashSet<string>();
                 foreach(var mesh in mdl.Meshes) {
                     // (eyes and all: anywhere on a minion's a place for it)
-                    if(mesh.Bones.Length == 0 && mesh.Vertices.Count > 0) { unknownBones.Add("(no bone table)"); continue; }
+                    if(mesh.Bones.Length == 0 && mesh.Vertices.Count > 0) { unknownBones.Add("（无骨骼表）"); continue; }
                     foreach(var (p, normal, indices, weights) in mesh.Vertices) {
                         read++;
                         var n = Math.Min(indices.Length, weights.Length);

@@ -67,7 +67,7 @@ public sealed partial class Plugin {
     }
 
     // (each one put back as the game had them and crouched from there, before the hands this frame - the hands start from
-    // the bones as they are then: put back again "as the game had them" - by the crouch's own record - the arm went back
+    // the bones as they are then: put back again "保持游戏原本的样子" - by the crouch's own record - the arm went back
     // to standing height on a crouched body. And which bones the crouch moved: their record's under them)
     private readonly Dictionary<nint, (int Frame, HashSet<int> Bones)> crouchPosed = new();
 

@@ -21,8 +21,11 @@ public sealed partial class Plugin {
     private float petLevel;             // (how far down you've gone for it - more while the hand can't reach)
     private bool petHasTarget;
 
+    // (a pet drawn as a person - Glamourer's "turn pets into people" - is not a minion any more: kissed on the
+    //  lips, held, carried and fought with like anyone else. Its ObjectKind stays Companion, so the model decides.)
     private static unsafe bool IsMinion(nint actor) =>
-        actor != 0 && ((GameObjectStruct*)actor)->ObjectKind == FFXIVClientStructs.FFXIV.Client.Game.Object.ObjectKind.Companion;
+        actor != 0 && ((GameObjectStruct*)actor)->ObjectKind == FFXIVClientStructs.FFXIV.Client.Game.Object.ObjectKind.Companion
+        && !IsHumanizedPet(actor);
 
     /// <summary>The top of a minion's head (world): its highest bones, and a little above. (Its model's no human one -
     /// its skeleton read as it is.)</summary>

@@ -1,11 +1,13 @@
 [
   {
     "Author": "CandyApple",
-    "Name": "Slappy & Grabby",
+    "Name": "Slappy & Grabby SP",
     "InternalName": "GrabbySlappy",
-    "IconUrl": "https://raw.githubusercontent.com/CandyAppleUwU/SlappyGrabby/main/images/icon.png",
+    "IconUrl": "https://raw.githubusercontent.com/noidontwantowork/SlappyGrabby-SP/main/images/icon.png",
     "AssemblyVersion": "0.1.1190",
-    "Description": "18+ only.\n\nHold your grab key (Alt) and click a character's body: a quick click slaps, holding grabs and pulls - your character reaches out with a hand, and it all jiggles back when you let go.\n\n- Group grab (Ctrl): both cheeks or both breasts at once.\n- Hand lock (L): your hands keep holding after you let go of the mouse.\n- Up / down mirror (.): group grabs move one side up, the other down.\n- Hold someone's hand and walk off: they walk with you, NPCs included.\n- Leashes (/slappy leash): leashes, chains, retractables, handcuffs and more - on NPCs, your own minion, or pairs who accept.\n\nSync: pair with friends using sync codes and you see each other's grabs and leashes. Holding hands, you really walk together - whoever moves last leads. Pairs are asked first before hand holding or being leashed, unless you chose to always allow them.\n\nSettings: /slappy",
+    "TestingAssemblyVersion": "0.1.1190",
+    "Description": "仅限 18+。\n\n按住抓取键（Alt）点击角色的身体：轻点是拍打，按住则抓住并拉拽 —— 你的角色会伸出手，松手时一切都会弹回去。\n\n- 双手抓取（Ctrl）：同时抓两侧臀肉或两侧胸部。\n- 手部锁定（L）：松开鼠标后手仍保持抓握。\n- 上下镜像（.）：双手抓取时一侧向上、另一侧向下。\n- 牵着某人走开：对方会跟着你走，NPC 同样有效。\n- 锁链（/slappy leash）：锁链、链条、伸缩牵引绳、手铐等等 —— 可对 NPC、你自己的宠物，或接受邀请的配对对象使用。\n\n同步：用同步码与朋友配对，就能看到彼此的抓取与锁链。牵手时你们真的会一起走 —— 最后动的那个人领路。牵手或被上锁链之前会先询问配对对象，除非你选择始终允许。\n\n设置：/slappy\n\nSP 版：配合 Glamourer SP 把坐骑/宠物/召唤物变成人形后，牵手、抱起、脱衣、DPS 全功能可用，不再崩溃或抽搐；界面已全量汉化。",
+    "Punchline": "亲手抓、拍、牵手、上锁链 —— 用你自己的手，与配对对象同步（18+）",
     "ApplicableVersion": "any",
     "Tags": [
       "physics",
@@ -21,15 +23,13 @@
     "LoadSync": false,
     "CanUnloadAsync": false,
     "LoadPriority": 0,
-    "Punchline": "Grab, slap, hold hands and leash characters - with your own hands, synced with your pairs (18+)",
     "AcceptsFeedback": true,
-    "RepoUrl": "https://github.com/CandyAppleUwU/SlappyGrabby",
-    "TestingAssemblyVersion": "0.1.1190",
+    "RepoUrl": "https://github.com/noidontwantowork/SlappyGrabby-SP",
     "IsTestingExclusive": false,
-    "DownloadLinkInstall": "https://github.com/CandyAppleUwU/SlappyGrabby/releases/download/latest/latest.zip",
-    "DownloadLinkTesting": "https://github.com/CandyAppleUwU/SlappyGrabby/releases/download/latest/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/CandyAppleUwU/SlappyGrabby/releases/download/latest/latest.zip",
-    "LastUpdate": 1797177003,
-    "DownloadCount": 34138
+    "DownloadLinkInstall": "https://github.com/noidontwantowork/SlappyGrabby-SP/releases/download/SlappyGrabby.SP.0.1.1190/SlappyGrabby.SP.0.1.1190.zip",
+    "DownloadLinkTesting": "https://github.com/noidontwantowork/SlappyGrabby-SP/releases/download/SlappyGrabby.SP.0.1.1190/SlappyGrabby.SP.0.1.1190.zip",
+    "DownloadLinkUpdate": "https://github.com/noidontwantowork/SlappyGrabby-SP/releases/download/SlappyGrabby.SP.0.1.1190/SlappyGrabby.SP.0.1.1190.zip",
+    "LastUpdate": 1797220800,
+    "DownloadCount": 0
   }
 ]

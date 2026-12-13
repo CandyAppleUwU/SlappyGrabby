@@ -55,7 +55,7 @@ public sealed partial class Plugin {
         if(mySide == h.Side && theirSide == ZoneDef.HandSideOf(h.Zone)) return;
         // the other hand busy with something else: it stays as it is
         if(mySide != h.Side && hands[mySide] is { Releasing: false } busy && !(busy.Actor == who && busy.Zone == ZoneDef.HandZone(theirSide))) return;
-        CloneSay($"turned round - swapping hands (your {SideName[h.Side]} -> {SideName[mySide]}, theirs {SideName[ZoneDef.HandSideOf(h.Zone)]} -> {SideName[theirSide]})");
+        CloneSay($"转过身 —— 交换手（你的 {SideName[h.Side]} -> {SideName[mySide]}，对方的 {SideName[ZoneDef.HandSideOf(h.Zone)]} -> {SideName[theirSide]}）");
         if(mySide != h.Side) h.Releasing = true;
         var hold = new HandHold {
             Side = mySide, Actor = who, Zone = ZoneDef.HandZone(theirSide), HasTarget = true, Size = h.Size,
@@ -174,7 +174,7 @@ public sealed partial class Plugin {
         foreach(var obj in Objects) present.Add(obj.Address);
         for(var i = 0; i < hands.Length; i++)
             if(hands[i] is { } gone && gone.Actor != self.Address && !present.Contains(gone.Actor) && CloneOf(gone.Actor) == null) {
-                CloneSay($"the one held by the hand is gone (out of range?) - letting go");
+                CloneSay($"手上牵着的那个人不见了（超出距离？）—— 松开");
                 partners.Remove(gone.Actor);
                 led.Remove(gone.Actor);
                 hands[i] = null;
@@ -236,7 +236,7 @@ public sealed partial class Plugin {
                (leftHold.Zone != ZoneDef.HandZone(1) || rightHold.Zone != ZoneDef.HandZone(0))) {
                 leftHold.Zone = ZoneDef.HandZone(1);
                 rightHold.Zone = ZoneDef.HandZone(0);
-                CloneSay("holding both hands - face to face");
+                CloneSay("双手相牵 —— 面对面");
             }
             if(!led.TryGetValue(who, out var l)) {
                 // (it starts when you move off - standing, they stay where they are; unless they should come closer, or
@@ -257,9 +257,15 @@ public sealed partial class Plugin {
                 };
                 l.BaseApart = l.Apart;
                 if(carriedNow) l.BaseApart = l.Apart = 0.75f;
+                // 画成人的宠物：它自己还在按 AI 往主人身边走 —— 让它进 held，游戏的 set position 被我们吞掉，
+                // 位置只由我们写。不吞的话两边每帧各写一次，就是原地抽搐。
+                if(IsHumanizedPet(who) && CloneOf(who) == null && HoldReal(who)) l.UsePosition = true;
                 // an NPC: a copy of it on your screen takes over, so it can't vanish when you take it out of range
                 CloneSay($"leading object {obj->ObjectIndex} (kind {obj->ObjectKind}, moved on screen {l.UsePosition}, setting {config.KeepNpcsInView})");
-                if(config.KeepNpcsInView && l.UsePosition && obj->ObjectKind != ObjectKind.Pc && CloneOf(who) == null) StartClone(who);
+                // （宠物不给它做复制体：复制体是新建的 BattleChara，宠物的 CharacterData 布局跟它不一样，一造就越界。
+                //   宠物本体本来不会因为离远而消失 —— 它是跟着主人走的。）
+                if(config.KeepNpcsInView && l.UsePosition && obj->ObjectKind != ObjectKind.Pc && obj->ObjectKind != ObjectKind.Companion &&
+                   !IsHumanizedPet(who) && !DrawIsHuman(who) && CloneOf(who) == null) StartClone(who);
                 // a synced pair: a copy of them walks with you on your screen (their mods on it too) - the real one, hidden,
                 // really walks along underneath (what everyone else sees)
                 // (or - real pairs - their real character, held on your screen and placed by us: no copy at all)
@@ -276,7 +282,7 @@ public sealed partial class Plugin {
                 var yaw = Quaternion.CreateFromAxisAngle(Vector3.UnitY, self.Rotation);
                 var lateral = Vector3.Dot(Horizontal(l.At - at), Vector3.Transform(Vector3.UnitX, yaw));
                 if(MathF.Abs(lateral) > 0.05f) l.Side = lateral > 0 ? 1f : -1f;
-                CloneSay($"you took the lead - they stay on your {(l.Side > 0 ? "left" : "right")}");
+                CloneSay($"you took the lead - they stay on your {(l.Side > 0 ? "左" : "右")}");
             }
             l.External = false;    // (you lead them now - not placed by what they send)
             if(l.BaseApart <= 0) l.BaseApart = l.Apart;
@@ -610,7 +616,8 @@ public sealed partial class Plugin {
         if(!st.Locked) return;   // (in a state that can't be locked: left alone)
         if(st.Anim != want) {
             character->Timeline.BaseOverride = want;
-            if(((GameObjectStruct*)who)->ObjectKind == ObjectKind.Pc) character->Timeline.TimelineSequencer.PlayTimeline(want);
+            // 玩家和画成人的宠物都有自己的一套动画槽：只写 base 会被它们自己的槽盖掉，得替它们播。
+            if(DrivesOwnTimeline(who)) character->Timeline.TimelineSequencer.PlayTimeline(want);
             st.Anim = want;
         }
     }
@@ -625,7 +632,8 @@ public sealed partial class Plugin {
 
     /// <summary>A paired player (sync) - they follow you for real.</summary>
     /// <summary>Walked along with your own walking animation: a pair - or (test) a player who isn't, held by us.</summary>
-    private bool WalksLikePair(nint actor) => IsPair(actor) || (StrangersTest && held.ContainsKey(actor));
+    private bool WalksLikePair(nint actor) => IsPair(actor) || (StrangersTest && held.ContainsKey(actor)) ||
+        (IsHumanizedPet(actor) && LedByUs(actor));
 
     private bool IsPair(nint actor) {
         if(PairOfCopy(actor) is var real and not 0) actor = real;   // (a pair's copy: who it's a copy of)
@@ -916,8 +924,8 @@ public sealed partial class Plugin {
         }
         foreach(var (who, l) in led) {
             if(!GameGui.WorldToScreen(l.At + Vector3.UnitY * 2.1f, out var at)) continue;
-            var name = l.Anim switch { WalkForward => "walk", WalkBack => "walk back", WalkLeft => "walk left", WalkRight => "walk right",
-                RunForward => "run", RunLeft => "run left", RunRight => "run right", JumpStart => "jump", JumpFalling => "air", JumpLanding => "land", 0 => "idle", _ => l.Anim.ToString() };
+            var name = l.Anim switch { WalkForward => "walk", WalkBack => "向后走", WalkLeft => "向左走", WalkRight => "向右走",
+                RunForward => "run", RunLeft => "向左跑", RunRight => "向右跑", JumpStart => "jump", JumpFalling => "air", JumpLanding => "land", 0 => "idle", _ => l.Anim.ToString() };
             var text = $"{name} | ahead {l.Local.Z:0.0} left {l.Local.X:0.0} | facing {l.Facing * 180 / MathF.PI:0} you {(Objects.LocalPlayer?.Rotation ?? 0) * 180 / MathF.PI:0} | {(l.UsePosition ? "moved" : $"offset m{l.Mode}")}{(l.NoRun ? " | no run: quick walk" : "")} | playing {Playing((CharacterStruct*)who)}";
             draw.AddText(at, 0xFF66FFFF, text);
         }
@@ -964,7 +972,10 @@ public sealed partial class Plugin {
         if(l.Locked) return;
         l.WasMode = character->Mode;
         l.WasParam = character->ModeParam;
-        if(l.WasMode is not (CharacterModes.Normal or CharacterModes.EmoteLoop or CharacterModes.InPositionLoop or CharacterModes.AnimLock)) return;
+        // 画成人的宠物：它自己的 mode 常常不是"正常"那一组（在跟随、在放技能），照样锁——
+        // 不锁的话我们写进去的动画每帧都被它自己的覆盖，看着就是"站着不动、腿在自己走"。
+        if(l.WasMode is not (CharacterModes.Normal or CharacterModes.EmoteLoop or CharacterModes.InPositionLoop or CharacterModes.AnimLock) &&
+           !IsHumanizedPet((nint)character)) return;
         character->SetMode(CharacterModes.AnimLock, 0);
         l.Locked = true;
     }
@@ -1091,15 +1102,18 @@ public sealed partial class Plugin {
 
     private unsafe void StartClone(nint original, bool pair = false) {
         if(original == testClone && original != 0) return;   // (your test copy: no copy of a copy)
+        // 人形化宠物 / 伙伴：本体数据是宠物那套（CharacterData 指向 CompanionContainer），复制体是 BattleChara，
+        // CopyFromCharacter 进去就按 BattleNpcContainer 解析 —— 一抱起来就崩。这条路彻底堵死。
+        if(original != 0 && IsHumanizedPet(original)) { CloneSay("人形化宠物不做复制体 —— 本体直接摆位"); return; }
         foreach(var c in npcClones) if(c.Original == original) return;
         if(!cloneTried.Add(original)) return;
         var com = ClientObjectManager.Instance();
-        if(com == null) { CloneSay("no client object manager"); return; }
+        if(com == null) { CloneSay("没有客户端对象管理器"); return; }
         var index = com->CreateBattleCharacter();
-        if(index == 0xFFFFFFFF) { CloneSay("no free slot for a copy"); return; }
+        if(index == 0xFFFFFFFF) { CloneSay("没有空闲槽位创建复制体"); return; }
         cloneIndices.Add((ushort)index);
         var clone = com->GetObjectByIndex((ushort)index);
-        if(clone == null) { CloneSay($"copy #{index} made but not found"); DeleteCloneIndex((ushort)index); return; }
+        if(clone == null) { CloneSay($"复制体 #{index} 已创建但找不到"); DeleteCloneIndex((ushort)index); return; }
         var source = (CharacterStruct*)original;
         clone->CharacterSetup.CopyFromCharacter(source, CharacterSetupContainer.CopyFlags.Position | CharacterSetupContainer.CopyFlags.Name);
         // the look, as the game has it for the NPC (its model, body, gear, weapons) - set before it's first drawn
@@ -1217,7 +1231,7 @@ public sealed partial class Plugin {
                 continue;
             }
             if(!alive) { CloneSay($"copy #{c.Index} gone"); ForgetClone(c, true); continue; }
-            if(leaving) { CloneSay("zone changed"); ForgetClone(c, true); continue; }
+            if(leaving) { CloneSay("区域已切换"); ForgetClone(c, true); continue; }
             if(c.Swapped) {
                 if(c.Pair) KeepPairCopy(c, dt);   // (targets go to the real one; their changes - Mare - onto the copy)
                 // one from a teleport, let go of: it stays - till you leave it far behind
@@ -1227,8 +1241,8 @@ public sealed partial class Plugin {
             }
             if(c.Arriving != null) { Arrive(c, dt); continue; }
             // still being made: the real one is led meanwhile (and the copy kept on it, so there's only one to see)
-            if(!led.TryGetValue(c.Original, out var l) || l.Releasing) { CloneSay("let go before the copy was ready"); ForgetClone(c); continue; }
-            if(!OriginalAlive(c)) { CloneSay("the NPC went before the copy was ready"); ForgetClone(c); continue; }
+            if(!led.TryGetValue(c.Original, out var l) || l.Releasing) { CloneSay("复制体就绪前就松开了"); ForgetClone(c); continue; }
+            if(!OriginalAlive(c)) { CloneSay("复制体就绪前 NPC 就走了"); ForgetClone(c); continue; }
             var clone = (GameObjectStruct*)c.Clone;
             clone->SetPosition(l.At.X, l.At.Y, l.At.Z);
             clone->SetRotation(l.Facing);
@@ -1274,7 +1288,7 @@ public sealed partial class Plugin {
         var com = ClientObjectManager.Instance();
         if(com == null) return;
         var index = com->CreateBattleCharacter();
-        if(index == 0xFFFFFFFF) { CloneSay("no free slot for the copy after the teleport"); return; }
+        if(index == 0xFFFFFFFF) { CloneSay("传送后没有空位放复制体"); return; }
         cloneIndices.Add((ushort)index);
         var clone = com->GetObjectByIndex((ushort)index);
         if(clone == null) { DeleteCloneIndex((ushort)index); return; }
@@ -1321,7 +1335,7 @@ public sealed partial class Plugin {
                 CloneSay($"Penumbra link to you undone for copy (object {objectIndex}): {result}");
                 return;
             } catch(Exception) { }
-        CloneSay("couldn't undo Penumbra's link to you (Penumbra missing?)");
+        CloneSay("无法撤销 Penumbra 对你的链接（Penumbra 缺失？）");
     }
 
     /// <summary>A copy made after a teleport: beside you till it's drawn, then your hand takes its hand again.</summary>

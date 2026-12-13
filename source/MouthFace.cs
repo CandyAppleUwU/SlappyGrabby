@@ -13,7 +13,7 @@ namespace GrabbySlappy;
 // wide open the whole time, stretched right round it), the cheeks draw in each time it pulls back, and deep down the
 // throat swells (wider front to back than side to side) and eases back as it comes out. The face's bones on its own
 // skeleton, the throat's on the body's - written over what the game has there each frame, gone once it's out. The one
-// receiving's own settings decide (DPS settings, Bulge: "Mouth opens", "Throat").
+// receiving's own settings decide (DPS settings, Bulge: "嘴张开", "Throat").
 public sealed partial class Plugin {
     private sealed class MouthState {
         public float Want;           // (how open it wants to be, 0..1, as of the last bend)
@@ -80,9 +80,9 @@ public sealed partial class Plugin {
         MineFor(actor) ? (config.BjSucks, config.BjGags, config.BjVolume, config.BjSuckSound, config.BjGagSound, config.BjGagVolume) : StyleFor(actor)?.Bj ?? (false, false, 0f, 0, 0, 0f);
 
     // (the mouth's sounds to pick from - the first: picked by each stroke, as fast as it comes and the voice's sort)
-    internal static readonly string[] BjSuckNames = { "Match the stroke", "Succ", "Wet Suck", "Suck", "Male Gag Suck #1", "Male Gag Suck #2" };
+    internal static readonly string[] BjSuckNames = { "配合动作", "舌吸", "湿润吸吮", "吸吮", "男性深喉吸吮1", "男性深喉吸吮2" };
     private static readonly string[] BjSuckFamilies = { "", "suck_succ", "suck_wet", "suck_plain", "suck_male_1", "suck_male_2" };
-    internal static readonly string[] BjGagNames = { "Match the stroke", "Small Gag", "Fast Gag", "Medium Gag", "Slow Gag", "Fast Glucks", "Male Gag Suck #1", "Male Gag Suck #2" };
+    internal static readonly string[] BjGagNames = { "配合动作", "小口含", "急促含", "中速含", "缓慢含", "快速深喉", "男性深喉吸吮1", "男性深喉吸吮2" };
     private static readonly string[] BjGagFamilies = { "", "gag_small", "gag_fast", "gag_medium", "gag_slow", "gag_gluck", "suck_male_1", "suck_male_2" };
 
     // (the sounds from a mouth: one at a time from each, a breath between)

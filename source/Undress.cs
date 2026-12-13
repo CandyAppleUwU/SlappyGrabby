@@ -11,7 +11,7 @@ namespace GrabbySlappy;
 // Undressing: with a hand on someone (or yourself), the undress key takes off what's worn where the hand placed last
 // is - head, top, gloves, legs or shoes - by setting that slot to "nothing" in Glamourer.
 //   - yourself: at once, on your own character.
-//   - a pair: they're asked ("... wants to take off your top" - always / once / no); on yes THEIR game does it, to their
+//   - a pair: they're asked ("……想脱掉你的上衣" - always / once / no); on yes THEIR game does it, to their
 //     own character - so it's their Glamourer, their choice, and whoever syncs with them sees it as they do.
 //   - anyone else (NPCs, players who aren't pairs): nothing.
 // What was worn is remembered the first time, and "/slappy redress" puts it all back.
@@ -42,23 +42,29 @@ public sealed partial class Plugin {
         // the hand placed last
         HandHold? last = null;
         foreach(var h in hands) if(h is { Releasing: false, Test: false } && (last == null || h.PlacedAt > last.PlacedAt)) last = h;
-        if(last == null) { Say("[Slappy & Grabby] put a hand where the clothes should come off first."); return; }
+        if(last == null) { Say("[Slappy & Grabby] 先把手指到要脱衣的位置。"); return; }
         var who = PairOfCopy(last.Actor) is var real and not 0 ? real : last.Actor;
         if(!UndressSlotOf(last, out var slot)) return;
         if(who == self.Address) {
-            if(partialSelf is { Done: false }) { Say("[Slappy & Grabby] still finding the piece under your hand - a moment."); return; }
+            if(partialSelf is { Done: false }) { Say("[Slappy & Grabby] 还在找你手下的那件 —— 稍等。"); return; }
             partialSelf = StartPartial(slot, last);   // (partial undressing: the piece under the hand looked up first - PartialUndress.cs)
             if(partialSelf == null) TakeOff(slot, "you");
             return;
         }
         if(RemoteFor(who) is not { } pair || IdentOf(who) is not { Length: > 0 } ident) {
-            Say("[Slappy & Grabby] only yourself and your pairs can be undressed.");
+            // 不是配对对象：本地能改外观的角色（NPC、被画成人的宠物 / 坐骑）就在本地直接给它脱，
+            // 走的是同一个 Glamourer.SetItem，只是目标换成它的 ObjectIndex。
+            if(LocalLookEditable(who)) {
+                TakeOff(slot, NameOf(who), (int)IndexOf(who));
+                return;
+            }
+            Say("[Slappy & Grabby] 只有你自己和你的配对对象可以脱衣。");
             return;
         }
         undressCount++;
         undressTo = ident;
         undressSlot = slot;
-        Say($"[Slappy & Grabby] asked {NameOf(who)} to take off their {UndressName(slot)}.");
+        Say($"[Slappy & Grabby] 已请求 {NameOf(who)} 脱下 {UndressName(slot)}。");
         Log.Warning($"[undress] asked pair {pair.Uid}: {UndressName(slot)}");
     }
 
@@ -66,17 +72,18 @@ public sealed partial class Plugin {
     /// (what they wore before the first piece came off); it's their game that does it. Yourself: at once.</summary>
     private void RedressTargetCommand() {
         if(Objects.LocalPlayer is not { } self) return;
-        if(Targets.Target is not { } target) { Say("[Slappy & Grabby] target the pair to dress again first."); return; }
+        if(Targets.Target is not { } target) { Say("[Slappy & Grabby] 先选中要重新穿好的配对对象。"); return; }
         var who = PairOfCopy(target.Address) is var real and not 0 ? real : target.Address;
         if(who == self.Address) { RedressCommand(); return; }
         if(RemoteFor(who) is not { } pair || IdentOf(who) is not { Length: > 0 } ident) {
-            Say("[Slappy & Grabby] only yourself and your pairs can be dressed again.");
+            if(LocalLookEditable(who) && RedressLocal(who)) return;
+            Say("[Slappy & Grabby] 只有你自己和你的配对对象可以重新穿衣。");
             return;
         }
         undressCount++;
         undressTo = ident;
         undressSlot = UndressRedress;
-        Say($"[Slappy & Grabby] asked {NameOf(who)} to get dressed again.");
+        Say($"[Slappy & Grabby] 已请求 {NameOf(who)} 重新穿好。");
         Log.Warning($"[undress] asked pair {pair.Uid}: redress");
     }
 
@@ -107,22 +114,34 @@ public sealed partial class Plugin {
     // ---------------------------------------------------------------- Glamourer (your own character only)
 
     private readonly HashSet<int> underwearOn = new();   // (areas last taken off to the underwear layer - when what's worn can't be read)
+    private readonly Dictionary<int, string> dressedOf = new();   // (别的角色脱之前的外观 - Glamourer 自己那段文本，/slappy redress 用)
 
-    /// <summary>That piece off your own character (what you wore remembered first, for /slappy redress). The underwear
-    /// layer on: to it first - and only once what's worn there is that layer's, on to the naked layer.</summary>
-    private void TakeOff(int slot, string by) {
-        if(!UndressSlotKnown(slot) || Objects.LocalPlayer is not { } self) return;
+    /// <summary>That piece off (what was worn remembered first, for /slappy redress). index: who (default: your own
+    /// character). The underwear layer on: to it first - and only once what's worn there is that layer's, on to the
+    /// naked layer.</summary>
+    private void TakeOff(int slot, string by, int index = -1) {
+        if(!UndressSlotKnown(slot)) return;
+        var mine = index < 0;
+        if(mine) {
+            if(Objects.LocalPlayer is not { } self) return;
+            index = (int)self.ObjectIndex;
+        }
         try {
-            var index = (int)self.ObjectIndex;
-            if(dressedState == null) {
+            if(mine) {
+                if(dressedState == null) {
+                    var (code, state) = Interface.GetIpcSubscriber<int, uint, (int, string?)>("Glamourer.GetStateBase64").InvokeFunc(index, 0u);
+                    if(code == 0 && !string.IsNullOrEmpty(state)) dressedState = state;
+                }
+            } else if(!dressedOf.ContainsKey(index)) {
                 var (code, state) = Interface.GetIpcSubscriber<int, uint, (int, string?)>("Glamourer.GetStateBase64").InvokeFunc(index, 0u);
-                if(code == 0 && !string.IsNullOrEmpty(state)) dressedState = state;
+                if(code == 0 && !string.IsNullOrEmpty(state)) dressedOf[index] = state;
             }
             // which layer: the underwear one, unless it's off, has nothing for this area, or is already worn (or the naked one is)
             var wearAs = config.UndressAs;
             var wearWith = config.UndressWith;
             var toUnderwear = false;
-            if(config.UnderwearOn) {
+            // 内衣层只对自己的角色判断：那是你自己的设定，套到别人身上只会串味。
+            if(config.UnderwearOn && mine) {
                 var rows = new List<int>();
                 foreach(var (row, _) in UndressRows) if(GoesWith(config.UnderwearWith, row) == slot) rows.Add(row);
                 if(rows.Count > 0) {
@@ -148,31 +167,35 @@ public sealed partial class Plugin {
                 any = true;
                 wearAs.TryGetValue(row, out var worn);
                 int code;
-                if(row == UndressFacewear)   // (Glamourer's "bonus item": glasses and the like - slot 1)
+                if(row == UndressFacewear)   // (Glamourer's "附加物品": glasses and the like - slot 1)
                     code = Interface.GetIpcSubscriber<int, byte, ulong, uint, ulong, int>("Glamourer.SetBonusItem").InvokeFunc(index, 1, worn?.Item ?? 0UL, 0u, 1UL);
                 else if(worn is { Item: > 0 })
                     code = setItem.InvokeFunc(index, (byte)row, worn.Item, new List<byte> { worn.Dye1, worn.Dye2 }, 0u, 1UL);
                 else code = setItem.InvokeFunc(index, (byte)row, 0UL, new List<byte> { 0, 0 }, 0u, 1UL);
                 if(code != 0 && (result == 0 || row == slot)) result = code;
             }
-            if(!any) { Say($"[Slappy & Grabby] nothing is set to come off with your {UndressName(slot)} (the cog's Undress tab)."); return; }
+            if(!any) { Say($"[Slappy & Grabby] {UndressName(slot)} 没有设置任何要脱下的东西（齿轮里的脱衣标签页）。"); return; }
             if(result == 0) {
-                Count(ref config.StatUndressed);
-                if(toUnderwear) underwearOn.Add(slot); else underwearOn.Remove(slot);
-                Say(toUnderwear ? $"[Slappy & Grabby] your {UndressName(slot)} came off down to your underwear ({by}) - /slappy redress puts everything back."
-                    : $"[Slappy & Grabby] your {UndressName(slot)} came off ({by}) - /slappy redress puts everything back.");
+                if(mine) {
+                    Count(ref config.StatUndressed);
+                    if(toUnderwear) underwearOn.Add(slot); else underwearOn.Remove(slot);
+                    Say(toUnderwear ? $"[Slappy & Grabby] 你的 {UndressName(slot)} 已脱下，只剩内衣（{by}）—— /slappy redress 会把全部穿回去。"
+                        : $"[Slappy & Grabby] 你的 {UndressName(slot)} 已脱下（{by}）—— /slappy redress 会把全部穿回去。");
+                } else Say($"[Slappy & Grabby] {by} 的 {UndressName(slot)} 已脱下 —— 选中它再 /slappy redress 能穿回去。");
             }
-            else Say($"[Slappy & Grabby] Glamourer couldn't take your {UndressName(slot)} off (code {result}).");
+            else Say($"[Slappy & Grabby] Glamourer 无法脱下你的 {UndressName(slot)}（代码 {result}）。");
             Log.Warning($"[undress] {UndressName(slot)} off{(toUnderwear ? " (underwear)" : string.Empty)} ({by}): Glamourer {result}");
         } catch(Exception ex) {
-            Say("[Slappy & Grabby] undressing needs Glamourer - it isn't there (or is too old).");
+            Say("[Slappy & Grabby] 脱衣需要 Glamourer —— 它不在（或版本太旧）。");
             Log.Warning($"[undress] Glamourer: {ex.Message}");
         }
     }
 
-    // (Glamourer's names for its equipment slots, as in its state)
+    // (Glamourer's names for its equipment slots, as in its state) —— 这些是 Glamourer 状态 JSON 的属性名，
+    // 必须与它的写法一字不差，不能翻译：翻成中文就读不到 WornNow() 里的 Equipment 了。
+    // (这些是 Glamourer 状态 JSON 的装备属性名，必须保持英文原名，翻了就读不到装备)
     private static readonly (int Slot, string Name)[] GlamourerSlotNames = {
-        (3, "Head"), (4, "Body"), (5, "Hands"), (7, "Legs"), (8, "Feet"), (9, "Ears"), (10, "Neck"), (11, "Wrists"), (12, "RFinger"), (14, "LFinger"),
+        (3, "头部"), (4, "身体"), (5, "手部"), (7, "腿部"), (8, "脚部"), (9, "耳部"), (10, "颈部"), (11, "腕部"), (12, "RFinger"), (14, "LFinger"),
     };
 
     /// <summary>What your character wears now, per slot (Glamourer's item ids; facewear: its glasses id) - null: it couldn't be read.
@@ -214,15 +237,40 @@ public sealed partial class Plugin {
     private void RedressCommand() {
         if(Objects.LocalPlayer is not { } self) return;
         var partsBack = PutPartsBack();   // (partial undressing: our mod options back)
-        if(dressedState == null) { Say(partsBack ? "[Slappy & Grabby] dressed again." : "[Slappy & Grabby] nothing was taken off - nothing to put back."); return; }
+        // 本地脱过的别人（NPC、被画成人的宠物）：一并穿回去
+        if(dressedOf.Count > 0) {
+            foreach(var (index, state) in new List<KeyValuePair<int, string>>(dressedOf)) {
+                try {
+                    if(Interface.GetIpcSubscriber<object, int, uint, ulong, int>("Glamourer.ApplyState").InvokeFunc(state, index, 0u, 0x01UL | 0x02UL) == 0) dressedOf.Remove(index);
+                } catch { }
+            }
+        }
+        if(dressedState == null) { Say(partsBack ? "[Slappy & Grabby] 已重新穿好。" : "[Slappy & Grabby] 没有脱下任何东西 —— 无需恢复。"); return; }
         try {
             // (flags: once + equipment only - your looks aren't touched)
             var result = Interface.GetIpcSubscriber<object, int, uint, ulong, int>("Glamourer.ApplyState").InvokeFunc(dressedState, (int)self.ObjectIndex, 0u, 0x01UL | 0x02UL);
-            if(result == 0) { dressedState = null; underwearOn.Clear(); Say("[Slappy & Grabby] dressed again."); }
-            else Say($"[Slappy & Grabby] Glamourer couldn't put it back (code {result}) - its own revert does.");
+            if(result == 0) { dressedState = null; underwearOn.Clear(); Say("[Slappy & Grabby] 已重新穿好。"); }
+            else Say($"[Slappy & Grabby] Glamourer 无法穿回去（代码 {result}）—— 用它自己的还原就行。");
         } catch(Exception ex) {
-            Say("[Slappy & Grabby] redressing needs Glamourer - it isn't there.");
+            Say("[Slappy & Grabby] 重新穿衣需要 Glamourer —— 它不在。");
             Log.Warning($"[undress] Glamourer: {ex.Message}");
+        }
+    }
+
+    /// <summary>For a local character that isn't your pair (an NPC, a pet drawn as a person): the look it had before we
+    /// took anything off, back on it locally. False: nothing was taken off it.</summary>
+    private bool RedressLocal(nint who) {
+        var index = (int)IndexOf(who);
+        if(!dressedOf.Remove(index, out var state)) return false;
+        try {
+            var result = Interface.GetIpcSubscriber<object, int, uint, ulong, int>("Glamourer.ApplyState").InvokeFunc(state, index, 0u, 0x01UL | 0x02UL);
+            if(result == 0) { Say($"[Slappy & Grabby] {NameOf(who)} 已重新穿好。"); return true; }
+            Say($"[Slappy & Grabby] Glamourer 无法给 {NameOf(who)} 穿回去（代码 {result}）。");
+            return true;
+        } catch(Exception ex) {
+            Say("[Slappy & Grabby] 重新穿衣需要 Glamourer —— 它不在。");
+            Log.Warning($"[undress] Glamourer: {ex.Message}");
+            return true;
         }
     }
 
@@ -309,15 +357,15 @@ public sealed partial class Plugin {
         if(!ImGui.Begin("##undressprompt", flags)) { ImGui.End(); return; }
         ImGui.TextColored(new Vector4(1f, 0.6f, 0.85f, 1f), name);
         ImGui.SameLine(0, 4);
-        ImGui.TextUnformatted(asking.Slot == UndressRedress ? "wants to put your clothes back on (what you wore before they came off)."
-            : PartialFor(remote) is { } part ? $"wants to take off PART OF your {UndressName(part.Slot)} (your mod's options - /slappy redress puts it back)."
-            : $"wants to take off your {UndressName(asking.Slot)} (Glamourer - /slappy redress puts it back).");
+        ImGui.TextUnformatted(asking.Slot == UndressRedress ? "想把你的衣服穿回去（你脱掉前穿的那套）。"
+            : PartialFor(remote) is { } part ? $"想脱掉你{UndressName(part.Slot)}的一部分（你 mod 的选项 —— /slappy redress 可以穿回去）。"
+            : $"想脱掉你的{UndressName(asking.Slot)}（Glamourer —— /slappy redress 可以穿回去）。");
         ImGui.Spacing();
         var width = 120 * UiScale;
         var row = width * 3 + ImGui.GetStyle().ItemSpacing.X * 2;
         var free = ImGui.GetContentRegionAvail().X - row;
         if(free > 0) ImGui.SetCursorPosX(ImGui.GetCursorPosX() + free / 2);
-        if(ImGui.Button("Accept Always", new Vector2(width, 0))) {
+        if(ImGui.Button("始终接受", new Vector2(width, 0))) {
             if(config.SyncPairs.FirstOrDefault(p => p.Uid == asking.Uid) is { } pair) pair.UndressOk = true;
             else if(AutoPrefMakeForUid(asking.Uid, name) is { } auto) auto.UndressOk = true;
             else undressOnce.Add(asking.Uid);
@@ -326,13 +374,13 @@ public sealed partial class Plugin {
             undressAsking = null;
         }
         ImGui.SameLine();
-        if(ImGui.Button("Accept Once", new Vector2(width, 0))) {
+        if(ImGui.Button("接受一次", new Vector2(width, 0))) {
             undressOnce.Add(asking.Uid);
             Log.Warning($"[undress] {name}: accepted once");
             undressAsking = null;
         }
         ImGui.SameLine();
-        if(ImGui.Button("Deny", new Vector2(width, 0))) {
+        if(ImGui.Button("拒绝", new Vector2(width, 0))) {
             undressDenied[asking.Uid] = DateTime.UtcNow.AddSeconds(15);
             remote.UndressWanted = 0;
             Log.Warning($"[undress] {name}: denied");

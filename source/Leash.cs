@@ -226,7 +226,7 @@ public sealed partial class Plugin {
     private nint yankTo;
     private DateTime yankAt;
     private bool yankMouseWas, yankHolding;
-    private bool grabOverlayUp;   // (the grab keys held: our see-through window over the screen is up - the mouse is "over a window")
+    private bool grabOverlayUp;   // (the grab keys held: our see-through window over the screen is up - the mouse is "越过窗台")
     private (LeashLine Line, DateTime At)? leashLengthShown;
     private DateTime leashWheelAt;
     private bool leashZoomKept;
@@ -398,7 +398,7 @@ public sealed partial class Plugin {
     }
 
     /// <summary>(Dev) the yank's animation now, by name.</summary>
-    internal string YankAnimName() => YankAnimId() is var id and not 0 ? TimelineKey(id) : "(none found)";
+    internal string YankAnimName() => YankAnimId() is var id and not 0 ? TimelineKey(id) : "（未找到）";
 
     /// <summary>Every frame (UI): clicking a leash's chain - or Ctrl / Alt + clicking the one on it - yanks it.</summary>
     private unsafe bool UpdateYankClick() {
@@ -441,13 +441,13 @@ public sealed partial class Plugin {
                 Log.Warning($"[leash] {NameOf(hit.Actor)}'s leash {hit.Length * 100:0}% (wheel {wheel})");
                 if(leashLengthShown is { } now)
                     Dalamud.Bindings.ImGui.ImGui.GetForegroundDrawList().AddText(mouse + new Vector2(16, -18) * UiScale,
-                        0xFFFFFFFF, $"{NameOf(now.Line.Actor)}'s leash: {now.Line.Length * 100:0}%  (Ctrl + wheel)");
+                        0xFFFFFFFF, $"{NameOf(now.Line.Actor)} 的锁链：{now.Line.Length * 100:0}%  （Ctrl + 滚轮）");
                 return true;   // (the wheel's the leash's - not turning a hand's elbow too)
             }
         }
         if(leashLengthShown is { } shown && (DateTime.UtcNow - shown.At).TotalSeconds < 1.2 && leashLines.Contains(shown.Line))
             Dalamud.Bindings.ImGui.ImGui.GetForegroundDrawList().AddText(mouse + new Vector2(16, -18) * UiScale,
-                0xFFFFFFFF, $"{NameOf(shown.Line.Actor)}'s leash: {shown.Line.Length * 100:0}%  (Ctrl + wheel)");
+                0xFFFFFFFF, $"{NameOf(shown.Line.Actor)} 的锁链：{shown.Line.Length * 100:0}%  （Ctrl + 滚轮）");
         // (the grab keys held - Alt / Ctrl: a click's a grab or slap as ever, not a yank; only Ctrl + the wheel is the leash's)
         if(io.WantCaptureMouse) { yankMouseWas = (GetAsyncKeyState(0x01) & 0x8000) != 0; return false; }
         // (the button still down from a yank: still the yank's - a grab didn't start under it a moment later)
@@ -630,7 +630,7 @@ public sealed partial class Plugin {
         if(Objects.LocalPlayer is { } self && LeashApart(self.Position, who) > config.LeashReach) {
             if((DateTime.UtcNow - leashTooFarSaid).TotalSeconds > 3) {
                 leashTooFarSaid = DateTime.UtcNow;
-                Say($"[Slappy & Grabby] get closer to {NameOf(who)} to clip the leash on.");
+                Say($"[Slappy & Grabby] 靠近 {NameOf(who)} 才能把锁链扣上。");
             }
             return;
         }
@@ -738,19 +738,19 @@ public sealed partial class Plugin {
             config.LeashMode = config.LeashMode switch { 0 => 1, 1 => 2, _ => 0 };
             Save();
             if(LeashFree) {
-                Say("[Slappy & Grabby] leash: free mode - nobody's walked along or slowed down.");
+                Say("[Slappy & Grabby] 锁链：自由模式 —— 没有人被带着走或被减速。");
                 Log.Warning("[leash] mode free");
                 return;
             }
             var cuffs = leashLines.Exists(l => TypePart(l.Skin) == "cuffs")
-                ? (LeashFront ? " (cuffed behind their back)" : " (cuffed in front)") : string.Empty;
-            Say((LeashFront ? "[Slappy & Grabby] leash: you walk them in front of you." : "[Slappy & Grabby] leash: you pull them along behind you.") + cuffs);
-            Log.Warning($"[leash] mode {(LeashFront ? "in front" : "behind")}");
+                ? (LeashFront ? "（双手铐在背后）" : "（双手铐在身前）") : string.Empty;
+            Say((LeashFront ? "[Slappy & Grabby] 锁链：让对方走在你身前。" : "[Slappy & Grabby] 锁链：把对方拉在你身后。") + cuffs);
+            Log.Warning($"[leash] mode {(LeashFront ? "在前方" : "behind")}");
             return;
         }
         // holding hands: the next way of holding them (HoldPoses.cs)
         if(NextHoldPose()) return;
-        Say("[Slappy & Grabby] nothing to change the pose of right now (/slappy cpose works with a leash out, or holding hands).");
+        Say("[Slappy & Grabby] 现在没有可以改姿势的对象（/slappy cpose 需要在拿着锁链或牵手时使用）。");
     }
 
     /// <summary>Which way from you that spot is (flat, unit) - you at this facing.</summary>
@@ -868,12 +868,12 @@ public sealed partial class Plugin {
     private void LeashCommand(string? skin) {
         // (GPose: the leashes window - who holds one and who's on it picked there)
         if(Client.IsGPosing) { leashWindow.IsOpen = true; return; }
-        if(carries.Count > 0 && !leashCarry) { Say("[Slappy & Grabby] no leash while you carry someone - put them down first (/slappy carry)."); return; }
+        if(carries.Count > 0 && !leashCarry) { Say("[Slappy & Grabby] 抱着人时不能上锁链 —— 先放下（/slappy carry）。"); return; }
         if(leashCarry) { ToggleLeash(null); return; }
         if(skin != null) {
             foreach(var (id, name, _) in LeashSkins)
                 if(id.Equals(skin, StringComparison.OrdinalIgnoreCase) || name.Equals(skin, StringComparison.OrdinalIgnoreCase)) { ToggleLeash(id); return; }
-            Say($"[Slappy & Grabby] no leash called {skin} - there's {string.Join(", ", Array.ConvertAll(LeashSkins, k => k.Id))}.");
+            Say($"[Slappy & Grabby] 没有叫 {skin} 的锁链 —— 可选的有 {string.Join("、", Array.ConvertAll(LeashSkins, k => k.Id))}。");
             return;
         }
         leashPickWindow.IsOpen = true;   // (the picker, every time)
@@ -888,12 +888,12 @@ public sealed partial class Plugin {
             HideMyLeashNow();   // (gone first - then the hands let go)
             leashCarry = false;
             leashReachTo = 0;
-            Say(leashLines.Count > 0 ? "[Slappy & Grabby] spare leash put away." : "[Slappy & Grabby] leash put away.");
+            Say(leashLines.Count > 0 ? "[Slappy & Grabby] 备用锁链已收起。" : "[Slappy & Grabby] 锁链已收起。");
             if(Chainy(TypePart(leashCarrySkin))) PlaySoundOf("chain_rattle", 2, self.Position + Vector3.UnitY, 0.7f);
             Log.Warning("[leash] put away");
             return;
         }
-        if(leashLines.Count >= LeashesPerHand * 2) { Say("[Slappy & Grabby] six leashes is all your hands can hold."); return; }
+        if(leashLines.Count >= LeashesPerHand * 2) { Say("[Slappy & Grabby] 你的手最多只能拿六条锁链。"); return; }
         if(leashLines.Count == 0) {
             // your hand holds someone's hand: that hand takes a leash - they're on it
             foreach(var h in hands) {
@@ -913,8 +913,8 @@ public sealed partial class Plugin {
         leashCarrySkin = PickedLook();
         if(Chainy(TypePart(leashCarrySkin))) PlaySoundOf("chain_rattle", 2, self.Position + Vector3.UnitY, 0.8f);
         foreach(var h in hands) if(h is { Releasing: false }) h.Releasing = true;
-        Say(leashLines.Count > 0 ? $"[Slappy & Grabby] another leash in hand ({leashLines.Count} on) - clip it on someone too."
-            : "[Slappy & Grabby] leash in hand - hold the hold hands key, or Ctrl / Alt + click someone's throat, to clip it on.");
+        Say(leashLines.Count > 0 ? $"[Slappy & Grabby] 手里又多了一条锁链（共 {leashLines.Count} 条）—— 也可以扣到别人身上。"
+            : "[Slappy & Grabby] 锁链已取在手里 —— 按住牵手键，或 Ctrl / Alt + 点击某人的喉咙，把它扣上。");
         SayIfNoLeashMinion(self.Address, 0);
         Log.Warning("[leash] out - carried");
     }
@@ -924,14 +924,14 @@ public sealed partial class Plugin {
     private unsafe void AttachLeash(nint who, int side = -1) {
         if(who == 0 || Objects.LocalPlayer is not { } self || LeashLineOf(who) != null) return;
         if(!IsCompanion(who) && DrawnLalafell(who)) return;   // (left out - like grabs)
-        if(!IsCompanion(who) && SelfLalafell) { Say("[Slappy & Grabby] your leash only goes on a minion."); return; }
+        if(!IsCompanion(who) && SelfLalafell) { Say("[Slappy & Grabby] 你的锁链只能挂在宠物上。"); return; }
         // (other players: your pairs only - the dev test aside; and not one who just said no)
-        if(IsPlayer(who) && !IsPair(who) && !StrangersTest) { Say("[Slappy & Grabby] leashes only go on your synced pairs."); return; }
-        if(RemoteFor(who) is { LeashDeniesMe: true }) { Say($"[Slappy & Grabby] {NameOf(who)} said no just now - give it a moment."); return; }
+        if(IsPlayer(who) && !IsPair(who) && !StrangersTest) { Say("[Slappy & Grabby] 锁链只能挂在已同步的配对对象身上。"); return; }
+        if(RemoteFor(who) is { LeashDeniesMe: true }) { Say($"[Slappy & Grabby] {NameOf(who)} 刚刚拒绝了 —— 等一会儿再说。"); return; }
         int left = 0, right = 0;
         foreach(var line in leashLines) if(line.Side == 0) left++; else right++;
         if(side < 0 || (side == 0 ? left : right) >= LeashesPerHand) side = right <= left ? 1 : 0;
-        if((side == 0 ? left : right) >= LeashesPerHand) { Say("[Slappy & Grabby] six leashes is all your hands can hold."); return; }
+        if((side == 0 ? left : right) >= LeashesPerHand) { Say("[Slappy & Grabby] 你的手最多只能拿六条锁链。"); return; }
         foreach(var h in hands) if(h is { Releasing: false }) h.Releasing = true;
         var added = new LeashLine { Actor = who, Side = side, Slot = -1, Skin = leashCarry ? leashCarrySkin : PickedLook() };   // (-1: the hand's first free spot)
         // (a nipple chain whose clamps' spot was picked before clipping it on: there)
@@ -948,9 +948,9 @@ public sealed partial class Plugin {
         RenumberLeashes();
         leashCarry = false;
         if(RemoteFor(who) != null && !LeashAcceptedBy(who)) SayLeashWaiting(who);   // (a pair: asked first - LeashConsent.cs)
-        else Say($"[Slappy & Grabby] {NameOf(who)} is on your leash ({leashLines.Count} on) - /slappy leash for another one.");
+        else Say($"[Slappy & Grabby] {NameOf(who)} 已被你的锁链牵住（共 {leashLines.Count} 条）—— /slappy leash 再取一条。");
         SayIfNoLeashMinion(self.Address, who);
-        Log.Warning($"[leash] clipped on - {NameOf(who)} ({(side == 0 ? "left" : "right")} hand)");
+        Log.Warning($"[leash] clipped on - {NameOf(who)} ({(side == 0 ? "左" : "右")} hand)");
     }
 
     /// <summary>Every frame (UI): carrying the leash, Ctrl / Alt held - the throats in reach are marked; a click on one
@@ -970,7 +970,8 @@ public sealed partial class Plugin {
         foreach(var obj in Objects) {
             // (event NPCs are the game's own client-side objects - their indices are past 200, so no index limit here)
             if(obj.Address == self.Address || obj is not Dalamud.Game.ClientState.Objects.Types.ICharacter || LeashLineOf(obj.Address) != null) continue;
-            if(obj.ObjectKind is not (ObjectKind.Pc or ObjectKind.EventNpc or ObjectKind.BattleNpc)) continue;
+            // 画成人的宠物 / 坐骑也算人：锁骨链能扣到它身上（它现在有喉咙和骨架）。
+            if(obj.ObjectKind is not (ObjectKind.Pc or ObjectKind.EventNpc or ObjectKind.BattleNpc) && !IsHumanizedPet(obj.Address)) continue;
             if(Vector3.Distance(obj.Position, self.Position) > LeashClickRange || !Allowed(obj) || !Leashable(obj)) continue;   // (players: pairs only - LeashConsent.cs)
             if(Horizontal(obj.Position - self.Position).Length() > config.LeashReach) continue;   // (only someone close enough to reach)
             // anywhere on them: over their body (its bones, as thick as the body / the limbs are) - or round the throat
@@ -1030,7 +1031,7 @@ public sealed partial class Plugin {
     private void SayIfNoLeashMinion(nint holder, nint leashed) {
         if(!LeashOwnFailed) return;   // (the plugin brings its own leash)
         if(LeashMinion(holder, leashed) != 0) return;
-        Say("[Slappy & Grabby] Penumbra isn't there to show the leash - one of you summons the Wind-Up Leviathan with the Slappy Leash mod on instead.");
+        Say("[Slappy & Grabby] 没有 Penumbra 来显示锁链 —— 请其中一方召唤装了 Slappy Leash 模组的发条利维坦。");
     }
 
     /// <summary>This pair has you on one of their leashes.</summary>
@@ -1435,7 +1436,7 @@ public sealed partial class Plugin {
         var handleTurn = Basis(handleX, Vector3.Cross(handleZ, handleX), handleZ);
         // (the chain sized to the one on it - or, carried, to you; the handle to the hand holding it)
         var holderTune = TuneFor(holder);   // (theirs, for a pair's leash - drawn as on their screen)
-        // (and the holder's own "chain scale" on top of that: the links bigger / smaller - not the handle)
+        // (and the holder's own "锁链大小" on top of that: the links bigger / smaller - not the handle)
         var chainScale = Client.IsGPosing || (SelfActor() is { } meScaling && meScaling.Address == holder) ? config.LeashChainScale
             : RemoteFor(holder) is { } scaler && float.IsFinite(scaler.LeashChainScale) ? scaler.LeashChainScale : 1f;
         var size = Math.Clamp(holderTune.Size * LeashBodyScale(leashed != 0 ? leashed : holder) * Math.Clamp(chainScale, 0.5f, 2f), 0.1f, 8f);

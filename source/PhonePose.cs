@@ -12,7 +12,7 @@ public sealed class PhonePose {
     // in front of your face) and HoldUp (up / down) - you're held as in "Me" there
     public float MeX = 0.133f, MeY = 0.157f, MeZ = 0.301f, Distance = 0.82f;
     public float HoldUp, HoldForward, Reach = 0.29f, ArmStretch = 0.89f, BackOut = 0.35f;
-    // "Others see" only: the phone moved this much from where your selfie has it (side: + your left)
+    // "他人所见" only: the phone moved this much from where your selfie has it (side: + your left)
     public float ShiftX, ShiftY, ShiftZ;
     // the phone in the hand
     public float PalmOut = 0.069f, Along = 0.026f, Across = 0.015f, Pitch = 5f, Yaw = 18f, Roll = 68f;
@@ -66,7 +66,7 @@ public sealed class PhonePose {
         EyesUp = -0.05f, EyesForward = -0.05f, EyesMost = 28f,
     };
 
-    // "Others see" - how pairs see the phone held from a selfie
+    // "他人所见" - how pairs see the phone held from a selfie
     public static PhonePose SeenDefault() => new() {
         MeX = 0.133f, MeY = 0.157f, MeZ = 0.301f, Distance = 0.82f, HoldUp = 0.053f, HoldForward = 0f, Reach = 0.29f,
         ArmStretch = 0.66f, BackOut = 0.03f, PalmOut = 0.032f, Along = 0.026f, Across = 0.015f, Pitch = 6f, Yaw = 18f,

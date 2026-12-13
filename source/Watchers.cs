@@ -101,8 +101,10 @@ public sealed partial class Plugin {
                 StartRotation = obj->Rotation, Facing = obj->Rotation, UsePosition = false,
             };
             led[key] = l;
-            if(config.RealPairs && HoldReal(real)) { l.UsePosition = true; CloneSay($"watching object {obj->ObjectIndex} walk hand in hand - their real character"); }
-            else { CloneSay($"watching object {obj->ObjectIndex} walk hand in hand - a copy of them"); StartClone(real, true); }
+            // 人形化宠物 / 伙伴：一律抓本体摆位，绝不复制
+            if(IsHumanizedPet(real) ? HoldReal(real) : (config.RealPairs && HoldReal(real))) { l.UsePosition = true; CloneSay($"看着对象 {obj->ObjectIndex} 手牵手一起走 —— 它的本体"); }
+            else if(IsHumanizedPet(real)) CloneSay($"看着对象 {obj->ObjectIndex} 手牵手一起走 —— 人形化宠物，不做复制体");
+            else { CloneSay($"看着对象 {obj->ObjectIndex} 手牵手一起走 —— 它的复制体"); StartClone(real, true); }
         }
         watchedNow.Add(real);
         l.Watch = true;
@@ -113,7 +115,8 @@ public sealed partial class Plugin {
         if(!hasCopy && DateTime.UtcNow > l.WatchRetryAt) {
             l.WatchRetryAt = DateTime.UtcNow.AddSeconds(1);
             cloneTried.Remove(real);
-            if(config.RealPairs && HoldReal(real)) l.UsePosition = true; else StartClone(real, true);
+            if(IsHumanizedPet(real) ? HoldReal(real) : (config.RealPairs && HoldReal(real))) l.UsePosition = true;
+            else if(!IsHumanizedPet(real)) StartClone(real, true);
         }
         var dt = Math.Clamp(Dalamud.Bindings.ImGui.ImGui.GetIO().DeltaTime, 0.001f, 0.1f);
         // (it comes ~10 times a second: eased there every frame, not jumped)
@@ -145,7 +148,7 @@ public sealed partial class Plugin {
         var down = config.LetGoKey != 0 && CapturingKey == 0 && ComboDown(config.LetGoKey);
         var pressed = down && !letGoWas;
         letGoWas = down;
-        if(pressed) LetGoOfEverything("let go key");
+        if(pressed) LetGoOfEverything("松开键");
     }
 
     /// <summary>Every hand lets go, nobody led, no walking with anyone - and pairs are told (their hands on you let go,

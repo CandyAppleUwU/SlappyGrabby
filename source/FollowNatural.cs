@@ -4,7 +4,7 @@ using System.Numerics;
 
 namespace GrabbySlappy;
 
-// "Delayed random following" (settings, Walking - off unless turned on): following a pair by the hand, everything they
+// "延迟随机跟随" (settings, Walking - off unless turned on): following a pair by the hand, everything they
 // send - where they want you, where they are against you, how they face, a jump - reaches you a moment late (as long
 // as set, a little more or less from one stretch to the next). So you do what they did, where and how they did it,
 // that much later: the same path, the same turns - and a hand swap of theirs waits as long too. Yours alone: nothing

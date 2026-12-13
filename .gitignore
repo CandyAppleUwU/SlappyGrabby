@@ -1,0 +1,10 @@
+# build output
+source/bin/
+source/obj/
+dist/
+build.log
+errs.txt
+
+# python scratch (the localisation tool)
+__pycache__/
+*.pyc

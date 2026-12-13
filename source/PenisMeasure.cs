@@ -75,7 +75,7 @@ public sealed partial class Plugin {
             if(files.Count == 0 || chains.Count == 0) { measuring.TryRemove(actor, out _); return; }
             Task.Run(() => Measure(actor, files, masks, chains));
         } catch(Exception ex) {
-            Log.Warning(ex, "Couldn't start measuring.");
+            Log.Warning(ex, "无法开始测量。");
             measuring.TryRemove(actor, out _);
         }
     }
@@ -198,10 +198,10 @@ public sealed partial class Plugin {
             measureNote = $"Measured from the model: {radius * 200:0.0} cm thick ({distances.Count} points).";
             Log.Information($"Penis measured for {actor:X}: radius {radius:0.000} from {distances.Count} vertices.");
         } catch(Exception ex) {
-            Log.Warning(ex, "Measuring the penis failed.");
+            Log.Warning(ex, "测量阴茎失败。");
             penisShown[actor] = true;
             measuredRadius[actor] = 0;
-            measureNote = "Couldn't read the model - using the thickness setting.";
+            measureNote = "读不到模型——改用粗细设置。";
         } finally {
             measuring.TryRemove(actor, out _);
         }

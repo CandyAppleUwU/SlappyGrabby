@@ -43,14 +43,14 @@ public sealed partial class Plugin {
     private void StartFloorProbe() {
         floorWatch = !floorWatch;
         floorWatches.Clear();
-        Log.Warning($"[floor] watch {(floorWatch ? "on - walk in and out of shallow water a few times, stopping a moment each time" : "off")}");
+        Log.Warning($"[floor] watch {(floorWatch ? "开启 —— 在浅水里进出几次，每次停一下" : "关闭")}");
     }
 
     private unsafe void UpdateFloorProbe() {
         if(!floorWatch || Objects.LocalPlayer is not { } me) return;
         Watch("you", me.Address);
         foreach(var c in npcClones)
-            if(c.Pair && c.Original != 0 && OriginalAlive(c)) { Watch("pair (real)", c.Original); Watch("pair (copy)", c.Clone); }
+            if(c.Pair && c.Original != 0 && OriginalAlive(c)) { Watch("配对（本体）", c.Original); Watch("配对（复制体）", c.Clone); }
     }
 
     private unsafe void Watch(string who, nint address) {

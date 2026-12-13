@@ -148,17 +148,17 @@ public sealed partial class Plugin {
                 ImGui.SetCursorScreenPos(new Vector2(x, top.Y + (badge - round) / 2));
                 if(plugin.IsDev()) {
                     if(RoundIcon("dev", FontAwesomeIcon.Wrench, round)) plugin.devWindow.Toggle();
-                    Tip("Dev tools");
+                    Tip("开发者工具");
                     ImGui.SameLine(0, 6 * Scale);
                 }
                 if(RoundIcon("stats", FontAwesomeIcon.ChartBar, round)) plugin.statsWindow.Toggle();
-                Tip("Your stats");
+                Tip("你的统计");
                 ImGui.SameLine(0, 6 * Scale);
                 if(RoundIcon("keys", FontAwesomeIcon.Keyboard, round)) plugin.optionsWindow.ShowKeys();
-                Tip("Keybinds - your keys, and when they work");
+                Tip("按键绑定 —— 你的按键，以及何时生效");
                 ImGui.SameLine(0, 6 * Scale);
                 if(RoundIcon("settings", FontAwesomeIcon.Cog, round)) plugin.optionsWindow.Toggle();
-                Tip("Settings - consent, undress, sound, kissing, hand holding...");
+                Tip("设置 —— 同意、脱衣、声音、亲吻、牵手……");
                 // (Discord over Ko-Fi: one button, split across)
                 ImGui.SameLine(0, 6 * Scale);
                 ImGui.SetCursorScreenPos(new Vector2(ImGui.GetCursorScreenPos().X, top.Y));
@@ -177,30 +177,30 @@ public sealed partial class Plugin {
                 var stopWidth = (narrow ? 34 : 150) * Scale;
                 BeginCard(Coral);
                 var cardStartY = ImGui.GetCursorPosY();
-                CardTitle("Right now", Coral);
+                CardTitle("当前状态", Coral);
                 nowRight = CardInsetLeft + layout - CardInset * 2 - stopWidth - 12 * Scale;
                 var anything = false;
                 anything |= NowHands();
                 // (each with its x: that one over)
-                if(plugin.KissingNow(out var kissed)) { if(NowRow(FontAwesomeIcon.Kiss, "Kiss", plugin.NameOf(kissed), null, "kissnow")) plugin.EndKissFromUi(); anything = true; }
-                if(plugin.hugOn != 0) { if(NowRow(FontAwesomeIcon.Heart, "Hug", plugin.NameOf(plugin.hugOn), null, "hugnow")) plugin.HugRelease(); anything = true; }
-                foreach(var c in plugin.carries.ToArray()) { if(NowRow(FontAwesomeIcon.PeopleCarry, "Carrying", c.Name.Length > 0 ? c.Name : plugin.NameOf(c.Target), null, $"carry{c.Target:X}")) plugin.CarryStopOne(c, string.Empty); anything = true; }
-                foreach(var l in plugin.leashLines.ToArray()) { if(NowRow(FontAwesomeIcon.Link, "Leash", $"on {plugin.NameOf(l.Actor)}", null, $"leash{l.Actor:X}{l.Slot}")) plugin.UnclipLeash(l.Actor); anything = true; }
-                if(plugin.leashLines.Count == 0 && plugin.leashCarry) { if(NowRow(FontAwesomeIcon.Link, "Leash", "in your hands", null, "leashcarry")) { plugin.HideMyLeashNow(); plugin.leashCarry = false; } anything = true; }
-                if(plugin.fightOn) { if(NowRow(FontAwesomeIcon.FistRaised, "Fight", "you're in one", null, "fightnow")) plugin.FightCommand("leave"); anything = true; }
-                if(plugin.phoneUp) { if(NowRow(FontAwesomeIcon.MobileAlt, "Phone", "in your hand", null, "phonenow")) plugin.PutPhoneAway(); anything = true; }
-                if((config.DangleParts & LooseAll) != 0) { if(NowRow(FontAwesomeIcon.Feather, "Dangle", "your limbs hang loose", null, "danglenow")) { config.DangleParts = 0; changed = true; } anything = true; }
+                if(plugin.KissingNow(out var kissed)) { if(NowRow(FontAwesomeIcon.Kiss, "亲吻", plugin.NameOf(kissed), null, "kissnow")) plugin.EndKissFromUi(); anything = true; }
+                if(plugin.hugOn != 0) { if(NowRow(FontAwesomeIcon.Heart, "拥抱", plugin.NameOf(plugin.hugOn), null, "hugnow")) plugin.HugRelease(); anything = true; }
+                foreach(var c in plugin.carries.ToArray()) { if(NowRow(FontAwesomeIcon.PeopleCarry, "抱起中", c.Name.Length > 0 ? c.Name : plugin.NameOf(c.Target), null, $"carry{c.Target:X}")) plugin.CarryStopOne(c, string.Empty); anything = true; }
+                foreach(var l in plugin.leashLines.ToArray()) { if(NowRow(FontAwesomeIcon.Link, "锁链", $"on {plugin.NameOf(l.Actor)}", null, $"leash{l.Actor:X}{l.Slot}")) plugin.UnclipLeash(l.Actor); anything = true; }
+                if(plugin.leashLines.Count == 0 && plugin.leashCarry) { if(NowRow(FontAwesomeIcon.Link, "锁链", "在你手中", null, "leashcarry")) { plugin.HideMyLeashNow(); plugin.leashCarry = false; } anything = true; }
+                if(plugin.fightOn) { if(NowRow(FontAwesomeIcon.FistRaised, "对打", "正在对打", null, "fightnow")) plugin.FightCommand("leave"); anything = true; }
+                if(plugin.phoneUp) { if(NowRow(FontAwesomeIcon.MobileAlt, "手机", "在你手中", null, "phonenow")) plugin.PutPhoneAway(); anything = true; }
+                if((config.DangleParts & LooseAll) != 0) { if(NowRow(FontAwesomeIcon.Feather, "悬荡", "四肢自然下垂", null, "danglenow")) { config.DangleParts = 0; changed = true; } anything = true; }
                 if(!anything) {
-                    ImGui.TextColored(Muted, "Nothing going on.");
-                    if(!narrow) ImGui.TextColored(Muted, "Target someone and pick something below.");
+                    ImGui.TextColored(Muted, "目前没有进行中的互动。");
+                    if(!narrow) ImGui.TextColored(Muted, "选中一个人，然后在下面挑一项。");
                 }
                 // (STOP ALL: at the card's right, as tall as what's beside it - at least a good big button)
                 var rowsEnd = ImGui.GetCursorPosY();
                 var height = MathF.Max(rowsEnd - cardStartY - style.ItemSpacing.Y, (narrow ? 44 : 64) * Scale);
                 ImGui.SetCursorPos(new Vector2(CardInsetLeft + layout - CardInset * 2 - stopWidth, cardStartY));
                 if(narrow ? StopCircle(CardInsetLeft + layout - CardInset * 2, cardStartY, stopWidth) : StopButton(new Vector2(stopWidth, height))) StopAll();
-                if(narrow) Tip("STOP ALL");
-                else Tip("Everything stops: every hand lets go, your leashes come back into your hands, you put down whoever you carry, all DPS ends,\nthe phone goes away, your limbs stop dangling, you leave a fight, nobody walks with you - and you slip off a pair's leash.\nSame as the let go of all key and /slappy stop.");
+                if(narrow) Tip("全部停止");
+                else Tip("全部停止：所有手松开，锁链收回手中，抱起的人放下，所有 DPS 结束，\n手机收起，四肢停止下垂，退出对打，没人再跟着你走 —— 也会从配对对象的锁链上滑脱。\n等同于「全部松开」按键与 /slappy stop。");
                 ImGui.SetCursorPosY(MathF.Max(rowsEnd, cardStartY + height + style.ItemSpacing.Y));
                 EndCard(layout);
             }
@@ -210,38 +210,38 @@ public sealed partial class Plugin {
                 var gap = 8 * Scale;
                 var top = ImGui.GetCursorScreenPos();
                 var tiles = new (string Id, FontAwesomeIcon Icon, string Label, bool Lit, Action Do, string Tip)[] {
-                    ("hold", FontAwesomeIcon.HandHoldingHeart, "Hold Hands", plugin.AnyHandHeld(), plugin.HoldCommand, "Your target's hand taken (within 5 m) - their hand again: let go. Nobody targeted: let go of everyone.  (/slappy hold)"),
-                    ("carry", FontAwesomeIcon.PeopleCarry, "Carry", plugin.carries.Count > 0, () => plugin.CarryCommand(), "Pick up your target (stand right by them) - a pair, who's asked first, or an NPC. Up to four at once.\nOn someone you carry: puts them down. Nobody targeted: the list of who you carry.  (/slappy carry)"),
-                    ("kiss", FontAwesomeIcon.Kiss, "Kiss Target", plugin.kissTimedOn != 0, plugin.KissTargetCommand, "A short kiss on your target, right by you - a pair is asked first, unless they always allow you.  (/slappy kiss target)"),
-                    ("hug", FontAwesomeIcon.Heart, "Hug", plugin.hugOn != 0, plugin.HugCommand, "Your arms round your target, from wherever you stand by them - again: let go.  (/slappy hug)"),
-                    ("leash", FontAwesomeIcon.Link, "Leash", plugin.leashLines.Count > 0 || plugin.leashCarry, () => plugin.LeashCommand(null), "Pick a leash and take it in your hands, then hold Ctrl or Alt and click someone close to clip it on.  (/slappy leash)"),
+                    ("hold", FontAwesomeIcon.HandHoldingHeart, "牵手", plugin.AnyHandHeld(), plugin.HoldCommand, "牵起目标的手（5 米内）—— 再按一次：松手。没有选中目标：所有人松手。（/slappy hold）"),
+                    ("carry", FontAwesomeIcon.PeopleCarry, "抱起", plugin.carries.Count > 0, () => plugin.CarryCommand(), "抱起你的目标（站在对方身边）—— 配对对象会先被询问，也可以是 NPC。最多同时四个。\n对正在抱起的人使用：放下。没有选中目标：显示抱起名单。（/slappy carry）"),
+                    ("kiss", FontAwesomeIcon.Kiss, "亲吻目标", plugin.kissTimedOn != 0, plugin.KissTargetCommand, "在目标身上轻吻一下，需站在对方身边 —— 配对对象会先被询问，除非对方始终允许你。（/slappy kiss target）"),
+                    ("hug", FontAwesomeIcon.Heart, "拥抱", plugin.hugOn != 0, plugin.HugCommand, "双臂抱住目标，从你站在对方身旁的位置 —— 再按一次：松开。（/slappy hug）"),
+                    ("leash", FontAwesomeIcon.Link, "锁链", plugin.leashLines.Count > 0 || plugin.leashCarry, () => plugin.LeashCommand(null), "选一条锁链拿在手里，然后按住 Ctrl 或 Alt 点击附近的人挂上去。（/slappy leash）"),
                 };
                 var fun = new (string Id, FontAwesomeIcon Icon, string Label, bool Lit, Action Do, string Tip)[] {
-                    ("fight", FontAwesomeIcon.FistRaised, "Fight", plugin.fightOn, () => plugin.FightCommand(string.Empty), "A fight with your target - or the fight's menu.  (/slappy fight)"),
-                    ("phone", FontAwesomeIcon.MobileAlt, "Phone", plugin.phoneUp, plugin.PhoneCommand, "A phone in your hand - selfies, the back camera, or watch yourself hold it. Very unfinished!  (/slappy phone)"),
-                    ("dangle", FontAwesomeIcon.Feather, "Dangle", (config.DangleParts & LooseAll) != 0, plugin.dangleWindow.Toggle, "Which of your limbs hang loose.  (/slappy dangle)"),
+                    ("fight", FontAwesomeIcon.FistRaised, "对打", plugin.fightOn, () => plugin.FightCommand(string.Empty), "与目标对打 —— 或打开对打菜单。（/slappy fight）"),
+                    ("phone", FontAwesomeIcon.MobileAlt, "手机", plugin.phoneUp, plugin.PhoneCommand, "手里拿一台手机 —— 自拍、后置摄像头，或看自己拿着它。功能极不完整！（/slappy phone）"),
+                    ("dangle", FontAwesomeIcon.Feather, "悬荡", (config.DangleParts & LooseAll) != 0, plugin.dangleWindow.Toggle, "选择你哪些肢体自然下垂。（/slappy dangle）"),
                 };
                 // (both unfolded: side by side, each as wide as its tiles; one: it across, the other a row of small buttons;
                 // folded: rows)
                 if(config.TogetherOpen && config.FunOpen && !narrow) {
                     var share = (layout - gap) * tiles.Length / (tiles.Length + fun.Length);
-                    changed |= TileCard(top, share, "Together", Coral, CoralLit, tiles, ref config.TogetherOpen);
+                    changed |= TileCard(top, share, "互动", Coral, CoralLit, tiles, ref config.TogetherOpen);
                     var leftHeight = lastCardHeight;
-                    changed |= TileCard(top + new Vector2(share + gap, 0), layout - gap - share, "Fun", Teal, TealLit, fun, ref config.FunOpen);
+                    changed |= TileCard(top + new Vector2(share + gap, 0), layout - gap - share, "娱乐", Teal, TealLit, fun, ref config.FunOpen);
                     ImGui.SetCursorScreenPos(new Vector2(top.X, top.Y + MathF.Max(leftHeight, lastCardHeight) + 8 * Scale));
                 } else {
                     // (the tile width side by side - alone, a card's tiles stay that wide)
                     var sideShare = (layout - gap) * tiles.Length / (tiles.Length + fun.Length);
                     var sideTile = narrow ? float.MaxValue : (sideShare - CardInset * 2 - 6 * Scale * (tiles.Length - 1)) / tiles.Length;
                     if(config.TogetherOpen) {
-                        changed |= TileCard(top, layout, "Together", Coral, CoralLit, tiles, ref config.TogetherOpen, sideTile);
+                        changed |= TileCard(top, layout, "互动", Coral, CoralLit, tiles, ref config.TogetherOpen, sideTile);
                         ImGui.SetCursorScreenPos(new Vector2(top.X, top.Y + lastCardHeight + 8 * Scale));
-                    } else changed |= CompactTiles("together", "Together", Coral, CoralLit, tiles, ref config.TogetherOpen, layout);
+                    } else changed |= CompactTiles("together", "互动", Coral, CoralLit, tiles, ref config.TogetherOpen, layout);
                     var funTop = ImGui.GetCursorScreenPos();
                     if(config.FunOpen) {
-                        changed |= TileCard(funTop, layout, "Fun", Teal, TealLit, fun, ref config.FunOpen, sideTile);
+                        changed |= TileCard(funTop, layout, "娱乐", Teal, TealLit, fun, ref config.FunOpen, sideTile);
                         ImGui.SetCursorScreenPos(new Vector2(funTop.X, funTop.Y + lastCardHeight + 8 * Scale));
-                    } else changed |= CompactTiles("fun", "Fun", Teal, TealLit, fun, ref config.FunOpen, layout);
+                    } else changed |= CompactTiles("fun", "娱乐", Teal, TealLit, fun, ref config.FunOpen, layout);
                 }
             }
 
@@ -249,9 +249,9 @@ public sealed partial class Plugin {
             // (folded away like sync: what's going on with you at the right)
             bool giving = false, receiving = false;
             for(var w = 0; w < 5; w++) { giving |= plugin.GivingIn(w); receiving |= plugin.ReceivingIn(w); }
-            var dpsSummary = giving && receiving ? "giving & receiving" : giving ? "giving" : receiving ? "receiving" : string.Empty;
+            var dpsSummary = giving && receiving ? "施与受" : giving ? "施" : receiving ? "受" : string.Empty;
             var dpsOpen = config.DpsSectionOpen;
-            if(dpsOpen) SectionBar("dps", FontAwesomeIcon.Fire, "Dynamic Penetration System (18+)", dpsSummary, Amber, ref dpsOpen, layout);
+            if(dpsOpen) SectionBar("dps", FontAwesomeIcon.Fire, "动态互动系统（18+）", dpsSummary, Amber, ref dpsOpen, layout);
             else changed |= CompactDps(ref dpsOpen, layout);
             if(dpsOpen != config.DpsSectionOpen) { config.DpsSectionOpen = dpsOpen; changed = true; }
             if(dpsOpen) {
@@ -268,7 +268,7 @@ public sealed partial class Plugin {
                 var afterSwitch = ImGui.GetCursorScreenPos();
                 ImGui.SetCursorScreenPos(new Vector2(rowLeft + inner - round, rowTop.Y + (afterSwitch.Y - rowTop.Y - round) / 2));
                 if(RoundIcon("dpssettings", FontAwesomeIcon.SlidersH, round)) plugin.dpsWindow.Toggle();
-                Tip("The DPS window - what's going on, the test toy, jiggle, sounds, moans, your spots");
+                Tip("DPS 窗口 —— 当前状态、测试玩具、晃动、音效、呻吟、你的孔位");
                 ImGui.SetCursorScreenPos(new Vector2(rowLeft, afterSwitch.Y + gap));
                 // (the spots: words, as many across as fit - the rest wrap)
                 var least = 74 * Scale;
@@ -280,7 +280,7 @@ public sealed partial class Plugin {
                     ImGui.SetCursorScreenPos(spotsAt + new Vector2(which % across * (tile + gap), which / across * (tileHeight + gap)));
                     var lit = bottom ? plugin.ReceivingIn(which) : plugin.GivingIn(which);
                     if(TextTile($"{(bottom ? "r" : "g")}{which}", DpsWindowSpots[which], tile, tileHeight, lit, bottom ? DpsPinkLit : AmberLit)) plugin.DpsCommand(which, bottom);
-                    Tip(bottom ? $"/slappy bot: your target's into your {DpsNames[which]}" : $"/slappy top: yours into your target's {DpsNames[which]}");
+                    Tip(bottom ? $"/slappy bot：你目标的插进你的 {DpsNames[which]}" : $"/slappy top：你的插进你目标的 {DpsNames[which]}");
                     BindPopup($"{(bottom ? "r" : "g")}{which}", DpsWindowSpots[which], 0, DpsCommandText(which, bottom));
                 }
                 ImGui.SetCursorScreenPos(new Vector2(rowLeft, spotsAt.Y + (4 / across + 1) * (tileHeight + gap)));
@@ -290,7 +290,7 @@ public sealed partial class Plugin {
 
             // ---- sync: folded away - its own card, its state at the right
             {
-                var summary = !config.SyncEnabled ? "off" : plugin.sync?.Status == "Connected" ? "connected" : "connecting";
+                var summary = !config.SyncEnabled ? "关闭" : plugin.sync?.Status == "已连接" ? "connected" : "connecting";
                 // (its row the same folded or not - how many pairs near you, connected and how many online, in green; unfolded:
                 // the settings under it)
                 CompactSync(layout);
@@ -318,12 +318,12 @@ public sealed partial class Plugin {
 
         /// <summary>STOP ALL: everything lets go - DPS, the phone, dangling limbs (not the penis), a fight too.</summary>
         private void StopAll() {
-            plugin.LetGoOfEverything("settings button");
+            plugin.LetGoOfEverything("设置按钮");
             if(plugin.phoneUp) plugin.PutPhoneAway();
             // (the limbs stop hanging loose - the penis's dangle stays as it's set)
             if((plugin.config.DangleParts & LooseAll & ~LoosePenis) != 0) { plugin.config.DangleParts &= LoosePenis; plugin.Save(); }
             if(plugin.fightOn) plugin.FightCommand("leave");
-            Say("[Slappy & Grabby] stopped everything.");
+            Say("[Slappy & Grabby] 已停止一切。");
         }
 
         // ---------------------------------------------------------------- the tile cards
@@ -368,7 +368,7 @@ public sealed partial class Plugin {
 
         // ---------------------------------------------------------------- the compact window: rows of small buttons
 
-        private static readonly (int Which, string Letter, string Name)[] CompactSpots = { (0, "P", "Pussy"), (1, "A", "Anus"), (2, "O", "Oral"), (DpsLeftHand, "L", "Left hand"), (DpsRightHand, "R", "Right hand") };
+        private static readonly (int Which, string Letter, string Name)[] CompactSpots = { (0, "P", "私处"), (1, "A", "臀部"), (2, "O", "口部"), (DpsLeftHand, "L", "左手"), (DpsRightHand, "R", "右手") };
 
         /// <summary>The plugin's on / off switch (its version on hover) - in the header, big window and small.</summary>
         private bool OnOffSwitch(Vector2 switchAt) {
@@ -378,12 +378,12 @@ public sealed partial class Plugin {
             var switchSize = new Vector2(44 * Scale, 20 * Scale);
             ImGui.SetCursorScreenPos(switchAt);
             if(ImGui.InvisibleButton("##compacton", switchSize)) { config.Enabled = !config.Enabled; changed = true; }
-            Tip($"The whole plugin on or off.  (version {BuildVersion})");
+            Tip($"整个插件的开关。（版本 {BuildVersion}）");
             var on = config.Enabled;
             draw.AddRectFilled(switchAt, switchAt + switchSize, ImGui.GetColorU32(on ? new Vector4(0.2f, 0.7f, 0.3f, 1f) : TileBg), switchSize.Y / 2);
             var knob = switchSize.Y / 2 - 2 * Scale;
             draw.AddCircleFilled(switchAt + new Vector2(on ? switchSize.X - switchSize.Y / 2 : switchSize.Y / 2, switchSize.Y / 2), knob, ImGui.GetColorU32(White), 20);
-            var word = on ? "ON" : "OFF";
+            var word = on ? "开" : "关";
             var wordSize = ImGui.CalcTextSize(word) * 0.75f;
             draw.AddText(ImGui.GetFont(), ImGui.GetFontSize() * 0.75f, switchAt + new Vector2(on ? 7 * Scale : switchSize.X - wordSize.X - 7 * Scale, (switchSize.Y - wordSize.Y) / 2), ImGui.GetColorU32(White), word);
             return changed;
@@ -407,17 +407,17 @@ public sealed partial class Plugin {
             ImGui.SetCursorScreenPos(new Vector2(top.X + layout - linkWidth - count * (round + 5 * Scale), top.Y + (height - round) / 2));
             if(plugin.IsDev()) {
                 if(RoundIcon("dev", FontAwesomeIcon.Wrench, round)) plugin.devWindow.Toggle();
-                Tip("Dev tools");
+                Tip("开发者工具");
                 ImGui.SameLine(0, 5 * Scale);
             }
             if(RoundIcon("stats", FontAwesomeIcon.ChartBar, round)) plugin.statsWindow.Toggle();
-            Tip("Your stats");
+            Tip("你的统计");
             ImGui.SameLine(0, 5 * Scale);
             if(RoundIcon("keys", FontAwesomeIcon.Keyboard, round)) plugin.optionsWindow.ShowKeys();
-            Tip("Keybinds");
+            Tip("按键");
             ImGui.SameLine(0, 5 * Scale);
             if(RoundIcon("settings", FontAwesomeIcon.Cog, round)) plugin.optionsWindow.Toggle();
-            Tip("Settings");
+            Tip("设置");
             DiagonalLinks(new Vector2(top.X + layout - linkWidth, top.Y), new Vector2(linkWidth, height));
             var lineY = top.Y + height + 6 * Scale;
             draw.AddRectFilledMultiColor(new Vector2(top.X, lineY), new Vector2(top.X + layout, lineY + 2 * Scale),
@@ -448,7 +448,7 @@ public sealed partial class Plugin {
             draw.AddText(ImGui.GetFont(), small, br - kofiSize - new Vector2(3 * Scale, 1 * Scale), ImGui.GetColorU32(White), "Ko-Fi");
             ImGui.SetCursorScreenPos(at);
             if(ImGui.InvisibleButton("##diaglinks", size)) Dalamud.Utility.Util.OpenLink(overDiscord ? DiscordInvite : KofiLink);
-            if(overDiscord) ImGui.SetTooltip("Join the Discord (opens in your browser)");
+            if(overDiscord) ImGui.SetTooltip("加入 Discord（在浏览器中打开）");
             else if(overKofi) ImGui.SetTooltip(KofiTip);
         }
 
@@ -515,14 +515,14 @@ public sealed partial class Plugin {
             var config = plugin.config;
             var changed = false;
             var rowAt = ImGui.GetCursorScreenPos();
-            var (start, height) = CompactRowBegin("dps", "DPS (18+)", FontAwesomeIcon.Fire, Amber, ref open, width, ref changed);
+            var (start, height) = CompactRowBegin("dps", "DPS（18+）", FontAwesomeIcon.Fire, Amber, ref open, width, ref changed);
             var round = 30 * Scale;
             var bottom = config.CompactBottom;
-            var word = bottom ? "BOT" : "TOP";
-            var pill = new Vector2(ImGui.CalcTextSize("TOP").X * 1.05f + 26 * Scale, round);
+            var word = bottom ? "下" : "上";
+            var pill = new Vector2(ImGui.CalcTextSize("上").X * 1.05f + 26 * Scale, round);
             ImGui.SetCursorScreenPos(start + new Vector2(0, (height - round) / 2));
             if(TextTile("dpsflip", word, pill.X, pill.Y, false, AmberLit)) { config.CompactBottom = !bottom; changed = true; }
-            Tip(bottom ? "Bot: theirs into yours. Click: Top." : "Top: yours into theirs. Click: Bot.");
+            Tip(bottom ? "下位：对方进入你。点击：上位。" : "上位：你进入对方。点击：下位。");
             var x = pill.X + 14 * Scale;
             foreach(var (which, letter, name) in CompactSpots) {
                 ImGui.SetCursorScreenPos(start + new Vector2(x, (height - round) / 2));
@@ -544,16 +544,16 @@ public sealed partial class Plugin {
             var rowAt = ImGui.GetCursorScreenPos();
             var near = 0;
             foreach(var remote in plugin.remotes.Values) if(remote.Owner != 0) near++;
-            var (_, height) = CompactRowBegin("sync", $"SYNC ({near})", FontAwesomeIcon.Wifi, Sky, ref syncOpen, width, ref changed);
+            var (_, height) = CompactRowBegin("sync", $"同步 ({near})", FontAwesomeIcon.Wifi, Sky, ref syncOpen, width, ref changed);
             Vector4 colour;
             string status;
-            if(!config.Enabled) { status = "Slappy is off"; colour = Muted; }
-            else if(!config.SyncEnabled) { status = "off"; colour = Muted; }
+            if(!config.Enabled) { status = "Slappy 已关闭"; colour = Muted; }
+            else if(!config.SyncEnabled) { status = "关闭"; colour = Muted; }
             else {
                 plugin.KeepOnlineCount();
                 var state = plugin.SyncStatus;
-                var connected = state == "Connected";
-                status = connected ? $"Connected  ·  {plugin.onlineText}" : state;
+                var connected = state == "已连接";
+                status = connected ? $"已连接  ·  {plugin.onlineText}" : state;
                 colour = connected ? Good : Wait;
             }
             var size = ImGui.CalcTextSize(status);
@@ -571,7 +571,7 @@ public sealed partial class Plugin {
             "leash" => "/slappy leash", "fight" => "/slappy fight", "phone" => "/slappy phone", "dangle" => "/slappy dangle", _ => string.Empty,
         };
         private static string DpsCommandText(int which, bool bottom) =>
-            $"/slappy {(bottom ? "bot" : "top")} {(which switch { 0 => "pussy", 1 => "butthole", 2 => "mouth", DpsLeftHand => "lhand", _ => "rhand" })}";
+            $"/slappy {(bottom ? "bot" : "top")} {(which switch { 0 => "私处", 1 => "臀部", 2 => "口部", DpsLeftHand => "lhand", _ => "rhand" })}";
 
         /// <summary>The button just drawn, right-clicked: its keybind (set it there) and its command.</summary>
         private void BindPopup(string id, string name, int key, string command) {
@@ -581,29 +581,29 @@ public sealed partial class Plugin {
             ImGui.TextColored(Soft, name);
             ImGui.Separator();
             if(key != 0 && ImGui.BeginTable("##bindtable" + id, 4, ImGuiTableFlags.SizingFixedFit)) {
-                ImGui.TableSetupColumn("what", ImGuiTableColumnFlags.WidthFixed, 70 * Scale);
-                ImGui.TableSetupColumn("key", ImGuiTableColumnFlags.WidthFixed, 170 * Scale);
-                ImGui.TableSetupColumn("mode", ImGuiTableColumnFlags.WidthFixed, 1);
-                ImGui.TableSetupColumn("clear", ImGuiTableColumnFlags.WidthFixed);
+                ImGui.TableSetupColumn("什么", ImGuiTableColumnFlags.WidthFixed, 70 * Scale);
+                ImGui.TableSetupColumn("按键", ImGuiTableColumnFlags.WidthFixed, 170 * Scale);
+                ImGui.TableSetupColumn("模式", ImGuiTableColumnFlags.WidthFixed, 1);
+                ImGui.TableSetupColumn("清除", ImGuiTableColumnFlags.WidthFixed);
                 var none = false;
                 var changed = key switch {
-                    5 => KeyRow(5, "Keybind", ref config.HoldHandsKey, true, false, ref none, "Your target: their hand taken - again: let go."),
-                    13 => KeyRow(13, "Keybind", ref config.CarryKey, true, false, ref none, "Your target: picked up - or put down."),
-                    15 => KeyRow(15, "Keybind", ref config.LipKissKey, true, false, ref none, config.LipKissToggle ? "Press it: you kiss your target on the lips - again: the kiss ends." : "Hold it: you kiss your target on the lips."),
-                    16 => KeyRow(16, "Keybind", ref config.HugKey, true, false, ref none, "Your arms round your target - again: let go."),
-                    14 => KeyRow(14, "Keybind", ref config.LeashKey, true, false, ref none, "The leash menu."),
+                    5 => KeyRow(5, "按键绑定", ref config.HoldHandsKey, true, false, ref none, "你的目标：牵起对方的手 —— 再按一次：松手。"),
+                    13 => KeyRow(13, "按键绑定", ref config.CarryKey, true, false, ref none, "你的目标：抱起 —— 或放下。"),
+                    15 => KeyRow(15, "按键绑定", ref config.LipKissKey, true, false, ref none, config.LipKissToggle ? "按下：你亲吻目标的嘴唇——再按一次：亲吻结束。" : "按住它：亲上目标的嘴——不用点击（没选目标：最近的那个）。松开：亲吻结束。\n切换式：按一次开始亲，再按一次结束。无论亲吻模式开没开。"),
+                    16 => KeyRow(16, "按键绑定", ref config.HugKey, true, false, ref none, "双臂抱住目标 —— 再按一次：松开。"),
+                    14 => KeyRow(14, "按键绑定", ref config.LeashKey, true, false, ref none, "锁链菜单。"),
                     _ => false,
                 };
                 ImGui.EndTable();
                 if(changed) plugin.Save();
-            } else ImGui.TextColored(Muted, "No keybind for this one.");
+            } else ImGui.TextColored(Muted, "这一项没有绑定按键。");
             if(command.Length > 0) {
                 ImGui.Spacing();
-                ImGui.TextColored(Muted, "Command:");
+                ImGui.TextColored(Muted, "命令：");
                 ImGui.SameLine();
                 ImGui.TextUnformatted(command);
                 ImGui.SameLine();
-                if(ImGui.SmallButton("Copy##bindcopy" + id)) ImGui.SetClipboardText(command);
+                if(ImGui.SmallButton("复制##bindcopy" + id)) ImGui.SetClipboardText(command);
             }
             ImGui.EndPopup();
         }
@@ -621,9 +621,9 @@ public sealed partial class Plugin {
                 var zone = ZoneDef.All[h.Zone];
                 var who = plugin.NameOf(h.Actor);
                 // (fingering: her vagina - there's no penis there)
-                var part = h.Finger ? "vagina" : zone.Name.ToLowerInvariant();
-                var what = h.Leash ? $"on {who}'s leash" : zone.Kind == ZoneKind.Hand ? $"holding {who}'s hand" : $"on {who}'s {part}";
-                if(NowRow(zone.Kind == ZoneKind.Hand ? FontAwesomeIcon.HandHoldingHeart : FontAwesomeIcon.HandPaper, h.Side == 0 ? "Left hand" : "Right hand", what, null, $"hand{h.Side}"))
+                var part = h.Finger ? "阴道" : zone.Name;
+                var what = h.Leash ? $"在 {who} 的锁链上" : zone.Kind == ZoneKind.Hand ? $"牵着 {who} 的手" : $"在 {who} 的{part}上";
+                if(NowRow(zone.Kind == ZoneKind.Hand ? FontAwesomeIcon.HandHoldingHeart : FontAwesomeIcon.HandPaper, h.Side == 0 ? "左手" : "右手", what, null, $"hand{h.Side}"))
                     plugin.EndHandFromUi(h.Side);
             }
             return any;
@@ -648,11 +648,11 @@ public sealed partial class Plugin {
                 // (the spot: a dropdown, as tall as the line)
                 ImGui.SameLine(0, 4 * Scale);
                 ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(6 * Scale, 0));
-                ImGui.SetNextItemWidth(ImGui.CalcTextSize("butthole").X + ImGui.GetFrameHeight() + 14 * Scale);
+                ImGui.SetNextItemWidth(ImGui.CalcTextSize("臀部").X + ImGui.GetFrameHeight() + 14 * Scale);
                 var current = choose.Current;
                 if(ImGui.Combo("##spot" + endId, ref current, DpsWindowSpots, DpsWindowSpots.Length) && current != choose.Current) choose.Switch(current);
                 ImGui.PopStyleVar();
-                Tip("Switch to another spot - right away, as you are now");
+                Tip("切换到另一个孔位 —— 立刻，保持当前状态");
             }
             var ended = false;
             if(endId != null) {
@@ -662,7 +662,7 @@ public sealed partial class Plugin {
                 ended = ImGui.SmallButton(FontAwesomeIcon.Times.ToIconString() + "##" + endId);
                 ImGui.PopFont();
                 ImGui.PopStyleColor();
-                Tip("End this one");
+                Tip("结束这一个");
             }
             if(deep is { } inside) {
                 // (how deep: a bar under it, and the centimetres)
@@ -674,7 +674,7 @@ public sealed partial class Plugin {
                 draw.AddRectFilled(new Vector2(barLeft, barY), new Vector2(barLeft + barWidth, barY + 5 * Scale), ImGui.GetColorU32(TileBg), 3 * Scale);
                 if(share > 0) draw.AddRectFilledMultiColor(new Vector2(barLeft, barY), new Vector2(barLeft + barWidth * share, barY + 5 * Scale),
                     ImGui.GetColorU32(Coral), ImGui.GetColorU32(Amber), ImGui.GetColorU32(Amber), ImGui.GetColorU32(Coral));
-                draw.AddText(new Vector2(barLeft + barWidth + 8 * Scale, barY - line / 2 + 3 * Scale), ImGui.GetColorU32(Muted), $"{inside * 100f:0.0} cm deep");
+                draw.AddText(new Vector2(barLeft + barWidth + 8 * Scale, barY - line / 2 + 3 * Scale), ImGui.GetColorU32(Muted), $"{inside * 100f:0.0} cm 深");
                 ImGui.Dummy(new Vector2(1, 9 * Scale));
             }
             return ended;
@@ -760,8 +760,8 @@ public sealed partial class Plugin {
             draw.AddRect(at, at + size, ImGui.GetColorU32(new Vector4(1f, 0.5f, 0.5f, 0.35f)), 10 * Scale, ImDrawFlags.None, 1.5f * Scale);
             IconText(draw, at + new Vector2(size.X / 2, size.Y / 2 - 10 * Scale), FontAwesomeIcon.HandPaper, White, 1.5f);
             var textScale = 1.2f;
-            var text = ImGui.CalcTextSize("STOP ALL") * textScale;
-            BigText(draw, at + new Vector2((size.X - text.X) / 2, size.Y / 2 + 6 * Scale), "STOP ALL", White, textScale);
+            var text = ImGui.CalcTextSize("全部停止") * textScale;
+            BigText(draw, at + new Vector2((size.X - text.X) / 2, size.Y / 2 + 6 * Scale), "全部停止", White, textScale);
             return pressed;
         }
 
@@ -843,7 +843,7 @@ public sealed partial class Plugin {
 
         internal const string DiscordInvite = "https://discord.gg/bKswgraKvh";
         internal const string KofiLink = "https://ko-fi.com/candyappleffxiv";
-        internal const string KofiTip = "The plugin is free but making it takes time and running a server isn't free so please consider supporting";
+        internal const string KofiTip = "插件免费，但制作需要时间，服务器也要花钱，请考虑支持";
         internal static readonly Vector4 DiscordBlue = new(0.345f, 0.396f, 0.949f, 1f);
         internal static readonly Vector4 KofiOrange = new(1f, 0.506f, 0.247f, 1f);
 
@@ -853,7 +853,7 @@ public sealed partial class Plugin {
             var half = new Vector2(width, height / 2);
             var draw = ImGui.GetWindowDrawList();
             var rounding = 8 * Scale;
-            Half("discord", "Discord", DiscordBlue, at, ImDrawFlags.RoundCornersTop, DiscordInvite, "Join the Discord (opens in your browser)");
+            Half("discord", "Discord", DiscordBlue, at, ImDrawFlags.RoundCornersTop, DiscordInvite, "加入 Discord（在浏览器中打开）");
             Half("kofi", "Ko-Fi", KofiOrange, at + new Vector2(0, half.Y), ImDrawFlags.RoundCornersBottom, KofiLink, KofiTip);
             ImGui.SetCursorScreenPos(at + new Vector2(0, height));
             ImGui.Dummy(new Vector2(width, 0));
@@ -878,7 +878,7 @@ public sealed partial class Plugin {
                 // (the compact window: its header, the DPS row - the widest of the rows of small buttons)
                 var round = 30 * Scale;
                 var header = Text("Slappy & Grabby") * 1.15f + 56 * Scale + (plugin.IsDev() ? 4 : 3) * 30 * Scale + 70 * Scale + 30 * Scale;
-                var dps = CardInset + Text("DPS (18+)") * 1.05f + 36 * Scale + Text("TOP") + 26 * Scale + 5 * (round + 6 * Scale) + 40 * Scale;
+                var dps = CardInset + Text("DPS（18+）") * 1.05f + 36 * Scale + Text("上") + 26 * Scale + 5 * (round + 6 * Scale) + 40 * Scale;
                 var together = CardInset + Text("TOGETHER") * 1.05f + 20 * Scale + 5 * (round + 6 * Scale) + 40 * Scale;
                 return MathF.Max(MathF.Max(header, dps), MathF.Max(together, 330 * Scale));
             }
@@ -895,7 +895,7 @@ public sealed partial class Plugin {
             width = MathF.Max(width, 560 * Scale);
             // (seven tiles across the two cards, each wide enough for its name)
             var tileWidth = 0f;
-            foreach(var name in new[] { "Hold Hands", "Carry", "Kiss Target", "Hug", "Leash", "Fight", "Phone", "Dangle" }) tileWidth = MathF.Max(tileWidth, Text(name) * 1.05f + 14 * Scale);
+            foreach(var name in new[] { "牵手", "抱起", "亲吻目标", "拥抱", "锁链", "对打", "手机", "悬荡" }) tileWidth = MathF.Max(tileWidth, Text(name) * 1.05f + 14 * Scale);
             width = MathF.Max(width, tileWidth * 7 + 6 * Scale * 5 + CardInset * 4 + 8 * Scale);
             width = MathF.Max(width, 60 * Scale + Text("Slappy & Grabby") * 1.3f + 44 * Scale + 24 * Scale + Text("Discord") + 30 * Scale + (plugin.IsDev() ? 4 : 3) * 38 * Scale);
             return width;
@@ -911,7 +911,7 @@ public sealed partial class Plugin {
         }
 
         /// <summary>The keys table's first column: wide enough for its longest label.</summary>
-        private static float KeyLabelWidth => MathF.Max(120 * Scale, ImGui.CalcTextSize("Right Hand (Grab/Slap)").X + 8 * Scale);
+        private static float KeyLabelWidth => MathF.Max(120 * Scale, ImGui.CalcTextSize("右手（抓/拍）").X + 8 * Scale);
 
         private static void MouseRow(string label, string button) {
             ImGui.TableNextRow();
@@ -939,46 +939,46 @@ public sealed partial class Plugin {
                 ImGui.TextColored(new Vector4(0.95f, 0.55f, 0.85f, 1f), title);
                 ImGui.Separator();
                 if(!ImGui.BeginTable(id, 4, ImGuiTableFlags.SizingFixedFit)) return false;
-                ImGui.TableSetupColumn("what", ImGuiTableColumnFlags.WidthFixed, KeyLabelWidth);
+                ImGui.TableSetupColumn("什么", ImGuiTableColumnFlags.WidthFixed, KeyLabelWidth);
                 // (the key: whatever width the window leaves - key combos are long)
-                ImGui.TableSetupColumn("key", ImGuiTableColumnFlags.WidthStretch);
-                ImGui.TableSetupColumn("mode", ImGuiTableColumnFlags.WidthFixed, 70 * Scale);
-                ImGui.TableSetupColumn("clear", ImGuiTableColumnFlags.WidthFixed);
+                ImGui.TableSetupColumn("按键", ImGuiTableColumnFlags.WidthStretch);
+                ImGui.TableSetupColumn("模式", ImGuiTableColumnFlags.WidthFixed, 70 * Scale);
+                ImGui.TableSetupColumn("清除", ImGuiTableColumnFlags.WidthFixed);
                 return true;
             }
-            if(Group("Hands", "##keyshands")) {
-                    changed |= KeyRow(10, "Left Hand (Grab/Slap)", ref config.LeftHandKey, false, false, ref none, "With the grab key held: your left hand.");
-                    changed |= KeyRow(11, "Right Hand (Grab/Slap)", ref config.RightHandKey, false, false, ref none, "With the grab key held: your right hand.");
-                    changed |= KeyRow(12, "Slide (Hands/Mouth)", ref config.SlideKey, false, false, ref none, "Held: the hand on a body - or your mouth - follows the mouse over the skin.");
-                    changed |= KeyRow(1, "Grab / slap", ref config.Key, false, false, ref none, "Hold it and click a body: a quick click slaps, holding grabs and pulls.\nHolding: middle mouse slides the hand, the wheel turns your elbow.");
-                    changed |= KeyRow(2, "Group grab", ref config.GroupKey, false, false, ref none, "Hold it instead of the grab key: both sides at once (both cheeks, both breasts).");
-                    changed |= KeyRow(3, "Hand lock", ref config.HandLockKey, true, false, ref none, "Press: your hands keep holding after you let go of the mouse.\nPress again: the grabs let go (hand holding and leashes stay - \"Let go of all\" ends those).");
+            if(Group("手部", "##keyshands")) {
+                    changed |= KeyRow(10, "左手（抓/拍）", ref config.LeftHandKey, false, false, ref none, "按住抓取键：你的左手。");
+                    changed |= KeyRow(11, "右手（抓/拍）", ref config.RightHandKey, false, false, ref none, "按住抓取键：你的右手。");
+                    changed |= KeyRow(12, "滑动（手 / 嘴）", ref config.SlideKey, false, false, ref none, "按住：手（或你的嘴）跟随鼠标在皮肤上移动。");
+                    changed |= KeyRow(1, "抓取 / 拍打", ref config.Key, false, false, ref none, "按住并在身体上点击：快速点击是拍打，按住是抓取并拉动。\n按住时：中键滑动、滚轮转动肘部。");
+                    changed |= KeyRow(2, "群体抓取", ref config.GroupKey, false, false, ref none, "代替抓取键按下：两侧同时生效（双颊、双胸）。");
+                    changed |= KeyRow(3, "手部锁定", ref config.HandLockKey, true, false, ref none, "按下：松开鼠标后手仍保持握住。\n再按一次：抓取松开（牵手和锁链保留 —— 「全部松开」结束那些）。");
                     changed |= HideNoteTick(3, ref config.HideLockNote);
-                    changed |= KeyRow(4, "Up / down mirror", ref config.UpDownMirrorKey, true, false, ref none, "Group grabs move one side up and the other down.");
+                    changed |= KeyRow(4, "上下镜像", ref config.UpDownMirrorKey, true, false, ref none, "群体抓取会把一侧抬起、另一侧压下。");
                     changed |= HideNoteTick(4, ref config.HideMirrorNote);
-                    changed |= KeyRow(6, "Let go of all", ref config.LetGoKey, true, false, ref none, "Everything lets go: your hands, your leashes (back in your hands), walking with anyone -\nand you slip off a pair's leash. Also: /slappy stop");
+                    changed |= KeyRow(6, "全部松开", ref config.LetGoKey, true, false, ref none, "全部松开：你的手、你的锁链（收回手中）、与谁的同行 ——\n也会从配对对象的锁链上滑脱。另外：/slappy stop");
                 ImGui.EndTable();
             }
-            if(Group("Body", "##keysbody")) {
-                    changed |= KeyRow(8, "Kiss", ref config.KissKey, true, true, ref config.KissToggle, "Hold it and hold the left mouse button on someone's skin: your lips go there (on their mouth: a kiss on the lips).\nThe middle button slides them; the hand lock keeps them there. Kissing mode on or not.\nToggle: the kiss stays after you let go of the mouse - press the key again to end it.");
-                    changed |= KeyRow(15, "Target lip kiss", ref config.LipKissKey, true, true, ref config.LipKissToggle, "Hold it: you kiss your target on the lips - no click (nobody targeted: whoever's nearest). Let go: the kiss ends.\nToggle: press once to kiss, again to end it. Kissing mode on or not.");
-                    changed |= KeyRow(16, "Hug", ref config.HugKey, true, false, ref none, "Your arms round your target, from wherever you stand by them. Press again: let go.  (/slappy hug)");
-                    changed |= KeyRow(9, "Crouch", ref config.CrouchKey, true, false, ref none, "Hold it and turn the mouse wheel: down you go, a notch at a time - and back up.");
-                    changed |= KeyRow(7, "Undress", ref config.UndressKey, true, false, ref none, "With a hand on someone: what they wear where your last-placed hand is comes off\n(head, top, gloves, legs, shoes) - through Glamourer; what it becomes is in the cog's Undress tab. A pair is asked first, and it's their game that does it.\nYourself: at once. /slappy redress puts everything back.");
+            if(Group("身体", "##keysbody")) {
+                    changed |= KeyRow(8, "亲吻", ref config.KissKey, true, true, ref config.KissToggle, "按住它，再用左键按在某人皮肤上：你的嘴唇就到那儿（按在嘴上就是亲嘴）。\n中键可以拖动；手部锁定会把它们留在那儿。无论亲吻模式开没开。\n切换式：松开鼠标后亲吻继续——再按一次键结束。");
+                    changed |= KeyRow(15, "亲吻目标嘴唇", ref config.LipKissKey, true, true, ref config.LipKissToggle, "按住它：亲上目标的嘴——不用点击（没选目标：最近的那个）。松开：亲吻结束。\n切换式：按一次开始亲，再按一次结束。无论亲吻模式开没开。");
+                    changed |= KeyRow(16, "拥抱", ref config.HugKey, true, false, ref none, "双臂抱住目标，从你站在对方身旁的位置。再按一次：松开。（/slappy hug）");
+                    changed |= KeyRow(9, "蹲下", ref config.CrouchKey, true, false, ref none, "按住并转动滚轮：一格一格往下 —— 也能回去。");
+                    changed |= KeyRow(7, "脱衣", ref config.UndressKey, true, false, ref none, "手放在某人身上时：你最后放手那一处所穿的衣物会脱下\n（头、上衣、手套、下装、鞋）—— 通过 Glamourer；脱成什么样在齿轮（设置）的「脱衣」页。配对对象会先被询问，并由对方的游戏执行。\n对自己：立即生效。/slappy redress 会全部穿回。");
                 ImGui.EndTable();
             }
-            if(Group("Together", "##keystogether")) {
-                    changed |= KeyRow(5, "Hold hands", ref config.HoldHandsKey, true, false, ref none, "Your target (within 5 m): their hand taken. On someone whose hand you hold: let go.\nCarrying a leash: clips it on them instead.");
-                    changed |= KeyRow(13, "Carry", ref config.CarryKey, true, false, ref none, "Your target: picked up - or put down.");
-                    changed |= KeyRow(14, "Leash", ref config.LeashKey, true, false, ref none, "The leash menu.");
+            if(Group("互动", "##keystogether")) {
+                    changed |= KeyRow(5, "牵手", ref config.HoldHandsKey, true, false, ref none, "你的目标（5 米内）：牵起对方的手。在正牵着的人身上：松手。\n手里拿着锁链时：改为扣在对方身上。");
+                    changed |= KeyRow(13, "抱起", ref config.CarryKey, true, false, ref none, "你的目标：抱起 —— 或放下。");
+                    changed |= KeyRow(14, "锁链", ref config.LeashKey, true, false, ref none, "锁链菜单。");
                 ImGui.EndTable();
             }
-            if(Group("Phone", "##keysphone")) {
-                    changed |= KeyRow(18, "Aim (Selfie)", ref config.PhoneAimKey, true, false, ref none, "Selfie: hold it and turn the camera - the phone stays where it's held and only its view turns\n(tip it down to look over your body). Let go: the view stays turned. A quick tap: back on your face.");
+            if(Group("手机", "##keysphone")) {
+                    changed |= KeyRow(18, "瞄准（自拍）", ref config.PhoneAimKey, true, false, ref none, "自拍：按住它并转动相机——手机留在被举着的位置，只有它的视野在转\n（往下倾，从身上看过去）。松开：视野保持转过的方向。快按一下：回到你的脸。");
                 ImGui.EndTable();
             }
-            if(Group("Toys", "##keystoys")) {
-                    changed |= KeyRow(17, "Stop all toys", ref config.ToysStopKey, true, false, ref none, "Every toy stops at once, and toys are turned off (the cog's Toys tab).\nWorks whatever job, HUD layout or weapon the other keys are kept to - but not while you're typing in a text box (chat too).\nThe Stop button in the Toys tab and /slappy toys stop always work.");
+            if(Group("玩具", "##keystoys")) {
+                    changed |= KeyRow(17, "停止所有玩具", ref config.ToysStopKey, true, false, ref none, "所有玩具立刻停下，玩具也会关掉（齿轮的玩具页）。\n无论其他按键绑定的是什么职业、界面布局或武器都能用——但在文本框里打字时不行（聊天框也算）。\n玩具页的停止按钮和 /slappy toys stop 永远有效。");
                 ImGui.EndTable();
             }
             return changed;
@@ -998,7 +998,7 @@ public sealed partial class Plugin {
             if(ImGui.IsItemHovered()) ImGui.SetTooltip(tip);
             ImGui.TableNextColumn();
             var capturing = plugin.CapturingKey == which;
-            var shown = capturing ? (capturingSoFar != 0 ? Plugin.ComboLabel(capturingSoFar) + " + ..." : "Press keys... (Esc: cancel)") : Plugin.ComboLabel(key);
+            var shown = capturing ? (capturingSoFar != 0 ? Plugin.ComboLabel(capturingSoFar) + " + ..." : "按下按键……（Esc：取消）") : Plugin.ComboLabel(key);
             // (the crouch key, the kiss key: only half of it - the other half's what goes with it, greyed out: the wheel,
             // the left hand's button)
             var withWheel = which is 9 or 8;
@@ -1008,7 +1008,7 @@ public sealed partial class Plugin {
             if(which is 7 or 13 or 16) {
                 var half = (ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize("+").X - ImGui.GetStyle().ItemSpacing.X * 2) / 2;
                 ImGui.BeginDisabled();
-                ImGui.Button((which == 7 ? "Grab" : "Target") + $"###with{which}", new Vector2(half, 0));
+                ImGui.Button((which == 7 ? "抓取" : "目标") + $"###with{which}", new Vector2(half, 0));
                 ImGui.EndDisabled();
                 ImGui.SameLine();
                 ImGui.AlignTextToFramePadding();
@@ -1024,26 +1024,26 @@ public sealed partial class Plugin {
                 ImGui.TextUnformatted("+");
                 ImGui.SameLine();
                 ImGui.BeginDisabled();
-                ImGui.Button((which == 9 ? "Scroll Wheel" : Plugin.ComboLabel(plugin.config.LeftHandKey)) + $"###with{which}", new Vector2(-1, 0));
+                ImGui.Button((which == 9 ? "滚轮" : Plugin.ComboLabel(plugin.config.LeftHandKey)) + $"###with{which}", new Vector2(-1, 0));
                 ImGui.EndDisabled();
             }
             ImGui.TableNextColumn();
             // held down only while held, or pressed once on / once off
-            if(hasMode && ImGui.Button((toggle ? "Toggle" : "Hold") + $"###Mode{which}", new Vector2(-1, 0))) { toggle = !toggle; changed = true; }
+            if(hasMode && ImGui.Button((toggle ? "切换" : "按住") + $"###Mode{which}", new Vector2(-1, 0))) { toggle = !toggle; changed = true; }
             if(hasMode && ImGui.IsItemHovered()) ImGui.SetTooltip(which == 8
-                ? "Hold: the kiss ends as you let go of the mouse. Toggle: it stays - press the key again to end it. Click to switch."
-                : "Hold: on while the key's held. Toggle: press once on, once off. Click to switch.");
+                ? "按住：松开鼠标时亲吻结束。切换：亲吻保持——再按一次键结束。点击切换。"
+                : "按住：按住键时生效。开关：按一次开，再按一次关。点击切换。");
             ImGui.TableNextColumn();
-            if(clearable && key != 0 && ImGui.SmallButton($"Clear##clear{which}")) { key = 0; changed = true; }
+            if(clearable && key != 0 && ImGui.SmallButton($"清除##clear{which}")) { key = 0; changed = true; }
             // (the ones that can't be unset: back to what they start as)
-            if(!clearable && KeyDefault(which) is var start and not 0 && key != start && ImGui.SmallButton($"Reset##reset{which}")) { key = start; changed = true; }
+            if(!clearable && KeyDefault(which) is var start and not 0 && key != start && ImGui.SmallButton($"重置##reset{which}")) { key = start; changed = true; }
             return changed;
         }
 
         /// <summary>The row just drawn: its note at the top left ticked away, in the column beside the key.</summary>
         private static bool HideNoteTick(int which, ref bool hide) {
             ImGui.TableSetColumnIndex(2);
-            return ImGui.Checkbox($"Hide UI##hidenote{which}", ref hide);
+            return ImGui.Checkbox($"隐藏界面##hidenote{which}", ref hide);
         }
 
         private void CaptureKey(Settings config) {
@@ -1083,7 +1083,7 @@ public sealed partial class Plugin {
         // wrapping to the window's width), SETTINGS (presets, the spots' setup, then the dropdowns - scrolling in whatever
         // height's left). Every piece drawn the same way: rounded, the window's own colours, no raw widgets among them.
 
-        private static readonly string[] DpsWindowSpots = { "Pussy", "Anus", "Oral", "Left hand", "Right hand" };
+        private static readonly string[] DpsWindowSpots = { "私处", "臀部", "口部", "左手", "右手" };
         private static readonly Vector4 DpsPink = new(1f, 0.55f, 0.78f, 1f);
         private static readonly Vector4 DpsPinkLit = new(0.72f, 0.28f, 0.52f, 1f);
 
@@ -1195,10 +1195,10 @@ public sealed partial class Plugin {
                 var hovered = ImGui.IsItemHovered();
                 if(picked) draw.AddRectFilled(at, at + size, ImGui.GetColorU32(side == 0 ? AmberLit : DpsPinkLit), size.Y / 2);
                 else if(hovered) draw.AddRectFilled(at, at + size, ImGui.GetColorU32(TileHover), size.Y / 2);
-                var word = side == 0 ? "Give" : "Receive";
+                var word = side == 0 ? "主动" : "被动";
                 var wordSize = ImGui.CalcTextSize(word);
                 draw.AddText(at + (size - wordSize) / 2, ImGui.GetColorU32(picked ? White : Muted), word);
-                Tip(side == 0 ? "Give (top): yours into your target's - /slappy top <spot>" : "Receive (bottom): your target's into yours - /slappy bot <spot>");
+                Tip(side == 0 ? "主动（上位）：你进入对方 —— /slappy top <部位>" : "被动（下位）：对方进入你 —— /slappy bot <部位>");
             }
             ImGui.SetCursorScreenPos(segAt + new Vector2(0, segment.Y));
             return changed;
@@ -1243,7 +1243,7 @@ public sealed partial class Plugin {
             if(SelfLalafell) {
                 plugin.dpsPicking = -1;
                 plugin.dpsPropOn = false;
-                ImGui.TextDisabled("The dynamic penetration system isn't available to Lalafell.");
+                ImGui.TextDisabled("拉拉肥无法使用动态互动系统。");
                 return false;
             }
             var draw = ImGui.GetWindowDrawList();
@@ -1259,7 +1259,7 @@ public sealed partial class Plugin {
                     var fingers = DpsHand(which) && plugin.FingeringNow(from, on, which);
                     var giving = fingers ? on == me.Address : from == me.Address;
                     var other = giving ? (fingers ? from : on) : (fingers ? on : from);
-                    var who = from == on ? "You, on yourself" : giving ? $"You  →  {plugin.NameOf(other)}" : $"{plugin.NameOf(other)}  →  You";
+                    var who = from == on ? "你自己，对自己" : giving ? $"你  →  {plugin.NameOf(other)}" : $"{plugin.NameOf(other)}  →  你";
                     Action<int>? sw = plugin.CanSwitchDps(from, on, which) ? hole => plugin.SwitchDps(from, on, which, hole) : null;
                     var (f, o, w) = (from, on, which);
                     if(DpsHand(which)) {
@@ -1267,25 +1267,25 @@ public sealed partial class Plugin {
                         var speed = on == me.Address ? (config.HandStrokes is { Length: 2 } strokes ? strokes[hand].Speed : 0f)
                             : plugin.RemoteFor(on)?.Hands[hand] is { Stroking: true } held ? held.StrokeSpeed : 0f;
                         // (fingering her, not stroking: said so)
-                        rows.Add((who, giving ? Amber : DpsPink, which, sw, fingers ? (speed > 0 ? $"fingering {speed:0} / min" : "fingering") : speed > 0 ? $"{speed:0} / min" : "stroking", null, () => plugin.DpsEnd(f, o, w)));
+                        rows.Add((who, giving ? Amber : DpsPink, which, sw, fingers ? (speed > 0 ? $"手指动作 {speed:0} 次/分" : "手指动作") : speed > 0 ? $"{speed:0} / 分" : "抚摸中", null, () => plugin.DpsEnd(f, o, w)));
                     } else rows.Add((who, giving ? Amber : DpsPink, which, sw, null, plugin.DpsInsideNow(from, on, which) ?? 0f, () => plugin.DpsEnd(f, o, w)));
                 }
                 if(plugin.dpsPropOn && plugin.dpsPropShown is >= 0 and <= 2 and var propAt)
-                    rows.Add(("Test Toy  →  You", Teal, propAt, null, null, plugin.dpsPropDeep, () => plugin.dpsPropOn = false));
+                    rows.Add(("试用玩具  →  你", Teal, propAt, null, null, plugin.dpsPropDeep, () => plugin.dpsPropOn = false));
                 else if(plugin.dpsPropOn && plugin.dpsPropShown is >= 3 and <= 5 and var propHands) {
                     // (in your hands: which - their stroke speed)
                     var hand = propHands == 4 ? 1 : 0;
                     var speed = config.HandStrokes is { Length: 2 } toyStrokes && toyStrokes[hand] != null ? toyStrokes[hand].Speed : 0f;
-                    rows.Add(("You  →  Test Toy", Teal, propHands == 4 ? DpsRightHand : DpsLeftHand, null, propHands == 5 ? "both hands" : $"{speed:0} / min", null, () => plugin.dpsPropOn = false));
+                    rows.Add(("你  →  试用玩具", Teal, propHands == 4 ? DpsRightHand : DpsLeftHand, null, propHands == 5 ? "双手" : $"{speed:0} / 分", null, () => plugin.dpsPropOn = false));
                 }
             }
             if(rows.Count > 0 && Client.IsGPosing) {
                 // (in GPose, no give / receive line: Stop all at the top right instead)
-                var stopSize = new Vector2(ImGui.CalcTextSize("Stop all").X + 20 * Scale, ImGui.GetTextLineHeight() + 4 * Scale);
+                var stopSize = new Vector2(ImGui.CalcTextSize("全部停止").X + 20 * Scale, ImGui.GetTextLineHeight() + 4 * Scale);
                 var topAt = ImGui.GetCursorScreenPos();
                 ImGui.SetCursorScreenPos(new Vector2(left + width - stopSize.X, topAt.Y));
-                if(DpsPill("dpsstopall", "Stop all", stopSize, Stop)) { plugin.DpsStopAll(); plugin.dpsPropOn = false; }
-                Tip("Ends every one going on with you - yours, and anyone's");
+                if(DpsPill("dpsstopall", "全部停止", stopSize, Stop)) { plugin.DpsStopAll(); plugin.dpsPropOn = false; }
+                Tip("结束所有正在对你进行的互动 —— 你的，以及别人的");
                 ImGui.SetCursorScreenPos(new Vector2(left, topAt.Y + stopSize.Y + 4 * Scale));
             }
             for(var i = 0; i < rows.Count; i++) {
@@ -1303,7 +1303,7 @@ public sealed partial class Plugin {
                 ImGui.PopClipRect();
                 x += whoWidth + 12 * Scale;
                 // (the spot: switchable - one you started - or just its name)
-                var spotWidth = ImGui.CalcTextSize("Right hand").X + ImGui.GetFrameHeight() + 28 * Scale;
+                var spotWidth = ImGui.CalcTextSize("右手").X + ImGui.GetFrameHeight() + 28 * Scale;
                 ImGui.SetCursorScreenPos(new Vector2(x, at.Y + (height - ImGui.GetFrameHeight()) / 2));
                 if(sw is { } doSwitch) {
                     DpsComboStyle(true);
@@ -1311,7 +1311,7 @@ public sealed partial class Plugin {
                     var current = which;
                     if(ImGui.Combo($"##dpsnowspot{i}", ref current, DpsWindowSpots, DpsWindowSpots.Length) && current != which) doSwitch(current);
                     DpsComboStyle(false);
-                    Tip("Switch to another spot - right away, as you are now");
+                    Tip("切换到另一个孔位 —— 立刻，保持当前状态");
                 } else {
                     var chip = new Vector2(ImGui.CalcTextSize(DpsWindowSpots[Math.Clamp(which, 0, 4)]).X + 24 * Scale, ImGui.GetFrameHeight());
                     var chipAt = ImGui.GetCursorScreenPos();
@@ -1327,7 +1327,7 @@ public sealed partial class Plugin {
                 if(ImGui.InvisibleButton($"##dpsnowend{i}", new Vector2(close, close))) end?.Invoke();
                 if(ImGui.IsItemHovered()) draw.AddCircleFilled(closeAt + new Vector2(close / 2, close / 2), close / 2, ImGui.GetColorU32(TileHover), 20);
                 IconText(draw, closeAt + new Vector2(close / 2, close / 2), FontAwesomeIcon.Times, ImGui.IsItemHovered() ? White : Muted, 0.8f);
-                Tip("End this one");
+                Tip("结束这一个");
                 // (how deep - a bar and the centimetres - or how fast)
                 var metricRight = closeAt.X - 12 * Scale;
                 if(rate != null) {
@@ -1361,16 +1361,16 @@ public sealed partial class Plugin {
                 bottom = config.CompactBottom;
                 var segment = new Vector2(segmentWidth / 2 - 2 * Scale, ImGui.GetFrameHeight() + 2 * Scale);
                 var afterSwitch = ImGui.GetCursorScreenPos();
-                changed |= DpsSwitch("dpsautoalign", "Auto align", ref config.AutoAlign, new Vector2(left + width, segAt.Y + (segment.Y - 18 * Scale) / 2));
-                Tip("Lined up on your partner before it starts - SimpleHeels moves you; animations synced with them.");
+                changed |= DpsSwitch("dpsautoalign", "自动对齐", ref config.AutoAlign, new Vector2(left + width, segAt.Y + (segment.Y - 18 * Scale) / 2));
+                Tip("开始前先与配对对象对齐 —— SimpleHeels 会移动你；动画与对方同步。");
                 if(rows.Count > 0) {
                     // (Stop all: between the switch and Auto align - only while something's going on)
-                    var stopSize = new Vector2(ImGui.CalcTextSize("Stop all").X + 20 * Scale, ImGui.GetTextLineHeight() + 4 * Scale);
-                    var alignWidth = ImGui.CalcTextSize("Auto align").X + 8 * Scale + 36 * Scale;
+                    var stopSize = new Vector2(ImGui.CalcTextSize("全部停止").X + 20 * Scale, ImGui.GetTextLineHeight() + 4 * Scale);
+                    var alignWidth = ImGui.CalcTextSize("自动对齐").X + 8 * Scale + 36 * Scale;
                     var stopX = MathF.Max(segAt.X + segmentWidth + 8 * Scale, left + width - alignWidth - 14 * Scale - stopSize.X);
                     ImGui.SetCursorScreenPos(new Vector2(stopX, segAt.Y + (segment.Y - stopSize.Y) / 2));
-                    if(DpsPill("dpsstopall", "Stop all", stopSize, Stop)) { plugin.DpsStopAll(); plugin.dpsPropOn = false; }
-                    Tip("Ends every one going on with you - yours, and anyone's");
+                    if(DpsPill("dpsstopall", "全部停止", stopSize, Stop)) { plugin.DpsStopAll(); plugin.dpsPropOn = false; }
+                    Tip("结束所有正在对你进行的互动 —— 你的，以及别人的");
                 }
                 ImGui.SetCursorScreenPos(afterSwitch);
                 ImGui.SetCursorScreenPos(new Vector2(left, segAt.Y + segment.Y + gap));
@@ -1391,11 +1391,11 @@ public sealed partial class Plugin {
                 var spotRows = (5 + across - 1) / across;
                 ImGui.SetCursorScreenPos(new Vector2(left, spotsAt.Y + spotRows * (tileHeight + gap) + 3 * Scale));
                 // (how fast you and your partner go - right-click: back to 100%)
-                ImGui.SetNextItemWidth(width - ImGui.CalcTextSize("Speed").X - ImGui.GetStyle().ItemInnerSpacing.X);
+                ImGui.SetNextItemWidth(width - ImGui.CalcTextSize("速度").X - ImGui.GetStyle().ItemInnerSpacing.X);
                 var speedPercent = (int)MathF.Round(Math.Clamp(config.DpsSpeed, 0f, 2f) * 100f);
                 if(ImGui.SliderInt("Speed##dpsspeed", ref speedPercent, 0, 200, "%d%%")) { config.DpsSpeed = Math.Clamp(speedPercent / 100f, 0f, 2f); changed = true; }
                 if(ImGui.IsItemClicked(ImGuiMouseButton.Right)) { config.DpsSpeed = 1f; changed = true; }
-                Tip("How fast you and your partner go (right-click: 100%)");
+                Tip("你和同伴的速度（右键：100%）");
                 ImGui.SetCursorScreenPos(new Vector2(left, ImGui.GetCursorScreenPos().Y + 3 * Scale));
             } else {
                 DpsSectionLabel("GPOSE");
@@ -1409,7 +1409,7 @@ public sealed partial class Plugin {
                 var barAt = ImGui.GetCursorScreenPos();
                 var open = config.DpsSettingsOpen;
                 var barHeight = ImGui.GetFontSize() + 4 * Scale;
-                var word = "Settings";
+                var word = "设置";
                 var wordSize = ImGui.CalcTextSize(word);
                 var barWidth = wordSize.X + 40 * Scale;
                 var pressed = ImGui.InvisibleButton("##dpssettingsfold", new Vector2(barWidth, barHeight));
@@ -1420,33 +1420,33 @@ public sealed partial class Plugin {
                 IconText(draw, barAt + new Vector2(10 * Scale + wordSize.X + 10 * Scale, barHeight / 2), open ? FontAwesomeIcon.CaretDown : FontAwesomeIcon.CaretRight, hovered ? White : Soft, 0.8f);
                 if(pressed) { config.DpsSettingsOpen = !open; changed = true; }
                 // (at the bar's right: whether a DPS starting brings this window up)
-                changed |= DpsSwitch("dpsautoopen", "Auto open", ref config.DpsAutoOpen, new Vector2(left + width, barAt.Y + (barHeight - 18 * Scale) / 2));
-                Tip("Open this window when a DPS starts");
+                changed |= DpsSwitch("dpsautoopen", "自动打开", ref config.DpsAutoOpen, new Vector2(left + width, barAt.Y + (barHeight - 18 * Scale) / 2));
+                Tip("DPS 开始时打开此窗口");
                 ImGui.SetCursorScreenPos(new Vector2(left, barAt.Y + barHeight + 4 * Scale));
                 if(!open) return changed;   // (folded: just its name)
                 // (one row: the presets and Save on the left - the test toy and your spots' setup on the right; the toy lit while
                 // it's out - its settings then a dropdown of their own, first among the rest)
                 {
                     var pillHeight = ImGui.GetFrameHeight();
-                    var setupLabel = "Configure Holes";
+                    var setupLabel = "配置孔位";
                     var setupSize = new Vector2(ImGui.CalcTextSize(setupLabel).X + 22 * Scale, pillHeight);
-                    var toyLabel = "Test Toy";
+                    var toyLabel = "试用玩具";
                     var toySize = new Vector2(ImGui.CalcTextSize(toyLabel).X + 22 * Scale, pillHeight);
                     var rowAt = ImGui.GetCursorScreenPos();
                     var rightWidth = setupSize.X + gap + toySize.X;
                     DpsComboStyle(true);
-                    var saveWidth = ImGui.CalcTextSize("Save").X + ImGui.GetStyle().FramePadding.X * 2;
+                    var saveWidth = ImGui.CalcTextSize("保存").X + ImGui.GetStyle().FramePadding.X * 2;
                     var presetWidth = MathF.Max(90 * Scale, width - rightWidth - gap * 2 - saveWidth - ImGui.GetStyle().ItemSpacing.X);
                     changed |= plugin.DpsPresetsBar(Scale, presetWidth / Scale, false);
                     DpsComboStyle(false);
                     var presetEnd = ImGui.GetCursorScreenPos();
                     ImGui.SetCursorScreenPos(new Vector2(left + width - setupSize.X, rowAt.Y));
                     if(DpsPill("dpssetup", setupLabel, setupSize, TileBg, true)) plugin.dpsConfigWindow.Toggle();
-                    Tip("Where your spots are and how they're entered");
+                    Tip("你的孔位在哪里，以及如何进入");
                     ImGui.SetCursorScreenPos(new Vector2(left + width - rightWidth, rowAt.Y));
                     var toyOn = plugin.dpsPropOn;
                     if(toyOn ? DpsHazardPill("dpstoy", toyLabel, toySize) : DpsPill("dpstoy", toyLabel, toySize, DpsPinkLit, true)) plugin.dpsPropOn = !toyOn;
-                    Tip(toyOn ? "Put the test toy away" : "A pink toy of your own, on your screen only, going in and out by itself - you react to it as to a pair's");
+                    Tip(toyOn ? "收起测试玩具" : "一个只在你画面上出现的粉色玩具，自行进出 —— 你的反应与对待配对对象一样");
                     ImGui.SetCursorScreenPos(new Vector2(left, MathF.Max(presetEnd.Y, rowAt.Y + pillHeight + 4 * Scale)));
                 }
                 // (GPose: whose settings the dropdowns below show - yours, or an actor's own)
@@ -1458,7 +1458,7 @@ public sealed partial class Plugin {
                     DpsHeaderStyle(true);
                     ImGui.PushItemWidth(MathF.Min(200 * Scale, width - 120 * Scale));
                     // (the test toy out: its settings a dropdown of their own, lit - first)
-                    if(plugin.dpsPropOn && DpsHazardHeader("Test Toy###dpstoysettings")) {
+                    if(plugin.dpsPropOn && DpsHazardHeader("测试玩具###dpstoysettings")) {
                         ImGui.Indent();
                         changed |= plugin.optionsWindow.DpsToySettings(config);
                         ImGui.Unindent();

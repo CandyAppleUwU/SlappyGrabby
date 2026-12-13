@@ -110,7 +110,7 @@ public sealed partial class Plugin {
                 Save();
             }
             if(ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) { fightBarDrag = null; config.FightBarAt = null; Save(); }
-            if(ImGui.IsItemHovered() && !ImGui.IsItemActive()) ImGui.SetTooltip("Drag to move the fight bar. Double-click: back to the bottom middle.");
+            if(ImGui.IsItemHovered() && !ImGui.IsItemActive()) ImGui.SetTooltip("拖动可移动对打条。双击：回到下方中间。");
 
             var blockHeld = false;
             for(var i = 0; i < 6; i++) {
@@ -122,8 +122,8 @@ public sealed partial class Plugin {
             fightBlockButton = blockHeld;
 
             ImGui.SameLine();
-            if(ImGui.Button("X##fightleave", small)) FightEnd("you left the fight.");
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Leave the fight (also: /slappy fight leave).");
+            if(ImGui.Button("X##fightleave", small)) FightEnd("你离开了对打。");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("离开对打（也可：/slappy fight leave）。");
         }
         ImGui.End();
         ImGui.PopStyleVar(2);
@@ -175,12 +175,12 @@ public sealed partial class Plugin {
             }
         }
         if(hovered) {
-            if(which == FightHeal) ImGui.SetTooltip($"Heal [{FightKeyNames[which]}]\n+{FightHealBy} health - every {FightHealCooldown:0} s.");
-            else if(which == FightBlock) ImGui.SetTooltip($"Block [{FightKeyNames[which]}] - hold it\nHits do much less and can't stagger you. No attacking while you block.");
+            if(which == FightHeal) ImGui.SetTooltip($"治疗 [{FightKeyNames[which]}]\n+{FightHealBy} 生命 —— 每 {FightHealCooldown:0} 秒。");
+            else if(which == FightBlock) ImGui.SetTooltip($"格挡 [{FightKeyNames[which]}] —— 按住\n伤害大幅减少，也不会被打断。格挡时不能攻击。");
             else {
                 var move = FightMoves[which];
                 ImGui.SetTooltip($"{move.Name} [{FightKeyNames[which]}]\n{move.Damage} damage - every {move.Cooldown:0.#} s." +
-                    (move.Stagger > 0 ? $"\n{move.Stagger * 100:0}% to stagger: no moving or attacking for {FightStaggerTime:0} s." : string.Empty));
+                    (move.Stagger > 0 ? $"\n{move.Stagger * 100:0}% 造成硬直：{FightStaggerTime:0} 秒内不能移动或攻击。" : string.Empty));
             }
         }
         return pressed && !off;
@@ -202,23 +202,23 @@ public sealed partial class Plugin {
         if(!ImGui.Begin("##fightprompt", flags)) { ImGui.End(); return; }
         ImGui.TextColored(new Vector4(1f, 0.6f, 0.85f, 1f), name);
         ImGui.SameLine(0, 4);
-        ImGui.TextUnformatted("wants to fight you - punches and kicks, a silly minigame (keys 1-5 and F while it lasts).");
+        ImGui.TextUnformatted("想和你对打 —— 拳打脚踢，一个小游戏（进行中按 1-5 和 F）。");
         ImGui.Spacing();
         var width = 120 * UiScale;
         var row = width * 2 + ImGui.GetStyle().ItemSpacing.X;
         var free = ImGui.GetContentRegionAvail().X - row;
         if(free > 0) ImGui.SetCursorPosX(ImGui.GetCursorPosX() + free / 2);
-        if(ImGui.Button("Fight!", new Vector2(width, 0))) {
+        if(ImGui.Button("开打！", new Vector2(width, 0))) {
             if(IdentOf(remote.Owner) is { Length: > 0 } ident) {
                 if(!fightOn) FightStart();
                 fightGone.Remove(ident);
                 FightAdd(ident, now);
-                Say($"[Slappy & Grabby] you're fighting {name}! Keys 1-5 and F, or the fight bar. /slappy fight leave ends it for you.");
+                Say($"[Slappy & Grabby] 你正在和 {name} 对打！按键 1-5 和 F，或用对打条。/slappy fight leave 让你退出。");
             }
             fightAsking = string.Empty;
         }
         ImGui.SameLine();
-        if(ImGui.Button("No", new Vector2(width, 0))) {
+        if(ImGui.Button("否", new Vector2(width, 0))) {
             fightDenied[fightAsking] = DateTime.UtcNow.AddSeconds(15);
             fightAsking = string.Empty;
         }
@@ -232,16 +232,16 @@ public sealed partial class Plugin {
         var flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoMove |
                     ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoCollapse;
         if(!ImGui.Begin("##fightdown", flags)) { ImGui.End(); return; }
-        ImGui.TextColored(new Vector4(1f, 0.35f, 0.35f, 1f), "Knocked out!");
-        ImGui.TextUnformatted("Getting up ends the fight for you.");
+        ImGui.TextColored(new Vector4(1f, 0.35f, 0.35f, 1f), "被击倒！");
+        ImGui.TextUnformatted("站起来即退出对打。");
         ImGui.Spacing();
         var wait = fightReviveAt - now;
         var width = 200 * UiScale;
         if(wait > 0) {
             ImGui.BeginDisabled();
-            ImGui.Button($"Get up ({Math.Ceiling(wait):0})###fightrevive", new Vector2(width, 0));
+            ImGui.Button($"起身（{Math.Ceiling(wait):0}）###fightrevive", new Vector2(width, 0));
             ImGui.EndDisabled();
-        } else if(ImGui.Button("Get up###fightrevive", new Vector2(width, 0))) FightRevive();
+        } else if(ImGui.Button("站起来###fightrevive", new Vector2(width, 0))) FightRevive();
         ImGui.End();
     }
 }

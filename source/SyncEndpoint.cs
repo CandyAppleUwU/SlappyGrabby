@@ -6,7 +6,7 @@ namespace GrabbySlappy;
 internal sealed class SyncEndpoint {
     internal const int MaxLength = 200;
     internal const string DefaultServer = "wss://sync.slappygrabby.com/ws";
-    internal const string InvalidServer = "Invalid sync server. Use a wss:// address without credentials, query or fragment.";
+    internal const string InvalidServer = "同步服务器无效。请使用不含凭据、查询或片段的 wss:// 地址。";
 
     internal Uri Socket { get; }
     internal Uri Health { get; }

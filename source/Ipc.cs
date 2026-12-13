@@ -22,7 +22,7 @@ public sealed partial class Plugin {
 
     private void StartIpc() {
         // (it failing: the plugin still loads - only the other plugin can't reach it)
-        try { RegisterIpc(); } catch(Exception ex) { Log.Error(ex, "IPC couldn't be registered."); }
+        try { RegisterIpc(); } catch(Exception ex) { Log.Error(ex, "IPC 注册失败。"); }
     }
 
     private void RegisterIpc() {
@@ -30,7 +30,7 @@ public sealed partial class Plugin {
         ipcVersion.RegisterFunc(() => IpcTry("version", () => 1, 1));
         ipcDpsIsOn = Interface.GetIpcProvider<bool>("GrabbySlappy.Dps.IsOn");
         ipcIsEnabled = Interface.GetIpcProvider<bool>("GrabbySlappy.IsEnabled");
-        ipcIsEnabled.RegisterFunc(() => IpcTry("is enabled", () => config.Enabled, false));
+        ipcIsEnabled.RegisterFunc(() => IpcTry("已启用", () => config.Enabled, false));
         ipcDpsIsOn.RegisterFunc(() => IpcTry("is on", () => config.DpsOn, false));
         ipcDpsTurnOn = Interface.GetIpcProvider<object>("GrabbySlappy.Dps.TurnOn");
         // (DPS only - the whole plugin's switch stays the player's own)
@@ -42,7 +42,7 @@ public sealed partial class Plugin {
         ipcDpsPoseRemove = Interface.GetIpcProvider<int, int, int, bool>("GrabbySlappy.Dps.Pose.Remove");
         ipcDpsPoseRemove.RegisterFunc((giver, receiver, spot) => IpcTry("remove", () => IpcDpsPoseRemove(giver, receiver, spot), false));
         ipcDpsPoseClear = Interface.GetIpcProvider<object>("GrabbySlappy.Dps.Pose.Clear");
-        ipcDpsPoseClear.RegisterAction(() => IpcTry("clear", () => { dpsPose.Clear(); DpsPoseByIpcPrune(); }));
+        ipcDpsPoseClear.RegisterAction(() => IpcTry("清除", () => { dpsPose.Clear(); DpsPoseByIpcPrune(); }));
     }
 
     private void StopIpc() {

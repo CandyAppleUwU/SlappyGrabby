@@ -22,7 +22,7 @@ public sealed partial class Plugin {
     }
 
     /// <summary>The ways of holding hands, in the order /slappy cpose goes: hand in hand ones, then both hands.</summary>
-    private static string HoldName(int kind, bool facing) => kind >= 0 ? HoldKinds[kind].Name : facing ? "Both hands" : "Hand in hand";
+    private static string HoldName(int kind, bool facing) => kind >= 0 ? HoldKinds[kind].Name : facing ? "双手相握" : "手牵手";
 
     /// <summary>This way (an index into the side or face list) for you two: your step set so the two counts add up to it.</summary>
     private void SetHoldPose(nint partner, int index, bool facing) {
@@ -41,11 +41,11 @@ public sealed partial class Plugin {
     /// <summary>Both hands held (face to face) - or back to one. False: you don't hold their hand (they hold yours: theirs to change).</summary>
     private unsafe bool SetBothHands(nint partner, bool both) {
         var mine = MyHandOn(partner);
-        if(mine < 0) { Say("[Slappy & Grabby] they're the one holding your hand - they can change that."); return false; }
+        if(mine < 0) { Say("[Slappy & Grabby] 是他们牵着你的手 —— 只有他们能改变。"); return false; }
         var other = 1 - mine;
         if(both) {
             if(hands[other] is { Releasing: false } busy && busy.Actor == partner) return true;
-            if(hands[other] is { Releasing: false }) { Say("[Slappy & Grabby] your other hand's busy."); return false; }
+            if(hands[other] is { Releasing: false }) { Say("[Slappy & Grabby] 你另一只手正忙。"); return false; }
             var theirAt = (Vector3)((FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject*)partner)->Position;
             var hold = new HandHold {
                 Side = other, Actor = partner, Zone = ZoneDef.HandZone(1 - other), HasTarget = true, Size = 1,
@@ -154,17 +154,17 @@ public sealed partial class Plugin {
     private unsafe void HoldTargetWith(int side) {
         if(Objects.LocalPlayer is not { } self) return;
         var who = PickHoldHands(self);
-        if(who == 0) { Say("[Slappy & Grabby] target someone within 5 m to hold hands with."); return; }
-        if(hands[side] is { Releasing: false }) { Say("[Slappy & Grabby] that hand's busy."); return; }
+        if(who == 0) { Say("[Slappy & Grabby] 选中 5 米内的人来牵手。"); return; }
+        if(hands[side] is { Releasing: false }) { Say("[Slappy & Grabby] 那只手正忙。"); return; }
         var theirAt = (Vector3)((FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject*)who)->Position;
-        if(Horizontal(theirAt - self.Position).Length() > 1.5f) { Say("[Slappy & Grabby] stand right by them to take their hand."); return; }
+        if(Horizontal(theirAt - self.Position).Length() > 1.5f) { Say("[Slappy & Grabby] 站到他们旁边才能牵他们的手。"); return; }
         var hold = new HandHold {
             Side = side, Actor = who, Zone = ZoneDef.HandZone(1 - side), HasTarget = true, Size = 1,
             SurfaceWorld = theirAt + Vector3.UnitY, OutwardWorld = Vector3.UnitZ, UpWorld = Vector3.UnitY,
         };
         hands[side] = hold;
         StartGrip(hold, hold.SurfaceWorld);
-        if(RemoteFor(who) is { } asked && !HandsAgreed(asked)) Say($"[Slappy & Grabby] asked {NameOf(who)} to hold hands - waiting for them to accept.");
+        if(RemoteFor(who) is { } asked && !HandsAgreed(asked)) Say($"[Slappy & Grabby] 已向 {NameOf(who)} 请求牵手 —— 等待对方同意。");
         Log.Warning($"[hands] holding hands ({SideName[side]} hand) from the window");
     }
 
@@ -192,7 +192,7 @@ public sealed partial class Plugin {
             Log.Warning($"[hands] holding hands: swapping places with {NameOf(people[only])} (a chain)");
             if(!mine[only]) return;   // (they hold your hand: their side moves it)
         }
-        else if((people[0] != 0 && !mine[0]) || (people[1] != 0 && !mine[1])) { Say("[Slappy & Grabby] they're the one holding your hand - they can change that."); return; }
+        else if((people[0] != 0 && !mine[0]) || (people[1] != 0 && !mine[1])) { Say("[Slappy & Grabby] 是他们牵着你的手 —— 只有他们能改变。"); return; }
         var old = new[] { hands[0], hands[1] };
         for(var s = 0; s < 2; s++) {
             var who = people[1 - s];
@@ -302,7 +302,7 @@ public sealed partial class Plugin {
     private sealed class HoldHandsWindow : ZoomWindow {
         private int dragFrom = -1;
 
-        public HoldHandsWindow(Plugin plugin) : base(plugin, "Holding hands###GrabbySlappyHoldHands", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
+        public HoldHandsWindow(Plugin plugin) : base(plugin, "牵手中###GrabbySlappyHoldHands", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
         }
 
         protected override void DrawBody() {
@@ -335,7 +335,7 @@ public sealed partial class Plugin {
                     var side = column == 0 ? 0 : 1;
                     var who = people[side];
                     // (over each: the way you hold that one's hand)
-                    if(who != 0) ImGui.TextUnformatted(plugin.FacingPair(self.Address, who) ? "Both hands" : HoldName(plugin.HoldKindFor(self.Address, who, false), false));
+                    if(who != 0) ImGui.TextUnformatted(plugin.FacingPair(self.Address, who) ? "双手相握" : HoldName(plugin.HoldKindFor(self.Address, who, false), false));
                     else ImGui.TextDisabled(" ");
                     var label = $"{(who != 0 ? plugin.NameOf(who) : "-")}##holdslot{side}";
                     if(who == 0) ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.2f, 0.2f, 0.2f, 0.35f));
@@ -414,7 +414,7 @@ public sealed partial class Plugin {
                     if(!facing || plugin.SetBothHands(who, false)) plugin.SetHoldPose(who, i, false);
             // (both hands: only with nobody in your other hand)
             var one = people[0] == 0 || people[1] == 0 || people[0] == people[1];
-            if(one && ImGui.Selectable("Both hands##holdboth", facing) && !facing) plugin.SetBothHands(who, true);
+            if(one && ImGui.Selectable("双手##holdboth", facing) && !facing) plugin.SetBothHands(who, true);
         }
     }
 }

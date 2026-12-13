@@ -181,7 +181,7 @@ public sealed partial class Plugin {
                 picked = true;
                 (pickedActor, pickedKind, pickedSide, pickedVertex) = again;
             } else {
-                using(Time("interaction: mesh pick")) picked = MeshPick(mouse, pickCamera, actors, out pickedActor, out pickedKind, out pickedSide, out pickedVertex);
+                using(Time("交互：网格拾取")) picked = MeshPick(mouse, pickCamera, actors, out pickedActor, out pickedKind, out pickedSide, out pickedVertex);
                 lastPick = picked ? (pickedActor, pickedKind, pickedSide, pickedVertex) : null;
                 lastPickMouse = mouse;
                 lastPickAt = pickNow;

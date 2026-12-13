@@ -4,7 +4,7 @@ using GameObjectStruct = FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject;
 
 namespace GrabbySlappy;
 
-// "Stay in their hand on my screen" (settings, Walking - only with "Delayed random following"): following a little late
+// "在我的画面上留在对方手中" (settings, Walking - only with "延迟随机跟随"): following a little late
 // and a little off is what others see. On your own screen you're drawn where you'd be without it - at your spot beside
 // the one leading you - so nothing looks any different to you. Only where your own character is drawn, here: where you
 // really are (and what everyone else sees) is untouched.

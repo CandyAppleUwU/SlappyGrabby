@@ -17,7 +17,7 @@ public sealed partial class Plugin {
 
     internal void FloorDebugToggle() {
         floorDebugOn = !floorDebugOn;
-        Chat.Print(floorDebugOn ? "[Slappy & Grabby] floor debug on - green: where the game has you standing, blue: the world's floor, pink: where cum lands. /slappy test floor again: off" : "[Slappy & Grabby] floor debug off");
+        Chat.Print(floorDebugOn ? "[Slappy & Grabby] 地面调试已开启 —— 绿色：游戏认为你站的位置，蓝色：世界的真实地面，粉色：精液落点。/slappy test floor 再次输入：关闭" : "[Slappy & Grabby] 地面调试已关闭");
         if(floorDebugOn) floorDebugSaidAt = 0;
     }
 
@@ -42,7 +42,7 @@ public sealed partial class Plugin {
             hips = rootAt + Vector3.Transform(kosi * rootScale, rootTurn);
         var land = CumFloor(hips, me, out var why); nint by = 0;
         // (the furniture nearest round you - its own origin, not its top)
-        string furniture = "none near";
+        string furniture = "附近没有";
         var best = 1.5f;
         foreach(var o in Objects) {
             if(o.ObjectKind != Dalamud.Game.ClientState.Objects.Enums.ObjectKind.HousingEventObject) continue;
