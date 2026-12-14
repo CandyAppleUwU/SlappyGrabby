@@ -86,6 +86,7 @@ public sealed partial class Plugin {
         public int[] FrameStamp = Array.Empty<int>();
         public Matrix4x4[] FrameMats = Array.Empty<Matrix4x4>(), RestUndo = Array.Empty<Matrix4x4>();
         public bool[] FrameOk = Array.Empty<bool>();
+        public int[]? TorsoBones, TorsoBonesHalf;   // (the bones its torso's points hang off - all / every other one's - each once)
     }
 
     private readonly ConcurrentDictionary<nint, SkinCloud> skins = new();

@@ -553,13 +553,14 @@ public sealed partial class Plugin {
         var pose = Pose(self, out _);
         if(pose == null) return false;
         var body = BodyFor(self);
+        // (whether it would have been made: its first 30 points. Then every bone its points hang off, each once - which
+        // order they're read in changes nothing, only which are)
         var made = 0;
         foreach(var v in cloud.Vertices) {
             if(v.Kind is not (ZoneKind.Body or ZoneKind.Breasts)) continue;
-            // (whether it would have been made - its 30 points - then only the bones)
-            if(made < 30) { if(SkinPointNow(body, pose, cloud, v, out _, out var normal) && normal != Vector3.Zero) made++; }
-            else foreach(var bone in v.Bones) SkinBoneNow(body, pose, cloud, bone, out _);
+            if(SkinPointNow(body, pose, cloud, v, out _, out var normal) && normal != Vector3.Zero && ++made >= 30) break;
         }
+        foreach(var bone in cloud.TorsoBones ??= TorsoBonesOf(cloud, half: false)) SkinBoneNow(body, pose, cloud, bone, out _);
         return made >= 30;
     }
 
@@ -570,11 +571,19 @@ public sealed partial class Plugin {
         var pose = Pose(other, out _);
         if(pose == null) return;
         var body = BodyFor(other);
+        foreach(var bone in cloud.TorsoBonesHalf ??= TorsoBonesOf(cloud, half: true)) SkinBoneNow(body, pose, cloud, bone, out _);
+    }
+
+    // the bones a torso's points hang off (every point's, or every other one's as AddTorsoOf takes them), each once
+    private static int[] TorsoBonesOf(SkinCloud cloud, bool half) {
+        var seen = new HashSet<int>();
+        var bones = new List<int>();
         var n = 0;
         foreach(var v in cloud.Vertices) {
-            if(v.Kind is not (ZoneKind.Body or ZoneKind.Breasts) || (n++ & 1) == 1) continue;
-            foreach(var bone in v.Bones) SkinBoneNow(body, pose, cloud, bone, out _);
+            if(v.Kind is not (ZoneKind.Body or ZoneKind.Breasts) || half && (n++ & 1) == 1) continue;
+            foreach(var bone in v.Bones) if(seen.Add(bone)) bones.Add(bone);
         }
+        return bones.ToArray();
     }
 
     /// <summary>Someone else's torso (and breasts) added - in your model space - for your arm to go round, not
