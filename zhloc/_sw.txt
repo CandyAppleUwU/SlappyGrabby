@@ -1,0 +1,7 @@
+== SettingsWindow.cs : 6
+  9	"Slappy & Grabby"
+  1	"00.0 cm"
+  1	"Slappy & Grabby {BuildVersion}###GrabbySlappy"
+  1	"You  →  {plugin.NameOf(other)}"
+  1	"on {who}'s {part}"
+  1	"{plugin.NameOf(other)}  →  You"

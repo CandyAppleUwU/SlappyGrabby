@@ -113,8 +113,8 @@ public sealed partial class Plugin {
         var now = (Vector3)((GameObjectStruct*)frozen)->Position;
         var moved = Vector3.Distance(now, frozenLastSaid);
         var fromStart = Vector3.Distance(now, frozenAt);
-        Chat.Print($"[Slappy & Grabby] 冻结测试：拦下 {blockedMoves} 次位置 / {blockedTurns} 次朝向更新，" +
-                   $"2 秒内移动了 {moved:0.00} m（距冻结点 {fromStart:0.00} m），被转回 {frozenTurned * 57.3f:0}°（绘制前额外 +{frozenModelTurned * 57.3f:0}°）");
+        Chat.Print($"[Slappy & Grabby] 冻结测试：已拦截 {blockedMoves} 次位置 / {blockedTurns} 次旋转更新，" +
+                   $"moved {moved:0.00} m in 2 s ({fromStart:0.00} m from where frozen), turned back {frozenTurned * 57.3f:0}° (+{frozenModelTurned * 57.3f:0}° before drawing)");
         frozenTurned = 0;
         frozenModelTurned = 0;
         Log.Warning($"[freeze] {frozenName}: blocked {blockedMoves} moves {blockedTurns} turns in 2 s, moved {moved:0.00} m ({fromStart:0.00} m in all)");

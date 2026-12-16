@@ -136,9 +136,9 @@ public sealed partial class Plugin {
             }
             paths[LeashModelPath] = file;
             if(CumType(type)) { paths[DripNormalPath] = WriteDripNormal(); paths[CumIdPath] = WriteCumId(); }
-            // (the cum model - blobs and strands in one: on the cum skeleton, the leash's own with 48 more bones,
-            // j_leash_00..63; only its look's collection gets it, the leash keeps its 16)
-            if(type == CumShotType) paths[LeashSkeletonPath] = WriteCumSkeleton();
+            // (the cum model - blobs and strands in one: on the cum skeleton, the leash's own with many more bones,
+            // j_leash_00..247; only its look's collection gets it, the leash keeps its 16)
+            if(CumBigType(type)) paths[LeashSkeletonPath] = WriteCumSkeleton();
         }
         return paths;
     }
@@ -147,7 +147,7 @@ public sealed partial class Plugin {
     private const string LeashSkeletonPath = "chara/monster/m8146/skeleton/base/b0001/skl_m8146b0001.sklb";
     private bool cumSkeletonWritten;
 
-    /// <summary>The 64-bone cum skeleton written out (once a session) - its file.</summary>
+    /// <summary>The cum skeleton (248 leash bones) written out (once a session) - its file.</summary>
     private string WriteCumSkeleton() {
         var file = Path.Combine(Interface.GetPluginConfigDirectory(), "leash", "skl_m8146b0001_cum.sklb");
         if(!File.Exists(file) || !cumSkeletonWritten) {
@@ -161,7 +161,9 @@ public sealed partial class Plugin {
     }   // (this session: the type's model written out)
 
     /// <summary>Which skin this leash has: yours - the carried one's, or the one on them; a pair's - as they said.</summary>
-    private string LeashSkinOf(nint holder, nint leashed) {
+    private string LeashSkinOf(nint holder, nint leashed) => BalloonLeash(holder, leashed, LeashSkinOfPicked(holder, leashed));
+
+    private string LeashSkinOfPicked(nint holder, nint leashed) {
         if(PoseLeashLine(holder, leashed) is { } posed) return posed.Skin;   // (GPose: one put between the two there)
         if(SelfActor() is { } me && me.Address == holder)
             return leashed == 0 ? leashCarrySkin : LeashLineOf(leashed)?.Skin ?? PickedLook();
@@ -231,6 +233,25 @@ public sealed partial class Plugin {
                 draw->IsVisible = false;
     }
 
+    /// <summary>(Dev) how many stand-in actors the cum has on screen now - and how many pieces they carry.</summary>
+    internal unsafe void SayCumActors() {
+        int made = 0, ready = 0, shown = 0, kept = 0;
+        lock(leashActorsLock)
+            foreach(var (key, a) in leashActors) {
+                if(!CumType(TypePart(a.Skin))) continue;
+                made++;
+                if(KeptSlot(key.Leashed)) kept++;
+                if(a.Stage != 2 || a.Address == 0) continue;
+                ready++;
+                var draw = ((GameObjectStruct*)a.Address)->DrawObject;
+                if(draw != null && draw->IsVisible) shown++;
+            }
+        int flying = 0, settling = 0, strands = 0;
+        foreach(var p in shotPieces) { if(p.Stage == 1) flying++; else if(p.Stage is 2 or 3 or 4 or 5) settling++; }
+        foreach(var s in cumStrands) if(s.On) strands++;
+        Chat.Print($"[Slappy & Grabby] 液体对象：显示 {shown} 个（{ready} 就绪，{made} 已生成——其中 {kept} 个用于保留物）。部件：{KeptCount} 个保留，{flying} 个飞行中，{settling} 个沉降中，{strands} 条丝。");
+    }
+
     /// <summary>Their own leash object, if it's made and drawn.</summary>
     private nint LeashActorOf(nint holder, nint leashed) {
         lock(leashActorsLock) return leashActors.TryGetValue((holder, leashed), out var a) && a.Stage == 2 ? a.Address : 0;
@@ -260,11 +281,11 @@ public sealed partial class Plugin {
                 if(!a.Dumped) { a.Dumped = true; DumpStandIn(a); }
             }
             // (a blob or strand stand-in drawn with the leash's 16-bone skeleton - its files mixed up with another's: its
-            // pieces past the 16th would sit where the model was built, in a heap. Hidden till it has all 64)
-            if(!leashModAll && !config.LeashVanillaTest && TypePart(a.Skin) == CumShotType) {
+            // pieces past the 16th would sit where the model was built, in a heap. Hidden till it has them all)
+            if(!leashModAll && !config.LeashVanillaTest && CumBigType(TypePart(a.Skin))) {
                 unsafe {
                     var pose = MinionPose(a.Address, out _);
-                    if(pose == null || LeashBoneN(pose, 63) < 0) return false;
+                    if(pose == null || LeashBoneN(pose, CumBones - 1) < 0) return false;
                 }
             }
             if(a.FileChecked || leashModAll || config.LeashVanillaTest) return true;
@@ -537,7 +558,7 @@ public sealed partial class Plugin {
         if(characterBase->SlotCount <= 0 || characterBase->Models == null) return null;
         var model = characterBase->Models[0];
         if(model == null || model->ModelResourceHandle == null) return null;
-        var name = model->ModelResourceHandle->ResourceHandle.FileName.ToString();
+        var name = ResourcePath(ref model->ModelResourceHandle->ResourceHandle.FileName);
         return string.IsNullOrEmpty(name) ? null : name;
     }
 

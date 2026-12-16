@@ -325,7 +325,7 @@ public sealed partial class Plugin {
     internal string LoadSignShapes(string path) {
         try {
             using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(path));
-            if(!doc.RootElement.TryGetProperty("signs", out var signs)) return "文件里没有 signs 段。";
+            if(!doc.RootElement.TryGetProperty("signs", out var signs)) return "其中没有 \"signs\"。";
             var got = new Dictionary<string, float[]>(BuiltInSignShapes);
             var count = 0;
             foreach(var sign in signs.EnumerateObject()) {

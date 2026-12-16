@@ -99,7 +99,7 @@ public sealed partial class Plugin {
         ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 8 * scale);
         if(ImGui.Begin("##slappyfight", flags)) {
             // the handle: drag it to move the bar (double-click: back to where it starts)
-            ImGui.PushFont(Dalamud.Interface.UiBuilder.IconFont);
+            SharpFonts.PushIcon();
             ImGui.Button(Dalamud.Interface.FontAwesomeExtensions.ToIconString(Dalamud.Interface.FontAwesomeIcon.ArrowsAlt) + "##fightmove", small);
             ImGui.PopFont();
             if(ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 0)) {
@@ -179,7 +179,7 @@ public sealed partial class Plugin {
             else if(which == FightBlock) ImGui.SetTooltip($"格挡 [{FightKeyNames[which]}] —— 按住\n伤害大幅减少，也不会被打断。格挡时不能攻击。");
             else {
                 var move = FightMoves[which];
-                ImGui.SetTooltip($"{move.Name} [{FightKeyNames[which]}]\n{move.Damage} damage - every {move.Cooldown:0.#} s." +
+                ImGui.SetTooltip($"{move.Name} [{FightKeyNames[which]}]\n{move.Damage} 伤害 —— 每 {move.Cooldown:0.#} 秒。" +
                     (move.Stagger > 0 ? $"\n{move.Stagger * 100:0}% 造成硬直：{FightStaggerTime:0} 秒内不能移动或攻击。" : string.Empty));
             }
         }

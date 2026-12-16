@@ -17,12 +17,15 @@ public sealed partial class Plugin {
     private sealed class DpsWindow : Window {
         private readonly Plugin plugin;
 
-        public DpsWindow(Plugin plugin) : base("DPS###GrabbySlappyDpsWindow", ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse) {
+        public DpsWindow(Plugin plugin) : base("DPS###GrabbySlappyDpsWindow", ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse) {
             this.plugin = plugin;
             Size = new Vector2(540, 640);
             SizeCondition = ImGuiCond.FirstUseEver;
             SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(420, 120), MaximumSize = new Vector2(4000, 4000) };
         }
+
+        // (closed - even mid DPS: the align nudge in again; opened again it starts in)
+        public override void OnClose() { plugin.alignDrawerOpen = false; plugin.alignDrawerShown = 0f; }
 
         public override void Draw() {
             var was = UiZoom;
@@ -39,6 +42,7 @@ public sealed partial class Plugin {
             var cap = MathF.Min(780 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale, ImGui.GetMainViewport().Size.Y * 0.85f);
             var fit = MathF.Min(MathF.Ceiling(want + ImGui.GetStyle().WindowPadding.Y), cap);
             if(MathF.Abs(fit - size.Y) > 0.5f) ImGui.SetWindowSize(new Vector2(size.X, fit));
+            plugin.DrawAlignDrawer(ImGui.GetWindowPos(), ImGui.GetWindowSize());
         }
     }
 
@@ -56,6 +60,9 @@ public sealed partial class Plugin {
 
         public override void OnOpen() { plugin.optionsWindow.collapseSpots = true; }
 
+        // (the see-through's only while this window's up)
+        public override void OnClose() => plugin.HoleSeeThroughOff();
+
         public override void Draw() {
             var was = UiZoom;
             UiZoom = 1f;
@@ -68,7 +75,40 @@ public sealed partial class Plugin {
             ImGui.PushItemWidth(MathF.Min(200 * global, ImGui.GetContentRegionAvail().X - 130 * global));
             try {
                 if(ImGui.BeginChild("##spotsscroll", new Vector2(0, MathF.Max(ImGui.GetContentRegionAvail().Y, 20 * global)), false)) {
-                    if(plugin.optionsWindow.DpsConfig(plugin.config)) plugin.Save();
+                    // (GPose: whose spots - yours or an actor's own, GPose only; presets of them loaded and saved either way)
+                    plugin.FollowGposeTarget();
+                    // (one row: how see-through the character whose spots these are is drawn - on the right, the test toy, as
+                    // the DPS window's)
+                    {
+                        var pillHeight = ImGui.GetFrameHeight();
+                        var toyLabel = "试用玩具";
+                        var toySize = new Vector2(ImGui.CalcTextSize(toyLabel).X + 22 * global, pillHeight);
+                        var rowAt = ImGui.GetCursorScreenPos();
+                        var full = ImGui.GetContentRegionAvail().X;
+                        ImGui.TextUnformatted("透视");
+                        ImGui.SameLine();
+                        ImGui.SetNextItemWidth(MathF.Max(60 * global, full - ImGui.GetCursorPosX() - toySize.X - 12 * global));
+                        var percent = (1f - plugin.holeSeeThrough) * 100f;
+                        if(ImGui.SliderFloat("##holeseethrough", ref percent, 0f, 85f, "%.0f%%")) plugin.holeSeeThrough = 1f - Math.Clamp(percent, 0f, 85f) / 100f;
+                        if(ImGui.IsItemHovered()) ImGui.SetTooltip("你的角色透明绘制以便放置点位——仅在你的屏幕上，此窗口打开时有效");
+                        if(!SelfLalafell || Client.IsGPosing) {   // (as the presets: no DPS for a Lalafell outside GPose)
+                            ImGui.SetCursorScreenPos(new Vector2(rowAt.X + full - toySize.X, rowAt.Y));
+                            var toyOn = plugin.dpsPropOn;
+                            if(toyOn ? SettingsWindow.DpsHazardPill("holetoy", toyLabel, toySize) : SettingsWindow.DpsPill("holetoy", toyLabel, toySize, SettingsWindow.DpsPinkLit, true)) plugin.dpsPropOn = !toyOn;
+                            if(ImGui.IsItemHovered()) ImGui.SetTooltip(toyOn ? "收起测试玩具" : "一个只在你画面上出现的粉色玩具，自行进出 —— 你的反应与对待配对对象一样");
+                        }
+                        ImGui.SetCursorScreenPos(new Vector2(rowAt.X, rowAt.Y + pillHeight + ImGui.GetStyle().ItemSpacing.Y));
+                    }
+                    plugin.HoleSeeThroughApply();
+                    plugin.DrawGposeProfilePicker(global);
+                    // (the test toy out: its settings the same dropdown as the DPS window's - the same settings, both at once)
+                    if(plugin.dpsPropOn && (!SelfLalafell || Client.IsGPosing) && SettingsWindow.DpsHazardHeader("测试玩具###holetoysettings")) {
+                        ImGui.Indent();
+                        if(plugin.optionsWindow.DpsToySettings(plugin.config)) plugin.Save();   // (as the DPS window: yours)
+                        ImGui.Unindent();
+                    }
+                    if(!SelfLalafell || Client.IsGPosing) { plugin.HolePresetsBar(global); ImGui.Spacing(); }
+                    if(plugin.DrawDpsSettingsFor(c => plugin.optionsWindow.DpsConfig(c))) plugin.Save();
                     want = ImGui.GetCursorPosY();
                 }
                 ImGui.EndChild();
@@ -80,6 +120,128 @@ public sealed partial class Plugin {
             var fit = MathF.Min(MathF.Ceiling(ImGui.GetCursorStartPos().Y + want + ImGui.GetStyle().WindowPadding.Y), cap);
             if(MathF.Abs(fit - size.Y) > 0.5f) ImGui.SetWindowSize(new Vector2(size.X, fit));
         }
+    }
+
+    // Configure Holes' see-through: the character whose spots are being set (you - in GPose, the actor picked) drawn faded,
+    // only here (the game's own fade of the model: nothing sent) and only while the window's open
+    internal float holeSeeThrough = 0.7f;   // (how solid: 1 not faded at all - 30% see-through to start with)
+    private nint holeSeeThroughOn;        // (who's faded now - 0: no one)
+
+    /// <summary>(Configure Holes, every frame it's drawn) the one whose spots these are faded as the slider says - whoever
+    /// was before, solid again.</summary>
+    internal unsafe void HoleSeeThroughApply() {
+        var who = Client.IsGPosing && gposeEditing != 0 ? gposeEditing : SelfActor()?.Address ?? 0;
+        if(holeSeeThroughOn != 0 && holeSeeThroughOn != who) HoleSeeThroughOff();
+        if(who == 0 || !ObjectAlive(who)) return;
+        if(holeSeeThrough >= 0.999f) { if(holeSeeThroughOn == who) HoleSeeThroughOff(); return; }
+        // (the character's own fade - the game draws its model from it every frame, so the model's own was put straight back)
+        var chara = (FFXIVClientStructs.FFXIV.Client.Game.Character.Character*)who;
+        if(MathF.Abs(chara->Alpha - holeSeeThrough) > 0.005f) chara->Alpha = holeSeeThrough;
+        holeSeeThroughOn = who;
+    }
+
+    /// <summary>The see-through let go: whoever it faded, solid again (the window closed, or someone else picked).</summary>
+    internal unsafe void HoleSeeThroughOff() {
+        var who = holeSeeThroughOn;
+        holeSeeThroughOn = 0;
+        if(who == 0 || !ObjectAlive(who)) return;
+        ((FFXIVClientStructs.FFXIV.Client.Game.Character.Character*)who)->Alpha = 1f;
+    }
+
+    internal float alignDrawerShown;   // (how far out the drawer is: 0 in - 1 out)
+
+    /// <summary>(The DPS window, auto align on) the drawer at its left: an arrow tab just under its title bar that slides
+    /// it out - your nudge on the line-up's offset, moved and turned. Out by itself when a line-up's done; in again by the
+    /// arrow. Drawn in the theme's own colours, as small as what's in it.</summary>
+    internal void DrawAlignDrawer(Vector2 windowAt, Vector2 windowSize) {
+        if(Client.IsGPosing) { alignDrawerShown = 0f; return; }
+        var scale = Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+        var style = ImGui.GetStyle();
+        var dt = Math.Clamp(ImGui.GetIO().DeltaTime, 0f, 0.1f);
+        alignDrawerShown = Math.Clamp(alignDrawerShown + (alignDrawerOpen ? dt : -dt) / 0.18f, 0f, 1f);
+        var t = alignDrawerShown * alignDrawerShown * (3f - 2f * alignDrawerShown);   // (eased in and out)
+        // (sized to what's in it: a title row, four sliders - the labels' width and a slider each)
+        var pad = 8f * scale;
+        var row = ImGui.GetFrameHeight();
+        var gap = style.ItemSpacing.Y;
+        var sliderWidth = 110f * scale;
+        var labelWidth = ImGui.CalcTextSize("后 / 前").X;
+        var panel = pad + sliderWidth + style.ItemInnerSpacing.X + labelWidth + pad;
+        var height = pad + row * 5 + gap * 4 + pad;
+        var tab = 16f * scale;
+        var tabHeight = 40f * scale;
+        var width = tab + panel * t;
+        // (just under the title bar - where it is whatever's open below)
+        var top = windowAt.Y + ImGui.GetFontSize() + style.FramePadding.Y * 2 + 4f * scale;
+        // (no room for it on the left - the window near the screen's left edge: on the right instead)
+        var view = ImGui.GetMainViewport();
+        var right = windowAt.X - (tab + panel) < view.Pos.X;
+        ImGui.SetNextWindowPos(new Vector2(right ? windowAt.X + windowSize.X : windowAt.X - width, top), ImGuiCond.Always);
+        ImGui.SetNextWindowSize(new Vector2(width, t > 0.01f ? height : tabHeight), ImGuiCond.Always);
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, Vector2.Zero);
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowBorderSize, 0f);
+        ImGui.PushStyleColor(ImGuiCol.WindowBg, new Vector4(0, 0, 0, 0));
+        const ImGuiWindowFlags flags = ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings |
+            ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoScrollWithMouse;
+        var shown = ImGui.Begin("##dpsaligndrawer", flags);
+        ImGui.PopStyleColor();
+        ImGui.PopStyleVar(2);
+        if(!shown) { ImGui.End(); return; }
+        var draw = ImGui.GetWindowDrawList();
+        var at = ImGui.GetWindowPos();
+        var rounding = style.WindowRounding;
+        // the panel: sliding out from behind the DPS window - the theme's window colour and border
+        var outerCorners = right ? ImDrawFlags.RoundCornersRight : ImDrawFlags.RoundCornersLeft;
+        if(t > 0.01f) {
+            var panelAt = at + new Vector2(right ? tab : 0f, 0f);
+            var panelEnd = panelAt + new Vector2(panel * t, height);
+            draw.AddRectFilled(panelAt, panelEnd, ImGui.GetColorU32(ImGuiCol.WindowBg), rounding, outerCorners);
+            if(style.WindowBorderSize > 0) draw.AddRect(panelAt, panelEnd, ImGui.GetColorU32(ImGuiCol.Border), rounding, outerCorners, style.WindowBorderSize);
+            // (its content slides with it: out from under the DPS window)
+            var x = right ? tab + pad - panel * (1f - t) : pad - panel * (1f - t);
+            var ready = AlignNudgeReady;
+            ImGui.SetCursorPos(new Vector2(x, pad));
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted("对齐微调");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip(ready ? "让你稍微移动和转向——叠加在自动对齐已经放好的位置之上（如果有）。" : "用于你在 DPS 中的时候。");
+            var changed = false;
+            var by = alignNudge;
+            var turn = alignNudgeTurn;
+            ImGui.BeginDisabled(!ready);
+            var resetWidth = ImGui.CalcTextSize("Reset").X + style.FramePadding.X * 2;
+            ImGui.SameLine(x + panel - pad * 2 - resetWidth);
+            if(ImGui.Button("重置##alignnudge")) { by = Vector3.Zero; turn = 0f; changed = true; }
+            // (as SimpleHeels' own temp offset: dragged - fine, no end to it - or Ctrl + click to type a number)
+            void Row(string label, string id, ref float value, float speed, string format) {
+                ImGui.SetCursorPosX(x);
+                ImGui.SetNextItemWidth(sliderWidth);
+                changed |= ImGui.DragFloat($"{label}##{id}", ref value, speed, 0f, 0f, format);
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("左右拖动 —— Shift：更快，Alt：更精细。\nCtrl + 点击可输入数值。");
+            }
+            Row("下 / 上", "aligny", ref by.Y, 0.05f, "%.2f cm");
+            Row("后 / 前", "alignz", ref by.Z, 0.05f, "%.2f cm");
+            Row("左 / 右", "alignx", ref by.X, 0.05f, "%.2f cm");
+            Row("旋转", "alignturn", ref turn, 0.1f, "%.1f 度");
+            turn = WrapDegrees(turn);
+            ImGui.EndDisabled();
+            if(changed && ready) {
+                alignNudge = by;
+                alignNudgeTurn = turn;
+                AlignNudgeApply();
+            }
+        }
+        // the tab: the arrow at the DPS window's edge, at the top - out it points in, in it points out
+        var tabAt = at + new Vector2(right ? 0f : width - tab, 0f);
+        var tabSize = new Vector2(tab, tabHeight);
+        ImGui.SetCursorScreenPos(tabAt);
+        if(ImGui.InvisibleButton("##aligndrawertab", tabSize)) alignDrawerOpen = !alignDrawerOpen;
+        var hovered = ImGui.IsItemHovered();
+        draw.AddRectFilled(tabAt, tabAt + tabSize, ImGui.GetColorU32(hovered ? ImGuiCol.ButtonHovered : ImGuiCol.Button), rounding, outerCorners);
+        // (pointing the way it'll go: out, away from the DPS window - in, back toward it)
+        var pointsLeft = right ? alignDrawerOpen : !alignDrawerOpen;
+        SettingsWindow.IconText(draw, tabAt + tabSize / 2, pointsLeft ? Dalamud.Interface.FontAwesomeIcon.ChevronLeft : Dalamud.Interface.FontAwesomeIcon.ChevronRight, style.Colors[(int)ImGuiCol.Text], 0.8f);
+        if(hovered) ImGui.SetTooltip(alignDrawerOpen ? "收起对齐微调" : "对齐微调：在 DPS 中稍微移动或转动你自己");
+        ImGui.End();
     }
 
     /// <summary>Every frame (after the DPS list's made): a DPS you're in just started - the window up.</summary>

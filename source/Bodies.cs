@@ -113,6 +113,7 @@ public sealed partial class Plugin {
     private unsafe void StepAndApply() {
         var now = clock.Elapsed.TotalSeconds;
         var dt = (float)Math.Clamp(now - lastStep, 0, 0.05);
+        lastDtReal = (float)Math.Clamp(now - lastStep, 0, 1);   // (as long as the frame really took: not cut short)
         lastStep = now;
         lastDt = dt;
         if(bodies.Count == 0) return;
@@ -137,8 +138,8 @@ public sealed partial class Plugin {
                         spring.Spin = spring.Velocity = Vector3.Zero;
                     } else spring.Step(dt, config.Bounce * BounceScale);
                 }
-                // ears, tail: their bones are in the other skeletons (face, tail...)
-                if(spring.Zone.Kind is ZoneKind.Ears or ZoneKind.Tail) {
+                // ears, tail, hair: their bones are in the other skeletons (face, tail, hair...)
+                if(spring.Zone.Kind is ZoneKind.Ears or ZoneKind.Tail or ZoneKind.Hair) {
                     if(!BendLooseChain(actor, spring, dt)) body.Springs[z] = null;
                     continue;
                 }

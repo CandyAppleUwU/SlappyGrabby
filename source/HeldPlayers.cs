@@ -44,7 +44,7 @@ public sealed partial class Plugin {
         lock(heldLock) held[real] = new HeldOne { ServerAt = obj->Position, Facing = obj->Rotation, ServerFacing = obj->Rotation };
         setPositionHook!.Enable();
         setRotationHook!.Enable();
-        CloneSay($"holding object {obj->ObjectIndex} - their real character, placed by us");
+        CloneSay($"握着对象 {obj->ObjectIndex}——他们的本体，由我们摆位");
         return true;
     }
 

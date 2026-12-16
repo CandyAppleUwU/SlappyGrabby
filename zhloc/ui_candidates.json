@@ -1,0 +1,1262 @@
+[
+{
+"f": "AutoPair.cs",
+"l": 232,
+"s": "Auto-Pairs ({plain.Count(r => r.Status == 0)})###autopairs"
+},
+{
+"f": "AutoPair.cs",
+"l": 236,
+"s": "Configured Auto-Pairs ({set.Count(r => r.Status == 0)}/{set.Count})###autoconfigured"
+},
+{
+"f": "AutoPair.cs",
+"l": 307,
+"s": "Put {name} back to your default consent settings?"
+},
+{
+"f": "Bodies.cs",
+"l": 152,
+"s": "{spring.Zone.Bone} isn't in the skeleton of {actor:X} - nothing to move."
+},
+{
+"f": "Carry.cs",
+"l": 338,
+"s": "{slot + 1}.  {(one != null ? (one.Name.Length > 0 ? one.Name : "
+},
+{
+"f": "Carry.cs",
+"l": 348,
+"s": "{CarryData.Names[Math.Clamp(one.Kind, 0, CarryData.Names.Length - 1)]}\\nA click: the next way of carrying them (the same as /slappy cpose with them targeted)."
+},
+{
+"f": "Carry.cs",
+"l": 356,
+"s": "Put {one.Name} down"
+},
+{
+"f": "Carry.cs",
+"l": 412,
+"s": "{c.Slot + 1}. {(c.Name.Length > 0 ? c.Name : "
+},
+{
+"f": "DevWindow.cs",
+"l": 159,
+"s": "Back to the default: {def.ToString("
+},
+{
+"f": "DevWindow.cs",
+"l": 219,
+"s": "Every {name} setting below made the same as {editNames[m]}'s."
+},
+{
+"f": "DevWindow.cs",
+"l": 250,
+"s": "{raceKey}: camera up##phrace"
+},
+{
+"f": "DevWindow.cs",
+"l": 251,
+"s": "{raceKey}: camera right in the shot##phrace"
+},
+{
+"f": "DevWindow.cs",
+"l": 299,
+"s": "{name}: the phone in the hand###phhand"
+},
+{
+"f": "DevWindow.cs",
+"l": 307,
+"s": "{name}: the hand and arm###pharm"
+},
+{
+"f": "DevWindow.cs",
+"l": 320,
+"s": "{name}: wrist and twists (the arm stays)###phwrist"
+},
+{
+"f": "DevWindow.cs",
+"l": 328,
+"s": "{name}: head and eyes###phlook"
+},
+{
+"f": "DevWindow.cs",
+"l": 340,
+"s": "Reset {name}##phone"
+},
+{
+"f": "DevWindow.cs",
+"l": 344,
+"s": "Every {name} setting back to its default (the other modes as they are)."
+},
+{
+"f": "DevWindow.cs",
+"l": 351,
+"s": "handTilt {q.HandTilt:0.#} handRoll {q.HandRoll:0.#} wrist {q.WristBack:0.###} elbow {q.ElbowOut:0.##}/{q.ElbowDown:0.##}/{q.ElbowBack:0.##} wristTurn {q.WristBend:0.#}/{q.WristSide:0.#}/{q.WristTwist:0.#} armTwist {q.UpperTwist:0.#}/{q.ForeTwist:0.#} fingers {q.FingerBend:0.##} thumb {q.ThumbBend:0.##}/{q.ThumbAcross:0.##} "
+},
+{
+"f": "DevWindow.cs",
+"l": 352,
+"s": "shoulder {q.ShoulderShare:0.##}/{q.ShoulderMost:0} me {q.MeX:0.###}/{q.MeY:0.###}/{q.MeZ:0.###} shift {q.ShiftX:0.###}/{q.ShiftY:0.###}/{q.ShiftZ:0.###} far {q.Distance:0.##} held {q.HoldUp:0.###}/{q.HoldForward:0.###} stretch {q.ArmStretch:0.##} reach {q.Reach:0.###} backOut {q.BackOut:0.###} "
+},
+{
+"f": "DevWindow.cs",
+"l": 353,
+"s": "look {(q.Look ? 1 : 0)} chest {q.ChestShare:0.##} neck {q.NeckShare:0.##} most {q.LookMost:0} eyesAt {q.EyesUp:0.###}/{q.EyesForward:0.###} eyes {(q.Eyes ? 1 : 0)} eyesMost {q.EyesMost:0}\\n"
+},
+{
+"f": "DevWindow.cs",
+"l": 493,
+"s": "Leash length now: {1.314f * config.LeashSize:0.00} m"
+},
+{
+"f": "DevWindow.cs",
+"l": 568,
+"s": "Palm turned up##roll{hand}"
+},
+{
+"f": "DevWindow.cs",
+"l": 571,
+"s": "Wrist bent up##up{hand}"
+},
+{
+"f": "DevWindow.cs",
+"l": 573,
+"s": "Wrist bent in##in{hand}"
+},
+{
+"f": "DevWindow.cs",
+"l": 619,
+"s": "The hand loop shorter / longer (now {21.5f * config.LeashHandleLength:0} cm)."
+},
+{
+"f": "DevWindow.cs",
+"l": 622,
+"s": "The hand loop narrower / wider (now {8.5f * config.LeashHandleWidth:0.0} cm across)."
+},
+{
+"f": "DevWindow.cs",
+"l": 764,
+"s": "Some spots are further than the chain reaches ({chain:0.00} m) - it'll stretch."
+},
+{
+"f": "DevWindow.cs",
+"l": 790,
+"s": "LeashSpotAngle = {{ {List(config.LeashSpotAngle, "
+},
+{
+"f": "Dps.cs",
+"l": 269,
+"s": "{NameOf(who)}'s into your {DpsNames[which]}"
+},
+{
+"f": "Dps.cs",
+"l": 269,
+"s": "yours into {NameOf(who)}'s {DpsNames[which]}"
+},
+{
+"f": "Dps.cs",
+"l": 273,
+"s": "you finger {NameOf(who)} with your {DpsNames[which]}"
+},
+{
+"f": "Dps.cs",
+"l": 273,
+"s": "{NameOf(who)} fingers you with their {DpsNames[which]}"
+},
+{
+"f": "Dps.cs",
+"l": 283,
+"s": "you finger yourself with your {DpsNames[which]}"
+},
+{
+"f": "Dps.cs",
+"l": 283,
+"s": "your own in your {DpsNames[which]}"
+},
+{
+"f": "Dps.cs",
+"l": 405,
+"s": "- {NameOf(m.Target)} said no."
+},
+{
+"f": "Dps.cs",
+"l": 406,
+"s": "- no answer from {NameOf(m.Target)}."
+},
+{
+"f": "Dps.cs",
+"l": 518,
+"s": "wants to finger you with their {spotName} (DPS)."
+},
+{
+"f": "Dps.cs",
+"l": 518,
+"s": "wants you to finger them with your {spotName} (DPS)."
+},
+{
+"f": "Dps.cs",
+"l": 519,
+"s": "wants yours in their {spotName} (DPS)."
+},
+{
+"f": "Dps.cs",
+"l": 519,
+"s": "wants to put theirs in your {spotName} (DPS)."
+},
+{
+"f": "Dps.cs",
+"l": 1159,
+"s": "Click your {DpsNames[which]} on your own character (Esc: cancel)"
+},
+{
+"f": "FaceRecord.cs",
+"l": 39,
+"s": "{faceRecordFrames} frames written to face_record.jsonl in the plugin's folder."
+},
+{
+"f": "FaceRecord.cs",
+"l": 65,
+"s": "the file's grown big ({faceRecordBytes / (1024 * 1024)} MB) - stopped. {faceRecordFrames} frames written."
+},
+{
+"f": "FaceRecord.cs",
+"l": 155,
+"s": "writing failed - {e.Message}"
+},
+{
+"f": "FightDraw.cs",
+"l": 178,
+"s": "Heal [{FightKeyNames[which]}]\\n+{FightHealBy} health - every {FightHealCooldown:0} s."
+},
+{
+"f": "FightDraw.cs",
+"l": 179,
+"s": "Block [{FightKeyNames[which]}] - hold it\\nHits do much less and can't stagger you. No attacking while you block."
+},
+{
+"f": "FightDraw.cs",
+"l": 183,
+"s": "\\n{move.Stagger * 100:0}% to stagger: no moving or attacking for {FightStaggerTime:0} s."
+},
+{
+"f": "FightDraw.cs",
+"l": 242,
+"s": "Get up ({Math.Ceiling(wait):0})###fightrevive"
+},
+{
+"f": "FloorDebug.cs",
+"l": 60,
+"s": "you stand at {dot.Y:0.00}"
+},
+{
+"f": "FloorDebug.cs",
+"l": 61,
+"s": "world floor {w:0.00}"
+},
+{
+"f": "FloorDebug.cs",
+"l": 62,
+"s": "cum lands {land:0.00}"
+},
+{
+"f": "FreezeTest.cs",
+"l": 117,
+"s": "moved {moved:0.00} m in 2 s ({fromStart:0.00} m from where frozen), turned back {frozenTurned * 57.3f:0}° (+{frozenModelTurned * 57.3f:0}° before drawing)"
+},
+{
+"f": "GPose.cs",
+"l": 169,
+"s": "pose_{DateTime.Now:yyyyMMdd_HHmmss}.pose"
+},
+{
+"f": "GPose.cs",
+"l": 174,
+"s": "Couldn't save it ({ex.GetType().Name})."
+},
+{
+"f": "GPose.cs",
+"l": 249,
+"s": "{plugin.GposeActorName(plugin.gposeEditing)}'s own settings (GPose only)"
+},
+{
+"f": "GPose.cs",
+"l": 276,
+"s": "Grabbing and kissing as: {plugin.NameOf(me.Address)}"
+},
+{
+"f": "GPose.cs",
+"l": 288,
+"s": "Export pose##gposeexport{who}"
+},
+{
+"f": "GPose.cs",
+"l": 290,
+"s": "Let go##gposeletgo{who}"
+},
+{
+"f": "GposeProfiles.cs",
+"l": 183,
+"s": "{name}{(gposeSettings.ContainsKey(address) ? "
+},
+{
+"f": "HandDps.cs",
+"l": 151,
+"s": "iv_naka_c_{s}"
+},
+{
+"f": "HandSigns.cs",
+"l": 342,
+"s": "{count} sign(s) loaded."
+},
+{
+"f": "HandSigns.cs",
+"l": 381,
+"s": "Make the sign with your {(config.PhoneRightHand ? "
+},
+{
+"f": "Hands.cs",
+"l": 525,
+"s": "Group grab: up / down mirrored ({ComboLabel(config.UpDownMirrorKey)} to switch back)"
+},
+{
+"f": "Hands.cs",
+"l": 568,
+"s": "Hands locked ({ComboLabel(config.HandLockKey)} to let go)"
+},
+{
+"f": "Hands.cs",
+"l": 1297,
+"s": "iv_oya_c_{s}"
+},
+{
+"f": "Hands.cs",
+"l": 2387,
+"s": "iv_naka_c_{SideName[side]}"
+},
+{
+"f": "Hands.cs",
+"l": 3011,
+"s": "skin: {(grip ? $"
+},
+{
+"f": "Hands.cs",
+"l": 3011,
+"s": "{measuredDepth * rootScale.Y * 100:0.0} cm deep"
+},
+{
+"f": "Hands.cs",
+"l": 3017,
+"s": "tube {tubeRadius * rootScale.Y * 200:0.0} cm thick = {(MeasuredRadius(hold.Actor) > 0 ? $"
+},
+{
+"f": "Hands.cs",
+"l": 3018,
+"s": "\\n{(measuring.ContainsKey(hold.Actor) ? "
+},
+{
+"f": "HeldPlayers.cs",
+"l": 47,
+"s": "holding object {obj->ObjectIndex} - their real character, placed by us"
+},
+{
+"f": "HoldHandsWindow.cs",
+"l": 340,
+"s": "{(who != 0 ? plugin.NameOf(who) : "
+},
+{
+"f": "Interaction.cs",
+"l": 267,
+"s": "movement hook {(walkHook != null)}, hands grab it {HandsGrab(ZoneDef.All[press.Target.Zone])}, riding {SelfRiding()}, "
+},
+{
+"f": "IntroWindow.cs",
+"l": 140,
+"s": "Auto deny##introdeny{label}"
+},
+{
+"f": "Jiggle.cs",
+"l": 339,
+"s": "started over (its tip moved {Vector3.Distance(part.TipWas, tipWorld) * 100:0} cm in a frame, or went bad) - was {part.ShownAngle:0} deg / {part.ShownSlide * 100:0.0} cm off"
+},
+{
+"f": "Jiggle.cs",
+"l": 402,
+"s": "snapped {part.ShownAngle:0}->{shownAngle:0} deg, {part.ShownSlide * 100:0.0}->{shownSlide * 100:0.0} cm (frame before changed {part.ShownDelta:0.0}); strength {strength:0.00}; tip kick {tipPushRaw:0.00} m/s{(tipPushRaw > 3f ? "
+},
+{
+"f": "JitterWatch.cs",
+"l": 157,
+"s": "frames with a frozen start {track.FrozenFrames} (changed after us {track.FrozenAfterOthers}), arm C+ undone by the leash {track.Cancelled}, C+ measured {(BodyFor(actor).LocalDelta != null)}"
+},
+{
+"f": "LeadWalk.cs",
+"l": 58,
+"s": "turned round - swapping hands (your {SideName[h.Side]} -> {SideName[mySide]}, theirs {SideName[ZoneDef.HandSideOf(h.Zone)]} -> {SideName[theirSide]})"
+},
+{
+"f": "LeadWalk.cs",
+"l": 264,
+"s": "leading object {obj->ObjectIndex} (kind {obj->ObjectKind}, moved on screen {l.UsePosition}, setting {config.KeepNpcsInView})"
+},
+{
+"f": "LeadWalk.cs",
+"l": 285,
+"s": "you took the lead - they stay on your {(l.Side > 0 ? "
+},
+{
+"f": "LeadWalk.cs",
+"l": 585,
+"s": "you're swimming ({key}) - those you hold swim with you"
+},
+{
+"f": "LeadWalk.cs",
+"l": 586,
+"s": "you stopped swimming (now {key})"
+},
+{
+"f": "LeadWalk.cs",
+"l": 602,
+"s": "you're turning on the spot ({key}) - they turn with you"
+},
+{
+"f": "LeadWalk.cs",
+"l": 704,
+"s": "on a mount - letting go of player object {obj->ObjectIndex}"
+},
+{
+"f": "LeadWalk.cs",
+"l": 923,
+"s": "NPC copies: {npcClones.Count} live, {cloneIndices.Count} made, {travelling.Count} travelling | last: {cloneNote}"
+},
+{
+"f": "LeadWalk.cs",
+"l": 1113,
+"s": "copy #{index} made but not found"
+},
+{
+"f": "LeadWalk.cs",
+"l": 1132,
+"s": "copy #{index} made (object {copy->ObjectIndex}, model {source->ModelContainer.ModelCharaId}, race {source->DrawData.CustomizeData.Race}{(pair ? $"
+},
+{
+"f": "LeadWalk.cs",
+"l": 1172,
+"s": "copy #{c.Index} moved in memory - following it"
+},
+{
+"f": "LeadWalk.cs",
+"l": 1212,
+"s": "copy #{c.Index} was made in the water - out of it, made again on land"
+},
+{
+"f": "LeadWalk.cs",
+"l": 1226,
+"s": "copy #{c.Index} comes along through the teleport"
+},
+{
+"f": "LeadWalk.cs",
+"l": 1230,
+"s": "copy #{c.Index} gone"
+},
+{
+"f": "LeadWalk.cs",
+"l": 1236,
+"s": "copy #{c.Index} left behind"
+},
+{
+"f": "LeadWalk.cs",
+"l": 1251,
+"s": "copy #{c.Index} never got drawn (draw object {(clone->DrawObject == null ? "
+},
+{
+"f": "LeadWalk.cs",
+"l": 1256,
+"s": "copy #{c.Index} took over"
+},
+{
+"f": "LeadWalk.cs",
+"l": 1305,
+"s": "copy #{index} made again after the teleport (set up from {(fromYou ? "
+},
+{
+"f": "LeadWalk.cs",
+"l": 1332,
+"s": "Penumbra link to you undone for copy (object {objectIndex}): {result}"
+},
+{
+"f": "LeadWalk.cs",
+"l": 1351,
+"s": "copy #{c.Index} never got drawn after the teleport"
+},
+{
+"f": "LeadWalk.cs",
+"l": 1358,
+"s": "copy #{c.Index} drawn: race {character->DrawData.CustomizeData.Race} (wanted {c.Look.Customize.Race}), "
+},
+{
+"f": "LeadWalk.cs",
+"l": 1359,
+"s": "body gear {*(uint*)Unsafe.AsPointer(ref character->DrawData.Equipment(DrawDataContainer.EquipmentSlot.Body)):X8} (wanted {*(uint*)&body:X8})"
+},
+{
+"f": "LeadWalk.cs",
+"l": 1366,
+"s": "copy #{c.Index} had the wrong look - drawing it again (try {c.Redraws})"
+},
+{
+"f": "LeadWalk.cs",
+"l": 1388,
+"s": "copy #{c.Index} is here - holding hands again"
+},
+{
+"f": "Leash.cs",
+"l": 444,
+"s": "{NameOf(now.Line.Actor)}'s leash: {now.Line.Length * 100:0}%  (Ctrl + wheel)"
+},
+{
+"f": "Leash.cs",
+"l": 450,
+"s": "{NameOf(shown.Line.Actor)}'s leash: {shown.Line.Length * 100:0}%  (Ctrl + wheel)"
+},
+{
+"f": "Leash.cs",
+"l": 1845,
+"s": "iv_c_mune_{s}"
+},
+{
+"f": "LeashActor.cs",
+"l": 133,
+"s": "{resource} missing from the plugin"
+},
+{
+"f": "LeashActor.cs",
+"l": 460,
+"s": "Slappy Leash ({skin})"
+},
+{
+"f": "LeashConsent.cs",
+"l": 178,
+"s": "wants to put you on their {what} - on it they walk your character (/slappy unleash slips it off)."
+},
+{
+"f": "LeashPets.cs",
+"l": 117,
+"s": "{System.IO.Path.GetFileName(file)}: {mdl.Meshes.Count} meshes, {read} points{(unknownBones.Count > 0 ? $"
+},
+{
+"f": "LeashSkins.cs",
+"l": 49,
+"s": "skin_{name}_*.mtrl"
+},
+{
+"f": "LeashSkins.cs",
+"l": 50,
+"s": "skin_{name}_{version}.mtrl"
+},
+{
+"f": "LeashSkins.cs",
+"l": 110,
+"s": "drip_n_{DripAlpha}.tex"
+},
+{
+"f": "LeashSpot.cs",
+"l": 85,
+"s": "{NameOf(line.Actor)}'s clip: {line.SpotOut * 100:0} cm out  (Ctrl + wheel)"
+},
+{
+"f": "LeashWindow.cs",
+"l": 268,
+"s": "{(line.Side == 0 ? "
+},
+{
+"f": "LeashWindow.cs",
+"l": 271,
+"s": "{NameOfActor(holder)}  ->  {NameOfActor(line.Actor)}  ({LeashTypeName(line.Skin)}{(line.Length < 0.995f ? $"
+},
+{
+"f": "LeashWindow.cs",
+"l": 274,
+"s": "Clip back##poseleashclip{i}"
+},
+{
+"f": "LeashWindow.cs",
+"l": 359,
+"s": "{slot + 1}.  {(line == dragging && line != null ? "
+},
+{
+"f": "LineUp.cs",
+"l": 103,
+"s": "/heels temp set height {offset.Y:0.#####} forward {offset.Z:0.#####} left {offset.X:0.#####} rotate {degrees:0.###} silent"
+},
+{
+"f": "LineUp.cs",
+"l": 264,
+"s": "{NameOf(job.Partner)}'s body has no shaft bones - or yours has no {DpsNames[job.Which]} bone."
+},
+{
+"f": "LineUp.cs",
+"l": 264,
+"s": "your body has no shaft bones - or {NameOf(job.Partner)}'s has no {DpsNames[job.Which]} bone."
+},
+{
+"f": "LooseChains.cs",
+"l": 364,
+"s": "{driver.Zone.Name}:{string.Join("
+},
+{
+"f": "OptionsWindow.cs",
+"l": 205,
+"s": "Auto deny##autodeny{id}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 651,
+"s": "Opens##holeopens{which}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 656,
+"s": "Stays open after##holegapes{which}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 697,
+"s": "Click it on you... (Esc)###dpsset{i}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 697,
+"s": "Click where it is###dpsset{i}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 699,
+"s": "Then click your {DpsNames[i]} on your own character: its start is put there."
+},
+{
+"f": "OptionsWindow.cs",
+"l": 701,
+"s": "Clear##dpsclear{i}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 708,
+"s": "In / out##dps{i}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 712,
+"s": "Left / right##dpsstart{i}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 714,
+"s": "Up / down##dpsstart{i}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 716,
+"s": "Forward / back##dpsstart{i}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 722,
+"s": "How far to the end##dpsmid{i}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 725,
+"s": "Left / right##dpsmid{i}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 727,
+"s": "Up / down##dpsmid{i}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 729,
+"s": "Forward / back##dpsmid{i}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 735,
+"s": "Left / right##dpsin{i}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 737,
+"s": "Up / down##dpsin{i}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 739,
+"s": "Forward / back##dpsin{i}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 828,
+"s": "Offset for {(propEditSpot switch { 0 => "
+},
+{
+"f": "OptionsWindow.cs",
+"l": 963,
+"s": "Off with {PieceName(goesWith)}"
+},
+{
+"f": "OptionsWindow.cs",
+"l": 966,
+"s": "Off with {pieceName}"
+},
+{
+"f": "PairBreak.cs",
+"l": 59,
+"s": "the one you lead got stuck {StuckFar:0.#} m+ behind - let go"
+},
+{
+"f": "PairCopies.cs",
+"l": 22,
+"s": "Penumbra: copy (object {copyIndex}) linked to them (object {originalIndex}): {result}"
+},
+{
+"f": "PairCopies.cs",
+"l": 34,
+"s": "Customize+: no profile on them (code {code})"
+},
+{
+"f": "PairCopies.cs",
+"l": 36,
+"s": "Customize+: their profile couldn't be read (code {code2})"
+},
+{
+"f": "PairCopies.cs",
+"l": 39,
+"s": "Customize+: their profile on the copy (code {code3})"
+},
+{
+"f": "PairCopies.cs",
+"l": 41,
+"s": "Customize+ not reachable ({ex.GetType().Name}) - the copy has no body scaling"
+},
+{
+"f": "PairCopies.cs",
+"l": 52,
+"s": "Customize+: their profile back on the real one (code {code})"
+},
+{
+"f": "PairCopies.cs",
+"l": 106,
+"s": "copy #{c.Index}: the hidden real one's offset goes {(vote == 1 ? "
+},
+{
+"f": "PairCopies.cs",
+"l": 181,
+"s": "copy #{c.Index} now targets {(targetId == 0 ? "
+},
+{
+"f": "PairCopies.cs",
+"l": 212,
+"s": "their look changed (Mare?) - the copy made again with it (lifted {c.Lift:0.00})"
+},
+{
+"f": "PartialUndress.cs",
+"l": 176,
+"s": "presets {presets}; temporary settings: {string.Join("
+},
+{
+"f": "PartialUndress.cs",
+"l": 200,
+"s": "{Path.GetFileName(hit.File)} {(switchable.Count > 0 ? string.Join("
+},
+{
+"f": "PartialUndress.cs",
+"l": 234,
+"s": "chara/equipment/e{id:D4}/e{id:D4}.imc"
+},
+{
+"f": "PartialUndress.cs",
+"l": 418,
+"s": "{piece.Equip} e{piece.Id:D4} v{piece.Variant} race {piece.Race}, {mods.Count} mods on, game's own IMC {vanilla?.ToString() ?? "
+},
+{
+"f": "PartialUndress.cs",
+"l": 432,
+"s": "{Seen(dir)} says {(says.TryGetValue(dir, out var say) ? say.Imc?.ToString() ?? string.Join("
+},
+{
+"f": "PartialUndress.cs",
+"l": 433,
+"s": "{attribute}: hidden now {hiddenNow} (mask {maskNow?.ToString() ?? "
+},
+{
+"f": "PartialUndress.cs",
+"l": 439,
+"s": "e{piece.Id:D4} elsewhere: {string.Join("
+},
+{
+"f": "PenisMeasure.cs",
+"l": 127,
+"s": "not found: {file}"
+},
+{
+"f": "PenisMeasure.cs",
+"l": 184,
+"s": "No penis found: {files.Count} models, {loaded} read, {withBones} with shaft bones, {meshesUsing} meshes on them, {distances.Count} points - using the thickness setting."
+},
+{
+"f": "PenisMeasure.cs",
+"l": 184,
+"s": "\\nFirst problem: {firstProblem}"
+},
+{
+"f": "PenisMeasure.cs",
+"l": 192,
+"s": "Measured {radius * 200:0.0} cm thick, which can't be right - using the thickness setting."
+},
+{
+"f": "PenisMeasure.cs",
+"l": 198,
+"s": "Measured from the model: {radius * 200:0.0} cm thick ({distances.Count} points)."
+},
+{
+"f": "PenisMeasure.cs",
+"l": 199,
+"s": "Penis measured for {actor:X}: radius {radius:0.000} from {distances.Count} vertices."
+},
+{
+"f": "Perf.cs",
+"l": 41,
+"s": "{r.Name} {r.Ms:0.00} ms{(r.Calls > 1.5 ? $"
+},
+{
+"f": "Phone.cs",
+"l": 1192,
+"s": "Held in your {(config.PhoneRightHand ? "
+},
+{
+"f": "Phone.cs",
+"l": 1203,
+"s": "\\nHold {ComboLabel(config.PhoneAimKey)} and turn: the phone stays put, only its view turns (down over your body). Tap it: back on your face."
+},
+{
+"f": "PhoneLight.cs",
+"l": 131,
+"s": "Torch {(on ? "
+},
+{
+"f": "Physics.cs",
+"l": 37,
+"s": "iv_daitai_phys_{side}"
+},
+{
+"f": "Physics.cs",
+"l": 37,
+"s": "nf_iv_daitai_phys_{side}"
+},
+{
+"f": "Physics.cs",
+"l": 37,
+"s": "nf_pnty_nf_iv_daitai_phys_{side}"
+},
+{
+"f": "Physics.cs",
+"l": 37,
+"s": "nf_pant_nf_iv_daitai_phys_{side}"
+},
+{
+"f": "Physics.cs",
+"l": 38,
+"s": "ya_daitai_phys_{side}"
+},
+{
+"f": "Plugin.cs",
+"l": 1061,
+"s": "Slappy & Grabby: {name} failed."
+},
+{
+"f": "ServerInfoBar.cs",
+"l": 36,
+"s": "Slappy & Grabby: not connected ({sync?.Status ?? "
+},
+{
+"f": "ServerInfoBar.cs",
+"l": 41,
+"s": "Slappy & Grabby: {near} paired near you"
+},
+{
+"f": "SettingsWindow.cs",
+"l": 15,
+"s": "Slappy & Grabby {BuildVersion}###GrabbySlappy"
+},
+{
+"f": "SettingsWindow.cs",
+"l": 283,
+"s": "/slappy bot: your target's into your {DpsNames[which]}"
+},
+{
+"f": "SettingsWindow.cs",
+"l": 283,
+"s": "/slappy top: yours into your target's {DpsNames[which]}"
+},
+{
+"f": "SettingsWindow.cs",
+"l": 381,
+"s": "The whole plugin on or off.  (version {BuildVersion})"
+},
+{
+"f": "SettingsWindow.cs",
+"l": 530,
+"s": "dps{(bottom ? "
+},
+{
+"f": "SettingsWindow.cs",
+"l": 574,
+"s": "/slappy {(bottom ? "
+},
+{
+"f": "SettingsWindow.cs",
+"l": 625,
+"s": "on {who}'s leash"
+},
+{
+"f": "SettingsWindow.cs",
+"l": 625,
+"s": "holding {who}'s hand"
+},
+{
+"f": "SettingsWindow.cs",
+"l": 677,
+"s": "{inside * 100f:0.0} cm deep"
+},
+{
+"f": "SettingsWindow.cs",
+"l": 1037,
+"s": "Clear##clear{which}"
+},
+{
+"f": "SettingsWindow.cs",
+"l": 1039,
+"s": "Reset##reset{which}"
+},
+{
+"f": "SettingsWindow.cs",
+"l": 1046,
+"s": "Hide UI##hidenote{which}"
+},
+{
+"f": "SettingsWindow.cs",
+"l": 1270,
+"s": "fingering {speed:0} / min"
+},
+{
+"f": "SettingsWindow.cs",
+"l": 1388,
+"s": "dpsgo{(bottom ? "
+},
+{
+"f": "SkeletonFinder.cs",
+"l": 25,
+"s": "chara/monster/m{row.Model:0000}/skeleton/base/b{row.Base:0000}/skl_m{row.Model:0000}b{row.Base:0000}.sklb"
+},
+{
+"f": "SkeletonFinder.cs",
+"l": 35,
+"s": "{f.Bones,4} bones  m{f.Model:0000} b{f.Base:0000}  ModelChara {f.Row}{(f.Minion.Length > 0 ? $"
+},
+{
+"f": "SkinPoints.cs",
+"l": 153,
+"s": "skeleton; settings say {fromSettings:0000}"
+},
+{
+"f": "SkinPoints.cs",
+"l": 231,
+"s": "Nothing to read: {files.Count} models, skeleton {(pose == null ? "
+},
+{
+"f": "SkinPoints.cs",
+"l": 326,
+"s": "{shortName}: not found ({file})"
+},
+{
+"f": "SkinPoints.cs",
+"l": 345,
+"s": "{Path.GetFileName(file)} mesh {meshNo}{(mesh.Material.Length > 0 ? $"
+},
+{
+"f": "SkinPoints.cs",
+"l": 457,
+"s": "no {sideName} hand (best: {Path.GetFileName(bestFile)}, {chosen.Count} pts, {onPalm} on the palm, {fingersCovered.Count} fingers - not a hand)"
+},
+{
+"f": "SkinPoints.cs",
+"l": 462,
+"s": "{sideName} hand from {Path.GetFileName(bestFile)}"
+},
+{
+"f": "SkinPoints.cs",
+"l": 518,
+"s": "Drawn as race {cloud.Race:0000} ({cloud.RaceFrom}).\\nUsing: {(kept.Count > 0 ? string.Join("
+},
+{
+"f": "SkinPoints.cs",
+"l": 521,
+"s": "Reading the skin failed: {ex.Message}\\n"
+},
+{
+"f": "SkinPoints.cs",
+"l": 626,
+"s": "\\n\\nThe character in your hand:\\n{note}"
+},
+{
+"f": "SnapWatch.cs",
+"l": 41,
+"s": "W {st.W:0.00} held {st.Held} kissed {renderFrame - st.KissedFrame}f ago, legs worked out again {renderFrame - st.SolvedFrame}f ago (drop {st.Before.Drop:0.00}->{st.To.Drop:0.00}, lean {st.Before.Lean:0.00}->{st.To.Lean:0.00}, step {st.Before.Step:0.00}->{st.To.Step:0.00}, kneel {st.Before.Kneel}->{st.To.Kneel}, yaw {st.Before.Yaw * 57.3f:0}->{st.To.Yaw * 57.3f:0}), hips shown {st.HaraShown.Y * 100:0.0} cm up, bow to hands {(handsBow.TryGetValue(me.Address, out var hb) ? hb : -1f):0.00}"
+},
+{
+"f": "Surfaces.cs",
+"l": 16,
+"s": "where they stand ({dot:0.00})"
+},
+{
+"f": "Surfaces.cs",
+"l": 22,
+"s": "no dot - the world's floor ({found:0.00})"
+},
+{
+"f": "Sync.cs",
+"l": 456,
+"s": "slappygrabby-char:{name}@{homeWorld}"
+},
+{
+"f": "Sync.cs",
+"l": 584,
+"s": "Direct Pairs ({config.SyncPairs.Count})###directpairs"
+},
+{
+"f": "Sync.cs",
+"l": 670,
+"s": "Remove {(pair.Note.Length > 0 ? pair.Note : FormatUid(pair.Uid))} from your pairs?"
+},
+{
+"f": "Sync.cs",
+"l": 734,
+"s": "Sync connection dropped: {job.Exception?.GetBaseException().Message}"
+},
+{
+"f": "Sync.cs",
+"l": 735,
+"s": "Sync send stopped: {job.Exception?.GetBaseException().Message}"
+},
+{
+"f": "Sync.cs",
+"l": 744,
+"s": "Sync connection: {ex.Message}"
+},
+{
+"f": "Sync.cs",
+"l": 750,
+"s": "Not connected - trying again in {seconds:0} s"
+},
+{
+"f": "TestClone.cs",
+"l": 65,
+"s": "copy #{index} made (object {copy->ObjectIndex})"
+},
+{
+"f": "TimelineRec.cs",
+"l": 69,
+"s": "chara/human/c{race:0000}/animation/a0001/bt_common/{key}.pap"
+},
+{
+"f": "TimelineRec.cs",
+"l": 357,
+"s": "Game file: {(gamePath.Length > 0 ? gamePath : "
+},
+{
+"f": "TimelineRec.cs",
+"l": 359,
+"s": "Playing: {(modded ? file : "
+},
+{
+"f": "TimelineRec.cs",
+"l": 374,
+"s": "Frame {frame} / {frames}   ({time:0.00} s of {length:0.00} s)"
+},
+{
+"f": "TimelineRec.cs",
+"l": 441,
+"s": "Recording: {recording.SeenCount} / {recording.Frames} frames - let it play through."
+},
+{
+"f": "TimelineRec.cs",
+"l": 447,
+"s": "recorded: {rec.SeenCount} / {rec.Frames} frames"
+},
+{
+"f": "TimelineRec.cs",
+"l": 459,
+"s": "Pin at frame {frame}"
+},
+{
+"f": "ToyLink.cs",
+"l": 121,
+"s": "connected to {Url}"
+},
+{
+"f": "ToyLink.cs",
+"l": 149,
+"s": "Connected - {Devices.Length} toy{(Devices.Length == 1 ? "
+},
+{
+"f": "Toys.cs",
+"l": 178,
+"s": "Where Intiface Central's server is - as its Server tab shows it. Usually {DefaultToysUrl}"
+},
+{
+"f": "Toys.cs",
+"l": 229,
+"s": "Taken##toys{id}taken"
+},
+{
+"f": "Toys.cs",
+"l": 232,
+"s": "Given##toys{id}given"
+},
+{
+"f": "TuningWindow.cs",
+"l": 206,
+"s": "Flip: butt {config.FlipHeightButt:0} cm, breasts {config.FlipHeightBreasts:0} cm, blend {config.FlipBlend:0} cm, let go turned {config.FaceAwayAngle:0} deg, past arm {config.LetGoPast:0}%"
+},
+{
+"f": "TuningWindow.cs",
+"l": 223,
+"s": "Thumb: spread {config.ThumbSpread:0}, lift {config.ThumbLift:0}, twist {config.ThumbTwist:0}, bend direction {config.ThumbHinge:0}, "
+},
+{
+"f": "TuningWindow.cs",
+"l": 224,
+"s": "base bend {config.ThumbBaseBend:0}"
+},
+{
+"f": "TuningWindow.cs",
+"l": 245,
+"s": "Elbow: out {config.ElbowOut:0.##}, down {config.ElbowDown:0.##}, back {config.ElbowBack:0.##}, turn {config.ElbowTurn:0}, "
+},
+{
+"f": "TuningWindow.cs",
+"l": 246,
+"s": "avoid body {config.AvoidBody}, arm thickness {config.ArmClearance:0.##}, speed {config.ElbowEase:0}"
+},
+{
+"f": "TuningWindow.cs",
+"l": 283,
+"s": "Hands: distance {config.HandDistance * 100:0.#} cm, finger curl {config.FingerCurl:0}, thumb curl {config.ThumbCurl:0}, "
+},
+{
+"f": "TuningWindow.cs",
+"l": 284,
+"s": "palm turn {config.PalmTurn:0}, elbow drop {config.ElbowDrop:0.##}, penis thickness {config.PenisRadius * 200:0.#} cm, flip palm {config.FlipPalm}"
+},
+{
+"f": "TuningWindow.cs",
+"l": 307,
+"s": "Copy values##{name}"
+},
+{
+"f": "TuningWindow.cs",
+"l": 310,
+"s": "{TuneRows[i].Label} {tune[i]:0.#}{(i + 1 < TuneRows.Length ? "
+},
+{
+"f": "TuningWindow.cs",
+"l": 330,
+"s": "{label}: hz {d.Frequency:0.##}, damping {d.Damping:0.##}, pull limit {d.PullLimit * 100:0}%, slide {d.MaxPull * 100:0.#} cm, "
+},
+{
+"f": "TuningWindow.cs",
+"l": 331,
+"s": "angle {d.MaxAngle:0}, slide share {d.MoveShare:0.##}, tilt share {d.TiltShare:0.##}, squeeze {d.Squeeze * 100:0.#}%, "
+},
+{
+"f": "TuningWindow.cs",
+"l": 332,
+"s": "push {d.SlapKick:0.##}, swing {d.SlapSpin:0}, bulge {d.SlapBulge * 100:0.#}%, circle {d.Radius:0.###}, fingers {d.FingerAngle:0}\\n"
+},
+{
+"f": "TuningWindow.cs",
+"l": 335,
+"s": "Penis bend: up {GrabRules.BendUp:0}, down {GrabRules.BendDown:0}, sides {GrabRules.BendSide:0}\\n"
+},
+{
+"f": "Undress.cs",
+"l": 361,
+"s": "wants to take off PART OF your {UndressName(part.Slot)} (your mod's options - /slappy redress puts it back)."
+},
+{
+"f": "Undress.cs",
+"l": 362,
+"s": "wants to take off your {UndressName(asking.Slot)} (Glamourer - /slappy redress puts it back)."
+},
+{
+"f": "WalkWithPair.cs",
+"l": 86,
+"s": "a ledge {ground - me.Y:0.0} m up right in front - short hop"
+},
+{
+"f": "WalkWithPair.cs",
+"l": 101,
+"s": "a {d - gapStart:0.0} m gap - running jump to land {d:0.0} m ahead (reach {longJumpReach:0.0} m)"
+},
+{
+"f": "WalkWithPair.cs",
+"l": 279,
+"s": "left {*sumLeft:0.00} forward {*sumForward:0.00} strafe/back {*haveBackwardOrStrafe}"
+},
+{
+"f": "WalkWithPair.cs",
+"l": 509,
+"s": "their spot for you is {Vector3.Distance(self.Position, lead.Spot):0.0} m away (over 20)"
+},
+{
+"f": "WalkWithPair.cs",
+"l": 610,
+"s": "it dropped ({off:0.0} m off, you stood still)"
+},
+{
+"f": "WalkWithPair.cs",
+"l": 742,
+"s": "being led by object {obj->ObjectIndex} - their real character walks with you"
+},
+{
+"f": "WalkWithPair.cs",
+"l": 743,
+"s": "being led by object {obj->ObjectIndex} - a copy of them walks with you"
+},
+{
+"f": "WalkWithPair.cs",
+"l": 755,
+"s": "being led by object {((GameObjectStruct*)realLeader)->ObjectIndex} - their copy was missing, making it again"
+},
+{
+"f": "WalkWithPair.cs",
+"l": 866,
+"s": "stuck - jumping (try {stuckJumps})"
+},
+{
+"f": "WalkWithPair.cs",
+"l": 914,
+"s": "click-to-move: point {clickQueue.Count} queued ({Vector3.Distance(hit, me.Position):0.0} m away)"
+},
+{
+"f": "Watchers.cs",
+"l": 104,
+"s": "watching object {obj->ObjectIndex} walk hand in hand - their real character"
+},
+{
+"f": "Watchers.cs",
+"l": 105,
+"s": "watching object {obj->ObjectIndex} walk hand in hand - a copy of them"
+}
+]

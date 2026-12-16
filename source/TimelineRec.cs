@@ -104,12 +104,10 @@ public sealed partial class Plugin {
     /// <summary>The ones held with them: them, and whoever's in a DPS with them (the partner - so the two stay together).</summary>
     private List<nint> TimelineGroup(nint who) {
         var group = new List<nint> { who };
-        if(timelineWithPartner) {
-            foreach(var (from, on, _, _) in dpsNow) {
-                if(from == who && !group.Contains(on)) group.Add(on);
-                if(on == who && !group.Contains(from)) group.Add(from);
-            }
-            if(testClone != 0 && !group.Contains(testClone)) group.Add(testClone);
+        if(timelineWithPartner || (SequenceWatching && who == seqLead)) {
+            // (the whole chain - everyone in a DPS with them, and on through those: a climax speeds them all up together)
+            foreach(var a in DpsChainOf(who, withSelf: true)) if(!group.Contains(a)) group.Add(a);
+            if(testClone != 0 && !group.Contains(testClone) && !(SequenceWatching && who == seqLead)) group.Add(testClone);
         }
         return group;
     }
@@ -353,10 +351,10 @@ public sealed partial class Plugin {
             var who = plugin.TimelineWho();
             var (key, gamePath, file) = plugin.TimelineNowOf(who);
             if(key.Length == 0) { ImGui.TextDisabled("没有正在播放的。"); return; }
-            ImGui.TextUnformatted($"Timeline: {key}");
+            ImGui.TextUnformatted($"时间线：{key}");
             ImGui.TextWrapped($"Game file: {(gamePath.Length > 0 ? gamePath : "?")}");
             var modded = file.Length > 0 && !string.Equals(file, gamePath, StringComparison.OrdinalIgnoreCase);
-            ImGui.TextWrapped($"Playing: {(modded ? file : "the game's own")}");
+            ImGui.TextWrapped($"Playing: {(modded ? file : "游戏自带")}");
             if(TimelineBase(who, out var time, out var length) == null || length <= 0) { ImGui.TextDisabled("读不到它的帧。"); return; }
             var frames = Math.Max(1, (int)MathF.Round(length * TimelineFps));
             var frame = Math.Clamp((int)(time * TimelineFps), 0, frames - 1);
@@ -365,7 +363,7 @@ public sealed partial class Plugin {
             // play / pause / step
             ImGui.Separator();
             var paused = plugin.TimelinePausedNow;
-            if(ImGui.Button(paused ? "Play" : "Pause", new Vector2(70, 0))) { plugin.SequenceStop(); plugin.TimelinePause(!paused); }
+            if(ImGui.Button(paused ? "播放" : "暂停", new Vector2(70, 0))) { plugin.SequenceStop(); plugin.TimelinePause(!paused); }
             ImGui.SameLine();
             if(ImGui.Button("<")) { if(!plugin.TimelinePausedNow) plugin.TimelinePause(true); plugin.TimelineSeek((frame - 1 + frames) % frames); }
             ImGui.SameLine();
@@ -429,10 +427,10 @@ public sealed partial class Plugin {
             }
             var head = X(frame);
             draw.AddLine(new Vector2(head, at.Y), new Vector2(head, at.Y + height), 0xFFFFFFFF, 2f);
-            if(hovered) ImGui.SetTooltip($"Frame {Math.Clamp((int)((ImGui.GetMousePos().X - at.X) / width * frames), 0, frames - 1)}");
-            ImGui.TextColored(new Vector4(1f, 0.8f, 0.4f, 1f), "— hips");
+            if(hovered) ImGui.SetTooltip($"帧 {Math.Clamp((int)((ImGui.GetMousePos().X - at.X) / width * frames), 0, frames - 1)}");
+            ImGui.TextColored(new Vector4(1f, 0.8f, 0.4f, 1f), "— 髋部");
             ImGui.SameLine();
-            ImGui.TextColored(new Vector4(1f, 0.41f, 0.71f, 1f), "— depth");
+            ImGui.TextColored(new Vector4(1f, 0.41f, 0.71f, 1f), "— 深度");
             ImGui.SameLine();
             ImGui.TextColored(new Vector4(0.6f, 1f, 0.4f, 1f), "——配对的髋部");
             // record

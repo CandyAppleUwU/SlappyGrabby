@@ -11,7 +11,6 @@ namespace GrabbySlappy;
 // (X: leader's shoulder to the follower's, Y: up, Z: back), sizes in arm lengths; the fingers exactly as posed.
 public sealed partial class Plugin {
     /// <summary>Can you take this one's hand: with "用手抓取" on, anyone's - and a synced pair's always.</summary>
-    // (人形化的宠物 / 坐骑和本地 NPC 一样能牵：它们没有配对码，能不能牵只看画出来是不是人)
     private bool HoldsHandsWith(nint actor) => config.UseHands || IsPair(actor) || LocalLookEditable(actor);
 
     private static readonly (string Joint, Quaternion K)[] HoldLead = new (string, Quaternion)[] { ("j_hito_a", new(0.1130f, -0.1130f, 0.4404f, 0.8834f)), ("j_hito_b", new(0.2167f, -0.2402f, 0.7833f, 0.5309f)), ("iv_hito_c", new(0.2167f, -0.2402f, 0.7833f, 0.5309f)), ("j_naka_a", new(0.0804f, -0.0804f, 0.3368f, 0.9347f)), ("j_naka_b", new(0.1591f, -0.2009f, 0.8394f, 0.4793f)), ("iv_naka_c", new(0.1591f, -0.2009f, 0.8394f, 0.4793f)), ("j_kusu_a", new(0.0428f, -0.0428f, 0.3951f, 0.9166f)), ("j_kusu_b", new(0.1154f, -0.1858f, 0.8451f, 0.4878f)), ("iv_kusu_c", new(0.1154f, -0.1858f, 0.8451f, 0.4878f)), ("j_ko_a", new(-0.0443f, 0.0443f, 0.3867f, 0.9201f)), ("j_ko_b", new(0.1010f, -0.0820f, 0.7931f, 0.5950f)), ("iv_ko_c", new(0.1010f, -0.0820f, 0.7931f, 0.5950f)), ("j_oya_a", new(-0.0215f, -0.0755f, -0.1320f, 0.9881f)), ("j_oya_b", new(0.1203f, -0.2021f, 0.1446f, 0.9611f)) };
@@ -153,8 +152,8 @@ public sealed partial class Plugin {
            !ShoulderNow(other, otherSide, out var otherShoulder, out var otherArm, out _)) return float.MaxValue;
         if(!Root(me, out var myCentre, out _, out _) || !Root(other, out var otherCentre, out _, out _)) return float.MaxValue;
         // (arms round each other - /slappy cpose: close, as it was solved - HoldPoses.cs)
-        var close = FacingPair(me, other) ? 0 : HoldKindApart(me, other, myArm, otherArm);
-        if(close > 0) return Math.Clamp(close, 0.25f, 0.95f);
+        var close = HoldKindApart(me, other, myArm, otherArm, FacingPair(me, other));   // (face to face too, its own ways)
+        if(close > 0) return Math.Clamp(close, 0.12f, 0.95f);
         static float Width(Vector3 shoulder, Vector3 centre) => new Vector2(shoulder.X - centre.X, shoulder.Z - centre.Z).Length();
         // (each hand ~25 degrees out from hanging straight down)
         return Math.Clamp(Width(myShoulder, myCentre) + Width(otherShoulder, otherCentre) + 0.42f * (myArm + otherArm), 0.4f, 0.95f);

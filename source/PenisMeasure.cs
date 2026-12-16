@@ -21,7 +21,7 @@ public sealed partial class Plugin {
     /// <summary>The measured radius for that character, if it has been measured (0 = not yet / nothing found).</summary>
     private float MeasuredRadius(nint actor) => measuredRadius.TryGetValue(actor, out var r) ? r : 0;
 
-    internal void ForgetMeasurements() { measuredRadius.Clear(); penisShown.Clear(); penisAskedAt.Clear(); measureNote = string.Empty; }
+    internal void ForgetMeasurements() { measuredRadius.Clear(); penisShown.Clear(); penisAskedAt.Clear(); oralPenisWas.Clear(); measureNote = string.Empty; }
 
     // by character: whether a penis is drawn - a mesh on the shaft bones, shown (IVCS skeletons carry the bones always,
     // a woman's body too)
@@ -124,7 +124,7 @@ public sealed partial class Plugin {
                     var bytes = Path.IsPathRooted(file) ? File.ReadAllBytes(file) : Data.GetFile(file)?.Data;
                     if(bytes == null) {
                         Log.Warning($"[measure] couldn't find {file}");
-                        if(firstProblem.Length == 0) firstProblem = $"not found: {file}";
+                        if(firstProblem.Length == 0) firstProblem = $"找不到：{file}";
                         continue;
                     }
                     mdl = MdlReader.Read(bytes, shown: masks.TryGetValue(file, out var mask) ? mask : null);
@@ -181,7 +181,7 @@ public sealed partial class Plugin {
             penisShown[actor] = onShaft >= 20 || loaded == 0;
             Log.Information($"[measure] files {files.Count}, loaded {loaded}, with shaft bones {withBones} ({string.Join(",", seenShaftNames)}), meshes using them {meshesUsing}, their vertices {vertexCount}, on the shaft bones {onShaft}, on the shaft {distances.Count} - penis shown: {penisShown[actor]}");
             if(distances.Count < 20) {
-                measureNote = $"No penis found: {files.Count} models, {loaded} read, {withBones} with shaft bones, {meshesUsing} meshes on them, {distances.Count} points - using the thickness setting." + (firstProblem.Length > 0 ? $"\nFirst problem: {firstProblem}" : string.Empty);
+                measureNote = $"没有找到阴茎：{files.Count} 个模型，读取了 {loaded} 个，{withBones} 个有柱体骨骼，{meshesUsing} 个网格使用它们，{distances.Count} 个点——改用粗细设置。" + (firstProblem.Length > 0 ? $"\nFirst problem: {firstProblem}" : string.Empty);
                 measuredRadius[actor] = 0;
                 return;
             }
@@ -189,13 +189,13 @@ public sealed partial class Plugin {
             // the shaft's surface: most of its points sit about this far out (the middle of them; the head flares wider)
             var radius = distances[distances.Count / 2];
             if(radius < 0.004f || radius > 0.05f) {
-                measureNote = $"Measured {radius * 200:0.0} cm thick, which can't be right - using the thickness setting.";
+                measureNote = $"测得粗 {radius * 200:0.0} cm，这不太对——改用粗细设置。";
                 Log.Information($"[measure] unlikely radius {radius:0.000}");
                 measuredRadius[actor] = 0;
                 return;
             }
             measuredRadius[actor] = radius;
-            measureNote = $"Measured from the model: {radius * 200:0.0} cm thick ({distances.Count} points).";
+            measureNote = $"从模型测得：粗 {radius * 200:0.0} cm（{distances.Count} 个点）。";
             Log.Information($"Penis measured for {actor:X}: radius {radius:0.000} from {distances.Count} vertices.");
         } catch(Exception ex) {
             Log.Warning(ex, "测量阴茎失败。");

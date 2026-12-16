@@ -1155,7 +1155,7 @@ public sealed partial class Plugin {
             var size = new Vector2(width, swatch);
             // the handle: drag it to move the bars (double-click: back to where they start)
             ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, swatch / 2);
-            ImGui.PushFont(Dalamud.Interface.UiBuilder.IconFont);
+            SharpFonts.PushIcon();
             ImGui.Button(Dalamud.Interface.FontAwesomeExtensions.ToIconString(Dalamud.Interface.FontAwesomeIcon.ArrowsAlt) + "##phonemove", new Vector2(swatch, swatch));
             ImGui.PopFont();
             ImGui.PopStyleVar();
@@ -1189,7 +1189,7 @@ public sealed partial class Plugin {
             ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, swatch / 2);
             if(ImGui.Button((config.PhoneRightHand ? "R" : "L") + "##phonehand", new Vector2(swatch, swatch))) { config.PhoneRightHand = !config.PhoneRightHand; Save(); }
             ImGui.PopStyleVar();
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip($"握在你的{(config.PhoneRightHand ? "右" : "左")} 手上 —— 点击切换（所有东西都会镜像）。自拍时在任何地方右键也能切换。");
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip($"握在你的{(config.PhoneRightHand ? "右" : "左")}手上 —— 点击切换（所有东西都会镜像）。自拍时在任何地方右键也能切换。");
             ImGui.SameLine();
             void Mode(string label, int mode) {
                 var on = phoneCam == mode;
@@ -1200,7 +1200,7 @@ public sealed partial class Plugin {
             }
             Mode("Selfie", 0);
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("手机上的镜头对着你——转动镜头可让手机绕你的脸移动。" +
-                (config.PhoneAimKey != 0 ? $"\nHold {ComboLabel(config.PhoneAimKey)} and turn: the phone stays put, only its view turns (down over your body). Tap it: back on your face." : ""));
+                (config.PhoneAimKey != 0 ? $"\n按住 {ComboLabel(config.PhoneAimKey)} 并转动：手机停在原地，只有视角转动（向下扫过你的身体）。再点一下：回到你的脸上。" : ""));
             Mode("向后", 1);
             Mode("Me", 2);
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("镜头恢复正常 —— 看到你自己拿着手机。");

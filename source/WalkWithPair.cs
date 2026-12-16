@@ -83,7 +83,7 @@ public sealed partial class Plugin {
         way /= distance;
         // a ledge right in front (~0.45 m - only once you're at the edge): a short hop up
         var near = GroundAt(me + way * MathF.Min(distance, 0.45f), me.Y);
-        if(near is { } ground && ground - me.Y is > 0.5f and < 2.6f) { why = $"a ledge {ground - me.Y:0.0} m up right in front - short hop"; return JumpKind.Short; }
+        if(near is { } ground && ground - me.Y is > 0.5f and < 2.6f) { why = $"正前方有 {ground - me.Y:0.0} m 高的台阶——小跳一下"; return JumpKind.Short; }
         // a gap: no ground (or far below) - and past it, ground again: jump from the edge, if a running jump gets there
         var gapStart = -1f;
         for(var d = 0.3f; d <= MathF.Min(distance + 0.6f, 6f); d += 0.3f) {
@@ -98,7 +98,7 @@ public sealed partial class Plugin {
             // ground again d ahead
             if(gapStart > 0.7f) return JumpKind.None;                  // (the edge isn't here yet: keep running)
             if(d > longJumpReach * 0.95f) { why = string.Empty; return JumpKind.None; }   // (too far to make it)
-            why = $"a {d - gapStart:0.0} m gap - running jump to land {d:0.0} m ahead (reach {longJumpReach:0.0} m)";
+            why = $"{d - gapStart:0.0} m 的缺口——助跑跳到前方 {d:0.0} m 处（可达 {longJumpReach:0.0} m）";
             return JumpKind.Long;
         }
         return JumpKind.None;
@@ -464,7 +464,7 @@ public sealed partial class Plugin {
         FreeCamOffWhileHoldingHands(holdingHand);
         // (a player on your leash: slow-walking too, like holding a hand - only minions / NPCs on it: you can run)
         var leashing = false;
-        if(!LeashFree) foreach(var line in leashLines) if(ObjectAlive(line.Actor) && IsPlayer(line.Actor)) { leashing = true; break; }   // (free mode: no slow walk)
+        foreach(var line in leashLines) if(!FreeFor(line) && ObjectAlive(line.Actor) && IsPlayer(line.Actor)) { leashing = true; break; }   // (free mode: no slow walk)
         // (carrying someone: slow-walking too - and on standard movement, like the one being led; Carry.cs)
         var carrying = CarryingNow;
         carryingStandard = carrying;
@@ -739,10 +739,9 @@ public sealed partial class Plugin {
                 StartRotation = obj->Rotation, Facing = obj->Rotation, UsePosition = false,
             };
             led[owner] = l;
-            // 人形化宠物 / 伙伴：一律抓本体摆位，绝不复制 —— 复制体是新建的 BattleChara，宠物的 CharacterData 布局对不上，抱起就崩
-            if(IsHumanizedPet(realLeader) ? HoldReal(realLeader) : (config.RealPairs && HoldReal(realLeader))) { l.UsePosition = true; CloneSay($"领着对象 {obj->ObjectIndex} —— 它的本体跟你一起走"); }
-            else if(IsHumanizedPet(realLeader)) CloneSay($"领着对象 {obj->ObjectIndex} —— 人形化宠物，不做复制体");
-            else { CloneSay($"领着对象 {obj->ObjectIndex} —— 它的复制体跟着你"); StartClone(realLeader, true); }
+            if((IsHumanizedPet(realLeader) || config.RealPairs) && HoldReal(realLeader)) { l.UsePosition = true; CloneSay($"领着对象 {obj->ObjectIndex}——他们的本体跟你一起走"); }
+            else if(IsPetKind(realLeader)) { }   // (a pet: never a copy)
+            else { CloneSay($"领着对象 {obj->ObjectIndex}——他们的复制体跟你一起走"); StartClone(realLeader, true); }
         }
         l.External = true;
         l.Releasing = false;
@@ -752,9 +751,10 @@ public sealed partial class Plugin {
         if(!hasCopy && DateTime.UtcNow > copyRetryAt) {
             copyRetryAt = DateTime.UtcNow.AddSeconds(1);
             cloneTried.Remove(realLeader);
-            if(IsHumanizedPet(realLeader) ? HoldReal(realLeader) : (config.RealPairs && HoldReal(realLeader))) l.UsePosition = true;
-            else if(!IsHumanizedPet(realLeader)) {
-                CloneSay($"领着对象 {((GameObjectStruct*)realLeader)->ObjectIndex} —— 复制体不见了，重新做一个");
+            if((IsHumanizedPet(realLeader) || config.RealPairs) && HoldReal(realLeader)) l.UsePosition = true;
+            else if(IsPetKind(realLeader)) { }   // (a pet: never a copy)
+            else {
+                CloneSay($"领着对象 {((GameObjectStruct*)realLeader)->ObjectIndex}——复制体不见了，重新做一个");
                 StartClone(realLeader, true);
             }
         }
@@ -865,7 +865,7 @@ public sealed partial class Plugin {
         stuckJumps++;
         stuckSince = now;
         softJump = true;   // (slow down first: the jump goes off at a walk)
-        softJumpWhy = $"stuck - jumping (try {stuckJumps})";
+        softJumpWhy = $"卡住了——正在跳（第 {stuckJumps} 次尝试）";
         softJumpAt = now.AddSeconds(0.2);
     }
 
@@ -913,7 +913,7 @@ public sealed partial class Plugin {
                 clickQueue.Add(hit);
                 userMovedAt = default;   // (a click is yours too: go now)
                 steerSaid = false;
-                CloneSay($"click-to-move: point {clickQueue.Count} queued ({Vector3.Distance(hit, me.Position):0.0} m away)");
+                CloneSay($"点击移动：已排队 {clickQueue.Count} 个点（距离 {Vector3.Distance(hit, me.Position):0.0} m）");
             }
         }
         if(clickQueue.Count == 0) return false;
@@ -1013,8 +1013,8 @@ public sealed partial class Plugin {
         var movingNow = selfVelocity.LengthSquared() > 0.09f ? 1 : 0;
         void Tell(nint who, Vector3 spot, bool faceToFace, bool isLed, bool calling = false) {
             var to = IdentOf(who);
-            if(to.Length == 0) { LeadWhy(who, "a pair, but not known as a player here - not told"); return; }
-            LeadWhy(who, "a synced pair - telling them where to walk");
+            if(to.Length == 0) { LeadWhy(who, "是配对对象，但在这里不被识别为玩家——没有告知"); return; }
+            LeadWhy(who, "已同步的配对对象——正在告诉他们往哪走");
             told++;
             if(text.Length > 0) text.Append(',');
             text.Append("{\"to\":\"").Append(to).Append("\",\"p\":[").Append(F(spot.X)).Append(',').Append(F(spot.Y)).Append(',').Append(F(spot.Z))

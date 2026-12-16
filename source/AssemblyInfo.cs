@@ -2,6 +2,6 @@ using System.Reflection;
 
 // GenerateAssemblyInfo is off, so the version has to be declared here.
 // Keep in step with <Version> in GrabbySlappy.csproj and with version.txt.
-[assembly: AssemblyVersion("0.1.1190.0")]
-[assembly: AssemblyFileVersion("0.1.1190.0")]
-[assembly: AssemblyInformationalVersion("0.1.1190.0")]
+[assembly: AssemblyVersion("0.1.1385.0")]
+[assembly: AssemblyFileVersion("0.1.1385.0")]
+[assembly: AssemblyInformationalVersion("0.1.1385.0")]

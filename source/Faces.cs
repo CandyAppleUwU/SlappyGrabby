@@ -35,10 +35,20 @@ public sealed partial class Plugin {
     private readonly Random faceRandom = new();
     private static HashSet<string>? mouthBones;
 
-    /// <summary>Further than 8 m from the camera: faces, the mouth and the holes aren't posed (too small to see).</summary>
-    private const float PosedWithin = 8f;
-    private static bool FarFromCamera(nint actor) =>
-        CameraPosition(out var camera) && Root(actor, out var at, out _, out _) && Vector3.Distance(camera, at) > PosedWithin;
+    /// <summary>Further than 16 m from the camera: faces, the mouth, the holes and the shaft aren't posed (too small to see).
+    /// Never you, nor anyone within 5 m of you.</summary>
+    private const float PosedWithin = 16f, PosedRoundYou = 5f;
+    private bool FarFromCamera(nint actor) => FarFromCamera(actor, PosedWithin);
+
+    /// <summary>The same, this far from the camera (never you, nor anyone within 5 m of you).</summary>
+    private bool FarFromCamera(nint actor, float within) {
+        if(!Root(actor, out var at, out _, out _)) return false;
+        if(SelfActor() is { } self) {
+            if(self.Address == actor) return false;
+            if(Root(self.Address, out var mine, out _, out _) && Vector3.Distance(mine, at) <= PosedRoundYou) return false;
+        }
+        return CameraPosition(out var camera) && Vector3.Distance(camera, at) > within;
+    }
 
     /// <summary>(A thrust, a stroke) their face reacts.</summary>
     private void FaceImpact(nint actor, float speed) => faceImpacts.Enqueue((actor, speed));
@@ -68,7 +78,8 @@ public sealed partial class Plugin {
             foreach(var (from, on, which, _) in dpsNow) {
                 if(!DpsHand(which)) Mood(on, false, which == 2);   // (a hand's owner: no face for it)
                 // (a hand on a pussy: she's the one taking it - whether or not the fingers are in her yet)
-                Mood(from, !(DpsHand(which) && Fingered(from) == true), false);
+                // (...or fingering the butthole, whatever's in front)
+                Mood(from, !(DpsHand(which) && (DpsAnal(from, on, which) || Fingered(from) == true)), false);
             }
         // (strokes this game wasn't told the DPS of - a pair on themselves: their face too; fingered: hers is the taking face)
         if(config.Enabled) foreach(var (from, _, _, finger) in handStrokesNow) Mood(from, !finger, false);

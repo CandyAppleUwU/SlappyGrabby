@@ -2,7 +2,7 @@
 
 Dalamud插件。小猫娘不要玩哦。
 
-本仓库是 [CandyAppleUwU/SlappyGrabby](https://github.com/CandyAppleUwU/SlappyGrabby) 的中文 SP 版：完整源代码 + 全量汉化 + 人形化宠物/坐骑/NPC 兼容修复。
+本仓库是 [CandyAppleUwU/SlappyGrabby](https://github.com/CandyAppleUwU/SlappyGrabby) 的中文 SP 版（基线 **0.1.1385**）：完整源代码 + 全量汉化 + 人形化宠物/坐骑/NPC 兼容修复。
 
 ## 安装
 
@@ -38,10 +38,10 @@ pwsh -File build.ps1 -Deploy "D:\...\Dev"  # 顺便部署到游戏插件目录
 
 | 路径 | 内容 |
 | --- | --- |
-| [`source/`](source) | 147 个 `.cs`、内嵌资源（音效 / 锁链模型 / 图标）、`GrabbySlappy.csproj`、`lib/` 里的随包依赖 |
+| [`source/`](source) | 164 个 `.cs`、内嵌资源（音效 / 锁链模型 / 图标）、`GrabbySlappy.csproj`、`lib/` 里的随包依赖 |
 | [`DEVNOTES.md`](DEVNOTES.md) | 开发说明：判据、崩溃根因、逐项改动、验收清单 |
-| [`zhloc/`](zhloc) | 汉化方案：`zh.tsv` 总词库（2390 条）+ 分源词表 + `zh.py`（merge / apply / scan）+ [HAN-localization.md](zhloc/HAN-localization.md) |
-| [`tools/`](tools) | `extract-res.ps1`：从发行版 dll 重新提取内嵌资源 |
+| [`zhloc/`](zhloc) | 汉化方案：`zh.tsv` 总词库（2739 条）+ 分源词表 + `zh.py`（merge / apply / scan）+ [HAN-localization.md](zhloc/HAN-localization.md) |
+| [`tools/`](tools) | `extract-res.ps1` / `extract_res_cecil.ps1`：从发行版 dll 重新提取内嵌资源；`diff_sp.py`：比对 SP 改动 |
 | [`build.ps1`](build.ps1) | 编译 → 打包 `latest.zip` |
 | `latest.zip` | 当前构建产物，`publish` workflow 拿它发 `latest` release |
 

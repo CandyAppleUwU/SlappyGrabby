@@ -1,7 +1,7 @@
 # Slappy & Grabby SP · 开发说明
 
-基线是 [CandyAppleUwU/SlappyGrabby](https://github.com/CandyAppleUwU/SlappyGrabby) 的 **0.1.1190 官方源码**（上游已公开 `source/`，不再走反编译）。
-版本号保持上游 `0.1.1190` 不变，插件介绍与界面已同步汉化。
+基线是 [CandyAppleUwU/SlappyGrabby](https://github.com/CandyAppleUwU/SlappyGrabby) 的 **0.1.1385 官方源码**（上游已公开 `source/`，不再走反编译）。
+版本号保持上游 `0.1.1385` 不变，插件介绍与界面已同步汉化。
 
 本版把「Glamourer 把陆行鸟 / 宠物 / 召唤物 / 坐骑 / 挂饰画成人」之后的一切交互都按**人**处理：牵手、抓起、抱起、亲、脱衣、DPS、对打、锁链，以及在这些人身上的走路动画、位置写者、时间线驱动。
 
@@ -9,10 +9,10 @@
 
 | 路径 | 说明 |
 | --- | --- |
-| `source/` | 开发工程：147 个 `.cs` + 404 个内嵌资源 + `lib\` + `GrabbySlappy.csproj` + `GrabbySlappy.json` |
+| `source/` | 开发工程：164 个 `.cs` + 420 个内嵌资源 + `lib\` + `GrabbySlappy.csproj` + `GrabbySlappy.json` |
 | `build.ps1` | 编译脚本，0 错误时打包 `dist\` 与 `latest.zip`，`-Deploy <目录>` 可直接部署 |
-| `zhloc/` | 汉化方案：总词库 `zh.tsv`（2390 条）+ 唯一入口 `zh.py`，用法见 [`zhloc/HAN-localization.md`](zhloc/HAN-localization.md) |
-| `tools/extract-res.ps1` | 从发行版 dll 里重新提取内嵌资源（上游更新后换资源用） |
+| `zhloc/` | 汉化方案：总词库 `zh.tsv`（2739 条）+ 唯一入口 `zh.py`，用法见 [`zhloc/HAN-localization.md`](zhloc/HAN-localization.md) |
+| `tools/` | `extract-res.ps1` / `extract_res_cecil.ps1`：从发行版 dll 提取内嵌资源；`diff_sp.py`：比对 SP 与上游的代码差异 |
 | `latest.zip` | 当前构建产物，`publish` workflow 用它发 `latest` release |
 
 ## 判据：只看"画出来的模型"
@@ -101,11 +101,27 @@ else { StartClone(x, true); /* 只有真 NPC 才复制 */ }
 
 `GenerateAssemblyInfo` 关闭的情况下，`AssemblyVersion` 不会自动生成，manifest 会写成 `0.0.0.0`、插件永远认为有新版本。`source/AssemblyInfo.cs` 显式声明三段版本，改版本时与 `GrabbySlappy.csproj` 的 `<Version>`、`version.txt` 一起改。
 
+## 0.1.1385 跟进（相对 0.1.1190）
+
+上游 0.1.1385 新增 4 个源文件与 5 组内嵌音效，未触及我方 SP 需求，因此在 1385 源码上整体重新移植了 SP 修复集：
+
+| 新增文件 | 内容 |
+| --- | --- |
+| `DpsRates.cs` | DPS 速率档位 |
+| `DpsSounds.cs` | DPS 音效（手指、抽搐、湿声、心跳等） |
+| `SoloClimax.cs` | 单人高潮 |
+| `SoundDemo.cs` | 音效试听 |
+
+- 新资源：`GrabbySlappy.Sounds.dps_{finger,heart,squelch,stroke,throb}.{ogg,txt}`（10 个），已加入工程并随包。
+- SP 修复集（`Humanized.cs` 判据、`Fight.cs` / `Undress.cs` / `HandHolding.cs` / `Dps.cs` 本地放行、`KeyConditions.cs` 中文职业名表）全部重新移植并逐项验证标记点。
+- 顺带修掉两处 1190 遗留错误译文引起的编译错误（`Fight.cs` 里引用了不存在的 `fightDummyActor`）。
+- `ServerInfoBar` tooltip 的半英文「not connected (waiting)」改为「未连接（等待中）」。
+
 ## 汉化
 
 全部收在一份方案里，见 [`zhloc/HAN-localization.md`](zhloc/HAN-localization.md)。
 
-- 总词库 `zhloc/zh.tsv` 2390 条，唯一真源；批次来源 `zh_fix.tsv`（人工裁决）> `zh_raw.tsv`（带内嵌引号/反斜杠的原文）> `zh_map11` > … > `zh_map`（1035 版逐行 diff）。
+- 总词库 `zhloc/zh.tsv` 2739 条，唯一真源；批次来源 `zh_fix.tsv`（人工裁决）> `zh_raw.tsv`（带内嵌引号/反斜杠的原文）> `zh_map14` > `zh_map13` > `zh_map12` > `zh_map11` > … > `zh_map`（1035 版逐行 diff）。
 - 唯一入口 `zhloc/zh.py`：`merge` 合并词库、`scan` 列出未译可见串、`apply` 铺到任意源码目录、`harvest` 从汉化版回捞译文、`verify` 比对字面量、`stats` 统计。
 - 上游发新版后：`python zhloc/zh.py merge` → `python zhloc/zh.py scan <源码目录>` → `python zhloc/zh.py apply <源码目录>` → `build.ps1`。
 - 带引号字面替换，只命中 C# 字符串，不碰标识符、路径、注释。
@@ -119,7 +135,7 @@ pwsh -File build.ps1                       # 产出 dist\ 与 latest.zip
 pwsh -File build.ps1 -Deploy "D:\...\Dev"  # 顺便部署到游戏插件目录
 ```
 
-编译产物：`GrabbySlappy.dll` 约 18.2 MB，另有 manifest、`deps.json` 与 6 个随包依赖（NAudio ×3、NVorbis、Newtonsoft.Json、Buttplug）。
+编译产物：`GrabbySlappy.dll` 约 23.2 MB，另有 manifest、`deps.json` 与 6 个随包依赖（NAudio ×3、NVorbis、Newtonsoft.Json、Buttplug）。
 
 ## 验收清单
 
@@ -131,6 +147,7 @@ pwsh -File build.ps1 -Deploy "D:\...\Dev"  # 顺便部署到游戏插件目录
 6. 对打：选中 NPC / 人形化宠物直接开打，击倒与起身正常。
 7. 锁链：Ctrl / Alt 点击人形化宠物成功上锁链。
 8. 设置窗口与主窗口全文中文，无英文残留（调试日志除外）。
+9. 0.1.1385 新增：肛门 DPS（前后两向提示与消息）、DPS 速率/音效设置、单人高潮、音效试听窗口，全部中文。
 
 ## 已知限制
 

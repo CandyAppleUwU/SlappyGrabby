@@ -1,0 +1,436 @@
+CONFLICT	"Keybinds"	"按键绑定"	"按键"
+CONFLICT	"each spot in turn"	"依次每个位置"	"逐个位置"
+CONFLICT	"On top of the game's own sound effects volume."	"在游戏自带音效音量之上叠加。"	"叠加在游戏本身音效音量之上。"
+CONFLICT	"Stays on"	"保持穿着"	"保留不脱"
+CONFLICT	"Off with "	"脱掉 "	"随此部位一起脱下"
+CONFLICT	"No dye"	"无染色"	"不染色"
+CONFLICT	"Stays on"	"保持穿着"	"保持不动"
+CONFLICT	"The plugin is free but making it takes time and running a server isn't free so please consider supporting"	"插件是免费的，但开发要花时间，服务器也不是免费的，欢迎支持"	"插件免费，但制作需要时间，服务器也要花钱，请考虑支持"
+CONFLICT	"Thigh jiggle bones"	"大腿抖动骨骼"	"大腿晃动骨骼"
+CONFLICT	"Plug"	"肛塞"	"塞子"
+CONFLICT	"Black"	"黑"	"黑色"
+CONFLICT	"Hands"	"手"	"手部"
+CONFLICT	"Hands"	"手"	"手部"
+CONFLICT	"Touch"	"触摸"	"触碰"
+CONFLICT	"Head"	"头部"	"头"
+CONFLICT	"Legs"	"腿部"	"腿"
+CONFLICT	"Feet"	"脚部"	"脚"
+CONFLICT	"Both hands"	"双手"	"双手相握"
+CONFLICT	"off"	"关闭"	"已关"
+CONFLICT	"Auto-pair with sync plugin pairs around you"	"自动与你附近的同步插件配对对象配对"	"与你附近同步插件的配对对象自动配对"
+CONFLICT	"Touch"	"触摸"	"触碰"
+CONFLICT	"no free slot for a copy"	"没有空位创建复制体"	"没有空闲槽位创建复制体"
+insert-new	
+lit-count 2->4	Tip(compactBottom ? ("/slappy bot: your target's into your " + DpsNames[num26]) : ("/slappy top: yours into your target's " + DpsNames[num26]));
+insert-new	
+insert-new	private readonly Dictionary<nint, LedOne> carryFrozen = new Dictionary<nint, LedOne>();
+insert-new	
+insert-new	private readonly Dictionary<nint, string> dressedStates = new Dictionary<nint, string>();
+insert-new	private nint fightDummyActor;
+insert-new	private unsafe static bool PoseIsUsable(hkaPose* pose, int maxBones)
+insert-new	{
+insert-new	if (pose == null || pose->Skeleton == null)
+insert-new	{
+insert-new	return false;
+insert-new	}
+insert-new	var bones = pose->Skeleton->Bones;
+insert-new	if (bones.Data == null || bones.Length < 1 || bones.Length > maxBones)
+insert-new	{
+insert-new	return false;
+insert-new	}
+insert-new	var modelPose = pose->ModelPose;
+insert-new	if (modelPose.Length > 0 && modelPose.Data == null)
+insert-new	{
+insert-new	return false;
+insert-new	}
+insert-new	var localPose = pose->LocalPose;
+insert-new	if (localPose.Length > 0 && localPose.Data == null)
+insert-new	{
+insert-new	return false;
+insert-new	}
+insert-new	return true;
+insert-new	}
+insert-new	
+insert-new	private unsafe static bool DrawIsHuman(nint actor)
+insert-new	{
+insert-new	if (actor == 0)
+insert-new	{
+insert-new	return false;
+insert-new	}
+insert-new	DrawObject* drawObject = ((Character*)actor)->GameObject.DrawObject;
+insert-new	if (drawObject == null || drawObject->Object.GetObjectType() != FFXIVClientStructs.FFXIV.Client.Graphics.Scene.ObjectType.CharacterBase)
+insert-new	{
+insert-new	return false;
+insert-new	}
+insert-new	return ((CharacterBase*)drawObject)->GetModelType() == CharacterBase.ModelType.Human;
+insert-new	}
+insert-new	
+insert-new	// Glamourer 可以把坐骑 / 宠物 / 召唤物换成一副人形模型，但它们仍然是 Mount / Companion 之类
+insert-new	// 的对象：它们的 DrawObject 已经是人形，ModelCharaId 却还留着非人形的值。这类对象当人形角色对待。
+insert-new	
+insert-new	private unsafe static bool IsHumanizedCompanion(nint actor)
+insert-new	{
+insert-new	if (actor == 0)
+insert-new	{
+insert-new	return false;
+insert-new	}
+insert-new	GameObject* gameObject = (GameObject*)actor;
+insert-new	switch (gameObject->ObjectKind)
+insert-new	{
+insert-new	case FFXIVClientStructs.FFXIV.Client.Game.Object.ObjectKind.Mount:
+insert-new	case FFXIVClientStructs.FFXIV.Client.Game.Object.ObjectKind.Companion:
+insert-new	case FFXIVClientStructs.FFXIV.Client.Game.Object.ObjectKind.Ornament:
+insert-new	case FFXIVClientStructs.FFXIV.Client.Game.Object.ObjectKind.CardStand:
+insert-new	case FFXIVClientStructs.FFXIV.Client.Game.Object.ObjectKind.FollowMount:
+insert-new	return DrawIsHuman(actor);
+insert-new	case FFXIVClientStructs.FFXIV.Client.Game.Object.ObjectKind.BattleNpc:
+insert-new	return (gameObject->BattleNpcSubKind == FFXIVClientStructs.FFXIV.Client.Game.Object.BattleNpcSubKind.Pet || gameObject->BattleNpcSubKind == FFXIVClientStructs.FFXIV.Client.Game.Object.BattleNpcSubKind.Buddy) && DrawIsHuman(actor);
+insert-new	default:
+insert-new	return false;
+insert-new	}
+insert-new	}
+insert-new	
+insert-new	// 宠物（Companion）在人形化之后应当按人形角色处理；没变人形的宠物仍然不是可互动的人形。
+insert-new	private unsafe static bool NonHumanMinion(nint actor)
+insert-new	{
+insert-new	return IsMinion(actor) && !IsHumanizedCompanion(actor);
+insert-new	}
+insert-new	
+insert-new	private unsafe static bool DrivesOwnTimeline(nint actor)
+insert-new	{
+insert-new	if (actor == 0)
+insert-new	{
+insert-new	return false;
+insert-new	}
+insert-new	if (((GameObject*)actor)->ObjectKind == FFXIVClientStructs.FFXIV.Client.Game.Object.ObjectKind.Pc)
+insert-new	{
+insert-new	return true;
+insert-new	}
+insert-new	return IsHumanizedCompanion(actor);
+insert-new	}
+insert-new	
+insert-new	{
+insert-new	return null;
+insert-new	}
+insert-new	if (pose->ModelPose.Data == null || pose->LocalPose.Data == null || pose->Skeleton->Bones.Data == null)
+insert-new	
+replace-old	float num4 = y2 / 0.95f * scale2.Y;
+replace-new	// 人形化宠物的 GameObject.Scale 还是宠物/坐骑的体型系数（常常 <= 0.5），拿它当人形身高
+replace-new	// 会把抱起的高度算低、腿摆全部错位。人形化之后按 1 倍人形身高算。
+replace-new	float carriedScaleY = (IsHumanizedCompanion(e.Carried) ? 1f : scale2.Y);
+replace-new	float num4 = y2 / 0.95f * carriedScaleY;
+insert-new	
+insert-new	}
+insert-new	}
+insert-new	}
+insert-new	
+insert-new	// 被抱起的人（尤其是人形化宠物）自己的 timeline 还在跑站立/待机动作，会把腿摆一格一格抢回去。
+insert-new	// 抱起期间把它们锁在站立槽上，放下再放开。
+insert-new	private unsafe void HoldCarryStand(nint actor)
+insert-new	{
+insert-new	if (!carryFrozen.ContainsKey(actor) || !ObjectAlive(actor))
+insert-new	{
+insert-new	return;
+insert-new	}
+insert-new	try
+insert-new	{
+insert-new	Character* character = (Character*)actor;
+insert-new	character->Timeline.BaseOverride = 3;
+insert-new	character->Timeline.TimelineSequencer.PlayTimeline((ushort)3, null);
+insert-new	}
+insert-new	catch (Exception ex)
+insert-new	{
+insert-new	Log.Debug($"[carry] could not hold {actor:X} standing: {ex.Message}");
+insert-new	}
+insert-new	}
+insert-new	
+insert-new	private unsafe void FreezeForCarry(nint actor)
+insert-new	{
+insert-new	if (actor == 0 || carryFrozen.ContainsKey(actor))
+insert-new	{
+insert-new	return;
+insert-new	}
+insert-new	try
+insert-new	{
+insert-new	carryFrozen[actor] = new LedOne();
+insert-new	HoldCarryStand(actor);
+insert-new	}
+insert-new	catch (Exception ex)
+insert-new	{
+insert-new	Log.Debug($"[carry] could not freeze {NameOf(actor)}: {ex.Message}");
+insert-new	}
+insert-new	}
+insert-new	
+insert-new	private unsafe void ThawCarried()
+insert-new	{
+insert-new	List<nint> list = null;
+insert-new	foreach (nint carried in carryFrozen.Keys)
+insert-new	{
+insert-new	if (!carryPosed.Contains(carried))
+insert-new	{
+insert-new	if (list == null)
+insert-new	{
+insert-new	list = new List<nint>();
+insert-new	}
+insert-new	list.Add(carried);
+insert-new	}
+insert-new	}
+insert-new	if (list == null)
+insert-new	{
+insert-new	return;
+insert-new	}
+insert-new	foreach (nint item in list)
+insert-new	{
+insert-new	carryFrozen.Remove(item);
+insert-new	try
+insert-new	{
+insert-new	if (!ObjectAlive(item))
+insert-new	{
+insert-new	continue;
+insert-new	}
+insert-new	((Character*)item)->Timeline.BaseOverride = 0;
+insert-new	}
+insert-new	catch (Exception ex)
+insert-new	{
+insert-new	Log.Debug($"[carry] could not thaw {item:X}: {ex.Message}");
+insert-new	FreezeForCarry(carryPair.Carried);
+insert-new	ThawCarried();
+insert-new	// NPC 和人形化宠物没有网络对端，DPS 拿不到他们同步上来的洞位。这里给本地对象造一份
+insert-new	// 只存在于本机的对端记录，洞位用本地骨骼默认几何，效果同样只在本机可见。
+insert-new	private RemotePlayer LocalDpsPartner(nint who, int which)
+insert-new	{
+insert-new	string text = "npc:" + ((long)who).ToString("X", System.Globalization.CultureInfo.InvariantCulture);
+insert-new	if (!remotes.TryGetValue(text, out RemotePlayer? value) || value == null)
+insert-new	{
+insert-new	value = (remotes[text] = new RemotePlayer
+insert-new	{
+insert-new	Uid = text
+insert-new	});
+insert-new	}
+insert-new	value.Owner = who;
+insert-new	value.Dps.Accepts.Add(MyIdent());
+insert-new	for (int i = 0; i < 3; i++)
+insert-new	{
+insert-new	DpsHole dpsHole = DpsHoleFor(who, i);
+insert-new	value.Dps.Holes[i] = ((dpsHole != null && dpsHole.Set) ? dpsHole : dpsDefaults[i]);
+insert-new	}
+insert-new	return value;
+insert-new	}
+insert-new	
+insert-new	else if (!IsPlayer(who))
+insert-new	{
+insert-new	LocalDpsPartner(who, which);
+insert-new	ident = string.Empty;
+insert-new	}
+lit-count 3->5	string text = (bottom ? (NameOf(who) + "'s into your " + DpsNames[which]) : ("yours into " + NameOf(who) + "'s " + DpsNames[which]));
+lit-count 1->2	text = "your own in your " + DpsNames[which];
+lit-count 3->2	if (ImGui.Button((big ? "SAVE" : "Save") + "##dpspresetsave"))
+replace-old	Say("[Slappy & Grabby] that isn't a player - only your pairs can be invited to a fight.");
+replace-new	if (IsPlayer(actor))
+replace-new	{
+replace-new	Say("[Slappy & Grabby] 那不是你的配对对象 —— 先把对方加进配对列表。");
+replace-new	return;
+replace-new	}
+replace-new	FightDummyStart(actor);
+insert-new	fightDummyActor = 0;
+replace-old	if (testClone == 0)
+replace-new	fightDummyActor = ((who != 0) ? who : testClone);
+replace-new	if (fightDummyActor == 0)
+insert-new	private bool HeldInCarry(nint who)
+insert-new	{
+insert-new	CarryPair[] array = carryNow;
+insert-new	for (int i = 0; i < array.Length; i++)
+insert-new	{
+insert-new	if (array[i].Carried == who && array[i].Weight > 0.001f)
+insert-new	{
+insert-new	return true;
+insert-new	}
+insert-new	}
+insert-new	return false;
+insert-new	}
+insert-new	
+replace-old	string text2 = item.NameEnglish.ExtractText();
+replace-new	// 国服客户端里 ClassJob.Name 就是官方中文全称；只有取不到时才回退英文名。
+replace-new	string text2 = item.Name.ExtractText();
+replace-new	if (text2.Length == 0)
+replace-new	{
+replace-new	text2 = item.NameEnglish.ExtractText();
+replace-new	}
+replace-old	if (config.KeepNpcsInView && value3.UsePosition && ptr2->ObjectKind != FFXIVClientStructs.FFXIV.Client.Game.Object.ObjectKind.Pc && CloneOf(item2) == null)
+replace-new	if (ptr2->ObjectKind == FFXIVClientStructs.FFXIV.Client.Game.Object.ObjectKind.Companion && IsHumanizedCompanion(item2) && CloneOf(item2) == null && HoldReal(item2))
+replace-new	{
+replace-new	// 人形化宠物不能复制替身（转成的 BattleChara 承载不了 CompanionContainer，实测抱起即崩），
+replace-new	// 改成由我们接管它的真实本体：吞掉游戏 AI 的位置写入，位置只由插件给。
+replace-new	value3.UsePosition = true;
+replace-new	}
+replace-new	else if (config.KeepNpcsInView && value3.UsePosition && ptr2->ObjectKind != FFXIVClientStructs.FFXIV.Client.Game.Object.ObjectKind.Pc && CloneOf(item2) == null)
+insert-new	private bool LedByUs(nint actor)
+insert-new	{
+insert-new	return held.ContainsKey(actor) || idled.ContainsKey(actor);
+insert-new	}
+insert-new	
+replace-old	return false;
+replace-new	// 人形化宠物由我们接管之后，它的走路动画也要跟着本地玩家走（MimicAnim），
+replace-new	// 否则牵手移动时它只会停在被牵手的站立动作上。
+replace-new	return IsHumanizedCompanion(actor) && LedByUs(actor);
+replace-old	ptr2->Timeline.BaseOverride = num3;
+replace-old	if (ptr->ObjectKind == FFXIVClientStructs.FFXIV.Client.Game.Object.ObjectKind.Pc)
+replace-new	if (!carryFrozen.ContainsKey((nint)ptr))
+replace-new	{
+replace-new	ptr2->Timeline.BaseOverride = num3;
+replace-new	}
+replace-new	if (DrivesOwnTimeline((nint)ptr) && !carryFrozen.ContainsKey((nint)ptr))
+replace-old	ptr2->Timeline.BaseOverride = num5;
+replace-old	if (num5 != 0 && ptr->ObjectKind == FFXIVClientStructs.FFXIV.Client.Game.Object.ObjectKind.Pc)
+replace-new	if (!carryFrozen.ContainsKey((nint)ptr))
+replace-new	{
+replace-new	ptr2->Timeline.BaseOverride = num5;
+replace-new	}
+replace-new	if (num5 != 0 && DrivesOwnTimeline((nint)ptr) && !carryFrozen.ContainsKey((nint)ptr))
+replace-old	flag = false;
+replace-new	// 变人后的宠物/坐骑自己的待机模式不在上面四种里，但它们同样需要被锁住动画层，
+replace-new	// 否则游戏 AI 的走路/待机 timeline 会和插件写的位置脱钩，表现为原地抽搐。
+replace-new	flag = IsHumanizedCompanion((nint)character);
+insert-new	if (IsHumanizedCompanion((nint)source))
+insert-new	{
+insert-new	// 人形化宠物的 ModelCharaId 还指向宠物/坐骑的模型，抄过来会让游戏按非人形模型重建这个
+insert-new	// 人形骨架。清成 0（人形默认）后，克隆体只靠 CustomizeData 变成人形。
+insert-new	npcLook.ModelChara = 0;
+insert-new	npcLook.ModelSkeleton = 0;
+insert-new	}
+insert-new	// 第二套模型槽位必须清掉：否则游戏会拿残留的宠物/坐骑模型覆盖我们刚写的人形外观，
+insert-new	// 轻则外观错乱，重则重建模型时崩在非人形骨架上。
+insert-new	clone->ModelContainer.ModelCharaId_2 = -1;
+insert-new	clone->ModelContainer.ModelSkeletonId_2 = 0;
+insert-new	if (IsHumanizedCompanion(original))
+insert-new	{
+insert-new	// 人形化宠物/坐骑不做替身：它的人员模型资源槽指向宠物骨架，改成 BattleChara 后
+insert-new	// 原生层重建模型时会踩空指针（实测抱起即崩）。本尊直接牵引，位置冲突另法处理。
+insert-new	CloneSay("人形化的宠物/坐骑（Glamourer？）—— 不复制它，直接牵引本尊");
+insert-new	return;
+insert-new	}
+insert-new	NamePlates.RequestRedraw();
+insert-new	private static System.Numerics.Quaternion? Cuff(System.Numerics.Vector3 along)
+insert-new	{
+insert-new	System.Numerics.Vector3 forward = SafeNormal(along, System.Numerics.Vector3.UnitZ);
+insert-new	System.Numerics.Vector3 left = SafeNormal(System.Numerics.Vector3.Cross(System.Numerics.Vector3.UnitY, forward), System.Numerics.Vector3.UnitX);
+insert-new	return Basis(left, System.Numerics.Vector3.Cross(forward, left), forward);
+insert-new	}
+insert-new	
+replace-old	Say("[Slappy & Grabby] only yourself and your pairs can be undressed.");
+replace-new	if (UndressLocally(num3))
+replace-new	{
+replace-new	TakeOffFor(num3, slot, NameOf(num3));
+replace-new	return;
+replace-new	}
+replace-new	Say("[Slappy & Grabby] 只有你自己和你的配对对象能被脱衣。");
+replace-old	Say("[Slappy & Grabby] only yourself and your pairs can be dressed again.");
+replace-new	if (UndressLocally(num2))
+replace-new	{
+replace-new	RedressFor(num2);
+replace-new	return;
+replace-new	}
+replace-new	Say("[Slappy & Grabby] 只有你自己和你的配对对象能重新穿好。");
+insert-new	}
+insert-new	
+insert-new	// NPC 与人形化宠物没有网络同步通道，但它们在本地也是 Glamourer 的对象，可以直接按
+insert-new	// ObjectIndex 给它们套上/还原 Glamourer 状态，效果和给自己脱一样，只是仅本机可见。
+insert-new	private unsafe void TakeOffFor(nint who, int slot, string by)
+insert-new	{
+insert-new	if (!UndressSlotKnown(slot) || who == 0)
+insert-new	{
+insert-new	return;
+insert-new	}
+insert-new	try
+insert-new	{
+insert-new	int index = ((GameObject*)who)->ObjectIndex;
+insert-new	if (!dressedStates.ContainsKey(who))
+insert-new	{
+insert-new	var (code, state) = Interface.GetIpcSubscriber<int, uint, (int, string)>("Glamourer.GetStateBase64").InvokeFunc(index, 0u);
+insert-new	if (code == 0 && !string.IsNullOrEmpty(state))
+insert-new	{
+insert-new	dressedStates[who] = state;
+insert-new	}
+insert-new	}
+insert-new	ICallGateSubscriber<int, byte, ulong, IReadOnlyList<byte>, uint, ulong, int> setItem = Interface.GetIpcSubscriber<int, byte, ulong, IReadOnlyList<byte>, uint, ulong, int>("Glamourer.SetItem.V3");
+insert-new	int result = 0;
+insert-new	bool any = false;
+insert-new	(int, string)[] undressRows = UndressRows;
+insert-new	for (int i = 0; i < undressRows.Length; i++)
+insert-new	{
+insert-new	int row = undressRows[i].Item1;
+insert-new	if (UndressGoesWith(config, row) != slot)
+insert-new	{
+insert-new	continue;
+insert-new	}
+insert-new	any = true;
+insert-new	config.UndressAs.TryGetValue(row, out UndressPiece worn);
+insert-new	int code2;
+insert-new	if (row == 100)
+insert-new	{
+insert-new	code2 = Interface.GetIpcSubscriber<int, byte, ulong, uint, ulong, int>("Glamourer.SetBonusItem").InvokeFunc(index, 1, worn?.Item ?? 0, 0u, 1uL);
+insert-new	}
+insert-new	else
+insert-new	{
+insert-new	code2 = ((worn == null || worn.Item == 0) ? setItem.InvokeFunc(index, (byte)row, 0uL, new List<byte> { 0, 0 }, 0u, 1uL) : setItem.InvokeFunc(index, (byte)row, worn.Item, new List<byte> { worn.Dye1, worn.Dye2 }, 0u, 1uL));
+insert-new	}
+insert-new	if (code2 != 0 && (result == 0 || row == slot))
+insert-new	{
+insert-new	result = code2;
+insert-new	}
+insert-new	}
+insert-new	if (!any)
+insert-new	{
+insert-new	Say("[Slappy & Grabby] 没有设置随他们的这个部位一起脱下：" + UndressName(slot) + "（齿轮里的“脱衣”页）。");
+insert-new	return;
+insert-new	}
+insert-new	if (result == 0)
+insert-new	{
+insert-new	Say($"[Slappy & Grabby] {NameOf(who)} 的 {UndressName(slot)} 已脱下（{by}）—— /slappy dress target 会穿回去。");
+insert-new	}
+insert-new	else
+insert-new	{
+insert-new	Say($"[Slappy & Grabby] Glamourer 没能脱下 {NameOf(who)} 的 {UndressName(slot)}（代码 {result}）。");
+insert-new	}
+insert-new	Log.Warning($"[undress] {NameOf(who)}'s {UndressName(slot)} off ({by}): Glamourer {result}");
+insert-new	}
+insert-new	catch (Exception ex)
+insert-new	{
+insert-new	Say("[Slappy & Grabby] 脱衣需要 Glamourer —— 它不在（或版本太旧）。");
+insert-new	Log.Warning("[undress] Glamourer: " + ex.Message);
+insert-new	}
+insert-new	}
+insert-new	
+insert-new	private unsafe void RedressFor(nint who)
+insert-new	{
+insert-new	if (who == 0 || !dressedStates.TryGetValue(who, out string state))
+insert-new	{
+insert-new	Say("[Slappy & Grabby] 没有从他们身上脱下任何东西 —— 无需恢复。");
+insert-new	return;
+insert-new	}
+insert-new	try
+insert-new	{
+insert-new	int index = ((GameObject*)who)->ObjectIndex;
+insert-new	int result = Interface.GetIpcSubscriber<object, int, uint, ulong, int>("Glamourer.ApplyState").InvokeFunc((object)state, index, 0u, 3uL);
+insert-new	if (result == 0)
+insert-new	{
+insert-new	dressedStates.Remove(who);
+insert-new	Say($"[Slappy & Grabby] {NameOf(who)} 已重新穿好。");
+insert-new	return;
+insert-new	}
+insert-new	Say($"[Slappy & Grabby] Glamourer 没能穿回去（代码 {result}）—— 它自己的还原会处理。");
+insert-new	}
+insert-new	catch (Exception ex)
+insert-new	{
+insert-new	Say("[Slappy & Grabby] 重新穿衣需要 Glamourer —— 它不在。");
+insert-new	Log.Warning("[undress] Glamourer: " + ex.Message);
+insert-new	}
+insert-new	}
+insert-new	
+insert-new	private unsafe bool UndressLocally(nint who)
+insert-new	{
+insert-new	if (who == 0 || IsPlayer(who))
+insert-new	{
+insert-new	return false;
+insert-new	}
+insert-new	return IsHumanizedCompanion(who) || DrawIsHuman(who);

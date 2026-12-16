@@ -1,0 +1,8 @@
+"{job.Name} ({job.Short})##keyjob{job.Id}"	{key} ({id})	{key}（{id}）
+"too far"	TOO FAR	太远
+"Plap impact sounds##sndimpacts"	Plap Impact Sounds###dpssound	拍击音效###dpssound
+"Moans (voice volume)##sndmoans"	Moans (Voice volume)###dpsmoans	呻吟（音量）###dpsmoans
+"{s.ModName} ({holder})"	{key} ({id})	{key}（{id}）
+"let go"	Let go##gposeletgo{who}	放手##gposeletgo{who}
+"dps dev"	DPS dev###GrabbySlappyDpsDev	DPS 开发###GrabbySlappyDpsDev
+"{status} ({said})"	{key} ({id})	{key}（{id}）

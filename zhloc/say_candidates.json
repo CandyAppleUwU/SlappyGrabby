@@ -1,0 +1,896 @@
+[
+{
+"f": "Carry.cs",
+"l": 218,
+"i": 0,
+"s": "[Slappy & Grabby] you carry {CarryMost} already - put someone down first (/slappy carries)."
+},
+{
+"f": "Carry.cs",
+"l": 220,
+"i": 0,
+"s": "[Slappy & Grabby] 副本、PvP 或 GPose 中不能抱起。"
+},
+{
+"f": "Carry.cs",
+"l": 228,
+"i": 0,
+"s": "[Slappy & Grabby] carrying your copy: {CarryData.Names[copy.Kind]}. /slappy cpose: another way. /slappy carry on them: put down."
+},
+{
+"f": "Carry.cs",
+"l": 236,
+"i": 0,
+"s": "[Slappy & Grabby] carrying {npc.Name}: {CarryData.Names[npc.Kind]}. /slappy cpose: another way. /slappy carry on them: put down."
+},
+{
+"f": "Carry.cs",
+"l": 241,
+"i": 0,
+"s": "[Slappy & Grabby] can't carry {NameOf(who)}: {why}"
+},
+{
+"f": "Carry.cs",
+"l": 245,
+"i": 0,
+"s": "[Slappy & Grabby] {NameOf(who)} is asking to carry you - answer that first."
+},
+{
+"f": "Carry.cs",
+"l": 247,
+"i": 0,
+"s": "[Slappy & Grabby] asked {asked.Name} - once they accept you carry them. /slappy carry on them again: never mind."
+},
+{
+"f": "Carry.cs",
+"l": 271,
+"i": 0,
+"s": "[Slappy & Grabby] carrying: {why}"
+},
+{
+"f": "Carry.cs",
+"l": 296,
+"i": 0,
+"s": "[Slappy & Grabby] 由抱你的人决定姿势（/slappy carry 可以让你下来）。"
+},
+{
+"f": "Carry.cs",
+"l": 464,
+"i": 0,
+"s": "[Slappy & Grabby] {one.Name} said yes - you carry them: {CarryData.Names[one.Kind]}. /slappy cpose (them targeted) or their name in /slappy carries: another way."
+},
+{
+"f": "Carry.cs",
+"l": 494,
+"i": 0,
+"s": "[Slappy & Grabby] {NameOf(remote.Owner)} carries you. /slappy carry gets you down."
+},
+{
+"f": "ClimaxCapture.cs",
+"l": 36,
+"i": 0,
+"s": "[Slappy & Grabby] capture started (up to a minute) - /slappy capture again to stop it."
+},
+{
+"f": "Dps.cs",
+"l": 210,
+"i": 0,
+"s": "[Slappy & Grabby] /slappy top <pussy | butthole | mouth | lhand | rhand> —— 你的进入目标的。/slappy bot <...> —— 对方的进入你的。/slappy stop 结束。"
+},
+{
+"f": "Dps.cs",
+"l": 231,
+"i": 0,
+"s": "[Slappy & Grabby] 副本、PvP 或 GPose 中不行。"
+},
+{
+"f": "Dps.cs",
+"l": 247,
+"i": 0,
+"s": "[Slappy & Grabby] 你的身体没有可弯曲的柱体骨骼（需要带这些骨骼的身体模组）—— /slappy bot 是对方的进入你的。"
+},
+{
+"f": "Dps.cs",
+"l": 248,
+"i": 0,
+"s": "[Slappy & Grabby] {NameOf(who)}'s body has no shaft bones to bend - /slappy top is yours into theirs."
+},
+{
+"f": "Dps.cs",
+"l": 257,
+"i": 0,
+"s": "[Slappy & Grabby] can't with {NameOf(who)}: {why}"
+},
+{
+"f": "Dps.cs",
+"l": 261,
+"i": 0,
+"s": "[Slappy & Grabby] {NameOf(who)} has DPS off - or isn't on this version."
+},
+{
+"f": "Dps.cs",
+"l": 284,
+"i": 0,
+"s": "[Slappy & Grabby] DPS: {what}{(who == testClone ? "
+},
+{
+"f": "Dps.cs",
+"l": 285,
+"i": 0,
+"s": "[Slappy & Grabby] DPS: {what} - they're asked first, unless they ticked DPS for you. /slappy stop ends it."
+},
+{
+"f": "Dps.cs",
+"l": 302,
+"i": 0,
+"s": "[Slappy & Grabby] {NameOf(m.Target)} has no {DpsNames[hole]} set up for DPS."
+},
+{
+"f": "Dps.cs",
+"l": 309,
+"i": 0,
+"s": "[Slappy & Grabby] 你的 body has no penis showing to put in."
+},
+{
+"f": "Dps.cs",
+"l": 309,
+"i": 1,
+"s": "[Slappy & Grabby] {NameOf(giver)}'s body has no penis showing to put in."
+},
+{
+"f": "Dps.cs",
+"l": 321,
+"i": 0,
+"s": "[Slappy & Grabby] DPS {why}"
+},
+{
+"f": "Dps.cs",
+"l": 345,
+"i": 0,
+"s": "[Slappy & Grabby] DPS 已停止。"
+},
+{
+"f": "Dps.cs",
+"l": 452,
+"i": 0,
+"s": "[Slappy & Grabby] DPS: {NameOf(remote.Owner)} is fingering you with their {DpsNames[hole]}. /slappy stop ends it."
+},
+{
+"f": "Dps.cs",
+"l": 453,
+"i": 0,
+"s": "[Slappy & Grabby] DPS: you're fingering {NameOf(remote.Owner)} with your {DpsNames[hole]}. /slappy stop ends it."
+},
+{
+"f": "Dps.cs",
+"l": 454,
+"i": 0,
+"s": "[Slappy & Grabby] DPS: {NameOf(remote.Owner)} has yours going into their {DpsNames[hole]}. /slappy stop ends it."
+},
+{
+"f": "Dps.cs",
+"l": 455,
+"i": 0,
+"s": "[Slappy & Grabby] DPS: {NameOf(remote.Owner)}'s is going into your {DpsNames[hole]}. /slappy stop ends it."
+},
+{
+"f": "Dps.cs",
+"l": 1092,
+"i": 0,
+"s": "[Slappy & Grabby] DPS：已经在录制。"
+},
+{
+"f": "Dps.cs",
+"l": 1093,
+"i": 0,
+"s": "[Slappy & Grabby] DPS：没有正在进行的内容可录 —— 请先开始。"
+},
+{
+"f": "Dps.cs",
+"l": 1100,
+"i": 0,
+"s": "[Slappy & Grabby] DPS: recording for {seconds:0.#} s{(dpsLogWho != 0 ? "
+},
+{
+"f": "Dps.cs",
+"l": 1112,
+"i": 0,
+"s": "[Slappy & Grabby] DPS: recorded ({text.Length / 1024} KB) - on the clipboard, and in {path}"
+},
+{
+"f": "Dps.cs",
+"l": 1113,
+"i": 0,
+"s": "[Slappy & Grabby] DPS: the recording couldn't be saved - {ex.Message}"
+},
+{
+"f": "Dps.cs",
+"l": 1216,
+"i": 0,
+"s": "[Slappy & Grabby] 你的 {DpsNames[which]} is set."
+},
+{
+"f": "DpsDev.cs",
+"l": 35,
+"i": 0,
+"s": "[Slappy & Grabby] set up the pussy's hole first (Configure Holes)"
+},
+{
+"f": "DpsDev.cs",
+"l": 37,
+"i": 0,
+"s": "[Slappy & Grabby] set up the anus's hole first (Configure Holes)"
+},
+{
+"f": "DpsPresets.cs",
+"l": 72,
+"i": 0,
+"s": "[Slappy & Grabby] preset \\\"{preset.Name}\\\": {missing} of its pairs aren't here (by name)."
+},
+{
+"f": "DpsPresets.cs",
+"l": 75,
+"i": 0,
+"s": "[Slappy & Grabby] DPS preset \\\"{preset.Name}\\\" loaded."
+},
+{
+"f": "DpsPresets.cs",
+"l": 125,
+"i": 0,
+"s": "[Slappy & Grabby] DPS preset \\\"{name}\\\" saved."
+},
+{
+"f": "DpsPresets.cs",
+"l": 147,
+"i": 0,
+"s": "[Slappy & Grabby] DPS preset \\\"{gone}\\\" deleted."
+},
+{
+"f": "EmoteRecord.cs",
+"l": 45,
+"i": 0,
+"s": "[Slappy & Grabby] 表情录制开启：去播放表情、舞蹈、战斗、坐下…… 每根骨骼的最大转动都会被记录（已知 {emoteRanges.Count} 根骨骼）。再次 /slappy emote record：停止并保存。"
+},
+{
+"f": "EmoteRecord.cs",
+"l": 50,
+"i": 0,
+"s": "[Slappy & Grabby] 表情录制关闭：记录了 {emoteRanges.Count} 根骨骼、{emoteFrames} 帧（摆姿势时跳过 {emoteSkipped} 帧）—— 已保存到插件目录下的 emote_limits.json。"
+},
+{
+"f": "EmoteRecord.cs",
+"l": 51,
+"i": 0,
+"s": "[Slappy & Grabby] 表情录制关闭 —— 保存失败（见 /xllog）。"
+},
+{
+"f": "FaceRecord.cs",
+"l": 29,
+"i": 0,
+"s": "[Slappy & Grabby] face record: couldn't open the file - {e.Message}"
+},
+{
+"f": "FaceRecord.cs",
+"l": 36,
+"i": 0,
+"s": "[Slappy & Grabby] 表情记录已开启：你的面部与身体 —— 以及你的目标（若有）—— 每秒记录 20 次。再次 /slappy face record：停止。"
+},
+{
+"f": "FaceRecord.cs",
+"l": 45,
+"i": 0,
+"s": "[Slappy & Grabby] face record off: {what}"
+},
+{
+"f": "Fight.cs",
+"l": 145,
+"i": 0,
+"s": "[Slappy & Grabby] 副本、PvP、战斗或 GPose 中不能对打。"
+},
+{
+"f": "Fight.cs",
+"l": 151,
+"i": 0,
+"s": "[Slappy & Grabby] 先选中要对打的对象（玩家、NPC 或人形化宠物都可以）。"
+},
+{
+"f": "Fight.cs",
+"l": 155,
+"i": 0,
+"s": "[Slappy & Grabby] 那不是玩家 —— 只有你的配对对象能被邀请对打（NPC 和人形化宠物可以直接打）。"
+},
+{
+"f": "Fight.cs",
+"l": 158,
+"i": 0,
+"s": "[Slappy & Grabby] can't invite {NameOf(who)}: {why}"
+},
+{
+"f": "Fight.cs",
+"l": 161,
+"i": 0,
+"s": "[Slappy & Grabby] {NameOf(who)} is in your fight already."
+},
+{
+"f": "Fight.cs",
+"l": 169,
+"i": 0,
+"s": "[Slappy & Grabby] invited {NameOf(who)} to {(fightGroup.Count > 0 ? "
+},
+{
+"f": "Fight.cs",
+"l": 244,
+"i": 0,
+"s": "[Slappy & Grabby] 正在和你的测试复制体对打 —— 按键 1-5 和 F，或用对打条。/slappy fight leave 结束。"
+},
+{
+"f": "Fight.cs",
+"l": 245,
+"i": 0,
+"s": "[Slappy & Grabby] 正在和 {NameOf(against)} 对打 —— 按键 1-5 和 F，或用对打条。/slappy fight leave 结束。"
+},
+{
+"f": "Fight.cs",
+"l": 352,
+"i": 0,
+"s": "[Slappy & Grabby] {NameOf(left.Owner)} left the fight."
+},
+{
+"f": "Fight.cs",
+"l": 610,
+"i": 0,
+"s": "[Slappy & Grabby] {NameOf(remote.Owner)} is knocked out!"
+},
+{
+"f": "FightDraw.cs",
+"l": 216,
+"i": 0,
+"s": "[Slappy & Grabby] you're fighting {name}! Keys 1-5 and F, or the fight bar. /slappy fight leave ends it for you."
+},
+{
+"f": "FloorDebug.cs",
+"l": 20,
+"i": 0,
+"s": "[Slappy & Grabby] floor debug on - green: where the game has you standing, blue: the world's floor, pink: where cum lands. /slappy test floor again: off"
+},
+{
+"f": "FloorDebug.cs",
+"l": 20,
+"i": 1,
+"s": "[Slappy & Grabby] floor debug off"
+},
+{
+"f": "FreezeTest.cs",
+"l": 33,
+"i": 0,
+"s": "[Slappy & Grabby] freeze test: target another player first"
+},
+{
+"f": "FreezeTest.cs",
+"l": 41,
+"i": 0,
+"s": "[Slappy & Grabby] freeze test: couldn't find the game's set position / rotation"
+},
+{
+"f": "FreezeTest.cs",
+"l": 60,
+"i": 0,
+"s": "[Slappy & Grabby] freeze test: {frozenName} frozen - tell them to walk around (/slappy freeze again to stop)"
+},
+{
+"f": "FreezeTest.cs",
+"l": 71,
+"i": 0,
+"s": "[Slappy & Grabby] freeze test {why}: {blockedMovesAll} position and {blockedTurnsAll} rotation updates blocked in all"
+},
+{
+"f": "FreezeTest.cs",
+"l": 116,
+"i": 0,
+"s": "[Slappy & Grabby] freeze test: {blockedMoves} position / {blockedTurns} rotation updates blocked, "
+},
+{
+"f": "GposeProfiles.cs",
+"l": 92,
+"i": 0,
+"s": "[Slappy & Grabby] not in GPose"
+},
+{
+"f": "HandConsent.cs",
+"l": 108,
+"i": 0,
+"s": "[Slappy & Grabby] {NameOf(real)} said no to holding hands."
+},
+{
+"f": "HoldHandsKey.cs",
+"l": 117,
+"i": 0,
+"s": "[Slappy & Grabby] asked {NameOf(pick)} to hold hands - waiting for them to accept."
+},
+{
+"f": "HoldHandsWindow.cs",
+"l": 167,
+"i": 0,
+"s": "[Slappy & Grabby] asked {NameOf(who)} to hold hands - waiting for them to accept."
+},
+{
+"f": "HoldPoses.cs",
+"l": 114,
+"i": 0,
+"s": "[Slappy & Grabby] holding hands: {HoldName(SideKinds[0], false).ToLowerInvariant()}."
+},
+{
+"f": "HoldPoses.cs",
+"l": 121,
+"i": 0,
+"s": "[Slappy & Grabby] holding hands: {name}."
+},
+{
+"f": "Kiss.cs",
+"l": 127,
+"i": 0,
+"s": "[Slappy & Grabby] asking {NameOf(kissTimedOn)} for a kiss..."
+},
+{
+"f": "Kiss.cs",
+"l": 180,
+"i": 0,
+"s": "[Slappy & Grabby] 亲吻已开启：按住 {ComboLabel(config.GroupKey)} 并对紧挨着你的人点左键（中键滑动；{ComboLabel(config.Key)} 仍是抓取）。再次 /slappy kiss：关闭。"
+},
+{
+"f": "Kiss.cs",
+"l": 301,
+"i": 0,
+"s": "[Slappy & Grabby] {NameOf(mineNow.Actor)} said no to the kiss."
+},
+{
+"f": "Leash.cs",
+"l": 633,
+"i": 0,
+"s": "[Slappy & Grabby] get closer to {NameOf(who)} to clip the leash on."
+},
+{
+"f": "Leash.cs",
+"l": 753,
+"i": 0,
+"s": "[Slappy & Grabby] 现在没有可以改姿势的对象（/slappy cpose 需要在拿着锁链或牵手时使用）。"
+},
+{
+"f": "Leash.cs",
+"l": 871,
+"i": 0,
+"s": "[Slappy & Grabby] 抱着人时不能上锁链 —— 先放下（/slappy carry）。"
+},
+{
+"f": "Leash.cs",
+"l": 876,
+"i": 0,
+"s": "[Slappy & Grabby] 没有叫 {skin} 的锁链 —— 可选的有 {string.Join("
+},
+{
+"f": "Leash.cs",
+"l": 917,
+"i": 0,
+"s": "[Slappy & Grabby] 锁链已取在手里 —— 按住牵手键，或 Ctrl / Alt + 点击某人的喉咙，把它扣上。"
+},
+{
+"f": "Leash.cs",
+"l": 930,
+"i": 0,
+"s": "[Slappy & Grabby] {NameOf(who)} said no just now - give it a moment."
+},
+{
+"f": "Leash.cs",
+"l": 951,
+"i": 0,
+"s": "[Slappy & Grabby] {NameOf(who)} 已被你的锁链牵住（共 {leashLines.Count} 条）—— /slappy leash 再取一条。"
+},
+{
+"f": "Leash.cs",
+"l": 1034,
+"i": 0,
+"s": "[Slappy & Grabby] 没有 Penumbra 来显示锁链 —— 请其中一方召唤装了 Slappy Leash 模组的发条利维坦。"
+},
+{
+"f": "LeashConsent.cs",
+"l": 122,
+"i": 0,
+"s": "[Slappy & Grabby] {NameOf(line.Actor)} accepted your leash."
+},
+{
+"f": "LeashConsent.cs",
+"l": 131,
+"i": 0,
+"s": "[Slappy & Grabby] {NameOf(line.Actor)} said no to your leash."
+},
+{
+"f": "LeashConsent.cs",
+"l": 212,
+"i": 0,
+"s": "[Slappy & Grabby] asked {NameOf(who)} - waiting for them to accept your leash."
+},
+{
+"f": "LeashWindow.cs",
+"l": 168,
+"i": 0,
+"s": "[Slappy & Grabby] {NameOf(line.Actor)} is off your leash."
+},
+{
+"f": "LineUp.cs",
+"l": 75,
+"i": 0,
+"s": "[Slappy & Grabby] 你附近没有人在 DPS 中。"
+},
+{
+"f": "LineUp.cs",
+"l": 77,
+"i": 0,
+"s": "[Slappy & Grabby] synced: {who.Count} in a DPS started over together."
+},
+{
+"f": "LineUp.cs",
+"l": 126,
+"i": 0,
+"s": "[Slappy & Grabby] SimpleHeels 未安装或未启用 —— DPS 会在不对齐的情况下开始。"
+},
+{
+"f": "LineUp.cs",
+"l": 136,
+"i": 0,
+"s": "[Slappy & Grabby] lining you up with {NameOf(who)}..."
+},
+{
+"f": "LineUp.cs",
+"l": 325,
+"i": 0,
+"s": "[Slappy & Grabby] couldn't line you up: {why} The DPS starts as you are."
+},
+{
+"f": "MountRelease.cs",
+"l": 45,
+"i": 0,
+"s": "[Slappy & Grabby] You got on a mount - let go of {names}."
+},
+{
+"f": "MountRelease.cs",
+"l": 46,
+"i": 0,
+"s": "[Slappy & Grabby] {names} got on a mount - let go."
+},
+{
+"f": "PartialUndress.cs",
+"l": 531,
+"i": 0,
+"s": "[Slappy & Grabby] 你的 character isn't there right now - nothing came off."
+},
+{
+"f": "PartialUndress.cs",
+"l": 537,
+"i": 0,
+"s": "[Slappy & Grabby] that mod changed meanwhile - nothing came off."
+},
+{
+"f": "PartialUndress.cs",
+"l": 543,
+"i": 0,
+"s": "[Slappy & Grabby] that part of your {UndressName(part.Slot)} is already off."
+},
+{
+"f": "PartialUndress.cs",
+"l": 552,
+"i": 0,
+"s": "[Slappy & Grabby] another plugin is setting that mod right now - nothing came off."
+},
+{
+"f": "PartialUndress.cs",
+"l": 564,
+"i": 0,
+"s": "[Slappy & Grabby] 你的 Penumbra is too old to switch just that option of that mod - nothing came off."
+},
+{
+"f": "PartialUndress.cs",
+"l": 585,
+"i": 0,
+"s": "[Slappy & Grabby] Penumbra couldn't switch that mod option (code {result}) - nothing came off."
+},
+{
+"f": "PartialUndress.cs",
+"l": 598,
+"i": 0,
+"s": "[Slappy & Grabby] Penumbra didn't switch that mod option - nothing came off."
+},
+{
+"f": "PartialUndress.cs",
+"l": 607,
+"i": 0,
+"s": "[Slappy & Grabby] part of your {UndressName(part.Slot)} came off ({by}) - /slappy redress puts everything back."
+},
+{
+"f": "PartialUndress.cs",
+"l": 610,
+"i": 0,
+"s": "[Slappy & Grabby] partial undressing needs Penumbra - it isn't there (or is too old)."
+},
+{
+"f": "PartialUndress.cs",
+"l": 648,
+"i": 0,
+"s": "[Slappy & Grabby] another plugin took over {string.Join("
+},
+{
+"f": "PenisTipPick.cs",
+"l": 92,
+"i": 0,
+"s": "[Slappy & Grabby] 你的 penis tip is set - the drips come out there."
+},
+{
+"f": "Plugin.cs",
+"l": 859,
+"i": 0,
+"s": "[Slappy & Grabby] debug logging {(config.DebugLog ? "
+},
+{
+"f": "Plugin.cs",
+"l": 865,
+"i": 0,
+"s": "[Slappy & Grabby] {(on ? "
+},
+{
+"f": "Plugin.cs",
+"l": 871,
+"i": 0,
+"s": "[Slappy & Grabby] can't now"
+},
+{
+"f": "Plugin.cs",
+"l": 872,
+"i": 0,
+"s": "[Slappy & Grabby] 你的 {(hole == 0 ? "
+},
+{
+"f": "Plugin.cs",
+"l": 876,
+"i": 0,
+"s": "[Slappy & Grabby] \\\"Belly fills up\\\" is off (DPS window, Anus)"
+},
+{
+"f": "Plugin.cs",
+"l": 880,
+"i": 0,
+"s": "[Slappy & Grabby] 你的 belly's full - /slappy test pushout (or the heart's Push out) lets it out"
+},
+{
+"f": "Plugin.cs",
+"l": 884,
+"i": 0,
+"s": "[Slappy & Grabby] can't push out now - is your anus set up (Configure Holes)?"
+},
+{
+"f": "Plugin.cs",
+"l": 896,
+"i": 0,
+"s": "[Slappy & Grabby] all cleaned up"
+},
+{
+"f": "Plugin.cs",
+"l": 900,
+"i": 0,
+"s": "[Slappy & Grabby] no penis on"
+},
+{
+"f": "Plugin.cs",
+"l": 901,
+"i": 0,
+"s": "[Slappy & Grabby] that one's a flaccid model - it only works on an erect one"
+},
+{
+"f": "Plugin.cs",
+"l": 903,
+"i": 0,
+"s": "[Slappy & Grabby] /slappy penis 0-100 (0 soft, 100 hard)"
+},
+{
+"f": "Plugin.cs",
+"l": 904,
+"i": 0,
+"s": "[Slappy & Grabby] penis {hard:0}% hard"
+},
+{
+"f": "Plugin.cs",
+"l": 909,
+"i": 0,
+"s": "[Slappy & Grabby] soft - touching it (or /slappy hard) firms it up"
+},
+{
+"f": "Plugin.cs",
+"l": 910,
+"i": 0,
+"s": "[Slappy & Grabby] hard"
+},
+{
+"f": "Plugin.cs",
+"l": 914,
+"i": 0,
+"s": "[Slappy & Grabby] cleaned you up - /slappy clean for everything around"
+},
+{
+"f": "Plugin.cs",
+"l": 918,
+"i": 0,
+"s": "[Slappy & Grabby] 现在不能灌 —— 是不是 {(hole == 0 ? "
+},
+{
+"f": "Plugin.cs",
+"l": 924,
+"i": 0,
+"s": "[Slappy & Grabby] dev tools on (/slappy dev)."
+},
+{
+"f": "Plugin.cs",
+"l": 970,
+"i": 0,
+"s": "[Slappy & Grabby] /slappy - settings. /slappy leash [type] - a leash in your hands. /slappy leashes - who's on them. /slappy phone - the phone. /slappy cpose - the leash pose, or (holding hands / carrying) the next way of it. /slappy carry - pick your target up (a pair, or an NPC; up to 4), on them again: put down. /slappy carries - who you carry. /slappy kiss target - a short kiss on your target (a pair is asked first). /slappy hug - your arms round your target (again: let go). /slappy sync (or animsync) - everyone in a DPS around you: their animations started over together. /slappy intro - the introduction again. /slappy gpose - the GPose window (your GPose target grabs and kisses; export the pose for Brio). /slappy handhold (or hold) - as the hold hands key on toggle: your target's hand taken, again on them: let go. /slappy yank - yank your leash. /slappy stop (or letgo) - let go of everything. /slappy unleash - slip off a pair's leash. /slappy redress - back on, what the undress key took off. /slappy dangle - loose limbs on yourself. /slappy dress target - asks your target (a pair) to get dressed again. /slappy top <pussy | butthole | mouth> - DPS: yours into your target's (a pair); /slappy bot <...> - theirs into yours. /slappy dps - its settings (and, in GPose, who gives and receives). /slappy fight - invites your target (a pair) to a fight; /slappy fight leave - out of it. /slappy on / off / toggle - the whole plugin on or off. /slappy toys on / off - your toys (Intiface Central - the settings' Toys tab); /slappy toys stop - every toy stops at once, toys off. /slappy debug - logging for a bug report."
+},
+{
+"f": "RemoteHands.cs",
+"l": 491,
+"i": 0,
+"s": "[Slappy & Grabby] {NameOf(line.Actor)} let go of everything - off your leash."
+},
+{
+"f": "SkeletonFinder.cs",
+"l": 15,
+"i": 0,
+"s": "[Slappy & Grabby] counting every monster skeleton's bones - a moment..."
+},
+{
+"f": "SkeletonFinder.cs",
+"l": 38,
+"i": 0,
+"s": "[Slappy & Grabby] {found.Count} skeletons counted - the most bones: {found.FirstOrDefault().Bones}. Minions with the most: {string.Join("
+},
+{
+"f": "SkeletonFinder.cs",
+"l": 39,
+"i": 0,
+"s": "[Slappy & Grabby] couldn't count them: {ex.Message}"
+},
+{
+"f": "TimelineRec.cs",
+"l": 222,
+"i": 0,
+"s": "[Slappy & Grabby] nothing's playing to record."
+},
+{
+"f": "TimelineRec.cs",
+"l": 223,
+"i": 0,
+"s": "[Slappy & Grabby] can't read that animation's frames."
+},
+{
+"f": "TimelineRec.cs",
+"l": 253,
+"i": 0,
+"s": "[Slappy & Grabby] recording you both (started over together): let it play once all the way through."
+},
+{
+"f": "TimelineRec.cs",
+"l": 254,
+"i": 0,
+"s": "[Slappy & Grabby] recording: let it play once all the way through."
+},
+{
+"f": "TimelineRec.cs",
+"l": 272,
+"i": 0,
+"s": "[Slappy & Grabby] recorded {rec.SeenCount} of {rec.Frames} frames - saved."
+},
+{
+"f": "TimelineRec.cs",
+"l": 288,
+"i": 0,
+"s": "[Slappy & Grabby] recorded all {rec.Frames} frames - saved. Put pins on it now."
+},
+{
+"f": "Toys.cs",
+"l": 141,
+"i": 0,
+"s": "[Slappy & Grabby] toys stopped and turned off - /slappy toys on to turn them back on."
+},
+{
+"f": "Toys.cs",
+"l": 149,
+"i": 0,
+"s": "[Slappy & Grabby] toys on - connecting to Intiface Central at {config.ToysUrl} (it has to be running, its server started)."
+},
+{
+"f": "Toys.cs",
+"l": 155,
+"i": 0,
+"s": "[Slappy & Grabby] toys off."
+},
+{
+"f": "Undress.cs",
+"l": 49,
+"i": 0,
+"s": "[Slappy & Grabby] still finding the piece under your hand - a moment."
+},
+{
+"f": "Undress.cs",
+"l": 61,
+"i": 0,
+"s": "[Slappy & Grabby] only yourself and your pairs can be undressed."
+},
+{
+"f": "Undress.cs",
+"l": 67,
+"i": 0,
+"s": "[Slappy & Grabby] asked {NameOf(who)} to take off their {UndressName(slot)}."
+},
+{
+"f": "Undress.cs",
+"l": 80,
+"i": 0,
+"s": "[Slappy & Grabby] only yourself and your pairs can be dressed again."
+},
+{
+"f": "Undress.cs",
+"l": 86,
+"i": 0,
+"s": "[Slappy & Grabby] asked {NameOf(who)} to get dressed again."
+},
+{
+"f": "Undress.cs",
+"l": 177,
+"i": 0,
+"s": "[Slappy & Grabby] nothing is set to come off with the {UndressName(slot)} (the cog's Undress tab)."
+},
+{
+"f": "Undress.cs",
+"l": 182,
+"i": 0,
+"s": "[Slappy & Grabby] 你的 {UndressName(slot)} 已脱下，只剩内衣（{by}）—— /slappy redress 会把全部穿回去。"
+},
+{
+"f": "Undress.cs",
+"l": 183,
+"i": 0,
+"s": "[Slappy & Grabby] 你的 {UndressName(slot)} 已脱下（{by}）—— /slappy redress 会把全部穿回去。"
+},
+{
+"f": "Undress.cs",
+"l": 184,
+"i": 0,
+"s": "[Slappy & Grabby] {by} 的 {UndressName(slot)} 已脱下 —— 选中它再 /slappy redress 能穿回去。"
+},
+{
+"f": "Undress.cs",
+"l": 186,
+"i": 0,
+"s": "[Slappy & Grabby] Glamourer couldn't take your {UndressName(slot)} off (code {result})."
+},
+{
+"f": "Undress.cs",
+"l": 189,
+"i": 0,
+"s": "[Slappy & Grabby] 脱衣需要 Glamourer —— 它不在（或版本太旧）。"
+},
+{
+"f": "Undress.cs",
+"l": 253,
+"i": 0,
+"s": "[Slappy & Grabby] Glamourer couldn't put it back (code {result}) - its own revert does."
+},
+{
+"f": "Undress.cs",
+"l": 255,
+"i": 0,
+"s": "[Slappy & Grabby] 重新穿衣需要 Glamourer —— 它不在。"
+},
+{
+"f": "Undress.cs",
+"l": 268,
+"i": 0,
+"s": "[Slappy & Grabby] Glamourer couldn't put {NameOf(who)} back (code {result})."
+}
+]

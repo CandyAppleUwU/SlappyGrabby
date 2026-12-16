@@ -302,7 +302,7 @@ public sealed partial class Plugin {
             var changed = false;
             for(var i = 0; i < TuneRows.Length && i < tune.Length; i++)
                 changed |= Slider($"{TuneRows[i].Label}##{name}", ref tune[i], TuneRows[i].Min, TuneRows[i].Max, "%.1f", TuneRows[i].Tip);
-            if(ImGui.Button($"Reset##{name}")) { Array.Clear(tune); changed = true; }
+            if(ImGui.Button($"重置##{name}")) { Array.Clear(tune); changed = true; }
             ImGui.SameLine();
             if(ImGui.Button($"复制数值##{name}")) {
                 var text = new StringBuilder($"{name}: ");

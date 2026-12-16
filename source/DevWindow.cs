@@ -16,6 +16,27 @@ public sealed partial class Plugin {
     private string isDevFor = string.Empty;
 
     /// <summary>(Test) unsynced players count as pairs - only ever for the dev, whatever the setting says.</summary>
+    internal float devRing;   // (the Dev tab's ring round you - m, 0 none; not kept)
+
+    /// <summary>(Dev) The ring on the ground round you - while the Dev window's open.</summary>
+    internal void DrawDevRing() {
+        if(devRing <= 0.01f || SelfActor() is not { } self) return;
+        var centre = self.Position;
+        var draw = ImGui.GetForegroundDrawList();
+        const int Steps = 96;
+        Vector2? last = null;
+        for(var i = 0; i <= Steps; i++) {
+            var a = i / (float)Steps * MathF.PI * 2f;
+            var at = centre + new Vector3(MathF.Cos(a) * devRing, 0.02f, MathF.Sin(a) * devRing);
+            if(GameGui.WorldToScreen(at, out var p)) {
+                if(last is { } l) draw.AddLine(l, p, 0xFF33DDFF, 2.5f);
+                last = p;
+            } else last = null;
+        }
+        if(GameGui.WorldToScreen(centre + new Vector3(devRing, 0.05f, 0), out var label))
+            draw.AddText(label, 0xFF33DDFF, $"{devRing:0.0} m");
+    }
+
     internal bool StrangersTest => config.LeadStrangersTest && IsDev();
 
     /// <summary>The dev: whoever put the dev key in (/slappy devkey ...) - only its hash is here, nothing about who.</summary>
@@ -61,10 +82,23 @@ public sealed partial class Plugin {
                 if(ImGui.BeginTabItem("手势")) { changed |= Signs(config); ImGui.EndTabItem(); }
                 if(ImGui.BeginTabItem("同步")) { changed |= plugin.DrawSyncDevSettings(); ImGui.EndTabItem(); }
                 if(ImGui.BeginTabItem("音效")) { changed |= plugin.DrawSoundFx(); ImGui.EndTabItem(); }
+                if(ImGui.BeginTabItem("距离")) { Distance(); ImGui.EndTabItem(); }
                 if(ImGui.BeginTabItem("高级")) { changed |= Advanced(config); ImGui.EndTabItem(); }
                 ImGui.EndTabBar();
             }
+            plugin.DrawDevRing();
             if(changed) plugin.Save();
+        }
+
+        /// <summary>A ring round you on the ground, this many metres out - to see how far a distance is. And a full
+        /// puddle to drop under you.</summary>
+        private void Distance() {
+            ImGui.TextDisabled("你脚下地面上的一圈光环，半径这么大（0：无）。");
+            ImGui.SetNextItemWidth(260);
+            ImGui.SliderFloat("距离##devring", ref plugin.devRing, 0f, 60f, "%.1f m");
+            ImGui.TextDisabled("参考：摆姿距相机 16 m（你周围 5 m），配对体液 4 m，晃动 18 m。");
+            ImGui.Spacing();
+            if(ImGui.Button("我脚下全尺寸水洼##devpuddle")) plugin.DevPuddle();
         }
 
         private int signEdit = 1, signEditFollows = -1;
@@ -244,7 +278,7 @@ public sealed partial class Plugin {
                     // your race / body as drawn: its own nudge on top (the others kept - each set while drawn as that race)
                     var raceKey = Objects.LocalPlayer is { } meNow ? DrawnRaceKey(meNow.Address) : null;
                     if(raceKey != null) {
-                        ImGui.TextWrapped($"仅这个种族 / 体型（{raceKey}），叠加在上面那些之上：");
+                        ImGui.TextWrapped($"仅这个种族 / 体型（{raceKey}）—— 在上面基础上额外：");
                         var nudge = config.PhoneCamRace.TryGetValue(raceKey, out var had) ? had : Vector2.Zero;
                         float nx = nudge.X, ny = nudge.Y;
                         Slider($"{raceKey}：镜头向上##phrace", ref ny, 0f, -0.5f, 0.5f, "%.3f m", "垂直向上（+）或向下（-），仅在你以该种族 / 体型渲染时生效。按你的体型缩放。");
@@ -289,8 +323,8 @@ public sealed partial class Plugin {
                     Slider("手机上移##phm", ref p.MeY, dp.MeY, -0.8f, 0.8f, "%.3f m", "手机相对你的头部向上。");
                     Slider("手机前伸##phm", ref p.MeZ, dp.MeZ, 0f, 1f, "%.3f m", "手机在你的面部前方。");
                     Slider("伸出的距离##phm", ref p.Distance, dp.Distance, 0.3f, 1.5f, "x%.2f", "把它拉近（手臂弯曲）或推远（手臂伸直）—— 保持角度。");
-                    Slider("你的面部：头部以上##phm", ref p.HoldUp, dp.HoldUp, -0.4f, 0.4f, "%.3f m", "你的面部位置（「How far out」使它指向哪里，以及屏幕朝哪边）。");
-                    Slider("你的面部：向前##phm", ref p.HoldForward, dp.HoldForward, -0.4f, 0.4f, "%.3f m", "你的面部位置（「How far out」使它指向哪里，以及屏幕朝哪边）。");
+                    Slider("你的面部：头部以上##phm", ref p.HoldUp, dp.HoldUp, -0.4f, 0.4f, "%.3f m", "你的面部位置（「伸出的距离」使它指向哪里，以及屏幕朝哪边）。");
+                    Slider("你的面部：向前##phm", ref p.HoldForward, dp.HoldForward, -0.4f, 0.4f, "%.3f m", "你的面部位置（「伸出的距离」使它指向哪里，以及屏幕朝哪边）。");
                 }
             }
             ImGui.Spacing();
@@ -424,6 +458,8 @@ public sealed partial class Plugin {
             changed |= ImGui.Checkbox("阴茎", ref config.Penis);
             ImGui.SameLine();
             changed |= ImGui.Checkbox("睾丸", ref config.Balls);
+            ImGui.SameLine();
+            changed |= ImGui.Checkbox("头发", ref config.Hair);
             if(Settings.LooseGrabOn) {
                 changed |= ImGui.Checkbox("耳部", ref config.Ears);
                 changed |= ImGui.Checkbox("尾巴", ref config.Tail);
@@ -466,6 +502,18 @@ public sealed partial class Plugin {
             ImGui.SetNextItemWidth(Width);
             if(ImGui.SliderFloat("距离（米）##testclone", ref plugin.TestCloneDistance, 0.2f, 3f, "%.2f")) plugin.PlaceTestClone();
             if(plugin.testClone != 0) {
+                // (moved and turned on top of where it's put - drag, or Ctrl+click to type)
+                ImGui.SetNextItemWidth(Width * 0.32f); ImGui.DragFloat("##tcx", ref plugin.TestCloneOffset.X, 0.1f, 0f, 0f, "left %.1f cm"); ImGui.SameLine();
+                ImGui.SetNextItemWidth(Width * 0.32f); ImGui.DragFloat("##tcy", ref plugin.TestCloneOffset.Y, 0.1f, 0f, 0f, "up %.1f cm"); ImGui.SameLine();
+                ImGui.SetNextItemWidth(Width * 0.32f); ImGui.DragFloat("移动##tcz", ref plugin.TestCloneOffset.Z, 0.1f, 0f, 0f, "fwd %.1f cm");
+                ImGui.SetNextItemWidth(Width * 0.32f); ImGui.DragFloat("##tcrx", ref plugin.TestCloneTurn.X, 0.2f, -180f, 180f, "tip %.1f\u00b0"); ImGui.SameLine();
+                ImGui.SetNextItemWidth(Width * 0.32f); ImGui.DragFloat("##tcry", ref plugin.TestCloneTurn.Y, 0.2f, -180f, 180f, "turn %.1f\u00b0"); ImGui.SameLine();
+                ImGui.SetNextItemWidth(Width * 0.32f); ImGui.DragFloat("旋转##tcrz", ref plugin.TestCloneTurn.Z, 0.2f, -180f, 180f, "roll %.1f\u00b0");
+                if(ImGui.Button("重置 移动 / 旋转##testclone")) { plugin.TestCloneOffset = Vector3.Zero; plugin.TestCloneTurn = Vector3.Zero; }
+                if(ImGui.Button("锁定到我的动画##testclone")) plugin.LockTestCloneAnim();
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("它做你现在正在做的事，并保持在这个动作里");
+                if(plugin.testCloneAnim != 0) { ImGui.SameLine(); if(ImGui.Button("放开它##testcloneanim")) plugin.FreeTestCloneAnim(); }
+                ImGui.Checkbox("冻结它的动画##testclonefreeze", ref plugin.testCloneFrozen);
                 if(!plugin.fightDummyOn) { if(ImGui.Button("和复制体对打##testclone")) plugin.FightDummyStart(); }
                 else if(ImGui.Button("停止对打##testclone")) plugin.FightCommand("leave");
                 ImGui.SameLine();
@@ -517,11 +565,11 @@ public sealed partial class Plugin {
                         // broke the window - it jumped back to the top, with an error, every frame)
                         if(ImGui.BeginChild("##yankanims", new Vector2(0, 150 * UiScale), true))
                             foreach(var (id, key) in plugin.FindAnimations(yankFind, 60)) {
-                                if(ImGui.SmallButton($"Try##t{id}")) plugin.TryAnimation(id);
+                                if(ImGui.SmallButton($"试##t{id}")) plugin.TryAnimation(id);
                                 ImGui.SameLine();
-                                if(ImGui.SmallButton($"Use##u{id}")) { config.LeashYankAnim = key; changed = true; }
+                                if(ImGui.SmallButton($"使用##u{id}")) { config.LeashYankAnim = key; changed = true; }
                                 ImGui.SameLine();
-                                ImGui.TextUnformatted($"{key} ({id})");
+                                ImGui.TextUnformatted($"{key}（{id}）");
                             }
                         ImGui.EndChild();
                     }

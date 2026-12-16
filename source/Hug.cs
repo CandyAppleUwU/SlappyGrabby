@@ -28,7 +28,7 @@ public sealed partial class Plugin {
         if(hugOn != 0 || hugPending != 0) { HugRelease(); return; }
         if(Objects.LocalPlayer is not { } self) return;
         if(!config.Enabled) { Say("[Slappy & Grabby] 插件已关闭。"); return; }
-        if(Client.IsPvP || Conditions[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat]) return;
+        if(InPvPMatch || Conditions[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat]) return;
         if(Targets.Target is not { } target || target.Address == self.Address) { Say("[Slappy & Grabby] 选中紧挨着你的人来拥抱。"); return; }
         if(!Allowed(target) || HiddenForClone(target.Address)) { Say("[Slappy & Grabby] 你抱不了他们。"); return; }
         if(!HugNear(self.Address, target.Address)) { Say("[Slappy & Grabby] 靠到他们身边才能拥抱。"); return; }

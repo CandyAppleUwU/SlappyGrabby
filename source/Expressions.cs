@@ -188,7 +188,7 @@ public sealed partial class Plugin {
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("上一个表情。");
             ImGui.SameLine();
             var middle = ImGui.GetContentRegionAvail().X - small.X * 2 - gap * 2;
-            var held = myFace != 0 && faceIndex != null && faceIndex.TryGetValue(myFace, out var at) ? $"{list[at].Name}  ({at + 1}/{list.Count})" : $"表情（{list.Count}）";
+            var held = myFace != 0 && faceIndex != null && faceIndex.TryGetValue(myFace, out var at) ? $"{list[at].Name}  （{at + 1}/{list.Count}）" : $"表情（{list.Count}）";
             if(ImGui.Button(held + "##expnow", new Vector2(middle, h))) {
                 if(myFace == 0) StepFace(faceAt < 0 ? 1 : 0); else myFacePlays++;
             }

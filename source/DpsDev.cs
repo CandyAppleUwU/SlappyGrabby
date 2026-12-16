@@ -32,15 +32,15 @@ public sealed partial class Plugin {
             ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted("洪流");
             ImGui.SameLine(110);
-            if(ImGui.Button("Pussy##flood") && !p.FloodStart(0)) Say("[Slappy & Grabby] 请先设置小穴的洞（Configure Holes）");
+            if(ImGui.Button("私处##flood") && !p.FloodStart(0)) Say("[Slappy & Grabby] 请先设置小穴的洞（配置洞）");
             ImGui.SameLine();
-            if(ImGui.Button("Anus##flood") && !p.FloodStart(1)) Say("[Slappy & Grabby] 请先设置肛门的洞（Configure Holes）");
+            if(ImGui.Button("臀部##flood") && !p.FloodStart(1)) Say("[Slappy & Grabby] 请先设置肛门的洞（配置洞）");
             ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted("极限喷涌");
             ImGui.SameLine(110);
-            if(ImGui.Button("Pussy##floodx") && !p.FloodStart(0, true)) Say("[Slappy & Grabby] 请先设置小穴的洞（Configure Holes）");
+            if(ImGui.Button("私处##floodx") && !p.FloodStart(0, true)) Say("[Slappy & Grabby] 请先设置小穴的洞（配置洞）");
             ImGui.SameLine();
-            if(ImGui.Button("Anus##floodx") && !p.FloodStart(1, true)) Say("[Slappy & Grabby] 请先设置肛门的洞（Configure Holes）");
+            if(ImGui.Button("臀部##floodx") && !p.FloodStart(1, true)) Say("[Slappy & Grabby] 请先设置肛门的洞（配置洞）");
             ImGui.EndDisabled();
             // (the stringy drip)
             ImGui.AlignTextToFramePadding();

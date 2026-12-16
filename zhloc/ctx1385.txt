@@ -1,0 +1,428 @@
+### 4 "hands: torso" [SkinTrack.cs]
+    SkinTrack.cs:509: using var timing = Time("hands: torso");
+    SkinTrack.cs:551: using var timing = Time("hands: torso");
+    SkinTrack.cs:569: using var timing = Time("hands: torso");
+    SkinTrack.cs:593: using var timing = Time("hands: torso");
+### 3 " + string.Join(" [PairCopies.cs,SkinPoints.cs]
+    CumGroup.cs:57: return safe.Length == 0 ? string.Empty : ",\"cg\":[" + string.Join(",", safe.Select(i => "\"" + i + "\"")) + "]";
+    DevWindow.cs:293: ImGui.TextDisabled("数值：" + string.Join(", ", System.Linq.Enumerable.Select(config.PhoneCamRace,
+    DevWindow.cs:295: if(ImGui.SmallButton("复制种族镜头数值")) ImGui.SetClipboardText("[种族镜头] " + string.Join("; ", System.Linq.Enumerable.Select(config.PhoneCamRace,
+    DevWindow.cs:473: ImGui.TextColored(new Vector4(1f, 0.6f, 0.3f, 1f), "不在骨骼里（无法移动）：" + string.Join(", ", plugin.missingBones));
+### 3 "Slappy & Grabby" [PartialUndress.cs,ServerInfoBar.cs,ToyLink.cs]
+    PartialUndress.cs:67: private const string PartialSource = "Slappy & Grabby";                       // (the name Penumbra shows on our temporary settings)
+    ServerInfoBar.cs:28: dtrEntry = DtrBar.Get("Slappy & Grabby");
+    ToyLink.cs:21: private const string ClientName = "Slappy & Grabby";
+### 2 " | base=" [ShaftCollide.cs]
+    ShaftCollide.cs:383: .Append(" | base=").Append(LogV(swingPosed[0])).Append(" root=").Append(LogV(rootAt)).Append(" | bend=[");
+    ShaftCollide.cs:457: .Append(" | base=").Append(LogV(swingPosed[0])).Append(" straight=").Append(LogV(swingPosed[5])).Append(" |");
+### 2 " | own=" [ShaftCollide.cs]
+    ShaftCollide.cs:381: .Append(" | own=").Append(own).Append(" others=").Append(others)
+    ShaftCollide.cs:456: .Append(" | own=").Append(own).Append(" lim=").Append(limits).Append(" push=").Append(pushes)
+### 2 " | tip=" [ShaftCollide.cs]
+    ShaftCollide.cs:387: .Append(" | tip=").Append(LogV(bentTip)).Append(' ').Append(LogV(swingAt[5]));
+    ShaftCollide.cs:459: log.Append(" | tip=").Append(LogV(swingAt[5])).Append('\n');
+### 2 "00.0 cm" [SettingsWindow.cs]
+    SettingsWindow.cs:1626: right -= ImGui.CalcTextSize("00.0 cm").X + 8 * Scale;
+    SettingsWindow.cs:1664: var labelWidth = ImGui.CalcTextSize("00.0 cm").X;
+### 2 "heard within" [DpsSounds.cs]
+    DpsSounds.cs:64: /// <summary>A "heard within" distance as set - something wrong with it: as it comes.</summary>
+    DpsSounds.cs:98: /// <summary>A "heard within" slider: how far from the camera it's still heard - yours alone, never sent.</summary>
+### 2 "heart{which}_{random.Next(1, HeartbeatTakes[which - 1] + 1)}" [ClimaxBeat.cs]
+    ClimaxBeat.cs:50: PlaySound($"heart{which}_{random.Next(1, HeartbeatTakes[which - 1] + 1)}", null, loud);
+    ClimaxBeat.cs:56: if(which >= 1 && which <= HeartbeatTakes.Length) PlaySound($"heart{which}_{random.Next(1, HeartbeatTakes[which - 1] + 1)}");
+### 2 "lead: ground" [LeadWalk.cs]
+    LeadWalk.cs:160: using(Time("lead: ground")) {
+    LeadWalk.cs:564: using(Time("lead: ground")) {
+### 2 "no lips" [Oral.cs,Tits.cs]
+    Oral.cs:313: if(!KissMouthWorld(on, out var lips)) { oralBobMiss = "no lips"; return false; }
+    Tits.cs:206: if(!KissMouthWorld(on, out var lips)) { titsMiss = "no lips"; return false; }
+### 2 "no shaft base" [Oral.cs,Tits.cs]
+    Oral.cs:308: if(!DpsChain(from, out var chain) || chain.Length == 0 || !PeekModel(pose, chain[0], out var bone)) { oralBobMiss = "no shaft base"; return false; }
+    Tits.cs:202: if(!DpsChain(from, out var chain) || chain.Length == 0 || !PeekModel(pose, chain[0], out var bone)) { titsMiss = "no shaft base"; return false; }
+### 2 "not posed" [Kiss.cs,Tits.cs]
+    Kiss.cs:1062: if(pose == null || pose->ModelInSync == 0 || pose->Skeleton == null || !Root(actor, out var rootAt, out var rootTurn, out var rootScale)) { kissLeanMiss = "not posed"; return false; }
+    Tits.cs:207: if(!Root(on, out var themAt, out _, out var themScale)) { titsMiss = "not posed"; return false; }
+### 2 "out of reach" [Oral.cs,Tits.cs]
+    Oral.cs:338: if(!inReach) oralBobMiss = LoggingOn ? $"out of reach: the mouth {far * 100f:0} cm from the shaft's base, {2.2f * length * 100f:0} at most" : "out of reach";
+    Tits.cs:223: if(!inReach) titsMiss = "out of reach";
+### 2 "sound demo" [Plugin.cs]
+    Plugin.cs:1248: Step("sound demo", SoundDemoBeat);
+    Plugin.cs:1331: using(Time("sound demo")) SoundDemoTick();
+### 2 "the goal not finite" [Oral.cs,Tits.cs]
+    Oral.cs:354: oralBobMiss = "the goal not finite";
+    Tits.cs:242: if(!float.IsFinite(goal.X) || !float.IsFinite(goal.Y) || !float.IsFinite(goal.Z) || !float.IsFinite(stroke.X)) { titsMiss = "the goal not finite"; return false; }
+### 2 "the shaft not measured yet" [Oral.cs,Tits.cs]
+    Oral.cs:304: if(!dpsShaftMetres.TryGetValue(from, out var length) || !(length > 0.01f) || !float.IsFinite(length)) { oralBobMiss = "the shaft not measured yet"; return false; }
+    Tits.cs:199: if(!dpsShaftMetres.TryGetValue(from, out var length) || !(length > 0.01f) || !float.IsFinite(length)) { titsMiss = "the shaft not measured yet"; return false; }
+### 2 "the shaft's owner not posed" [Oral.cs,Tits.cs]
+    Oral.cs:306: if(pose == null || pose->ModelInSync == 0 || !Root(from, out var rootAt, out var rootTurn, out var rootScale)) { oralBobMiss = "the shaft's owner not posed"; return false; }
+    Tits.cs:201: if(pose == null || pose->ModelInSync == 0 || !Root(from, out var rootAt, out var rootTurn, out var rootScale)) { titsMiss = "the shaft's owner not posed"; return false; }
+### 2 "too far off to kneel to" [Oral.cs,Tits.cs]
+    Oral.cs:332: if(!inReach) oralBobMiss = !free ? "knelt to it no longer (crouched, sat, or they're lying down)" : LoggingOn ? $"too far off to kneel to: {off * 100f:0} cm, {OralBobKneelReach * themScale.Y * 100f:0}
+    Tits.cs:220: if(!inReach) titsMiss = !free ? "knelt no longer" : "too far off to kneel to";
+### 2 "vibrate {device.Name}: {ex.GetBaseException().Message}" [ToyLink.cs]
+    ToyLink.cs:226: catch(Exception ex) { ok = false; log($"vibrate {device.Name}: {ex.GetBaseException().Message}"); }
+    ToyLink.cs:228: } catch(Exception ex) { ok = false; log($"vibrate {device.Name}: {ex.GetBaseException().Message}"); }
+### 2 "{s.ModName} ({holder})" [PartialUndress.cs]
+    PartialUndress.cs:629: if(step == PutBack.Tell) takenOver.Add($"{s.ModName} ({holder})");
+    PartialUndress.cs:632: if(back != 0) takenOver.Add($"{s.ModName} ({holder})");
+### 1 "  after j" [Dps.cs]
+    Dps.cs:983: dpsLog.Append("  after j").Append(i).Append(model.Carried[i] ? " carried" : " own").Append(" shift=").Append(LogV(model.Shift[i])).Append(" turn=").Append(LogQ(model.Turn[i]))
+### 1 " (as {Path.GetFileName(Known(file))})" [SkinPoints.cs]
+    SkinPoints.cs:309: if(Known(file) != file) shortName += $" (as {Path.GetFileName(Known(file))})";
+### 1 " (bones {sk->PartialSkeletons[0].SkeletonResourceHandle->BoneCount})" [LeashActor.cs]
+    LeashActor.cs:544: var skFile = sk != null && sk->PartialSkeletonCount > 0 && sk->PartialSkeletons[0].SkeletonResourceHandle != null ? ((FFXIVClientStructs.FFXIV.Client.System.Resource.Handle.ResourceHandle*)sk->Partial
+### 1 " 0x{WatchFrom + i * 4:X}:{was:X}->{now:X}" [FloorProbe.cs]
+    FloorProbe.cs:74: (text ??= new StringBuilder()).Append($" 0x{WatchFrom + i * 4:X}:{was:X}->{now:X}");
+### 1 " at {d[index].Translation.X:0.000}/{d[index].Translation.Y:0.000}/{d[index].Translation.Z:0.000}" [Bodies.cs]
+    Bodies.cs:372: var drawn = body.Drawn is { } d && index < d.Length ? S(d[index]) + FormattableString.Invariant($" at {d[index].Translation.X:0.000}/{d[index].Translation.Y:0.000}/{d[index].Translation.Z:0.000}") : "
+### 1 " left f=" [Dps.cs]
+    Dps.cs:1202: dpsLog.Append("U f=").Append(renderFrame).Append(" left f=").Append(left.Frame).Append('\n');
+### 1 " {name}[{i}] {t.Scale.X:0.000}/{t.Scale.Y:0.000}/{t.Scale.Z:0.000} at {t.Translation.X:0.000}/{t.Translation.Y:0.000}/{t.Translation.Z:0.000}" [Bodies.cs]
+    Bodies.cs:399: line.Append(FormattableString.Invariant($" {name}[{i}] {t.Scale.X:0.000}/{t.Scale.Y:0.000}/{t.Scale.Z:0.000} at {t.Translation.X:0.000}/{t.Translation.Y:0.000}/{t.Translation.Z:0.000}"));
+### 1 " | #{p} ({bones.Length} bones, hung on main bone {partial.ConnectedParentBoneIndex} by its {partial.ConnectedBoneIndex}, in sync {pose->ModelInSync})" [Bodies.cs]
+    Bodies.cs:394: line.Append(FormattableString.Invariant($" | #{p} ({bones.Length} bones, hung on main bone {partial.ConnectedParentBoneIndex} by its {partial.ConnectedBoneIndex}, in sync {pose->ModelInSync})"));
+### 1 " | bend=[" [ShaftCollide.cs]
+    ShaftCollide.cs:383: .Append(" | base=").Append(LogV(swingPosed[0])).Append(" root=").Append(LogV(rootAt)).Append(" | bend=[");
+### 1 " | hips=" [ShaftCollide.cs]
+    ShaftCollide.cs:454: .Append(" | hips=").Append(LogV(s.HipsSpeed)).Append(' ').Append(LogV(s.Accel))
+### 1 " | near=" [ShaftCollide.cs]
+    ShaftCollide.cs:396: if(nearest >= 0) log.Append(" | near=").Append(nearest - own).Append(' ').Append(LogN(nearestBy)).Append(' ').Append(LogV(softObstacles[nearest].Item1)).Append(' ').Append(LogN(softObstacles[nearest].
+### 1 " | pass=" [ShaftCollide.cs]
+    ShaftCollide.cs:382: .Append(" | pass=").Append(passes).Append(" first=").Append(first).Append('/').Append(LogN(firstDeep)).Append(" last=").Append(last).Append(" left=").Append(LogN(left)).Append(" lim=").Append(clamps)
+### 1 " | shove=" [ShaftCollide.cs]
+    ShaftCollide.cs:455: .Append(" | shove=").Append(LogV(shove)).Append(" hang=").Append(LogN(hang)).Append(" stiff=").Append(LogN(stiff))
+### 1 " | {stage}: hips {hAt.X:0.000},{hAt.Y:0.000},{hAt.Z:0.000} q {hTurn.X:0.000},{hTurn.Y:0.000},{hTurn.Z:0.000},{hTurn.W:0.000}{Kept(hara)} kosi q {kTurn.X:0.000},{kTurn.Y:0.000},{kTurn.Z:0.000},{kTurn.W:0.000}{Kept(kosi)} knee {kAt.X:0.000},{kAt.Y:0.000},{kAt.Z:0.000}{Kept(knee)} ankle {aAt.X:0.000},{aAt.Y:0.000},{aAt.Z:0.000}{Kept(ankle)} kneeR {krAt.X:0.000},{krAt.Y:0.000},{krAt.Z:0.000} ankleR {arAt.X:0.000},{arAt.Y:0.000},{arAt.Z:0.000} handL {hlAt.X:0.000},{hlAt.Y:0.000},{hlAt.Z:0.000} handR {hrAt.X:0.000},{hrAt.Y:0.000},{hrAt.Z:0.000}" [JitterWatch.cs]
+    JitterWatch.cs:58: $" | {stage}: hips {hAt.X:0.000},{hAt.Y:0.000},{hAt.Z:0.000} q {hTurn.X:0.000},{hTurn.Y:0.000},{hTurn.Z:0.000},{hTurn.W:0.000}{Kept(hara)} kosi q {kTurn.X:0.000},{kTurn.Y:0.000},{kTurn.Z:0.000},{kTurn
+### 1 "000 / min" [SettingsWindow.cs]
+    SettingsWindow.cs:1647: var format = ImGui.CalcTextSize($"{word}000 / min").X + 14 * Scale <= sliderWidth ? $"{word}%.0f / min" : ImGui.CalcTextSize("000 / min").X + 14 * Scale <= sliderWidth ? "%.0f / min" : "%.0f";
+### 1 "A hand stroking a shaft - each stroke, both ways." [DpsSounds.cs]
+    DpsSounds.cs:89: Row("抚摸", "sndstroke", ref config.SndStrokeOn, ref config.SndStrokeVolume, "A hand stroking a shaft - each stroke, both ways.", ref mine.SndStrokeFar, 8f, strokeNow);
+### 1 "A shaft between breasts - each stroke, both ways." [DpsSounds.cs]
+    DpsSounds.cs:91: Row("Titjob", "sndtits", ref config.SndTitsOn, ref config.SndTitsVolume, "A shaft between breasts - each stroke, both ways.", ref mine.SndTitsFar, 5f, titsNow);
+### 1 "Actor 206" [GposeProfiles.cs]
+    GposeProfiles.cs:75: /// <summary>(GPose) An actor's name as the DPS lists show it - one with none: "Actor 206".</summary>
+### 1 "Alt + Shift + ..." [KeyCombos.cs]
+    KeyCombos.cs:135: /// <summary>While a key setting is being set: the combo so far ("Alt + Shift + ..."), or the one chosen (Done).</summary>
+### 1 "As the climax heart: in a DPS, the climax for everyone in it with you - otherwise you come.  (/slappy dps climax)" [SettingsWindow.cs]
+    SettingsWindow.cs:1240: changed |= KeyRow(19, "高潮", ref config.ClimaxKey, true, false, ref none, "As the climax heart: in a DPS, the climax for everyone in it with you - otherwise you come.  (/slappy dps climax)");
+### 1 "As the heart's Aimed cum: then click where it goes.  (/slappy cum aim)" [SettingsWindow.cs]
+    SettingsWindow.cs:1242: changed |= KeyRow(21, "瞄准射精", ref config.CumAimKey, true, false, ref none, "As the heart's Aimed cum: then click where it goes.  (/slappy cum aim)");
+### 1 "As the heart's Cum: just you come.  (/slappy cum)" [SettingsWindow.cs]
+    SettingsWindow.cs:1241: changed |= KeyRow(20, "射精", ref config.CumKey, true, false, ref none, "As the heart's Cum: just you come.  (/slappy cum)");
+### 1 "Blowjob sucks and gags##sndmouth" [OptionsWindow.cs]
+    OptionsWindow.cs:1028: if(LitTreeNode("Blowjob sucks and gags##sndmouth", mouthNow)) {
+### 1 "Crouch to the shaft##titscrouch" [OptionsWindow.cs]
+    OptionsWindow.cs:459: changed |= ImGui.Checkbox("Crouch to the shaft##titscrouch", ref config.TitsCrouch);
+### 1 "E8 ?? ?? ?? ?? 48 81 C3 ?? ?? ?? ?? BF ?? ?? ?? ?? 33 ED" [Plugin.cs]
+    Plugin.cs:494: private const string RenderSignature = "E8 ?? ?? ?? ?? 48 81 C3 ?? ?? ?? ?? BF ?? ?? ?? ?? 33 ED";
+### 1 "E8 ?? ?? ?? ?? 48 83 C3 08 48 83 EF 01 75 CF 48 ?? ?? ?? ?? 48" [PhoneLookAt.cs]
+    PhoneLookAt.cs:16: private const string LookAtLoopSignature = "E8 ?? ?? ?? ?? 48 83 C3 08 48 83 EF 01 75 CF 48 ?? ?? ?? ?? 48";
+### 1 "E8 ?? ?? ?? ?? 8B D7 48 8B CB E8 ?? ?? ?? ?? 41 ?? ?? 8B D7 48 ?? ?? 48 ?? ?? ?? ?? 48 83 ?? ?? 5F" [PhoneLookAt.cs]
+    PhoneLookAt.cs:15: private const string LookAtUpdateSignature = "E8 ?? ?? ?? ?? 8B D7 48 8B CB E8 ?? ?? ?? ?? 41 ?? ?? 8B D7 48 ?? ?? 48 ?? ?? ?? ?? 48 83 ?? ?? 5F";
+### 1 "Each throb while coming - in a hole, between breasts, in a hand, a mouth, or on its own." [DpsSounds.cs]
+    DpsSounds.cs:93: Row("射精", "sndthrob", ref config.SndThrobOn, ref config.SndThrobVolume, "Each throb while coming - in a hole, between breasts, in a hand, a mouth, or on its own.", ref mine.SndThrobFar, 10f, throbNow)
+### 1 "Fingers pushing into her - each push." [DpsSounds.cs]
+    DpsSounds.cs:90: Row("手指动作", "sndfinger", ref config.SndFingerOn, ref config.SndFingerVolume, "Fingers pushing into her - each push.", ref mine.SndFingerFar, 5f, fingerNow);
+### 1 "GATE Keeper" [LeashActor.cs]
+    LeashActor.cs:340: // (nameless and not targetable: it showed the name of the NPC it was copied from - "GATE Keeper")
+### 1 "Glamourer (Automation)" [PartialUndress.cs]
+    PartialUndress.cs:72: [PartialSource] = PartialKey, ["Glamourer (Automation)"] = -1610, ["Glamourer (Manually)"] = -6160, ["Glamourer"] = -1610, ["yourself"] = 0,
+### 1 "Glamourer (Manually)" [PartialUndress.cs]
+    PartialUndress.cs:72: [PartialSource] = PartialKey, ["Glamourer (Automation)"] = -1610, ["Glamourer (Manually)"] = -6160, ["Glamourer"] = -1610, ["yourself"] = 0,
+### 1 "GrabbySlappy.Sounds.slap_{slapTakes + 1}.wav" [Sounds.cs]
+    Sounds.cs:302: while(names.Contains($"GrabbySlappy.Sounds.slap_{slapTakes + 1}.wav")) slapTakes++;
+### 1 "GrabbySlappy.Sounds.{family}_{count + 1}.wav" [Plaps.cs]
+    Plaps.cs:40: while(names.Contains($"GrabbySlappy.Sounds.{family}_{count + 1}.wav")) count++;
+### 1 "Heard within (and licks)##mouthfar" [OptionsWindow.cs]
+    OptionsWindow.cs:1050: changed |= plugin.SoundFarSlider("Heard within (and licks)##mouthfar", ref plugin.mainConfig.MouthFar, 10f, Scale);
+### 1 "Heard within##moanfar" [OptionsWindow.cs]
+    OptionsWindow.cs:1025: changed |= plugin.SoundFarSlider("Heard within##moanfar", ref plugin.mainConfig.MoanFar, 13f, Scale);
+### 1 "Heard within##plapfar" [OptionsWindow.cs]
+    OptionsWindow.cs:1020: changed |= plugin.SoundFarSlider("Heard within##plapfar", ref plugin.mainConfig.PlapFar, 16f, Scale);
+### 1 "Hidden along with the game's own UI. Off: it stays up." [OptionsWindow.cs]
+    OptionsWindow.cs:516: if(ImGui.IsItemHovered()) ImGui.SetTooltip("Hidden along with the game's own UI. Off: it stays up.");
+### 1 "Hide with UI##heartuihide" [OptionsWindow.cs]
+    OptionsWindow.cs:515: changed |= ImGui.Checkbox("Hide with UI##heartuihide", ref plugin.mainConfig.HeartHideWithUi);
+### 1 "How fast, while it goes - you and the one it's with can both set it." [SettingsWindow.cs]
+    SettingsWindow.cs:1657: : "How fast, while it goes - you and the one it's with can both set it.");
+### 1 "In a DPS: the climax for everyone in it with you - otherwise you come." [SettingsWindow.cs]
+    SettingsWindow.cs:692: _ => KeyRow(19, "按键绑定", ref config.ClimaxKey, true, false, ref none, "In a DPS: the climax for everyone in it with you - otherwise you come."),
+### 1 "Just you come." [SettingsWindow.cs]
+    SettingsWindow.cs:690: 20 => KeyRow(20, "按键绑定", ref config.CumKey, true, false, ref none, "Just you come."),
+### 1 "Left hand on" [SettingsWindow.cs]
+    SettingsWindow.cs:726: ImGui.TextDisabled(which == 2 ? "Mouth on" : DpsHand(which) ? (which == DpsLeftHand ? "Left hand on" : "Right hand on") : DpsNames[which]);
+### 1 "Left {label.ToLowerInvariant()} only" [Dangle.cs]
+    Dangle.cs:644: if(ImGui.IsItemHovered()) ImGui.SetTooltip(k == 0 ? $"Left {label.ToLowerInvariant()} only" : k == 1 ? $"Right {label.ToLowerInvariant()} only" : $"Both {label.ToLowerInvariant()}");
+### 1 "Licking (pussy, rimjob)###dpslicking" [OptionsWindow.cs]
+    OptionsWindow.cs:473: if(DpsSection(15, "Licking (pussy, rimjob)###dpslicking", plugin.LickingNow(), isNew: true)) {
+### 1 "Max: {most * 100f:0.0} cm" [SettingsWindow.cs]
+    SettingsWindow.cs:888: ImGui.TextColored(DepthMost, $"Max: {most * 100f:0.0} cm");
+### 1 "Min: {least * 100f:0.0} cm" [SettingsWindow.cs]
+    SettingsWindow.cs:887: ImGui.TextColored(DepthLeast, $"Min: {least * 100f:0.0} cm");
+### 1 "Moans (voice volume)##sndmoans" [OptionsWindow.cs]
+    OptionsWindow.cs:1023: if(LitTreeNode("Moans (voice volume)##sndmoans", anyNow)) {
+### 1 "Mouse 4" [Hands.cs]
+    Hands.cs:672: case VirtualKey.XBUTTON1: return "Mouse 4";
+### 1 "Mouse 5" [Hands.cs]
+    Hands.cs:673: case VirtualKey.XBUTTON2: return "Mouse 5";
+### 1 "Mouth on" [SettingsWindow.cs]
+    SettingsWindow.cs:726: ImGui.TextDisabled(which == 2 ? "Mouth on" : DpsHand(which) ? (which == DpsLeftHand ? "Left hand on" : "Right hand on") : DpsNames[which]);
+### 1 "NPC copies: {npcClones.Count} live, {cloneIndices.Count} made, {travelling.Count} travelling | last: {cloneNote}" [LeadWalk.cs]
+    LeadWalk.cs:936: $"NPC copies: {npcClones.Count} live, {cloneIndices.Count} made, {travelling.Count} travelling | last: {cloneNote}");
+### 1 "Numpad *" [Hands.cs]
+    Hands.cs:677: case VirtualKey.MULTIPLY: return "Numpad *";
+### 1 "Numpad +" [Hands.cs]
+    Hands.cs:678: case VirtualKey.ADD: return "Numpad +";
+### 1 "Numpad -" [Hands.cs]
+    Hands.cs:679: case VirtualKey.SUBTRACT: return "Numpad -";
+### 1 "Numpad ." [Hands.cs]
+    Hands.cs:680: case VirtualKey.DECIMAL: return "Numpad .";
+### 1 "Numpad /" [Hands.cs]
+    Hands.cs:681: case VirtualKey.DIVIDE: return "Numpad /";
+### 1 "Penis measured for {actor:X}: radius {radius:0.000} from {distances.Count} vertices." [PenisMeasure.cs]
+    PenisMeasure.cs:199: Log.Information($"Penis measured for {actor:X}: radius {radius:0.000} from {distances.Count} vertices.");
+### 1 "Plap impact sounds##sndimpacts" [OptionsWindow.cs]
+    OptionsWindow.cs:1003: if(LitTreeNode("Plap impact sounds##sndimpacts", takingLow || givingLow)) {
+### 1 "Right hand on" [SettingsWindow.cs]
+    SettingsWindow.cs:726: ImGui.TextDisabled(which == 2 ? "Mouth on" : DpsHand(which) ? (which == DpsLeftHand ? "Left hand on" : "Right hand on") : DpsNames[which]);
+### 1 "Right {label.ToLowerInvariant()} only" [Dangle.cs]
+    Dangle.cs:644: if(ImGui.IsItemHovered()) ImGui.SetTooltip(k == 0 ? $"Left {label.ToLowerInvariant()} only" : k == 1 ? $"Right {label.ToLowerInvariant()} only" : $"Both {label.ToLowerInvariant()}");
+### 1 "Slappy & Grabby {BuildVersion}###GrabbySlappy" [SettingsWindow.cs]
+    SettingsWindow.cs:15: public SettingsWindow(Plugin plugin) : base($"Slappy & Grabby {BuildVersion}###GrabbySlappy") {
+### 1 "Slappy Leash" [LeashActor.cs]
+    LeashActor.cs:592: var (made, collection) = PenumbraFunc<string, string, (int, Guid)>("Penumbra.CreateTemporaryCollection.V6", "GrabbySlappy", "Slappy Leash");
+### 1 "Squelches pulling back in a hole - more and louder the wetter it gets." [DpsSounds.cs]
+    DpsSounds.cs:92: Row("Wet holes", "sndsquelch", ref config.SndSquelchOn, ref config.SndSquelchVolume, "Squelches pulling back in a hole - more and louder the wetter it gets.", ref mine.SndSquelchFar, 3f, holesNow);
+### 1 "Then click where it goes." [SettingsWindow.cs]
+    SettingsWindow.cs:691: 21 => KeyRow(21, "按键绑定", ref config.CumAimKey, true, false, ref none, "Then click where it goes."),
+### 1 "Viera F" [PhoneCamera.cs]
+    PhoneCamera.cs:112: /// <summary>A character's race and body as drawn (Glamourer / Mare's look, not their settings): "Viera F", "硌狮族 男"...
+### 1 "W {st.W:0.00} held {st.Held} kissed {renderFrame - st.KissedFrame}f ago, legs worked out again {renderFrame - st.SolvedFrame}f ago (drop {st.Before.Drop:0.00}->{st.To.Drop:0.00}, lean {st.Before.Lean:0.00}->{st.To.Lean:0.00}, step {st.Before.Step:0.00}->{st.To.Step:0.00}, kneel {st.Before.Kneel}->{st.To.Kneel}, yaw {st.Before.Yaw * 57.3f:0}->{st.To.Yaw * 57.3f:0}), hips shown {st.HaraShown.Y * 100:0.0} cm up, bow to hands {(handsBow.TryGetValue(me.Address, out var hb) ? hb : -1f):0.00}" [SnapWatch.cs]
+    SnapWatch.cs:41: ? FormattableString.Invariant($"W {st.W:0.00} held {st.Held} kissed {renderFrame - st.KissedFrame}f ago, legs worked out again {renderFrame - st.SolvedFrame}f ago (drop {st.Before.Drop:0.00}->{st.To.D
+### 1 "W {ts.W:0.00} held {ts.Held}" [SnapWatch.cs]
+    SnapWatch.cs:43: var theirStance = whom != 0 && kissStances.TryGetValue(whom, out var ts) ? $"W {ts.W:0.00} held {ts.Held}" : "none";
+### 1 "Wet holes" [DpsSounds.cs]
+    DpsSounds.cs:92: Row("Wet holes", "sndsquelch", ref config.SndSquelchOn, ref config.SndSquelchVolume, "Squelches pulling back in a hole - more and louder the wetter it gets.", ref mine.SndSquelchFar, 3f, holesNow);
+### 1 "Your heartbeat through a climax you start - only you hear it." [DpsSounds.cs]
+    DpsSounds.cs:94: Row("Heartbeat", "sndheart", ref config.SndHeartOn, ref config.SndHeartVolume, "Your heartbeat through a climax you start - only you hear it.", ref none, 0f, heartNow, false);
+### 1 "[Slappy & Grabby] DPS: you're fingering {NameOf(remote.Owner)}'s butthole with your {DpsNames[hole]}. /slappy stop ends it." [Dps.cs]
+    Dps.cs:534: : $"[Slappy & Grabby] DPS: you're fingering {NameOf(remote.Owner)}'s butthole with your {DpsNames[hole]}. /slappy stop ends it.");
+### 1 "[Slappy & Grabby] DPS: your mouth is on {NameOf(remote.Owner)}'s butthole. /slappy stop ends it." [Dps.cs]
+    Dps.cs:531: : $"[Slappy & Grabby] DPS: your mouth is on {NameOf(remote.Owner)}'s butthole. /slappy stop ends it.");
+### 1 "[Slappy & Grabby] DPS: {NameOf(remote.Owner)} has their mouth on your butthole. /slappy stop ends it." [Dps.cs]
+    Dps.cs:530: Say(bottom ? $"[Slappy & Grabby] DPS: {NameOf(remote.Owner)} has their mouth on your butthole. /slappy stop ends it."
+### 1 "[Slappy & Grabby] DPS: {NameOf(remote.Owner)} is fingering your butthole with their {DpsNames[hole]}. /slappy stop ends it." [Dps.cs]
+    Dps.cs:533: Say(bottom ? $"[Slappy & Grabby] DPS: {NameOf(remote.Owner)} is fingering your butthole with their {DpsNames[hole]}. /slappy stop ends it."
+### 1 "[Slappy & Grabby] Soft: already recording." [ShaftCollide.cs]
+    ShaftCollide.cs:413: if(softLog != null) { Say("[Slappy & Grabby] Soft: already recording."); return; }
+### 1 "[Slappy & Grabby] Soft: recorded ({text.Length / 1024} KB) - in {path}" [ShaftCollide.cs]
+    ShaftCollide.cs:441: Say($"[Slappy & Grabby] Soft: recorded ({text.Length / 1024} KB) - in {path}");
+### 1 "[Slappy & Grabby] Soft: recording for {seconds:0.#} s..." [ShaftCollide.cs]
+    ShaftCollide.cs:422: Say($"[Slappy & Grabby] Soft: recording for {seconds:0.#} s...");
+### 1 "[Slappy & Grabby] Soft: the recording couldn't be saved - {ex.Message}" [ShaftCollide.cs]
+    ShaftCollide.cs:442: } catch(Exception ex) { Say($"[Slappy & Grabby] Soft: the recording couldn't be saved - {ex.Message}"); }
+### 1 "\"anim\":{time * TimelineFps:0.00}," [ClimaxCapture.cs]
+    ClimaxCapture.cs:96: if(TimelineBase(actor, out var time, out _) != null) sb.Append(string.Create(inv, $"\"anim\":{time * TimelineFps:0.00},"));
+### 1 "a bone not readable" [Kiss.cs]
+    Kiss.cs:1088: if(bone == null) { kissLeanMiss = "a bone not readable"; return false; }
+### 1 "aim cum" [Plugin.cs]
+    Plugin.cs:939: else if(arg.Equals("cum aim", StringComparison.OrdinalIgnoreCase) || arg.Equals("aim cum", StringComparison.OrdinalIgnoreCase)) CumAimCommand();
+### 1 "asked {local.X * 100:0.0}/{local.Y * 100:0.0}/{local.Z * 100:0.0}cm got {offset.X * 100:0.0}/{offset.Y * 100:0.0}/{offset.Z * 100:0.0}cm" [Tits.cs]
+    Tits.cs:534: if(LoggingOn && side == 0 && mine) titsPullLogged = FormattableString.Invariant($"asked {local.X * 100:0.0}/{local.Y * 100:0.0}/{local.Z * 100:0.0}cm got {offset.X * 100:0.0}/{offset.Y * 100:0.0}/{off
+### 1 "bad bone count" [Kiss.cs]
+    Kiss.cs:1078: if(count <= 0 || count > 4096 || head >= count) { kissLeanMiss = "bad bone count"; return false; }
+### 1 "balloons off" [Plugin.cs]
+    Plugin.cs:1190: Step("balloons off", DespawnFloatedOff);
+### 1 "bend log " [ShaftCollide.cs]
+    ShaftCollide.cs:354: log.Append("bend log ").Append(typeof(Plugin).Assembly.GetName().Version).Append(" - f frame, who, dt, soft, phys | own/others: what it's kept off (its own, other bodies) | pass: how many ways it trie
+### 1 "body gear {*(uint*)Unsafe.AsPointer(ref character->DrawData.Equipment(DrawDataContainer.EquipmentSlot.Body)):X8} (wanted {*(uint*)&body:X8})" [LeadWalk.cs]
+    LeadWalk.cs:1376: $"body gear {*(uint*)Unsafe.AsPointer(ref character->DrawData.Equipment(DrawDataContainer.EquipmentSlot.Body)):X8} (wanted {*(uint*)&body:X8})");
+### 1 "connected to {Url}" [ToyLink.cs]
+    ToyLink.cs:121: log($"connected to {Url}");
+### 1 "copy #{c.Index} drawn: race {character->DrawData.CustomizeData.Race} (wanted {c.Look.Customize.Race}), " [LeadWalk.cs]
+    LeadWalk.cs:1375: CloneSay($"copy #{c.Index} drawn: race {character->DrawData.CustomizeData.Race} (wanted {c.Look.Customize.Race}), " +
+### 1 "cum aim" [Plugin.cs]
+    Plugin.cs:939: else if(arg.Equals("cum aim", StringComparison.OrdinalIgnoreCase) || arg.Equals("aim cum", StringComparison.OrdinalIgnoreCase)) CumAimCommand();
+### 1 "cum lands {land:0.00}" [FloorDebug.cs]
+    FloorDebug.cs:62: Mark(new Vector3(hips.X, land, hips.Z), 0xFFB469FF, $"cum lands {land:0.00}");
+### 1 "dps climax" [Plugin.cs]
+    Plugin.cs:938: else if(arg.Equals("dps climax", StringComparison.OrdinalIgnoreCase)) ClimaxCommand();
+### 1 "dps dev" [Plugin.cs]
+    Plugin.cs:1015: else if(arg.Equals("dps dev", StringComparison.OrdinalIgnoreCase)) dpsDevWindow.Toggle();
+### 1 "dps rates" [Plugin.cs]
+    Plugin.cs:1209: Step("dps rates", UpdateRates);
+### 1 "finger follow" [Plugin.cs]
+    Plugin.cs:1325: using(Time("finger follow")) ApplyFingerFollow();   // (the bodies are where they'll be: fingering hands back on the hips they're in)
+### 1 "for now" [MountRelease.cs]
+    MountRelease.cs:9: // On a mount, hand holding and leashes end - for good, not "for now": you on a mount let go of every other player's hand
+### 1 "forearm roll {hold.Roll * 180 / MathF.PI:0}° (most {MaxForearmRoll * 180 / MathF.PI:0}), wrist bend wanted {hold.WristBend * 180 / MathF.PI:0}° (most {MaxWristBend * 180 / MathF.PI:0})" [Hands.cs]
+    Hands.cs:3276: : FormattableString.Invariant($"forearm roll {hold.Roll * 180 / MathF.PI:0}° (most {MaxForearmRoll * 180 / MathF.PI:0}), wrist bend wanted {hold.WristBend * 180 / MathF.PI:0}° (most {MaxWristBend * 18
+### 1 "frames with a frozen start {track.FrozenFrames} (changed after us {track.FrozenAfterOthers}), arm C+ undone by the leash {track.Cancelled}, C+ measured {(BodyFor(actor).LocalDelta != null)}" [JitterWatch.cs]
+    JitterWatch.cs:160: $"frames with a frozen start {track.FrozenFrames} (changed after us {track.FrozenAfterOthers}), arm C+ undone by the leash {track.Cancelled}, C+ measured {(BodyFor(actor).LocalDelta != null)}");
+### 1 "f{(int)MathF.Floor(at.X / KeptFloorCell)},{(int)MathF.Floor(at.Z / KeptFloorCell)}" [CumKeep.cs]
+    CumKeep.cs:104: private static string FloorKey(Vector3 at) => $"f{(int)MathF.Floor(at.X / KeptFloorCell)},{(int)MathF.Floor(at.Z / KeptFloorCell)}";
+### 1 "get position" [PhoneCamera.cs]
+    PhoneCamera.cs:8: // it. With the phone up that point is ours (the camera's "get position" - its 17th virtual function, as Cammy's free cam
+### 1 "group clear" [Plugin.cs]
+    Plugin.cs:941: else if(arg.Equals("group clear", StringComparison.OrdinalIgnoreCase)) CumGroupClear();
+### 1 "hands: after the kiss" [Hands.cs]
+    Hands.cs:2277: if(ObjectAlive(who)) using(Time("hands: after the kiss")) ApplyHandSet(who, set, local, followed, false, true);
+### 1 "hands: arm swing" [Hands.cs]
+    Hands.cs:2028: using var timing = Time("hands: arm swing");
+### 1 "hands: elbow clear" [SkinTrack.cs]
+    SkinTrack.cs:783: using var timing = Time("hands: elbow clear");
+### 1 "hands: legs" [KissLegs.cs]
+    KissLegs.cs:651: using var timing = Time("hands: legs");
+### 1 "hands: natural arm" [Hands.cs]
+    Hands.cs:2063: using var timing = Time("hands: natural arm");
+### 1 "hands: reach bend" [Hands.cs]
+    Hands.cs:1791: using var timing = Time("hands: reach bend");
+### 1 "hands: twist" [Hands.cs]
+    Hands.cs:1690: using var timing = Time("hands: twist");
+### 1 "hole fit" [Plugin.cs]
+    Plugin.cs:1208: Step("hole fit", UpdateHoleFits);
+### 1 "in use" [OptionsWindow.cs]
+    OptionsWindow.cs:546: // no bars - and each one's "in use" kept for the list)
+### 1 "is on" [Ipc.cs]
+    Ipc.cs:34: ipcDpsIsOn.RegisterFunc(() => IpcTry("is on", () => config.DpsOn, false));
+### 1 "its dot" [FloorDebug.cs]
+    FloorDebug.cs:63: if(by != 0 && by != me && ObjectAlive(by)) Mark((Vector3)((FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject*)by)->Position, 0xFFB469FF, "its dot");
+### 1 "knelt no longer" [Tits.cs]
+    Tits.cs:220: if(!inReach) titsMiss = !free ? "knelt no longer" : "too far off to kneel to";
+### 1 "knelt to it no longer (crouched, sat, or they're lying down)" [Oral.cs]
+    Oral.cs:332: if(!inReach) oralBobMiss = !free ? "knelt to it no longer (crouched, sat, or they're lying down)" : LoggingOn ? $"too far off to kneel to: {off * 100f:0} cm, {OralBobKneelReach * themScale.Y * 100f:0}
+### 1 "landing: edges, near" [SkinTrack.cs]
+    SkinTrack.cs:346: part = Time("landing: edges, near");
+### 1 "landing: facings" [SkinTrack.cs]
+    SkinTrack.cs:424: part = Time("landing: facings");
+### 1 "landing: skin now" [SkinTrack.cs]
+    SkinTrack.cs:328: var part = Time("landing: skin now");
+### 1 "landing: sort" [SkinTrack.cs]
+    SkinTrack.cs:343: part = Time("landing: sort");
+### 1 "leash: ground" [Leash.cs]
+    Leash.cs:69: using(Time("leash: ground")) {
+### 1 "left {*sumLeft:0.00} forward {*sumForward:0.00} strafe/back {*haveBackwardOrStrafe}" [WalkWithPair.cs]
+    WalkWithPair.cs:279: $"left {*sumLeft:0.00} forward {*sumForward:0.00} strafe/back {*haveBackwardOrStrafe}");
+### 1 "let go" [Plugin.cs]
+    Plugin.cs:1007: else if(arg.Equals("stop", StringComparison.OrdinalIgnoreCase) || arg.Equals("letgo", StringComparison.OrdinalIgnoreCase) || arg.Equals("let go", StringComparison.OrdinalIgnoreCase) ||
+### 1 "look at" [PhoneCamera.cs]
+    PhoneCamera.cs:27: // the game's own "look at" height over your character (taller: higher - and Cammy's Look at Height Offset sets it):
+### 1 "moved {moved:0.00} m in 2 s ({fromStart:0.00} m from where frozen), turned back {frozenTurned * 57.3f:0}° (+{frozenModelTurned * 57.3f:0}° before drawing)" [FreezeTest.cs]
+    FreezeTest.cs:117: $"moved {moved:0.00} m in 2 s ({fromStart:0.00} m from where frozen), turned back {frozenTurned * 57.3f:0}° (+{frozenModelTurned * 57.3f:0}° before drawing)");
+### 1 "movement hook {(walkHook != null)}, hands grab it {HandsGrab(ZoneDef.All[press.Target.Zone])}, riding {SelfRiding()}, " [Interaction.cs]
+    Interaction.cs:289: $"movement hook {(walkHook != null)}, hands grab it {HandsGrab(ZoneDef.All[press.Target.Zone])}, riding {SelfRiding()}, " +
+### 1 "new({F(v.X)}, {F(v.Y)}, {F(v.Z)})" [DevWindow.cs]
+    DevWindow.cs:891: string V(Vector3 v) => $"new({F(v.X)}, {F(v.Y)}, {F(v.Z)})";
+### 1 "no body size" [Kiss.cs]
+    Kiss.cs:1080: if(unit <= 0f) { kissLeanMiss = "no body size"; return false; }
+### 1 "no cleavage" [Tits.cs]
+    Tits.cs:205: if(!DpsHoleWorld(on, DpsTits, DpsTitsSpot, out var spot, out var way, out _, out _)) { titsMiss = "no cleavage"; return false; }
+### 1 "no dot - the world's floor ({found:0.00})" [Surfaces.cs]
+    Surfaces.cs:22: why = $"no dot - the world's floor ({found:0.00})";
+### 1 "no j_sebo_a" [Tits.cs]
+    Tits.cs:367: if(!Read(pose, a, out var aAt, out _)) return "no j_sebo_a";
+### 1 "no mouth spot" [Oral.cs]
+    Oral.cs:312: if(!DpsHoleWorld(on, 2, run.MouthHole, out var entry, out var way)) { oralBobMiss = "no mouth spot"; return false; }
+### 1 "no mouth" [Kiss.cs]
+    Kiss.cs:1173: if(!KissMouth(pose, head, restHead, lips, out var from, out _)) { kissLeanMiss = "no mouth"; if(onLegs) KissDone(actor, body, pose, count); return false; }
+### 1 "no pose" [Tits.cs]
+    Tits.cs:364: if(pose == null || pose->ModelInSync == 0 || pose->Skeleton == null) return "no pose";
+### 1 "no shoulders" [Tits.cs]
+    Tits.cs:378: if(!Read(pose, BoneIndex(body, pose, "j_sako_l"), out var shoulderL, out _) || !Read(pose, BoneIndex(body, pose, "j_sako_r"), out var shoulderR, out _)) return "no shoulders";
+### 1 "no {sideName} hand (best: {Path.GetFileName(bestFile)}, {chosen.Count} pts, {onPalm} on the palm, {fingersCovered.Count} fingers - not a hand)" [SkinPoints.cs]
+    SkinPoints.cs:460: kept.Add($"no {sideName} hand (best: {Path.GetFileName(bestFile)}, {chosen.Count} pts, {onPalm} on the palm, {fingersCovered.Count} fingers - not a hand)");
+### 1 "none (bones)" [Tits.cs]
+    Tits.cs:176: var skin = titsCleavage.TryGetValue(on, out var cl) ? $"{cl.X * 100:0.0}/{cl.Y * 100:0.0}/{cl.Z * 100:0.0}" : "none (bones)";
+### 1 "not finite" [Tits.cs]
+    Tits.cs:210: if(!float.IsFinite(far)) { titsMiss = "not finite"; return false; }
+### 1 "out of reach: the mouth {far * 100f:0} cm from the shaft's base, {2.2f * length * 100f:0} at most" [Oral.cs]
+    Oral.cs:338: if(!inReach) oralBobMiss = LoggingOn ? $"out of reach: the mouth {far * 100f:0} cm from the shaft's base, {2.2f * length * 100f:0} at most" : "out of reach";
+### 1 "shaft {shape.ShaftR * size * 200:0.0} cm" [ShaftCollide.cs]
+    ShaftCollide.cs:130: draw.AddText(label, colour, FormattableString.Invariant($"shaft {shape.ShaftR * size * 200:0.0} cm"));
+### 1 "skeleton; settings say {fromSettings:0000}" [SkinPoints.cs]
+    SkinPoints.cs:154: from = drawn == fromSettings ? "skeleton" : $"skeleton; settings say {fromSettings:0000}";
+### 1 "soft log " [ShaftCollide.cs]
+    ShaftCollide.cs:417: log.Append("soft log ").Append(typeof(Plugin).Assembly.GetName().Version).Append(" - pairs shown: ").Append(remotes.Count)
+### 1 "solo climax" [Plugin.cs]
+    Plugin.cs:1216: Step("solo climax", UpdateSoloSeq);
+### 1 "started over (its tip moved {Vector3.Distance(part.TipWas, tipWorld) * 100:0} cm in a frame, or went bad) - was {part.ShownAngle:0} deg / {part.ShownSlide * 100:0.0} cm off" [Jiggle.cs]
+    Jiggle.cs:348: if(LoggingOn && part.On) JiggleLog(actor, spec, FormattableString.Invariant($"started over (its tip moved {Vector3.Distance(part.TipWas, tipWorld) * 100:0} cm in a frame, or went bad) - was {part.Show
+### 1 "the lean failed: {kissLeanMiss}" [Oral.cs]
+    Oral.cs:244: if(!run.Lick && LoggingOn) OralBobLog($"the lean failed: {kissLeanMiss}");
+### 1 "the mouth spot not finite" [Oral.cs]
+    Oral.cs:316: if(!float.IsFinite(far)) { oralBobMiss = "the mouth spot not finite"; return false; }
+### 1 "the mouth's owner not posed" [Oral.cs]
+    Oral.cs:317: if(!Root(on, out var themAt, out _, out var themScale)) { oralBobMiss = "the mouth's owner not posed"; return false; }
+### 1 "the spot not finite" [Kiss.cs]
+    Kiss.cs:1066: if(!float.IsFinite(goal.X) || !float.IsFinite(goal.Y) || !float.IsFinite(goal.Z)) { kissLeanMiss = "the spot not finite"; return false; }
+### 1 "tits crouch" [Plugin.cs]
+    Plugin.cs:1223: Step("tits crouch", UpdateTitsCrouch);
+### 1 "tits hands" [Plugin.cs]
+    Plugin.cs:1205: Step("tits hands", () => { UpdateTitsCleavage(); UpdateTitsHands(); UpdateTitsCome(); });
+### 1 "too far off to kneel to: {off * 100f:0} cm, {OralBobKneelReach * themScale.Y * 100f:0} at most" [Oral.cs]
+    Oral.cs:332: if(!inReach) oralBobMiss = !free ? "knelt to it no longer (crouched, sat, or they're lying down)" : LoggingOn ? $"too far off to kneel to: {off * 100f:0} cm, {OralBobKneelReach * themScale.Y * 100f:0}
+### 1 "too far" [Kiss.cs]
+    Kiss.cs:1177: kissLeanMiss = LoggingOn ? $"too far: {Vector3.Distance(from, goal) / unit:0.00} of a body away (0.75 at most), legs {legs}" : "too far";
+### 1 "too far: {Vector3.Distance(from, goal) / unit:0.00} of a body away (0.75 at most), legs {legs}" [Kiss.cs]
+    Kiss.cs:1177: kissLeanMiss = LoggingOn ? $"too far: {Vector3.Distance(from, goal) / unit:0.00} of a body away (0.75 at most), legs {legs}" : "too far";
+### 1 "turn on" [Ipc.cs]
+    Ipc.cs:37: ipcDpsTurnOn.RegisterAction(() => IpcTry("turn on", () => { config.DpsOn = true; Save(); }));
+### 1 "twist wanted {hold.NaturalTwist:0}°, forearm roll {hold.NaturalRoll ?? 0:0}°, wrist {hold.NaturalAngles?.X ?? 0:0}/{hold.NaturalAngles?.Y ?? 0:0}/{hold.NaturalAngles?.Z ?? 0:0}°, arm {hold.ArmBad:0}° past its ranges, elbow swung {hold.ArmSwing:0}°" [Hands.cs]
+    Hands.cs:3275: ? FormattableString.Invariant($"twist wanted {hold.NaturalTwist:0}°, forearm roll {hold.NaturalRoll ?? 0:0}°, wrist {hold.NaturalAngles?.X ?? 0:0}/{hold.NaturalAngles?.Y ?? 0:0}/{hold.NaturalAngles?.Z
+### 1 "update render" [PhoneFlipCamera.cs]
+    PhoneFlipCamera.cs:17: // (written where the game builds the camera's view for the frame - the scene camera's "update render", its 5th
+### 1 "wants their mouth on your butthole (DPS)." [Dps.cs]
+    Dps.cs:617: ImGui.TextUnformatted(dpsAskingBottom ? "wants their mouth on your butthole (DPS)." : "wants your mouth on their butthole (DPS).");
+### 1 "wants to finger your butthole with their {spotName} (DPS)." [Dps.cs]
+    Dps.cs:619: ImGui.TextUnformatted(dpsAskingBottom ? $"wants to finger your butthole with their {spotName} (DPS)." : $"wants you to finger their butthole with your {spotName} (DPS).");
+### 1 "wants you to finger their butthole with your {spotName} (DPS)." [Dps.cs]
+    Dps.cs:619: ImGui.TextUnformatted(dpsAskingBottom ? $"wants to finger your butthole with their {spotName} (DPS)." : $"wants you to finger their butthole with your {spotName} (DPS).");
+### 1 "wants your mouth on their butthole (DPS)." [Dps.cs]
+    Dps.cs:617: ImGui.TextUnformatted(dpsAskingBottom ? "wants their mouth on your butthole (DPS)." : "wants your mouth on their butthole (DPS).");
+### 1 "where they stand ({dot:0.00})" [Surfaces.cs]
+    Surfaces.cs:16: why = $"where they stand ({dot:0.00})";
+### 1 "world floor {w:0.00}" [FloorDebug.cs]
+    FloorDebug.cs:61: if(world is { } w) Mark(new Vector3(dot.X + 0.25f, w, dot.Z), 0xFFDDAA33, $"world floor {w:0.00}");
+### 1 "wrap: hand skin" [Hands.cs]
+    Hands.cs:1415: using var handSkin = Time("wrap: hand skin");
+### 1 "wrap: touch search" [Hands.cs]
+    Hands.cs:1436: using var search = Time("wrap: touch search");
+### 1 "you finger your own butthole with your {DpsNames[which]}" [Dps.cs]
+    Dps.cs:354: if(who == me) what = behind ? $"you finger your own butthole with your {DpsNames[which]}" : fingers ? $"你用你的 {DpsNames[which]} 手指自己" : $"你自己的插进你的 {DpsNames[which]}";
+### 1 "you finger {NameOf(who)}'s butthole with your {DpsNames[which]}" [Dps.cs]
+    Dps.cs:343: if(lineUpAnal && DpsHand(which)) what = bottom ? $"you finger {NameOf(who)}'s butthole with your {DpsNames[which]}" : $"{NameOf(who)} fingers your butthole with their {DpsNames[which]}";
+### 1 "you stand at {dot.Y:0.00}" [FloorDebug.cs]
+    FloorDebug.cs:60: Mark(dot, 0xFF55DD55, $"you stand at {dot.Y:0.00}");
+### 1 "your mouth on {NameOf(who)}'s butthole" [Dps.cs]
+    Dps.cs:342: if(lineUpAnal && which == 2) what = bottom ? $"your mouth on {NameOf(who)}'s butthole" : $"{NameOf(who)}'s mouth on your butthole";
+### 1 "yyyy-MM-dd HH:mm:ss.fff" [CrashTrace.cs]
+    CrashTrace.cs:27: text.Append("==== ").Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff")).Append("  ")
+### 1 "{FlatDistance(ActorAt(press.Target.Actor), why.Position):0.0} m away - {handsMissWhy}" [Interaction.cs]
+    Interaction.cs:290: $"{FlatDistance(ActorAt(press.Target.Actor), why.Position):0.0} m away - {handsMissWhy}");
+### 1 "{NameOf(who)} fingers your butthole with their {DpsNames[which]}" [Dps.cs]
+    Dps.cs:343: if(lineUpAnal && DpsHand(which)) what = bottom ? $"you finger {NameOf(who)}'s butthole with your {DpsNames[which]}" : $"{NameOf(who)} fingers your butthole with their {DpsNames[which]}";
+### 1 "{cl.X * 100:0.0}/{cl.Y * 100:0.0}/{cl.Z * 100:0.0}" [Tits.cs]
+    Tits.cs:176: var skin = titsCleavage.TryGetValue(on, out var cl) ? $"{cl.X * 100:0.0}/{cl.Y * 100:0.0}/{cl.Z * 100:0.0}" : "none (bones)";
+### 1 "{job.Name} ({job.Short})##keyjob{job.Id}" [KeyConditions.cs]
+    KeyConditions.cs:68: if(!ImGui.Selectable($"{job.Name} ({job.Short})##keyjob{job.Id}", on, ImGuiSelectableFlags.DontClosePopups)) continue;
+### 1 "{list[at].Name}  （{at + 1}/{list.Count}）" [Expressions.cs]
+    Expressions.cs:191: var held = myFace != 0 && faceIndex != null && faceIndex.TryGetValue(myFace, out var at) ? $"{list[at].Name}  （{at + 1}/{list.Count}）" : $"表情（{list.Count}）";
+### 1 "{o.Name.TextValue} (base {o.Position.Y:0.00}, {flat:0.0} m)" [FloorDebug.cs]
+    FloorDebug.cs:50: if(flat < best) { best = flat; furniture = $"{o.Name.TextValue} (base {o.Position.Y:0.00}, {flat:0.0} m)"; }
+### 1 "{resource} missing from the plugin" [LeashActor.cs]
+    LeashActor.cs:133: if(stream == null) throw new FileNotFoundException($"{resource} missing from the plugin");
+### 1 "{s * 180f / MathF.PI:0.00}x(low {TitsTorsoLow}, high {TitsTorsoHigh}, nod {TitsNod}) deg, axis {across.X:0.00}/{across.Y:0.00}/{across.Z:0.00}" [Tits.cs]
+    Tits.cs:387: return FormattableString.Invariant($"{s * 180f / MathF.PI:0.00}x(low {TitsTorsoLow}, high {TitsTorsoHigh}, nod {TitsNod}) deg, axis {across.X:0.00}/{across.Y:0.00}/{across.Z:0.00}");
+### 1 "{sideName} hand from {Path.GetFileName(bestFile)}" [SkinPoints.cs]
+    SkinPoints.cs:465: kept.Add($"{sideName} hand from {Path.GetFileName(bestFile)}");
+### 1 "{spring.Zone.Bone} isn't in the skeleton of {actor:X} - nothing to move." [Bodies.cs]
+    Bodies.cs:153: if(missingBones.Add(spring.Zone.Bone)) Log.Warning($"{spring.Zone.Bone} isn't in the skeleton of {actor:X} - nothing to move.");
+### 1 "{status} ({said})" [ToyLink.cs]
+    ToyLink.cs:192: log($"{status} ({said})");
+### 1 "{word}000 / min" [SettingsWindow.cs]
+    SettingsWindow.cs:1647: var format = ImGui.CalcTextSize($"{word}000 / min").X + 14 * Scale <= sliderWidth ? $"{word}%.0f / min" : ImGui.CalcTextSize("000 / min").X + 14 * Scale <= sliderWidth ? "%.0f / min" : "%.0f";
+### 1 "â€ nails" [SkinPoints.cs]
+    SkinPoints.cs:951: /// <summary>A file path the game gave as UTF-8 but that came out read as Windows text ("† nails" -> "â€ nails"):
+### 1 "† nails" [SkinPoints.cs]
+    SkinPoints.cs:951: /// <summary>A file path the game gave as UTF-8 but that came out read as Windows text ("† nails" -> "â€ nails"):

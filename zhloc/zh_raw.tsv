@@ -6,3 +6,36 @@ Delete the preset \"{presets[dpsPresetDelete].Name}\"? This can't be undone.	要
  - a light on the phone in Selfie / Back, lighting your face (only you see it).\nRight click: how bright, how far, its colour.	 —— 自拍 / 后摄时手机上的灯，照亮你的脸（只有你看得到）。\n右键：亮度、距离、颜色。
 Held in your 	握在你的
  hand - click to swap (everything mirrored). In Selfie, a right click anywhere swaps it too.	 手上 —— 点击切换（所有东西都会镜像）。自拍时在任何地方右键也能切换。
+Chat.Print($"[Slappy & Grabby] balloon: {NameOf(target)} {(line.Balloon ? "floats above your hand" : "comes back down")}.");	Chat.Print($"[Slappy & Grabby] 气球：{NameOf(target)} {(line.Balloon ? "飘在你手上方" : "落回来")}。");
+[Slappy & Grabby] 你的 group's cleared.	[Slappy & Grabby] 你的队伍已清空。
+[Slappy & Grabby] 你的 lips are set - kisses go there.	[Slappy & Grabby] 你的嘴唇位置已设置好 —— 亲吻会落在那里。
+（Configure Holes）	（配置洞）
+? "[Slappy & Grabby] 正在和 {NameOf(against)} 对打	? $"[Slappy & Grabby] 正在和 {NameOf(against)} 对打
+{(config.PhoneRightHand ? "右" : "左")} 手上	{(config.PhoneRightHand ? "右" : "左")}手上
+Array.ConvertAll(LeashSkins, k => k.Id))}.");	Array.ConvertAll(LeashSkins, k => k.Id))}。");
+$"{NameOf(who)}'s mouth on your pussy"	$"{NameOf(who)} 的嘴在你的私处上"
+$"{NameOf(who)}'s between your breasts"	$"{NameOf(who)} 夹在你的双乳之间"
+$"[Slappy & Grabby] DPS: {what}{(who == testClone ? "（你的复制体）" : LocalLookEditable(who) ? " (local)" : string.Empty)}. /slappy stop ends it."	$"[Slappy & Grabby] DPS：{what}{(who == testClone ? "（你的复制体）" : LocalLookEditable(who) ? "（本地）" : string.Empty)}。/slappy stop 结束。"
+$"[Slappy & Grabby] DPS: recording for {seconds:0.#} s{(dpsLogWho != 0 ? " (your target's)" : string.Empty)}……"	$"[Slappy & Grabby] DPS：正在录制 {seconds:0.#} 秒{(dpsLogWho != 0 ? "（你目标的）" : string.Empty)}……"
+$"[Slappy & Grabby] {GposeActorName(whoAt)}'s {DpsNames[which]} is set (GPose only)."	$"[Slappy & Grabby] {GposeActorName(whoAt)} 的 {DpsNames[which]} 已设置好（仅 GPose）。"
+"拖腿", "扛在肩上", "左腋下夹抱"	"拖腿", "驮在肩上", "左腋下夹抱"
+\nA click: the next way of carrying them (the same as /slappy cpose with them targeted). Right-click: pick one.	\n左键：切换到下一种抱法（等同于选中对方后 /slappy cpose）。右键：挑一种抱法。
+ImGui.TextUnformatted("to");	ImGui.TextUnformatted("到");
+{ "私处", "臀部", "口部", "左手", "右手", "Titjob" };	{ "私处", "臀部", "口部", "左手", "右手", "乳交" };
+(DpsTits, "T", "Titjob")	(DpsTits, "T", "胸部")
+if(TextTile($"{(bottom ? "r" : "g")}{which}", DpsWindowSpots[which], tile, tileHeight, lit, bottom ? DpsPinkLit : AmberLit)) plugin.DpsCommand(which, bottom);	if(TextTile($"{(bottom ? "r" : "g")}{which}", which == DpsTits ? "胸部" : DpsWindowSpots[which], tile, tileHeight, lit, bottom ? DpsPinkLit : AmberLit)) plugin.DpsCommand(which, bottom);
+BindPopup($"{(bottom ? "r" : "g")}{which}", DpsWindowSpots[which], 0, DpsCommandText(which, bottom));	BindPopup($"{(bottom ? "r" : "g")}{which}", which == DpsTits ? "胸部" : DpsWindowSpots[which], 0, DpsCommandText(which, bottom));
+new("Hair", ZoneKind.Hair,	new("头发", ZoneKind.Hair,
+ImGui.Checkbox("Hair", ref config.Hair)	ImGui.Checkbox("头发", ref config.Hair)
+"[Slappy & Grabby] /slappy - settings. /slappy leash [type] - a leash in your hands. /slappy leashes - who's on them. /slappy phone - the phone. /slappy cpose - the leash pose, or (holding hands / carrying) the next way of it. /slappy carry - pick your target up (a pair, or an NPC; up to 4), on them again: put down. /slappy carries - who you carry. /slappy kiss target - a short kiss on your target (a pair is asked first). /slappy hug - your arms round your target (again: let go). /slappy balloon - your target goes on your retractable leash and floats above your hand like a balloon (again: back down; no target: everyone on your leash). /slappy sync (or animsync) - everyone in a DPS around you: their animations started over together. /slappy intro - the introduction again. /slappy gpose - the GPose window (your GPose target grabs and kisses; export the pose for Brio). /slappy handhold (or hold) - as the hold hands key on toggle: your target's hand taken, again on them: let go. /slappy yank - yank your leash. /slappy stop (or letgo) - let go of everything. /slappy unleash - slip off a pair's leash. /slappy redress - back on, what the undress key took off. /slappy dangle - loose limbs on yourself. /slappy dress target - asks your target (a pair) to get dressed again. /slappy top <pussy | butthole | mouth> - DPS: yours into your target's (a pair); /slappy bot <...> - theirs into yours. /slappy dps - its settings (and, in GPose, who gives and receives). /slappy fight - invites your target (a pair) to a fight; /slappy fight leave - out of it. /slappy on / off / toggle - the whole plugin on or off. /slappy toys on / off - your toys (Intiface Central - the settings' Toys tab); /slappy toys stop - every toy stops at once, toys off. /slappy debug - logging for a bug report."	"[Slappy & Grabby] /slappy —— 设置窗口。/slappy leash [类型] —— 手里拿一条锁链。/slappy leashes —— 谁正被牵着。/slappy phone —— 手机。/slappy cpose —— 锁链姿势，或（牵手 / 抱起时）换下一种方式。/slappy carry —— 抱起你的目标（配对对象或 NPC；最多 4 个），再点他一次：放下。/slappy carries —— 你正抱着谁。/slappy kiss 目标 —— 在目标脸上轻轻一吻（会先征求配对对象同意）。/slappy hug —— 用双臂抱住目标（再次输入：松开）。/slappy balloon —— 你的目标挂上可伸缩的锁链，像气球一样飘在你手上方（再次输入：落回来；没选目标：你锁链上的所有人）。/slappy sync（或 animsync）—— 让你周围 DPS 里的所有人动画一起重新开始。/slappy intro —— 再次播放介绍。/slappy gpose —— GPose 窗口（你的 GPose 目标会抓取并亲吻；可把姿势导出给 Brio）。/slappy handhold（或 hold）—— 等同牵手键的开关模式：牵住目标的手，再点他一次：松开。/slappy yank —— 拽一下你的锁链。/slappy stop（或 letgo）—— 松开一切。/slappy unleash —— 从配对对象的锁链上滑脱。/slappy redress —— 把脱衣键脱下的穿回去。/slappy dangle —— 让自己四肢松垮。/slappy dress 目标 —— 请求你的目标（配对对象）重新穿好。/slappy top <pussy | butthole | mouth> —— DPS：你的进入目标的（需为配对对象）；/slappy bot <...> —— 对方的进入你的。/slappy dps —— DPS 的设置（在 GPose 里还能设置谁给谁）。/slappy fight —— 邀请你的目标（配对对象）对打；/slappy fight leave —— 退出对打。/slappy on / off / toggle —— 整个插件的开关。/slappy toys on / off —— 你的玩具（Intiface Central —— 设置的玩具标签页）；/slappy toys stop —— 所有玩具立刻停下并关闭。/slappy debug —— 记录日志以便反馈 bug。"
+Drag left or right - Shift: faster, Alt: finer.\nCtrl + click to type a number.	左右拖动 —— Shift：更快，Alt：更精细。\nCtrl + 点击可输入数值。
+[Slappy & Grabby] invited {NameOf(who)} to {(fightGroup.Count > 0 ? "the" : "a")}对打。	[Slappy & Grabby] 已邀请 {NameOf(who)} 加入{(fightGroup.Count > 0 ? "这场" : "一场")}对打。
+[Slappy & Grabby] hole preset \"{presets[i].Name}\" loaded{(target != mainConfig ? $" for {GposeActorName(gposeEditing)}" : string.Empty)}.	[Slappy & Grabby] 洞预设 \"{presets[i].Name}\" 已载入{(target != mainConfig ? $" 给 {GposeActorName(gposeEditing)}" : string.Empty)}。
+[Slappy & Grabby] {by}'s {UndressName(slot)} came off - target it and /slappy redress puts it back.	[Slappy & Grabby] {by} 的 {UndressName(slot)} 已脱下 —— 选中它并用 /slappy redress 可穿回去。
+[Slappy & Grabby] another plugin took over {string.Join(", ", takenOver.Distinct())} - what came off there stays off until you set it back in Penumbra.	[Slappy & Grabby] 另一个插件接管了 {string.Join(", ", takenOver.Distinct())} —— 那里脱掉的会保持脱掉，直到你在 Penumbra 里设回去。
+[Slappy & Grabby] {found.Count} skeletons counted - the most bones: {found.FirstOrDefault().Bones}. Minions with the most: {string.Join(", ", minionsOnly)}. The list: skeleton_bones.txt in the plugin's folder.	[Slappy & Grabby] 共数到 {found.Count} 个骨架 —— 骨骼最多：{found.FirstOrDefault().Bones}。宠物里最多：{string.Join(", ", minionsOnly)}。清单见插件文件夹下的 skeleton_bones.txt。
+"stopped.");	"已停止。");
+你的面部位置（「How far out」使它指向哪里，以及屏幕朝哪边）。	你的面部位置（「伸出的距离」使它指向哪里，以及屏幕朝哪边）。
+"Game file: "	"游戏文件："
+"Playing: "	"正在播放："
+"the game's own"	"游戏自带"

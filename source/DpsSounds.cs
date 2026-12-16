@@ -1,0 +1,108 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Dalamud.Bindings.ImGui;
+
+namespace GrabbySlappy;
+
+// The DPS's own sounds beyond the impacts and moans: a hand stroking a shaft, a shaft between breasts, wet squelches in a
+// hole (more of them, louder, the wetter it's got), throbs as it comes, and a heartbeat - in your ears only - through the
+// climax you start. Heard close up only (4 m from the camera); each on its own tick and loudness (DPS settings, Sounds).
+public sealed partial class Plugin {
+    private const float DpsSoundFar = 5f;
+    private static readonly DemoSound DpsStrokeSound = new("res:dps_stroke", "抚摸", 1, DemoWhen.EveryStroke, DemoHands | DemoTits, DpsSoundFar);
+    private static readonly DemoSound DpsSquelchSound = new("res:dps_squelch", "Wet", 0, DemoWhen.PullBack, DemoHoles, DpsSoundFar);
+    private static readonly DemoSound DpsThrobSound = new("res:dps_throb", "Throbs", 2, DemoWhen.ClimaxThrob, DemoHoles | DemoTits | DemoHands | DemoMouth, DpsSoundFar);
+    private static readonly DemoSound DpsFingerSound = new("res:dps_finger", "手指动作", 3, DemoWhen.PushIn, DemoFingers, DpsSoundFar);
+    private static readonly DemoSound DpsHeartSound = new("res:dps_heart", "心跳", 2, DemoWhen.Heartbeat, 0, 30f);
+    private static readonly SoundDemoSet DpsSoundPick = new() { Variant = 0 };
+
+    // (each hole's wetness, 0..1: up with every stroke, more when it's come in - drying off over ten minutes)
+    private readonly Dictionary<(nint On, int Which), (float Wet, double At)> holeWet = new();
+    private const float WetPerStroke = 0.025f, WetPerThrob = 0.06f;
+    private const double WetDriesIn = 600;
+
+    private float HoleWetness((nint On, int Which) hole, double now, float add = 0f) {
+        var (wet, at) = holeWet.TryGetValue(hole, out var known) ? known : (0f, now);
+        wet = Math.Clamp(wet - (float)((now - at) / WetDriesIn) + add, 0f, 1f);
+        if(holeWet.Count > 32) holeWet.Clear();
+        holeWet[hole] = (wet, now);
+        return wet;
+    }
+
+    /// <summary>(UI) a hand fingering someone - yours, or on you.</summary>
+    internal bool FingeringAnyNow() {
+        foreach(var going in handDps.Values) if(going.Hold.Finger) return true;
+        return SelfActor() is { } me && FingeredNow(me.Address);
+    }
+
+    /// <summary>(Any thread) the DPS's own sounds for what just happened: as loud as set, heard close up.</summary>
+    private void DpsSoundEvent(DemoWhen when, int where, Vector3? at, float loud, int way, (nint On, int Which)? hole) {
+        var now = clock.Elapsed.TotalSeconds;
+        var stroke = when is DemoWhen.PushIn or DemoWhen.PullBack;
+        if(stroke && where == DemoHands && config.SndStrokeOn) DpsSoundPlay(DpsStrokeSound, at, config.SndStrokeVolume * loud, way, HeardWithin(mainConfig.SndStrokeFar, 8f));
+        if(stroke && where == DemoTits && config.SndTitsOn) DpsSoundPlay(DpsStrokeSound, at, config.SndTitsVolume * loud, way, mainConfig.SndTitsFar);
+        if(when == DemoWhen.PullBack && where == DemoHoles && hole is { } h) {
+            // (wetter: more often, and louder)
+            var wet = HoleWetness(h, now, WetPerStroke);
+            if(config.SndSquelchOn && random.NextSingle() < 0.35f + 0.65f * wet)
+                DpsSoundPlay(DpsSquelchSound, at, config.SndSquelchVolume * loud * (0.45f + 0.55f * wet), 0, HeardWithin(mainConfig.SndSquelchFar, 3f));
+        }
+        if(when == DemoWhen.ClimaxThrob) {
+            if(where == DemoHoles && hole is { } filled) HoleWetness(filled, now, WetPerThrob);
+            if(config.SndThrobOn) DpsSoundPlay(DpsThrobSound, at, config.SndThrobVolume * loud, 0, HeardWithin(mainConfig.SndThrobFar, 10f));
+        }
+        if(when == DemoWhen.PushIn && where == DemoFingers && config.SndFingerOn) DpsSoundPlay(DpsFingerSound, at, config.SndFingerVolume * loud, 0, HeardWithin(mainConfig.SndFingerFar, 5f));
+        if(when == DemoWhen.Heartbeat && config.SndHeartOn) DpsSoundPlay(DpsHeartSound, null, config.SndHeartVolume * loud, 0, 30f);
+    }
+
+    private void DpsSoundPlay(DemoSound sound, Vector3? at, float volume, int way, float far) {
+        if(volume <= 0.001f || DemoTake(sound, DpsSoundPick, 0.5f, way) is not { } clip) return;
+        demoQueue.Enqueue((clip, at, Math.Clamp(volume, 0f, 2f), HeardWithin(far, DpsSoundFar), config.RoomEcho));
+    }
+
+    /// <summary>A "heard within" distance as set - something wrong with it: as it comes.</summary>
+    private static float HeardWithin(float set, float otherwise) => float.IsFinite(set) && set >= 0.5f ? MathF.Min(set, 40f) : otherwise;
+
+    /// <summary>(DPS settings, Sounds) each one on or off, how loud - and how far off it's heard (yours alone).</summary>
+    internal bool DpsSoundSettings(Settings config, float scale, bool strokeNow = false, bool titsNow = false, bool holesNow = false, bool throbNow = false, bool heartNow = false, bool fingerNow = false) {
+        var changed = false;
+        var mine = mainConfig;
+        void Row(string label, string id, ref bool on, ref float volume, string tip, ref float far, float farOtherwise, bool lit, bool hasFar = true) {
+            changed |= ImGui.Checkbox($"##{id}on", ref on);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip(tip);
+            ImGui.SameLine();
+            if(!on) ImGui.BeginDisabled();
+            ImGui.SetNextItemWidth(120 * scale);
+            var percent = Math.Clamp(volume, 0f, 2f) * 100f;
+            if(ImGui.SliderFloat($"##{id}", ref percent, 0f, 200f, "%.0f%%")) { volume = percent / 100f; changed = true; }
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip(tip);
+            if(hasFar) {
+                ImGui.SameLine();
+                changed |= SoundFarSlider($"##{id}far", ref far, farOtherwise, scale, 90f);
+            }
+            ImGui.SameLine();
+            if(lit) ImGui.TextColored(OptionsWindow.SoundLit, label); else ImGui.TextUnformatted(label);
+            if(!on) ImGui.EndDisabled();
+        }
+        var none = 0f;
+        Row("抚摸", "sndstroke", ref config.SndStrokeOn, ref config.SndStrokeVolume, "一只手撸动柱体 —— 每一下，来回都算。", ref mine.SndStrokeFar, 8f, strokeNow);
+        Row("手指动作", "sndfinger", ref config.SndFingerOn, ref config.SndFingerVolume, "手指探入她体内 —— 每一下。", ref mine.SndFingerFar, 5f, fingerNow);
+        Row("乳交", "sndtits", ref config.SndTitsOn, ref config.SndTitsVolume, "柱体夹在双乳之间 —— 每一下，来回都算。", ref mine.SndTitsFar, 5f, titsNow);
+        Row("湿润孔穴", "sndsquelch", ref config.SndSquelchOn, ref config.SndSquelchVolume, "从孔穴中拔出时的噗嗤声 —— 越湿越响、越密。", ref mine.SndSquelchFar, 3f, holesNow);
+        Row("射精", "sndthrob", ref config.SndThrobOn, ref config.SndThrobVolume, "射精时的每一下搏动 —— 无论在孔穴、乳间、手中、嘴里，还是单独。", ref mine.SndThrobFar, 10f, throbNow);
+        Row("心跳", "sndheart", ref config.SndHeartOn, ref config.SndHeartVolume, "由你发起的高潮全程中你的心跳 —— 只有你能听见。", ref none, 0f, heartNow, false);
+        return changed;
+    }
+
+    /// <summary>A "heard within" slider: how far from the camera it's still heard - yours alone, never sent.</summary>
+    internal bool SoundFarSlider(string label, ref float far, float otherwise, float scale, float width = 140f) {
+        var changed = false;
+        ImGui.SetNextItemWidth(width * scale);
+        var metres = HeardWithin(far, otherwise);
+        if(ImGui.SliderFloat(label, ref metres, 0.5f, 40f, "%.1f m")) { far = metres; changed = true; }
+        if(ImGui.IsItemClicked(ImGuiMouseButton.Right)) { far = otherwise; changed = true; }
+        if(ImGui.IsItemHovered()) ImGui.SetTooltip($"在距相机这么远以内可听见 —— 只给你听。贴近时音量最大，随距离快速衰减，到了这个距离就没了。\n右键：{otherwise:0} 米。");
+        return changed;
+    }
+}

@@ -146,7 +146,7 @@ internal sealed class ToyLink : IDisposable {
                     if(devicesChanged) {
                         devicesChanged = false;
                         Devices = Snapshot(client);
-                        Status = $"Connected - {Devices.Length} toy{(Devices.Length == 1 ? "" : "s")}";
+                        Status = $"已连接 —— {Devices.Length} 个玩具";
                         resend = true;
                     }
                     float level;

@@ -16,7 +16,6 @@ public sealed partial class Plugin {
     private const float KeptShowWithin = 25f, KeptHideBeyond = 35f, KeptFloorCell = 4f;
     private const int KeptBlobsMost = 600, KeptStrandsMost = 120;
     // (each one's own: past these, their oldest let go - however much they come, it never piles up past it)
-    private const int KeptBlobsEach = 200, KeptStrandsEach = 24;
     // (someone's not in a DPS with you: seen only if you were this close as they came; gone after five minutes - or at
     // once, your character this far from it; each time they come again, what's left of theirs shrinks to a tenth)
     private const float ForeignSeen = 15f, ForeignGone = 25f;
@@ -86,8 +85,16 @@ public sealed partial class Plugin {
     private static bool KeptSlot(nint leashed) => leashed >= 20 && leashed <= 37;   // (the kept cum's - and the flood's, CumFlood.cs)
 
     /// <summary>The owner a body's kept by: the test copy one of its own, anyone else their game id.</summary>
-    private unsafe uint KeptOwnerOf(nint actor) =>
-        actor == 0 ? 0 : actor == testClone ? KeptCloneOwner : ((GameObjectStruct*)actor)->EntityId;
+    private unsafe uint KeptOwnerOf(nint actor) {
+        if(actor == 0) return 0;
+        if(actor == testClone) return KeptCloneOwner;
+        var id = ((GameObjectStruct*)actor)->EntityId;
+        // (a posed actor - GPose's, another plugin's: no game id of its own (all of them the same one) - by its place among
+        // the objects)
+        return id is 0 or 0xE0000000 ? KeptNoIdOwner | ((GameObjectStruct*)actor)->ObjectIndex : id;
+    }
+
+    private const uint KeptNoIdOwner = 0xF1000000;
 
     private KeptGroup KeptGroupFor(string key, uint owner, Vector3 anchor) {
         if(!keptGroups.TryGetValue(key, out var g)) keptGroups[key] = g = new KeptGroup { Owner = owner, Anchor = anchor, Born = clock.Elapsed.TotalSeconds };
@@ -102,19 +109,7 @@ public sealed partial class Plugin {
         if(item is KeptBlob kb) { if(foreignShooters.Contains(kb.Shooter)) kb.ExpireAt = now + ForeignLasts; }
         else if(item is KeptStrand ks) { if(foreignShooters.Contains(ks.Shooter)) ks.ExpireAt = now + ForeignLasts; }
         keptOrder.Add((key, item));
-        // (each one's own most: their oldest let go)
-        var shooter = item is KeptBlob b0 ? b0.Shooter : ((KeptStrand)item).Shooter;
-        var isBlob = item is KeptBlob;
-        var mineCount = 0;
-        foreach(var (_, it) in keptOrder) if(isBlob ? it is KeptBlob x && x.Shooter == shooter : it is KeptStrand y && y.Shooter == shooter) mineCount++;
-        var most = isBlob ? KeptBlobsEach : KeptStrandsEach;
-        while(mineCount > most) {
-            var i = keptOrder.FindIndex(e => isBlob ? e.Item is KeptBlob x && x.Shooter == shooter : e.Item is KeptStrand y && y.Shooter == shooter);
-            if(i < 0) break;
-            RemoveKeptAt(i);
-            mineCount--;
-        }
-        // (past the most: the oldest let go)
+        // (no most of anyone's own: one for all of it - past that, the oldest let go, whoever's it is)
         var blobs = 0; var strands = 0;
         foreach(var (_, it) in keptOrder) if(it is KeptBlob) blobs++; else strands++;
         while((blobs > KeptBlobsMost || strands > KeptStrandsMost) && keptOrder.Count > 0) {
@@ -246,7 +241,12 @@ public sealed partial class Plugin {
         var found = new Dictionary<uint, nint>();
         foreach(var id in wanted) if(id == KeptCloneOwner && testClone != 0) found[id] = testClone;
         foreach(var obj in Objects) {
-            if(obj.EntityId == 0 || obj.EntityId == 0xE0000000) continue;
+            if(obj.EntityId == 0 || obj.EntityId == 0xE0000000) {
+                // (no game id: looked for by its place among the objects)
+                var byPlace = KeptNoIdOwner | obj.ObjectIndex;
+                if(obj.Address != testClone && Array.IndexOf(wanted, byPlace) >= 0 && !found.ContainsKey(byPlace)) found[byPlace] = obj.Address;
+                continue;
+            }
             if(Array.IndexOf(wanted, obj.EntityId) >= 0 && !found.ContainsKey(obj.EntityId)) found[obj.EntityId] = obj.Address;
         }
         foreach(var address in found.Values) RequestSkin(address);
@@ -254,8 +254,15 @@ public sealed partial class Plugin {
     }
 
     /// <summary>(The bone update, after the climax) the kept cum drawn: the groups near the camera each given stand-ins.</summary>
+    private bool cumWasOn = true;
+    /// <summary>Cum shown at all (DPS > Cum, on unless turned off) - yours, the settings' own.</summary>
+    private bool CumOn => mainConfig.CumOn;
+
     private unsafe void ApplyKeptCum() {
         var territory = Client.TerritoryType;
+        // (cum turned off: all of it gone at once - what's flying too)
+        if(cumWasOn && !CumOn) keptClearAsked = true;
+        cumWasOn = CumOn;
         if(keptClearAsked || territory != keptTerritory || !config.Enabled) {
             keptClearAsked = false;
             ClearCumEyes();

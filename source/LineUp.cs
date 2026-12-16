@@ -30,7 +30,7 @@ public sealed partial class Plugin {
     }
 
     private LineUpJob? lineUp;
-    private (nint Partner, int Which, bool Bottom)? linedUpFor;   // (the offset in place for this DPS - gone when it ends)
+    private (nint Partner, int Which, bool Bottom)? linedUpFor;   // (the offset in place for this DPS - left as it is when it ends)
     private bool lineUpHeelsMissingSaid;
     // (what the render hook saw last: your bone and theirs, and which way each faces)
     private readonly object lineUpGate = new();
@@ -39,34 +39,70 @@ public sealed partial class Plugin {
     private readonly HashSet<nint> lineUpFrozenActors = new();       // (whose they are - let go of once it's over)
 
     // (a DPS with you that's just kicked in: both your animations started over together, on your screen - theirs does the same)
-    private readonly HashSet<(nint From, nint On)> dpsWereOn = new();
+    // (each DPS pair, when last seen: gone a moment - redrawn, a frame unresolved - isn't new when it's back)
+    private readonly Dictionary<(nint From, nint On), double> dpsWereOn = new();
+    // (each one in a DPS: their model, last seen - a new one is a redraw (Mare, Glamourer: on your screen only), their
+    // animation started again with it; their chain started over together a moment later, once it's drawn)
+    private readonly Dictionary<nint, (nint Draw, double Seen)> dpsDraws = new();
+    private readonly Dictionary<nint, double> dpsRedrawSyncAt = new();
     private readonly System.Collections.Concurrent.ConcurrentQueue<(nint A, nint B)> animSyncs = new();
 
+    // Every DPS chain on your screen kept in step: a chain started, someone new in it, or one come into view - all of it
+    // (only that chain: any other going near it left as it is) started over together. A pair switching spot isn't new.
     private void WatchDpsStarts() {
         var me = SelfActor()?.Address ?? 0;
-        // (by the two of them, whichever spot: switched to another spot - not started over)
+        // (by the two of them, whichever spot)
         var now = new HashSet<(nint, nint)>();
+        var fresh = new List<nint>();
+        var at = clock.Elapsed.TotalSeconds;
         foreach(var (from, on, which, _) in dpsNow) {
-            if(me == 0 || (from != me && on != me)) continue;
             if(!now.Add((from, on))) continue;
-            if(dpsWereOn.Contains((from, on))) continue;
-            // (a GPose pair another plugin put there - IPC: its timing is that plugin's, not started over here)
-            if(lineUp == null && config.AutoAlign && !dpsPoseByIpc.Contains((from, on))) {
-                // (you and everyone in a DPS with you started over together - nobody else's)
-                // (you in a pair the other plugin put there too: your timing is its, so only the new partner starts over)
-                if(!dpsPoseByIpc.Any(k => k.Giver == me || k.Receiver == me)) animSyncs.Enqueue((me, 0));
-                foreach(var (a, b, _, _) in dpsNow) {
-                    if(dpsPoseByIpc.Contains((a, b))) continue;   // (nor the other plugin's partners)
-                    if(a == me && b != me) animSyncs.Enqueue((b, 0));
-                    else if(b == me && a != me) animSyncs.Enqueue((a, 0));
-                }
-            }
+            var seen = dpsWereOn.TryGetValue((from, on), out var last) && at - last < 2;
+            dpsWereOn[(from, on)] = at;
+            if(seen) continue;
+            fresh.Add(from);
             // (theirs into your mouth, just started: your target dropped - your head stays as the animation has it)
             if(which == 2 && on == me && Objects.LocalPlayer?.Address == me) Targets.Target = null;
         }
-        dpsWereOn.Clear();
-        dpsWereOn.UnionWith(now);
+        foreach(var gone in dpsWereOn.Where(e => at - e.Value >= 2).Select(e => e.Key).ToList()) dpsWereOn.Remove(gone);
+        // (redrawn: their chain started over half a second on - the new model playing by then)
+        foreach(var (from, on) in now)
+            foreach(var actor in new[] { from, on }) {
+                var draw = DrawOf(actor);
+                if(draw == 0) continue;   // (mid redraw: the old one kept till the new one's there)
+                if(dpsDraws.TryGetValue(actor, out var was) && was.Draw != draw && at - was.Seen < 2) {
+                    dpsRedrawSyncAt[actor] = at + 0.5;
+                    if(LoggingOn) Log.Warning($"[animsync] {NameOf(actor)} redrawn - their DPS chain started over in a moment");
+                }
+                dpsDraws[actor] = (draw, at);
+            }
+        foreach(var actor in dpsRedrawSyncAt.Where(e => at >= e.Value).Select(e => e.Key).ToList()) {
+            dpsRedrawSyncAt.Remove(actor);
+            if(ObjectAlive(actor)) fresh.Add(actor);
+        }
+        foreach(var gone in dpsDraws.Where(e => at - e.Value.Seen >= 2).Select(e => e.Key).ToList()) dpsDraws.Remove(gone);
+        if(fresh.Count == 0 || lineUp != null || !config.AutoAlign) return;
+        // (a chain the climax sequence is playing: left to it)
+        var sequenced = SequenceOn ? new HashSet<nint>(TimelineGroup(SequenceLead())) : null;
+        var synced = new HashSet<nint>();
+        foreach(var start in fresh) {
+            if(synced.Contains(start)) continue;
+            var chain = DpsChainOf(start, withSelf: true);
+            if(sequenced != null && chain.Exists(sequenced.Contains)) { synced.UnionWith(chain); continue; }
+            // (a GPose pair another plugin put there - IPC: its timing is that plugin's, not started over here)
+            var started = 0;
+            foreach(var actor in chain) {
+                if(!synced.Add(actor)) continue;
+                if(dpsPoseByIpc.Any(k => k.Giver == actor || k.Receiver == actor)) continue;
+                animSyncs.Enqueue((actor, 0));
+                started++;
+            }
+            if(LoggingOn && started > 0) Log.Warning($"[animsync] a DPS chain of {chain.Count} started over together");
+        }
     }
+
+    /// <summary>Their model drawn now (0: none).</summary>
+    private static unsafe nint DrawOf(nint actor) => actor == 0 ? 0 : (nint)((FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject*)actor)->DrawObject;
 
     /// <summary>(/slappy sync) everyone in a DPS around you: their animations started over together - on your screen.</summary>
     internal void AnimSyncCommand() {
@@ -94,7 +130,7 @@ public sealed partial class Plugin {
     private static readonly string[] LineUpLips = { "j_f_ulip_01_l", "j_f_ulip_01_r", "j_f_dlip_01_l", "j_f_dlip_01_r" };
 
     private static string[] LineUpShaft(int which) => new[] { which == 2 ? "iv_ochinko_f" : "iv_ochinko_d" };
-    private static string[] LineUpHole(int which) => which switch { 0 => new[] { "iv_omanko" }, 1 => new[] { "iv_koumon" }, _ => LineUpLips };
+    private static string[] LineUpHole(int which) => which switch { 0 => new[] { "iv_omanko" }, 1 => new[] { "iv_koumon" }, DpsTits => new[] { "j_mune_l", "j_mune_r" }, _ => LineUpLips };
 
     internal bool LineUpBusy => lineUp != null;
     internal bool LineUpFor(nint actor) => lineUp is { } job && (actor == job.Partner || actor == (Objects.LocalPlayer?.Address ?? 0));
@@ -114,7 +150,9 @@ public sealed partial class Plugin {
         var me = Objects.LocalPlayer?.Address ?? 0;
         var another = false;
         foreach(var (from, on, _, _) in dpsNow) if((from == me && on != who) || (on == me && from != who)) { another = true; break; }
-        if(!config.AutoAlign || another || DpsHand(which)) {   // (a hand: the arm reaches it - nothing to line up)
+        // (a hand: the arm reaches it - nothing to line up; the mouth, the breasts: the body goes to it itself - the head
+        // leans in, you crouch to it - so neither's moved)
+        if(!config.AutoAlign || another || DpsHand(which) || which == 2 || which == DpsTits) {
             if(which == 2 && bottom) Targets.Target = null;
             DpsBegin(who, ident, which, bottom);
             return;
@@ -145,9 +183,43 @@ public sealed partial class Plugin {
     }
 
     private void ResetLineUpOffset() {
+        alignBase = null;
+        alignNudgeOwn = false;
         if(linedUpFor == null) return;
         linedUpFor = null;
         Heels(HeelsReset);
+    }
+
+    // The DPS window's align drawer (DpsWindows.cs): your own nudge on top of where the line-up put you - moved and
+    // turned by SimpleHeels as the line-up does. Each line-up starts it at none.
+    private (Vector3 Auto, float Rotation)? alignBase;   // (where the line-up put you - none: not lined up now)
+    internal Vector3 alignNudge;                          // (cm: +X your left, +Y up, +Z forward)
+    internal float alignNudgeTurn;                        // (degrees)
+    internal bool alignDrawerOpen;
+    private bool alignNudgeOwn;   // (a nudge put on with no line-up under it - auto align off: taken off again as the DPS ends)
+    private bool alignInDpsWas;
+    // (usable in any DPS of yours: on top of the line-up's offset - or, none, from where you stand)
+    internal bool AlignNudgeReady => lineUp == null && (linedUpFor != null || myDps.Count > 0);
+
+    /// <summary>The nudge as set now, on top of the line-up's offset (none: from nothing).</summary>
+    internal void AlignNudgeApply() {
+        if(!AlignNudgeReady) return;
+        (Vector3 Auto, float Rotation) b = linedUpFor != null && alignBase is { } lined ? lined : (Vector3.Zero, 0f);
+        if(linedUpFor == null) alignNudgeOwn = alignNudge != Vector3.Zero || MathF.Abs(alignNudgeTurn) > 0.001f;
+        Heels(alignNudgeOwn || linedUpFor != null ? HeelsSet(b.Auto + alignNudge / 100f, WrapDegrees(b.Rotation + alignNudgeTurn)) : HeelsReset);
+    }
+
+    /// <summary>(Every frame) a DPS of yours begun: the nudge from none; all over: the nudge forgotten (you stay where you are).</summary>
+    private void WatchAlignNudge() {
+        var inDps = myDps.Count > 0 || lineUp != null;
+        if(inDps && !alignInDpsWas && linedUpFor == null) { alignNudge = Vector3.Zero; alignNudgeTurn = 0f; }
+        if(!inDps && alignInDpsWas) {
+            alignNudgeOwn = false;
+            alignNudge = Vector3.Zero;
+            alignNudgeTurn = 0f;
+            alignDrawerOpen = false;
+        }
+        alignInDpsWas = inDps;
     }
 
     /// <summary>(The render hook, before anything of ours) the two held at their first frame - and their bones read.</summary>
@@ -252,8 +324,13 @@ public sealed partial class Plugin {
     private void UpdateLineUp() {
         // (the DPS it was for: over - the offset goes)
         WatchDpsStarts();
-        if(lineUp == null && linedUpFor is { } done && !myDps.Any(m => m.Target == done.Partner && m.Hole == done.Which && m.Bottom == done.Bottom))
-            ResetLineUpOffset();
+        WatchAlignNudge();
+        // (the DPS it was for, over: you stay where it put you - the offset's left as it is, only no longer ours to nudge)
+        if(lineUp == null && linedUpFor is { } done && !myDps.Any(m => m.Target == done.Partner && m.Hole == done.Which && m.Bottom == done.Bottom)) {
+            linedUpFor = null;
+            alignBase = null;
+            alignNudgeOwn = false;
+        }
         if(lineUp is not { } job) return;
         var me = Objects.LocalPlayer;
         if(me == null || !ObjectAlive(job.Partner) || Client.IsGPosing || NoFollowHere) { Fail("对方不见了。"); return; }
@@ -265,7 +342,8 @@ public sealed partial class Plugin {
         if(!job.Zeroed) { job.Zeroed = true; job.ReadyFrame = seen.Frame + LineUpSettleFrames; return; }
 
         var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, seen.TheirYaw);
-        var target = job.Which != 2 ? seen.To
+        var target = job.Which == DpsTits ? (job.Bottom ? seen.To + Vector3.Transform(TitsData.LineUpOffset, turn) : seen.To - Vector3.Transform(TitsData.LineUpOffset, turn))
+            : job.Which != 2 ? seen.To
             : job.Bottom ? seen.To + Vector3.Transform(LineUpMouthOffset, turn)    // (your lips: by their tip)
             : seen.To - Vector3.Transform(LineUpMouthOffset, turn);               // (your tip: by their lips)
         var rotationError = AngleDelta(seen.TheirYaw, seen.MyYaw) * 180f / MathF.PI;
@@ -329,6 +407,11 @@ public sealed partial class Plugin {
             lineUp = null;
             Heels(HeelsSet(j.Auto, j.AutoRotation));
             linedUpFor = (j.Partner, j.Which, j.Bottom);
+            // (lined up: the drawer out to set it just so - a fresh nudge)
+            alignBase = (j.Auto, j.AutoRotation);
+            alignNudge = Vector3.Zero;
+            alignNudgeTurn = 0f;
+            alignDrawerOpen = true;
             if(LoggingOn) Log.Debug($"[lineup] done: offset {j.Auto} rotate {j.AutoRotation:0.00} in {j.Passes} passes");
             DpsBegin(j.Partner, j.Ident, j.Which, j.Bottom);
         }

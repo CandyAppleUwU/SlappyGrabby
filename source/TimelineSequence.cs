@@ -45,12 +45,20 @@ public sealed partial class Plugin {
     private readonly double[] seqThrobs = { 0.15, 0.85, 1.6, 2.4, 3.3, 4.3 };
 
     internal bool SequenceOn => seqAt >= 0;
+    // (watching: a DPS near you that you're not in - a pair in it pressed the heart. Played here as they play it - its
+    // speeding up, held deep and pumping - nobody here coming with it: theirs come from their own plugins)
+    private nint seqLead;
+    private bool SequenceWatching => seqLead != 0;
+    /// <summary>Whose chain the sequence plays: theirs you're watching - else yours (or your timeline target's).</summary>
+    private nint SequenceLead() => seqLead != 0 ? seqLead : TimelineWho();
     internal string SequencePartName => seqPart >= 0 && seqPart < TestSequence.Length ? TestSequence[seqPart].Name : string.Empty;
 
-    internal void SequenceStart() {
+    internal void SequenceStart(nint watch = 0) {
         if(SequenceOn) SequenceStop();
+        seqLead = watch;
+        if(watch == 0) CountClimax();   // (the big heart's climax - yours, or a pair's press: one for the stats)
         if(TimelinePausedNow) TimelinePause(false);
-        seqBase = SequenceBase();
+        seqBase = watch == 0 ? SequenceBase() : WatchedSpeed(watch);
         seqAt = clock.Elapsed.TotalSeconds;
         seqPart = -1;
         seqSpeeds.Clear();
@@ -67,7 +75,8 @@ public sealed partial class Plugin {
         moanPaced.Clear();
         // (each played on at its own speed again - only what's still playing)
         var live = new HashSet<nint>();
-        foreach(var actor in TimelineGroup(TimelineWho())) live.UnionWith(AnimationControls(actor));
+        foreach(var actor in TimelineGroup(SequenceLead())) live.UnionWith(AnimationControls(actor));
+        seqLead = 0;
         foreach(var (pointer, speed) in seqSpeeds)
             if(live.Contains(pointer)) ((hkaDefaultAnimationControl*)pointer)->PlaybackSpeed = speed;
         seqSpeeds.Clear();
@@ -111,8 +120,8 @@ public sealed partial class Plugin {
     /// <summary>(Every frame, UI) the sequence a frame on: the speed set - or, held, the frame.</summary>
     private unsafe void UpdateSequence() {
         if(!SequenceOn) return;
-        var who = TimelineWho();
-        if(who == 0 || TimelineBase(who, out var time, out var length) == null || length <= 0) { SequenceStop(); return; }
+        var who = SequenceLead();
+        if(who == 0 || (SequenceWatching && !ObjectAlive(who)) || TimelineBase(who, out var time, out var length) == null || length <= 0) { SequenceStop(); return; }
         var now = clock.Elapsed.TotalSeconds;
         var t = now - seqAt;
         // which part
@@ -155,13 +164,19 @@ public sealed partial class Plugin {
                     seqCameAt = now; seqBeatTaker = 0; seqBeatGiver = 0;
                     seqGiver = seqTaker = 0;
                     var me0 = SelfActor()?.Address ?? 0;
-                    foreach(var (from, on, _, _) in dpsNow) if(from == me0 || on == me0 || (testClone != 0 && (from == testClone || on == testClone))) { seqGiver = from; seqTaker = on; break; }
+                    // (a mouth on her pussy: the licker's the one giving it, she's taking it)
+                    foreach(var (from, on, which, _) in dpsNow) if(from == me0 || on == me0 || (testClone != 0 && (from == testClone || on == testClone))) { (seqGiver, seqTaker) = OralLicked(from, on, which) || HandFingers(from, on, which) ? (on, from) : (from, on); break; }
                     // (the climax with it: the shots if it's yours going in, the spasms if it's in you)
+                    if(SequenceWatching) {   // (watched: the giver and taker of theirs - nobody here comes)
+                        foreach(var (from, on, which, _) in dpsNow) if(from == who || on == who) { (seqGiver, seqTaker) = OralLicked(from, on, which) || HandFingers(from, on, which) ? (on, from) : (from, on); break; }
+                        goto held;
+                    }
                     var me = SelfActor()?.Address ?? 0;
                     var giving = false; var givingInHole = false; var taking = false;
                     foreach(var (from, on, which, _) in dpsNow) {
-                        if(from == me) { giving = true; if(!DpsHand(which)) givingInHole = true; }
-                        if(on == me && !DpsHand(which)) taking = true;
+                        if(OralLicked(from, on, which)) { if(from == me) taking = true; continue; }   // (licked: you take it; licking: nothing of yours in anything)
+                        if(from == me) { giving = true; if(!DpsHand(which) && which != DpsTits) givingInHole = true; }   // (between the breasts: out in the open, as in a hand)
+                        if(on == me && !DpsHand(which) && which != DpsTits) taking = true;
                     }
                     // (yours in a hole: it throbs, and it stays in there - nothing shot out; in a hand: it shoots; taking
                     // it with one of your own: you shoot, from the moment you come)
@@ -169,9 +184,16 @@ public sealed partial class Plugin {
                     if(taking || FingeredNow(me)) ReceiverClimaxStart();   // (fingered: your body comes - nothing shot)
                     if(taking && !giving && MeHasPenis) ClimaxStart();
                     // (your copy - it has no plugin of its own: it comes here too - in a hole, throbbing; in a hand, shooting)
+                    // (no penis on it - fingered, licked: nothing shot - its body comes, as yours would)
                     if(testClone != 0)
-                        foreach(var (from, on, which, _) in dpsNow)
-                            if(from == testClone && (on == me || on == testClone)) { OtherClimaxStart(testClone, !DpsHand(which)); break; }
+                        foreach(var (from, on, which, _) in dpsNow) {
+                            if(from != testClone || (on != me && on != testClone)) continue;
+                            if(OralLicked(from, on, which) || HandFingers(from, on, which)) OtherReceiverStart(testClone);
+                            if(!OralLicked(from, on, which) && Fingered(testClone) != true) OtherClimaxStart(testClone, !DpsHand(which) && which != DpsTits);
+                            break;
+                        }
+                    GposeGroupClimax(me);   // (GPose: the posed actors come too)
+                    held: ;
                 }
             }
         }
@@ -180,10 +202,17 @@ public sealed partial class Plugin {
             // (from the DPS speed it was going at: never slower than that on the way up; resting slower than it, and
             // back at it to it)
             var rest = MathF.Min(0.75f, seqBase);
+            // (already going faster than usual: it still builds from there - less the faster it was: 100% up to 185%,
+            // 200% to about 265%, 300% to about 350%, 400% to 430%)
+            float Climb(float at) {
+                if(seqBase <= 1f) return MathF.Max(at, seqBase);
+                var extra = 0.85f - 0.55f * Math.Clamp((seqBase - 1f) / 3f, 0f, 1f);
+                return seqBase + extra * Math.Clamp((at - 1f) / 0.85f, 0f, 1f);
+            }
             var (from, to) = p.Name switch {
                 "Rest" => (rest, rest),
                 "继续" => (rest, seqBase),
-                _ => (MathF.Max(p.From, seqBase), MathF.Max(p.To, seqBase)),
+                _ => (Climb(p.From), Climb(p.To)),
             };
             var speed = from + (to - from) * (ease * ease * (3 - 2 * ease));
             foreach(var pointer in controls) {
@@ -264,7 +293,7 @@ public sealed partial class Plugin {
             if(ImGui.Button("停止序列")) SequenceStop();
             ImGui.SameLine();
             var total = 0.0; foreach(var part in TestSequence) total += part.Length;
-            ImGui.TextUnformatted($"{SequencePartName}   ({clock.Elapsed.TotalSeconds - seqAt:0.0} / {total:0} s)");
+            ImGui.TextUnformatted($"{SequencePartName}   （{clock.Elapsed.TotalSeconds - seqAt:0.0} / {total:0} 秒）");
         } else {
             if(ImGui.Button("播放测试序列")) SequenceStart();
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("这个循环的其他速度：慢、渐强、猛、爆发、全力——深埋至高潮、休息、再来。");

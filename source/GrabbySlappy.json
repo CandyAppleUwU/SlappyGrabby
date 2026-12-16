@@ -2,7 +2,7 @@
   "Author": "CandyApple",
   "Name": "Slappy & Grabby",
   "InternalName": "GrabbySlappy",
-  "AssemblyVersion": "0.1.1190",
+  "AssemblyVersion": "0.1.1385",
   "Description": "仅限 18+。\n\n按住抓取键（Alt）点击角色的身体：轻点是拍打，按住则抓住并拉拽 —— 你的角色会伸出手，松手时一切都会弹回去。\n\n- 双手抓取（Ctrl）：同时抓两侧臀肉或两侧胸部。\n- 手部锁定（L）：松开鼠标后手仍保持抓握。\n- 上下镜像（.）：双手抓取时一侧向上、另一侧向下。\n- 牵着某人走开：对方会跟着你走，NPC 同样有效。\n- 锁链（/slappy leash）：锁链、链条、伸缩牵引绳、手铐等等 —— 可对 NPC、你自己的宠物，或接受邀请的配对对象使用。\n\n同步：用同步码与朋友配对，就能看到彼此的抓取与锁链。牵手时你们真的会一起走 —— 最后动的那个人领路。牵手或被上锁链之前会先询问配对对象，除非你选择始终允许。\n\n设置：/slappy",
   "ApplicableVersion": "any",
   "Tags": [

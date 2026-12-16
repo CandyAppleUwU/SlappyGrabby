@@ -144,10 +144,10 @@ public sealed partial class Plugin {
         }
         ImGui.Spacing();
         ImGui.TextDisabled("混响");
-        Slide("Amount##sfx", ref config.SfxReverb, 0f, 1.5f, "%.2f");
+        Slide("强度##sfx", ref config.SfxReverb, 0f, 1.5f, "%.2f");
         Slide("空间大小##sfx", ref config.SfxRoom, 0f, 1f, "%.2f");
         Slide("阻尼（尾音更闷）##sfx", ref config.SfxDamp, 0f, 1f, "%.2f");
-        Slide("Width##sfx", ref config.SfxWidth, 0f, 1f, "%.2f");
+        Slide("宽度##sfx", ref config.SfxWidth, 0f, 1f, "%.2f");
         Slide("预延迟（毫秒）##sfx", ref config.SfxPreDelayMs, 0f, 100f, "%.0f");
         Slide("远处混响更多（x）##sfx", ref config.SfxFarReverb, 0f, 3f, "%.2f");
         ImGui.Spacing();

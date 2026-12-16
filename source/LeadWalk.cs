@@ -190,7 +190,7 @@ public sealed partial class Plugin {
             if(h is { Releasing: false } && ZoneDef.All[h.Zone].Kind == ZoneKind.Hand && h.Actor != self.Address) holding.Add(h.Actor);
         foreach(var p in parkedHands) if(p != null && p.Actor != self.Address) holding.Add(p.Actor);   // (a hand put aside for a grab: still walking together)
         // (free mode: nobody on a leash is led - they go their own way, as you do)
-        if(!LeashFree) foreach(var line in leashLines) if(!IsCompanion(line.Actor)) holding.Add(LedKey(line.Actor));   // (a minion on the leash goes its own way)
+        foreach(var line in leashLines) if(!FreeFor(line) && !IsCompanion(line.Actor)) holding.Add(LedKey(line.Actor));   // (a minion on the leash goes its own way)
         // (the pair you carry: at your feet, wherever you go - Carry.cs)
         CarryLed(holding);
         // a synced pair: led by you only while you lead (whoever pressed a movement key last - LeadSwap.cs) - following
@@ -227,11 +227,15 @@ public sealed partial class Plugin {
             // (both hands picked just now - the window, /slappy cpose: face to face at once, standing too)
             var bothHeld = HoldsBoth(self.Address, who) || HoldsBoth(who, self.Address);
             if(!bothHeld) bothFaceNow.Remove(who);
-            var faceToFace = !onLeash && (carriedNow || (bothHeld && (moving || bothFaceNow.Contains(who) || (led.TryGetValue(who, out var already) && already.FaceToFace))));
+            // (the further ways - by the neck, round the neck, on the shoulders - HoldPoses.cs: in place at once)
+            var exactKind = !onLeash && !carriedNow && HoldKindFor(self.Address, who, bothHeld) is var ek && ek >= 0 && HoldKinds[ek].Exact ? ek : -1;
+            var faceToFace = !onLeash && (carriedNow || (bothHeld && (exactKind >= 0 || moving || bothFaceNow.Contains(who) || (led.TryGetValue(who, out var already) && already.FaceToFace))));
             // an arm round each other (/slappy cpose - HoldPoses.cs): right at your side, standing too - no trailing, no
             // drag, no falling back and catching up (the walking sliders are for a hand held at arm's length)
             var tight = !onLeash && !faceToFace && natural < float.MaxValue && !FacingPair(self.Address, who) && HoldKindOnBody(self.Address, who);
             if(tight) closer = MathF.Min(closer, natural);
+            // (the further ways - by the neck, round the neck, on the shoulders: no trailing or drag either, face to face too)
+            var noDrag = tight || exactKind >= 0;
             if(faceToFace && hands[0] is { } leftHold && hands[1] is { } rightHold &&
                (leftHold.Zone != ZoneDef.HandZone(1) || rightHold.Zone != ZoneDef.HandZone(0))) {
                 leftHold.Zone = ZoneDef.HandZone(1);
@@ -241,7 +245,10 @@ public sealed partial class Plugin {
             if(!led.TryGetValue(who, out var l)) {
                 // (it starts when you move off - standing, they stay where they are; unless they should come closer, or
                 // face you)
-                if(!moving && !(onLeash && (LeashPlaceNowOn || LeashLineOf(who) is { Relocating: true })) && closer >= Horizontal(real - at).Length() - 0.05f &&
+                // (an NPC still without its copy: taken in hand now - the copy made at once, not only once you walk off: till
+                // then it was the real one held, carried, on the leash, and the copy taking over later left it behind)
+                var copyNow = config.KeepNpcsInView && obj->ObjectKind != ObjectKind.Pc && !IsPair(who) && !IsPetKind(who) && CloneOf(who) == null && !cloneTried.Contains(who);
+                if(!copyNow && !moving && exactKind < 0 && !(onLeash && (LeashPlaceNowOn || LeashLineOf(who) is { Relocating: true })) && closer >= Horizontal(real - at).Length() - 0.05f &&
                    (onLeash || carriedNow || (HoldNudgeFor(who, faceToFace) == Vector3.Zero && !HoldSwapping && !bothFaceNow.Contains(who)))) continue;
                 var startYaw = Quaternion.CreateFromAxisAngle(Vector3.UnitY, self.Rotation);
                 var startSide = Vector3.Dot(Horizontal(real - at), Vector3.Transform(Vector3.UnitX, startYaw)) >= 0 ? 1f : -1f;
@@ -257,15 +264,12 @@ public sealed partial class Plugin {
                 };
                 l.BaseApart = l.Apart;
                 if(carriedNow) l.BaseApart = l.Apart = 0.75f;
-                // 画成人的宠物：它自己还在按 AI 往主人身边走 —— 让它进 held，游戏的 set position 被我们吞掉，
-                // 位置只由我们写。不吞的话两边每帧各写一次，就是原地抽搐。
-                if(IsHumanizedPet(who) && CloneOf(who) == null && HoldReal(who)) l.UsePosition = true;
                 // an NPC: a copy of it on your screen takes over, so it can't vanish when you take it out of range
-                CloneSay($"leading object {obj->ObjectIndex} (kind {obj->ObjectKind}, moved on screen {l.UsePosition}, setting {config.KeepNpcsInView})");
-                // （宠物不给它做复制体：复制体是新建的 BattleChara，宠物的 CharacterData 布局跟它不一样，一造就越界。
-                //   宠物本体本来不会因为离远而消失 —— 它是跟着主人走的。）
-                if(config.KeepNpcsInView && l.UsePosition && obj->ObjectKind != ObjectKind.Pc && obj->ObjectKind != ObjectKind.Companion &&
-                   !IsHumanizedPet(who) && !DrawIsHuman(who) && CloneOf(who) == null) StartClone(who);
+                CloneSay($"领着对象 {obj->ObjectIndex}（类型 {obj->ObjectKind}，屏幕上移动 {l.UsePosition}，设置 {config.KeepNpcsInView}）");
+                // (a pet drawn as a person: no copy - the real one held and placed by us, the game's own moving of it,
+                // after its owner, swallowed: both writing each frame, it shook on the spot)
+                if(IsHumanizedPet(who) && CloneOf(who) == null && HoldReal(who)) l.UsePosition = true;
+                else if(config.KeepNpcsInView && l.UsePosition && obj->ObjectKind != ObjectKind.Pc && !IsPetKind(who) && CloneOf(who) == null) StartClone(who);
                 // a synced pair: a copy of them walks with you on your screen (their mods on it too) - the real one, hidden,
                 // really walks along underneath (what everyone else sees)
                 // (or - real pairs - their real character, held on your screen and placed by us: no copy at all)
@@ -297,8 +301,9 @@ public sealed partial class Plugin {
                 var yawNow = Quaternion.CreateFromAxisAngle(Vector3.UnitY, self.Rotation);
                 var sideWay = Vector3.Transform(Vector3.UnitX, yawNow);   // (your left)
                 int spotSide = leashLine?.Side ?? 1, spotSlot = leashLine?.Slot ?? 0;
-                var wantWay = LeashSpotWay(self.Rotation, spotSide, spotSlot);
-                var spotDistance = LeashSpot(spotSide, spotSlot).Distance * LeashBodyScaleKnown(who) * Math.Clamp(leashLine?.Length ?? 1, 0.3f, 1f);   // (smaller ones: a shorter leash, closer - free mode's goes shorter than a follow mode's does)
+                var isBalloon = leashLine is { Balloon: true };
+                var wantWay = LeashSpotWay(self.Rotation, spotSide, spotSlot, isBalloon);
+                var spotDistance = LeashSpot(spotSide, spotSlot, isBalloon).Distance * LeashBodyScaleKnown(who) * Math.Clamp(leashLine?.Length ?? 1, 0.3f, 1f);   // (smaller ones: a shorter leash, closer - free mode's goes shorter than a follow mode's does)
                 var off = Horizontal(l.At - at);
                 var reach = off.Length();
                 // pulled: once you're past the leash's length - and it stays that way while you keep going (only once you
@@ -321,10 +326,10 @@ public sealed partial class Plugin {
                     var spotAt = at + wantWay * spotDistance;
                     l.At = Vector3.Lerp(l.At, new Vector3(spotAt.X, l.At.Y, spotAt.Z), 1 - MathF.Exp(-dt * 6));
                     walked = moving;
-                } else if(LeashFree) {
+                } else if(FreeFor(leashLine)) {
                     // (free mode: nobody's led - whoever's still here from a follow mode stays put till let go)
                     l.LeashPulled = false;
-                } else if(LeashFront) {
+                } else if(FrontFor(leashLine)) {
                     // walked in front of you: as you walk they're kept out ahead on their spot (walking toward them walks
                     // them on); standing, they stand where they are
                     if(moving) {
@@ -391,6 +396,15 @@ public sealed partial class Plugin {
                 continue;
             }
             // (holding hands: moved off where they'd stand by the window's sliders - left / forward of you)
+            // (by the neck: walked in front of the one holding, off to the side of that hand - or, held, a step behind them)
+            Vector3? placeOff = null;
+            if(exactKind >= 0 && !faceToFace && HoldKinds[exactKind].Place != Vector3.Zero &&
+               ShoulderNow(self.Address, 0, out _, out var myArmNow, out _) && ShoulderNow(who, 0, out _, out var theirArmNow, out _)) {
+                var p = HoldKinds[exactKind].Place * MathF.Max(myArmNow, theirArmNow) / 0.4604f;
+                var iHold = LeadOf(HoldKinds[exactKind], self.Address, myArmNow, who, theirArmNow);
+                placeOff = new Vector3(l.Side * MathF.Abs(p.X), 0, iHold ? p.Z : -p.Z);
+            }
+            Vector3 Beside(Quaternion yaw) => placeOff is { } po ? Vector3.Transform(po, yaw) : Vector3.Transform(Vector3.UnitX, yaw) * l.Side * l.Apart;
             var holdNudge = carriedNow ? Vector3.Zero : HoldNudgeFor(who, faceToFace);
             l.Apart += ((onLeash ? l.Apart : tight ? natural : MathF.Min(MathF.Min(l.BaseApart, natural), closer)) - l.Apart) * (1 - MathF.Exp(-dt * (tight ? 5 : 3)));
             var before = l.At;
@@ -410,8 +424,8 @@ public sealed partial class Plugin {
             settle = settle * settle * (3 - 2 * settle);
             float Wanted(float cruise) => walkingOn ? cruise + (config.LeadStart - cruise) * (1 - settle) : MathF.Min(0.05f, cruise);
             float Ease(float now, float wanted) => now + (wanted - now) * (1 - MathF.Exp(-dt * (wanted > now ? 8f : walkingOn ? 1.2f : 1.5f)));
-            l.TrailNow = tight ? 0 : Ease(l.TrailNow, Wanted(config.LeadTrail));
-            l.DragNow = tight ? 0 : Ease(l.DragNow, Wanted(config.LeadDrag));
+            l.TrailNow = noDrag ? 0 : Ease(l.TrailNow, Wanted(config.LeadTrail));
+            l.DragNow = noDrag ? 0 : Ease(l.DragNow, Wanted(config.LeadDrag));
             // (how fast: up at once, down slowly - stopping, the trail fades as they come level)
             var goingNow = selfVelocity.Length();
             l.TrailSpeed += (goingNow - l.TrailSpeed) * (1 - MathF.Exp(-dt * (goingNow > l.TrailSpeed ? 8f : 1.2f)));
@@ -425,25 +439,25 @@ public sealed partial class Plugin {
                 // they move with you (your step this frame), and close what's left to your side - so they walk level with
                 // you instead of trailing
                 var yaw = Quaternion.CreateFromAxisAngle(Vector3.UnitY, self.Rotation);
-                var beside = at + Vector3.Transform(Vector3.UnitX, yaw) * l.Side * l.Apart - Vector3.Transform(Vector3.UnitZ, yaw) * dragBack + Vector3.Transform(holdNudge, yaw);
+                var beside = at + Beside(yaw) - Vector3.Transform(Vector3.UnitZ, yaw) * dragBack + Vector3.Transform(holdNudge, yaw);
                 // (with drag: they don't take all of your step at once - they lag a moment, getting going, and catch up)
                 l.At += selfMoved * (1 - l.DragNow * 0.35f);
-                l.At += Horizontal(beside - l.At) * (1 - MathF.Exp(-dt * 6 * (1 - l.DragNow * 0.5f)));
+                l.At += Horizontal(beside - l.At) * (1 - MathF.Exp(-dt * (noDrag ? 14 : 6) * (1 - l.DragNow * 0.5f)));
             } else if(tight) {
                 // (an arm round each other, standing: they come in to your side and turn with you)
                 var yawTight = Quaternion.CreateFromAxisAngle(Vector3.UnitY, self.Rotation);
-                var besideTight = at + Vector3.Transform(Vector3.UnitX, yawTight) * l.Side * l.Apart + Vector3.Transform(holdNudge, yawTight);
+                var besideTight = at + Beside(yawTight) + Vector3.Transform(holdNudge, yawTight);
                 l.At += Horizontal(besideTight - l.At) * (1 - MathF.Exp(-dt * 4f));
             } else if(!faceToFace && (holdNudge != Vector3.Zero || HoldSwapping) && !l.WasTrailing) {
                 // (moved off where they'd stand by the window's sliders: there, standing too)
                 var yawNudge = Quaternion.CreateFromAxisAngle(Vector3.UnitY, self.Rotation);
-                var besideNudge = at + Vector3.Transform(Vector3.UnitX, yawNudge) * l.Side * l.Apart + Vector3.Transform(holdNudge, yawNudge);
+                var besideNudge = at + Beside(yawNudge) + Vector3.Transform(holdNudge, yawNudge);
                 l.At += Horizontal(besideNudge - l.At) * (1 - MathF.Exp(-dt * 4f));
             } else if(!faceToFace && l.StoppedFor < 2f && l.WasTrailing) {
                 // just stopped: they drift up beside you as the trail fades (not snapped level - and only a moment, so
                 // turning on the spot later doesn't swing them round)
                 var yawStop = Quaternion.CreateFromAxisAngle(Vector3.UnitY, self.Rotation);
-                var besideStop = at + Vector3.Transform(Vector3.UnitX, yawStop) * l.Side * l.Apart - Vector3.Transform(Vector3.UnitZ, yawStop) * dragBack + Vector3.Transform(holdNudge, yawStop);
+                var besideStop = at + Beside(yawStop) - Vector3.Transform(Vector3.UnitZ, yawStop) * dragBack + Vector3.Transform(holdNudge, yawStop);
                 l.At += Horizontal(besideStop - l.At) * (1 - MathF.Exp(-dt * 2.5f));
             }
             if(walkingOn) l.WasTrailing = true; else if(l.StoppedFor >= 2f) l.WasTrailing = false;
@@ -454,7 +468,7 @@ public sealed partial class Plugin {
                 var yawFace = Quaternion.CreateFromAxisAngle(Vector3.UnitY, self.Rotation + CarryAngle(carrySlot));
                 var inFront = at + Vector3.Transform(Vector3.UnitZ, yawFace) * MathF.Min(l.Apart, 0.75f) + (carriedNow ? Vector3.Zero : Vector3.Transform(holdNudge, yawFace));
                 if(!moving) l.At += Horizontal(inFront - l.At) * (1 - MathF.Exp(-dt * 4));
-                else { l.At += selfMoved; l.At += Horizontal(inFront - l.At) * (1 - MathF.Exp(-dt * 6)); }
+                else { l.At += selfMoved; l.At += Horizontal(inFront - l.At) * (1 - MathF.Exp(-dt * (noDrag ? 14 : 6))); }
             }
             l.At.Y = LedFeetY(l, dt);   // (on their own ground - stairs, ramps - and up with you when you jump)
             var step = Horizontal(l.At - before) / dt;
@@ -582,8 +596,8 @@ public sealed partial class Plugin {
         if(!swim && lastSwim != 0 && !key.StartsWith("normal/", StringComparison.OrdinalIgnoreCase)) return lastSwim;
         var result = swim ? (ushort)playing : (ushort)0;
         if(result != lastSwim) {
-            if(result != 0 && lastSwim == 0) CloneSay($"you're swimming ({key}) - those you hold swim with you");
-            else if(result == 0) CloneSay($"you stopped swimming (now {key})");
+            if(result != 0 && lastSwim == 0) CloneSay($"你在游泳（{key}）——被你牵着的人和你一起游");
+            else if(result == 0) CloneSay($"你停止游泳了（现在 {key}）");
             lastSwim = result;
         }
         return result;
@@ -599,7 +613,7 @@ public sealed partial class Plugin {
         var key = TimelineKey(playing);
         var turning = key.StartsWith("normal/", StringComparison.OrdinalIgnoreCase) && key.Contains("turn", StringComparison.OrdinalIgnoreCase);
         var result = turning ? (ushort)playing : (ushort)0;
-        if(result != lastTurn) { if(result != 0) CloneSay($"you're turning on the spot ({key}) - they turn with you"); lastTurn = result; }
+        if(result != lastTurn) { if(result != 0) CloneSay($"你在原地转向（{key}）——他们也跟你一起转"); lastTurn = result; }
         return result;
     }
 
@@ -616,7 +630,6 @@ public sealed partial class Plugin {
         if(!st.Locked) return;   // (in a state that can't be locked: left alone)
         if(st.Anim != want) {
             character->Timeline.BaseOverride = want;
-            // 玩家和画成人的宠物都有自己的一套动画槽：只写 base 会被它们自己的槽盖掉，得替它们播。
             if(DrivesOwnTimeline(who)) character->Timeline.TimelineSequencer.PlayTimeline(want);
             st.Anim = want;
         }
@@ -632,8 +645,7 @@ public sealed partial class Plugin {
 
     /// <summary>A paired player (sync) - they follow you for real.</summary>
     /// <summary>Walked along with your own walking animation: a pair - or (test) a player who isn't, held by us.</summary>
-    private bool WalksLikePair(nint actor) => IsPair(actor) || (StrangersTest && held.ContainsKey(actor)) ||
-        (IsHumanizedPet(actor) && LedByUs(actor));
+    private bool WalksLikePair(nint actor) => IsPair(actor) || (StrangersTest && held.ContainsKey(actor)) || (IsHumanizedPet(actor) && LedByUs(actor));
 
     private bool IsPair(nint actor) {
         if(PairOfCopy(actor) is var real and not 0) actor = real;   // (a pair's copy: who it's a copy of)
@@ -701,7 +713,7 @@ public sealed partial class Plugin {
                 if(obj->ObjectKind == ObjectKind.Pc) {
                     for(var i = 0; i < hands.Length; i++) if(hands[i] is { } h && h.Actor == who) h.Releasing = true;
                     l.Releasing = true;
-                    CloneSay($"on a mount - letting go of player object {obj->ObjectIndex}");
+                    CloneSay($"在坐骑上——放开玩家对象 {obj->ObjectIndex}");
                     continue;
                 }
                 // (kept by you meanwhile, so they're there when you get off)
@@ -839,7 +851,8 @@ public sealed partial class Plugin {
         if(done != null)
             foreach(var who in done) {
                 led.Remove(who);
-                if(CloneOf(who) is { Original: not 0 } c) ForgetClone(c);   // (one from a teleport stays, standing)
+                // (a balloon let go of: its copy stays - floating off - and goes when that's over; else it goes now)
+                if(CloneOf(who) is { Original: not 0 } c && !(!c.Pair && BalloonFloatsOff(who))) ForgetClone(c);   // (one from a teleport stays, standing)
             }
     }
 
@@ -972,10 +985,8 @@ public sealed partial class Plugin {
         if(l.Locked) return;
         l.WasMode = character->Mode;
         l.WasParam = character->ModeParam;
-        // 画成人的宠物：它自己的 mode 常常不是"正常"那一组（在跟随、在放技能），照样锁——
-        // 不锁的话我们写进去的动画每帧都被它自己的覆盖，看着就是"站着不动、腿在自己走"。
-        if(l.WasMode is not (CharacterModes.Normal or CharacterModes.EmoteLoop or CharacterModes.InPositionLoop or CharacterModes.AnimLock) &&
-           !IsHumanizedPet((nint)character)) return;
+        // (a pet drawn as a person is mostly following or fighting: locked anyway, or its own animations play over ours)
+        if(l.WasMode is not (CharacterModes.Normal or CharacterModes.EmoteLoop or CharacterModes.InPositionLoop or CharacterModes.AnimLock) && !IsHumanizedPet((nint)character)) return;
         character->SetMode(CharacterModes.AnimLock, 0);
         l.Locked = true;
     }
@@ -1102,10 +1113,13 @@ public sealed partial class Plugin {
 
     private unsafe void StartClone(nint original, bool pair = false) {
         if(original == testClone && original != 0) return;   // (your test copy: no copy of a copy)
-        // 人形化宠物 / 伙伴：本体数据是宠物那套（CharacterData 指向 CompanionContainer），复制体是 BattleChara，
-        // CopyFromCharacter 进去就按 BattleNpcContainer 解析 —— 一抱起来就崩。这条路彻底堵死。
-        if(original != 0 && IsHumanizedPet(original)) { CloneSay("人形化宠物不做复制体 —— 本体直接摆位"); return; }
-        foreach(var c in npcClones) if(c.Original == original) return;
+        if(IsPetKind(original)) return;   // (a pet's data laid over a new battle character writes past its end - Humanized.cs)
+        foreach(var c in npcClones)
+            if(c.Original == original) {
+                // (its copy floated off as a balloon let go of - taken in hand again: that one goes, a new one's made)
+                if(!c.Pair && !led.ContainsKey(c.Clone) && BalloonFloatsOff(c.Clone)) { CloneSay($"复制体 #{c.Index} 飘走了——换一个新的"); ForgetClone(c, true); break; }
+                return;
+            }
         if(!cloneTried.Add(original)) return;
         var com = ClientObjectManager.Instance();
         if(com == null) { CloneSay("没有客户端对象管理器"); return; }
@@ -1172,7 +1186,7 @@ public sealed partial class Plugin {
         var com = ClientObjectManager.Instance();
         if(com == null) return false;
         var now = (nint)com->GetObjectByIndex(c.Index);
-        if(now != c.Clone && now != 0 && c.Clone != 0) { CloneSay($"copy #{c.Index} moved in memory - following it"); c.Clone = now; }
+        if(now != c.Clone && now != 0 && c.Clone != 0) { CloneSay($"复制体 #{c.Index} 在内存中移动了——正在跟随"); c.Clone = now; }
         return now != 0;
     }
 
@@ -1212,7 +1226,7 @@ public sealed partial class Plugin {
                 var trip = new Travel { Look = c.Look, HandSide = side, HandZone = zone, Side = 1, Apart = 0.7f, SettleTime = 0.05f };
                 if(led.TryGetValue(c.Clone, out var going)) { trip.Side = going.Side; trip.Apart = going.Apart; }
                 travelling.Add(trip);
-                CloneSay($"copy #{c.Index} was made in the water - out of it, made again on land");
+                CloneSay($"复制体 #{c.Index} 是在水里生成的——离开水，在陆地上重新生成");
                 ForgetClone(c, true);
             }
         if(!between) wasSwimming = swimNow;
@@ -1226,17 +1240,17 @@ public sealed partial class Plugin {
                 var trip = new Travel { Look = c.Look, HandSide = holdSide, HandZone = holdZone, Side = 1, Apart = 0.7f };
                 if(led.TryGetValue(c.Clone, out var going)) { trip.Side = going.Side; trip.Apart = going.Apart; }
                 travelling.Add(trip);
-                CloneSay($"copy #{c.Index} comes along through the teleport");
+                CloneSay($"复制体 #{c.Index} 跟着一起传送");
                 ForgetClone(c, true);
                 continue;
             }
-            if(!alive) { CloneSay($"copy #{c.Index} gone"); ForgetClone(c, true); continue; }
+            if(!alive) { CloneSay($"复制体 #{c.Index} 消失了"); ForgetClone(c, true); continue; }
             if(leaving) { CloneSay("区域已切换"); ForgetClone(c, true); continue; }
             if(c.Swapped) {
                 if(c.Pair) KeepPairCopy(c, dt);   // (targets go to the real one; their changes - Mare - onto the copy)
                 // one from a teleport, let go of: it stays - till you leave it far behind
                 if(c.Original == 0 && !led.ContainsKey(c.Clone) && Objects.LocalPlayer is { } me &&
-                    Vector3.Distance(me.Position, ((GameObjectStruct*)c.Clone)->Position) > 80) { CloneSay($"copy #{c.Index} left behind"); ForgetClone(c, true); }
+                    Vector3.Distance(me.Position, ((GameObjectStruct*)c.Clone)->Position) > 80) { CloneSay($"复制体 #{c.Index} 被落下了"); ForgetClone(c, true); }
                 continue;
             }
             if(c.Arriving != null) { Arrive(c, dt); continue; }
@@ -1256,7 +1270,7 @@ public sealed partial class Plugin {
                 }
                 continue;
             }
-            CloneSay($"copy #{c.Index} took over");
+            CloneSay($"复制体 #{c.Index} 接管了");
             SwapToClone(c, l);
         }
         // through the teleport: once you're there (and settled a moment), it's made again beside you
@@ -1332,7 +1346,7 @@ public sealed partial class Plugin {
         foreach(var label in new[] { "Penumbra.SetCutsceneParentIndex.V5", "Penumbra.SetCutsceneParentIndex" })
             try {
                 var result = Interface.GetIpcSubscriber<int, int, int>(label).InvokeFunc(objectIndex, -1);
-                CloneSay($"Penumbra link to you undone for copy (object {objectIndex}): {result}");
+                CloneSay($"Penumbra：已解除复制体（对象 {objectIndex}）与你的链接：{result}");
                 return;
             } catch(Exception) { }
         CloneSay("无法撤销 Penumbra 对你的链接（Penumbra 缺失？）");
@@ -1351,7 +1365,7 @@ public sealed partial class Plugin {
         c.Waited += dt;
         var pose = Pose(c.Clone, out _);
         if(clone->DrawObject == null || pose == null || pose->ModelInSync == 0 || c.Waited < 0.3f) {
-            if(c.Waited > 5) { CloneSay($"copy #{c.Index} never got drawn after the teleport"); ForgetClone(c, true); }
+            if(c.Waited > 5) { CloneSay($"复制体 #{c.Index} 传送后一直没有绘制出来"); ForgetClone(c, true); }
             return;
         }
         // drawn: but the game's setup (done a little later than asked) can have put the look of the one it was set
@@ -1366,7 +1380,7 @@ public sealed partial class Plugin {
             clone->DisableDraw();
             c.Drawn = false;
             c.Waited = 0;
-            CloneSay($"copy #{c.Index} had the wrong look - drawing it again (try {c.Redraws})");
+            CloneSay($"复制体 #{c.Index} 外观不对——重新绘制（第 {c.Redraws} 次尝试）");
             return;
         }
         for(var slot = 0; slot < 10; slot++) {
@@ -1388,7 +1402,7 @@ public sealed partial class Plugin {
             hands[trip.HandSide] = hold;
             StartGrip(hold, hold.SurfaceWorld);
         }
-        CloneSay($"copy #{c.Index} is here - holding hands again");
+        CloneSay($"复制体 #{c.Index} 到了——重新牵手");
     }
 
     private unsafe void SwapToClone(NpcClone c, LedOne l) {
@@ -1450,6 +1464,19 @@ public sealed partial class Plugin {
         if(partners.Remove(from, out var set)) partners[to] = set;
         // (your leashes on them too - the copy's on the leash now, or the real one again)
         foreach(var line in leashLines) if(line.Actor == from) line.Actor = to;
+        // (a balloon: the copy floats on where the real one was - the real one isn't let go of, floating off)
+        BalloonRetarget(from, to);
+    }
+
+    /// <summary>(UI) A balloon NPC that's floated off: its copy gone - and the real one not shown again (it floated away).</summary>
+    private unsafe void DespawnFloatedOff() {
+        while(balloonDespawnAsk.TryDequeue(out var who)) {
+            if(CloneOf(who) is { } c && !c.Pair) {
+                var original = c.Original;
+                ForgetClone(c, true);
+                if(original != 0 && OriginalAlive(c)) { ((GameObjectStruct*)original)->DisableDraw(); balloonGone[original] = 0; }
+            } else balloonGone[who] = 0;
+        }
     }
 
     /// <summary>A copy goes: nothing may keep pointing at it; the real one shows again (if it's still there).</summary>

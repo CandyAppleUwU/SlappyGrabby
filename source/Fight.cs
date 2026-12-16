@@ -67,8 +67,7 @@ public sealed partial class Plugin {
     private readonly FightSide fightDummy = new();
     internal bool fightDummyOn;
     internal bool FightDummyHitsBack = true;
-    // (who the sparring partner is: your test copy, or a local NPC / a pet drawn as a person - reached by their own body)
-    private nint fightDummyAgainst;
+    private nint fightDummyAgainst;   // (who the sparring partner really is: the test copy, or an NPC / pet drawn as a person)
     private double fightDummyStaggerUntil, fightDummyNextAt, fightDummyUpAt;
     private readonly List<(int Kind, double At)> fightDummyComing = new();
     private const string FightDummyUid = "\u0001copy";
@@ -150,9 +149,9 @@ public sealed partial class Plugin {
         if(testClone != 0 && IsDev() && (Targets.Target is not { } aimed || aimed.Address == testClone || aimed.Address == self.Address)) { FightDummyStart(); return; }
         if(Targets.Target is not { } target || target.Address == self.Address) { Say("[Slappy & Grabby] 先选中要对打的对象（玩家、NPC 或人形化宠物都可以）。"); return; }
         var who = PairOfCopy(target.Address) is var real and not 0 ? real : target.Address;
-        // 本地角色（NPC、被画成人的宠物 / 坐骑）：没有配对码也不发同步 —— 就在你的屏幕上单方面对打。
+        // a local character (an NPC, a pet drawn as a person): no pair code and no sync - fought on your screen alone
         if(LocalLookEditable(who)) { FightDummyStart(who); return; }
-        if(IdentOf(who) is not { Length: > 0 } ident) { Say("[Slappy & Grabby] 那不是玩家 —— 只有你的配对对象能被邀请对打（NPC 和人形化宠物可以直接打）。"); return; }
+        if(IdentOf(who) is not { Length: > 0 } ident) { Say("[Slappy & Grabby] 那不是玩家——只有你的配对对象才能被邀请对打（NPC 和被画成人的宠物可以直接对打）。"); return; }
         if(RemoteFor(who) is null) {
             // (nothing heard from them yet: still a pair if sync says they're here with you - else say what's missing)
             if(PairUidHere(ident, out var why) is not { } uid) { Say($"[Slappy & Grabby] 无法邀请 {NameOf(who)}：{why}"); return; }
@@ -222,7 +221,6 @@ public sealed partial class Plugin {
         if(why.Length > 0) Say($"[Slappy & Grabby] {why}");
     }
 
-    /// <summary>(Dev) A fight with your test copy: it takes your hits as a pair would, and (if set) swings back.</summary>
     /// <summary>A sparring partner on your screen only: your test copy, or a local NPC / a pet drawn as a person.</summary>
     internal void FightDummyStart(nint against = 0) {
         if(against == 0) against = testClone;
@@ -241,8 +239,8 @@ public sealed partial class Plugin {
         fightDummyNextAt = now + 2;
         fightDummyComing.Clear();
         Say(against == testClone
-            ? "[Slappy & Grabby] 正在和你的测试复制体对打 —— 按键 1-5 和 F，或用对打条。/slappy fight leave 结束。"
-            : $"[Slappy & Grabby] 正在和 {NameOf(against)} 对打 —— 按键 1-5 和 F，或用对打条。/slappy fight leave 结束。");
+            ? $"[Slappy & Grabby] 正在和 {NameOf(against)} 对打 —— 按键 1-5 和 F，或用对打条。/slappy fight leave 结束。"
+            : $"[Slappy & Grabby] 正在和 {NameOf(against)} 对打——按键 1-5 和 F，或用对打条。/slappy fight leave 结束。");
     }
 
     private void UpdateFightDummy(double now, nint self) {

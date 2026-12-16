@@ -12,12 +12,14 @@ namespace GrabbySlappy;
 // after each; and with no impacts (slow, or the mouth) one now and then anyway. Never the same take twice running.
 public sealed partial class Plugin {
     // (the female voices first, then the male ones - a voice sent to pairs is its place in the whole list)
-    internal static readonly string[] MoanNames = { "低沉", "情色", "性感", "更性感", "怪癖", "淫靡", "母性", "羞怯", "柔软", "笑喘", "堵嘴",
-        "男声 中音呻吟", "男声 低沉呻吟", "伪娘 呻吟", "伪娘 闭口", "软萌男 呻吟", "软萌男 闭口", "男声 闷哼" };
+    internal static readonly string[] MoanNames = { "深沉", "撩人", "性感", "更性感", "挑逗", "淫荡", "母性", "害羞", "柔软", "笑声", "堵嘴",
+        "男声 中音呻吟", "男声 低沉呻吟", "伪娘 呻吟", "伪娘 闭口", "软萌男 呻吟", "软萌男 闭口", "男声 闷哼",
+        "强势", "胸部深处", "更深", "喉音", "沉重呼吸" };
     private static readonly string[] MoanFamilies = { "moan_deep", "moan_erotic", "moan_sexy2", "moan_sexy3", "moan_kinky", "moan_hentai", "moan_mommy", "moan_shy", "moan_soft", "moan_laughing", "moan_gagged",
-        "moan_male_medium", "moan_male_deep", "moan_femboy", "moan_femboy_closed", "moan_softboy", "moan_softboy_closed", "moan_male_grunt" };
+        "moan_male_medium", "moan_male_deep", "moan_femboy", "moan_femboy_closed", "moan_softboy", "moan_softboy_closed", "moan_male_grunt",
+        "moan_male_aggressive", "moan_male_chest", "moan_male_deeper", "moan_male_guttural", "moan_male_breathing" };
     private const int MoanFemaleCount = 11;
-    internal static readonly string[] MoanGenderNames = { "以我的角色", "女声", "男声" };
+    internal static readonly string[] MoanGenderNames = { "以我的角色", "女性", "男性" };
 
     /// <summary>Whether someone's body is a woman's (as drawn).</summary>
     private static unsafe bool DrawnFemale(nint actor) {
@@ -72,7 +74,7 @@ public sealed partial class Plugin {
     private double impactsSavedAt;
 
     private void CountImpact(nint from, nint on) {
-        if(SelfActor() is not { } me) return;
+        if(SelfActor() is not { } me || !mainConfig.StatsOn) return;
         if(from == me.Address) { config.StatImpactsGiven++; statsUnsaved = true; }
         if(on == me.Address) { config.StatImpactsTaken++; statsUnsaved = true; }
     }
@@ -93,8 +95,8 @@ public sealed partial class Plugin {
         // (the one with it in their mouth: no moans from that - their sucks and gags are its sounds)
         // (fingering her - or maybe, not known yet: from the fingers really in her, not the hand on its way - HandDps.cs)
         foreach(var (from, on, which, _) in dpsNow) {
-            if(!DpsHand(which) || Fingered(from) == false || fingersInNow.Contains(from)) inIt.Add(from);
-            if(which is not (2 or DpsLeftHand or DpsRightHand)) inIt.Add(on);
+            if(!DpsHand(which) || (Fingered(from) == false && !DpsAnal(from, on, which)) || fingersInNow.Contains(from)) inIt.Add(from);
+            if(which is not (2 or DpsLeftHand or DpsRightHand or DpsTits)) inIt.Add(on);
         }
         foreach(var (from, _, _, finger) in handStrokesNow) if(!finger || fingersInNow.Contains(from)) inIt.Add(from);
         if(DpsPropWorking() is 0 or 1 && SelfActor() is { } propOn) inIt.Add(propOn.Address);   // (the test prop in you)   // (a stroke this game wasn't told the DPS of: a pair on themselves)
@@ -102,7 +104,7 @@ public sealed partial class Plugin {
             if(!inIt.Contains(hit.Actor) || !moanVoices.TryGetValue(hit.Actor, out var v)) continue;
             // (an impact: likelier the harder - after a breath - unless one's still going or was just now)
             if(v.PlayAt >= 0 || now < v.BusyUntil) continue;
-            var rate = Math.Clamp(MoanSettingsOf(hit.Actor).Rate, 0.1f, 2f) * 2f * (moanPaced.Contains(hit.Actor) ? moanPace : 1f);   // (50%: as it first came)
+            var rate = Math.Clamp(MoanSettingsOf(hit.Actor).Rate, 0.1f, 2f) * 2f * (moanPaced.Contains(hit.Actor) ? moanPace : SoloPaceOf(hit.Actor));   // (50%: as it first came)
             if(random.NextDouble() < Math.Min(0.95, (0.35 + 0.3 * Math.Min(hit.Speed, 1.5f) / 1.5f) * rate)) v.PlayAt = now + 0.06 + random.NextDouble() * 0.25;
         }
         // (a moan now: on the wave - over a pause, not over one that's only just begun)
@@ -113,7 +115,7 @@ public sealed partial class Plugin {
         if(gone != null) foreach(var actor in gone) moanVoices.Remove(actor);
         foreach(var actor in inIt) {
             var (enabled, voice, volume, often) = MoanSettingsOf(actor);
-            often = Math.Clamp(often, 0.1f, 2f) * 2f * (moanPaced.Contains(actor) ? moanPace : 1f);
+            often = Math.Clamp(often, 0.1f, 2f) * 2f * (moanPaced.Contains(actor) ? moanPace : SoloPaceOf(actor));
             if(!enabled || volume <= 0.001f || DrawnLalafell(actor)) { moanVoices.Remove(actor); continue; }
             if(!moanVoices.TryGetValue(actor, out var v)) {
                 if(moanVoices.Count > 32) moanVoices.Clear();
@@ -136,7 +138,7 @@ public sealed partial class Plugin {
             v.LastStart = now;
             v.BusyUntil = now + length + (0.25 + random.NextDouble() * 0.9) / often;
             v.NextIdle = v.BusyUntil + (2.0 + random.NextDouble() * 3.5) / often;
-            if(DpsSoundHeard(actor)) PlaySound(name, HeadWorld(actor), Math.Clamp(volume, 0f, 2f) * (0.85f + 0.3f * random.NextSingle()), fx: PlapSettingsOf(actor).Echo, voice: true);
+            if(DpsSoundHeard(actor)) PlaySound(name, HeadWorld(actor), Math.Clamp(volume, 0f, 2f) * (0.85f + 0.3f * random.NextSingle()), fx: PlapSettingsOf(actor).Echo, voice: true, far: HeardWithin(mainConfig.MoanFar, 13f));
         }
     }
 
@@ -185,7 +187,7 @@ public sealed partial class Plugin {
         if(ImGui.Button("试听##moantry") && SelfActor() is { } me) {
             var family = MoanFamilies[MyMoanVoice()];
             var takes = MoanTakes(family);
-            if(takes > 0) PlaySound($"{family}_{random.Next(1, takes + 1)}", HeadWorld(me.Address), Math.Clamp(config.MoanVolume, 0f, 2f), fx: config.RoomEcho, voice: true);
+            if(takes > 0) PlaySound($"{family}_{random.Next(1, takes + 1)}", HeadWorld(me.Address), Math.Clamp(config.MoanVolume, 0f, 2f), fx: config.RoomEcho, voice: true, far: HeardWithin(mainConfig.MoanFar, 13f));
         }
         if(!config.MoanOn) ImGui.EndDisabled();
         return changed;

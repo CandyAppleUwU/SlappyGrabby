@@ -36,7 +36,7 @@ public sealed partial class Plugin {
             Say("[Slappy & Grabby] 表情记录已开启：你的面部与身体 —— 以及你的目标（若有）—— 每秒记录 20 次。再次 /slappy face record：停止。");
             return;
         }
-        FaceRecordStop($"{faceRecordFrames} frames written to face_record.jsonl in the plugin's folder.");
+        FaceRecordStop($"{faceRecordFrames} 帧已写入插件目录下的 face_record.jsonl。");
     }
 
     private void FaceRecordStop(string what) {
@@ -62,7 +62,7 @@ public sealed partial class Plugin {
         if(Targets.Target is { } target && target.Address != me.Address && target is Dalamud.Game.ClientState.Objects.Types.ICharacter)
             FaceRecordOne("target", target.Address, now);
         faceRecordFrames++;
-        if(faceRecordBytes > FaceRecordMostBytes) FaceRecordStop($"the file's grown big ({faceRecordBytes / (1024 * 1024)} MB) - stopped. {faceRecordFrames} frames written.");
+        if(faceRecordBytes > FaceRecordMostBytes) FaceRecordStop($"文件太大了（{faceRecordBytes / (1024 * 1024)} MB）——已停止。已写入 {faceRecordFrames} 帧。");
     }
 
     private unsafe void FaceRecordOne(string who, nint actor, double now) {
@@ -152,7 +152,7 @@ public sealed partial class Plugin {
 
         void Write(string line) {
             try { faceRecord!.WriteLine(line); faceRecordBytes += line.Length + 2; }
-            catch(Exception e) { FaceRecordStop($"writing failed - {e.Message}"); }
+            catch(Exception e) { FaceRecordStop($"写入失败—— {e.Message}"); }
         }
     }
 

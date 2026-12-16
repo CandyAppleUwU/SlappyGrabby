@@ -211,7 +211,7 @@ public sealed partial class Plugin {
                     changed = true;
                 }
                 ImGui.SameLine();
-                ImGui.TextDisabled(device.Motors == 1 ? "（1 个马达）" : $"({device.Motors} motors)");
+                ImGui.TextDisabled(device.Motors == 1 ? "（1 个马达）" : $"（{device.Motors} 个马达）");
             }
         }
         ImGui.Spacing();

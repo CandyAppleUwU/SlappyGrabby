@@ -144,7 +144,7 @@ public sealed partial class Plugin {
             for(var i = 0; i < GearModels.Length && i < characterBase->SlotCount; i++) {
                 var model = characterBase->Models[i];
                 if(model == null || model->ModelResourceHandle == null) continue;
-                var name = FixPath(model->ModelResourceHandle->ResourceHandle.FileName.ToString());
+                var name = ResourcePath(ref model->ModelResourceHandle->ResourceHandle.FileName);
                 var bar = name.LastIndexOf('|');
                 if(bar >= 0) name = name[(bar + 1)..];
                 if(!name.EndsWith(".mdl", StringComparison.OrdinalIgnoreCase)) continue;
@@ -626,10 +626,10 @@ public sealed partial class Plugin {
                 try {
                     var (code, held, holder) = QueryTemporary(collection, s.Mod);
                     var step = PutBackStep(code, held, holder, s);
-                    if(step == PutBack.Tell) takenOver.Add($"{s.ModName} ({holder})");
+                    if(step == PutBack.Tell) takenOver.Add($"{s.ModName}（{holder}）");
                     if(step != PutBack.SwitchBack) continue;
                     var back = Undo(collection, s.Mod, s.GroupId, s.Group, s.OptionId, s.Option, s.On, s.Previous, s.PreviousId, s.Inherit, PartialOwners[holder], holder);
-                    if(back != 0) takenOver.Add($"{s.ModName} ({holder})");
+                    if(back != 0) takenOver.Add($"{s.ModName}（{holder}）");
                     Log.Warning($"[undress] partial: {s.ModName} / {s.Group} / {s.Option} back in {holder}'s setting (Penumbra {back})");
                 } catch(Exception ex) {
                     Log.Warning($"[undress] partial: {s.ModName} not put back: {ex.Message}");
@@ -645,7 +645,7 @@ public sealed partial class Plugin {
                 Log.Warning($"[undress] partial: Penumbra: {ex.Message}");
             }
         }
-        if(takenOver.Count > 0) Say($"[Slappy & Grabby] 另一个插件接管了 {string.Join("、", takenOver.Distinct())} —— 那里脱下的东西会一直保持脱掉，直到你在 Penumbra 里恢复。");
+        if(takenOver.Count > 0) Say($"[Slappy & Grabby] 另一个插件接管了 {string.Join(", ", takenOver.Distinct())} —— 那里脱掉的会保持脱掉，直到你在 Penumbra 里设回去。");
         if(partialSwitches.Count == 0) partialWatch = null;
         return true;
     }
@@ -713,7 +713,7 @@ public sealed partial class Plugin {
         if(modelSlot >= characterBase->SlotCount) return null;
         var model = characterBase->Models[modelSlot];
         if(model == null || model->ModelResourceHandle == null) return null;
-        var name = FixPath(model->ModelResourceHandle->ResourceHandle.FileName.ToString());
+        var name = ResourcePath(ref model->ModelResourceHandle->ResourceHandle.FileName);
         var bar = name.LastIndexOf('|');
         if(bar >= 0) name = name[(bar + 1)..];
         var index = Array.IndexOf(attributes, attribute);

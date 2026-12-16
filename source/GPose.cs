@@ -18,6 +18,7 @@ namespace GrabbySlappy;
 public sealed partial class Plugin {
     internal Window gposeWindow = null!;
     private static nint gposePuppet;                                // (who your hands are, in GPose: 0 - your GPose copy)
+    private static bool GposePuppetOn => gposePuppet != 0 && Client.IsGPosing;   // (GPose: someone targeted is "you" there)
     private readonly Dictionary<nint, HandHold?[]> gposeHands = new();   // (the others' grabs, kept while you work on someone else)
     private bool wasGposing;
 
@@ -28,7 +29,7 @@ public sealed partial class Plugin {
         if(gposing != wasGposing) {
             wasGposing = gposing;
             // (going in: the window, and the hand lock on - grabs stay where they're put)
-            if(gposing) { gposeWindow.IsOpen = true; handLock = true; GposeSaveHands(); }
+            if(gposing) { if(config.GposeAutoOpen) gposeWindow.IsOpen = true; handLock = true; GposeSaveHands(); }
             else { gposeWindow.IsOpen = false; GposeClear(); handLock = false; GposeGiveHandsBack(); }
         }
         if(!gposing) return;
@@ -217,21 +218,31 @@ public sealed partial class Plugin {
             $"\"Position\":\"{F3(at)}\",\"Rotation\":\"{Q4(turn)}\",\"Scale\":\"{F3(scale)}\"}}";
     }
 
-    private sealed class GposeWindow : ZoomWindow {
+    // (a plain window, not a ZoomWindow: resizing it gives what's in it more or less room - text and buttons keep Dalamud's size)
+    private sealed class GposeWindow : Window {
+        private readonly Plugin plugin;
 
-        public GposeWindow(Plugin plugin) : base(plugin, "Slappy & Grabby - 集体动作###GrabbySlappyGpose", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse) {
+        public GposeWindow(Plugin plugin) : base("Slappy & Grabby - 集体动作###GrabbySlappyGpose", ImGuiWindowFlags.NoCollapse) {
+            this.plugin = plugin;
+            SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(380, 200), MaximumSize = new Vector2(4000, 4000) };
+            Size = new Vector2(480, 560);
+            SizeCondition = ImGuiCond.FirstUseEver;
         }
 
-        private nint dpsActorSeen = -1;   // (the actor picked when the DPS tab last showed theirs)
+        // (fields as wide as before, not stretched with the window)
+        public override void Draw() {
+            ImGui.PushItemWidth(ImGui.GetFontSize() * 16f);
+            try { DrawBody(); } finally { ImGui.PopItemWidth(); }
+        }
 
-        protected override void DrawBody() {
-            if(!Client.IsGPosing) { ImGui.TextDisabled("仅 GPose 中可用。"); dpsActorSeen = -1; return; }
+        private void DrawBody() {
+            if(!Client.IsGPosing) { ImGui.TextDisabled("仅 GPose 中可用。"); return; }
             // which actor: picked here, they're your GPose target (who grabs and kisses)
             var current = Targets.GPoseTarget is ICharacter t && t.ObjectIndex >= 200 ? t : null;
             ImGui.SetNextItemWidth(240 * UiScale);
             if(ImGui.BeginCombo("角色##gposeactor", current != null ? plugin.GposeActorName(current.Address) : "-")) {
                 foreach(var obj in Objects) {
-                    if(obj.ObjectIndex < 200 || obj is not ICharacter) continue;
+                    if(obj.ObjectIndex < 200 || obj is not ICharacter || plugin.IsStandIn(obj.Address)) continue;   // (our own stand-ins - fluid, leashes: not actors)
                     var label = $"{plugin.GposeActorName(obj.Address)}##gposeactor{obj.ObjectIndex}";
                     if(ImGui.Selectable(label, current != null && current.Address == obj.Address)) {
                         try { Targets.GPoseTarget = obj; } catch(Exception) { }
@@ -241,12 +252,17 @@ public sealed partial class Plugin {
             }
             if(!ImGui.BeginTabBar("##gposetabs")) return;
             if(ImGui.BeginTabItem("抓取与亲吻")) { GrabKiss(); ImGui.EndTabItem(); }
-            if(ImGui.BeginTabItem("DPS")) {
+            var showDps = plugin.gposeShowDps;
+            plugin.gposeShowDps = false;
+            if(ImGui.BeginTabItem("DPS", showDps ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None)) {
                 // (the DPS settings - the target buttons left out in GPose - and who gives / receives here)
                 // (the actor picked above: its own settings - you, or nobody picked: yours. GPose's only, all of it)
-                var picked = current?.Address ?? 0;
-                if(picked != dpsActorSeen) { dpsActorSeen = picked; plugin.GposeEditActor(picked); }   // (picked another: theirs shown)
+                plugin.FollowGposeTarget();   // (targeted another: theirs shown)
                 ImGui.TextDisabled(plugin.gposeEditing == 0 ? "你的设置（仅拍照模式——结束时还原）" : $"{plugin.GposeActorName(plugin.gposeEditing)} 自己的设置（仅 GPose）");
+                // (their spots: a hole preset - and Configure Holes to set them up by clicking on them)
+                plugin.HolePresetsBar(UiScale);
+                ImGui.SameLine();
+                if(ImGui.Button("配置洞##gposeholes")) plugin.dpsConfigWindow.Toggle();
                 if(plugin.DrawDpsSettingsFor(c => plugin.optionsWindow.Dps(c))) plugin.Save();   // (who gives / receives at its end)
                 ImGui.EndTabItem();
             }
@@ -260,6 +276,10 @@ public sealed partial class Plugin {
                 if(locked) plugin.handLock = true; else plugin.UnlockGrabs();
             }
             if(plugin.config.HandLockKey != 0) { ImGui.SameLine(); ImGui.TextDisabled($"({ComboLabel(plugin.config.HandLockKey)})"); }
+            // (GPose only: the legs take them down to a grab or a kiss - off, anyone down gets back up)
+            ImGui.Checkbox("蹲下够到##gposecrouch", ref plugin.gposeCrouch);
+            // (off: this window stays shut going into GPose - /slappy dps still brings it up)
+            if(ImGui.Checkbox("在 GPose 中自动打开##gposeautoopen", ref plugin.config.GposeAutoOpen)) plugin.Save();
             // letting go: each hand, the kiss, or all of it
             var hands = plugin.hands;
             if(ImGui.Button("松开：左手##gposeletl") && hands[0] != null) hands[0]!.Releasing = true;

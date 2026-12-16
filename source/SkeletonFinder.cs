@@ -35,7 +35,7 @@ public sealed partial class Plugin {
                     sb.AppendLine($"{f.Bones,4} bones  m{f.Model:0000} b{f.Base:0000}  ModelChara {f.Row}{(f.Minion.Length > 0 ? $"  minion: {f.Minion}" : "")}  ({f.Sample} ...)");
                 File.WriteAllText(Path.Combine(Interface.GetPluginConfigDirectory(), "skeleton_bones.txt"), sb.ToString());
                 var minionsOnly = found.Where(f => f.Minion.Length > 0).Take(5).Select(f => $"{f.Minion} {f.Bones}");
-                Say($"[Slappy & Grabby] 已统计 {found.Count} 种骨架 —— 骨骼最多的是：{found.FirstOrDefault().Bones}。宠物里最多的：{string.Join("、", minionsOnly)}。完整清单在插件目录下的 skeleton_bones.txt。");
+                Say($"[Slappy & Grabby] 共数到 {found.Count} 个骨架 —— 骨骼最多：{found.FirstOrDefault().Bones}。宠物里最多：{string.Join(", ", minionsOnly)}。清单见插件文件夹下的 skeleton_bones.txt。");
             } catch(Exception ex) { Say($"[Slappy & Grabby] 统计失败：{ex.Message}"); }
         });
     }

@@ -19,7 +19,7 @@ public sealed partial class Plugin {
         foreach(var label in new[] { "Penumbra.SetCutsceneParentIndex.V5", "Penumbra.SetCutsceneParentIndex" })
             try {
                 var result = Interface.GetIpcSubscriber<int, int, int>(label).InvokeFunc(copyIndex, originalIndex);
-                CloneSay($"Penumbra: copy (object {copyIndex}) linked to them (object {originalIndex}): {result}");
+                CloneSay($"Penumbra：复制体（对象 {copyIndex}）已链接到他们（对象 {originalIndex}）：{result}");
                 return;
             } catch(Exception) { }
         CloneSay("无法在 Penumbra 里把复制体链接到他们（Penumbra 缺失？）—— 可能显示时没有他们的模组");
@@ -31,14 +31,14 @@ public sealed partial class Plugin {
     private unsafe void CopyBodyScale(int fromIndex, int toIndex, nint original) {
         try {
             var (code, id) = Interface.GetIpcSubscriber<ushort, (int, Guid?)>("CustomizePlus.Profile.GetActiveProfileIdOnCharacter").InvokeFunc((ushort)fromIndex);
-            if(id is not { } profile) { CloneSay($"Customize+: no profile on them (code {code})"); return; }
+            if(id is not { } profile) { CloneSay($"Customize+：他们没有配置（代码 {code}）"); return; }
             var (code2, json) = Interface.GetIpcSubscriber<Guid, (int, string?)>("CustomizePlus.Profile.GetByUniqueId").InvokeFunc(profile);
-            if(string.IsNullOrEmpty(json)) { CloneSay($"Customize+: their profile couldn't be read (code {code2})"); return; }
+            if(string.IsNullOrEmpty(json)) { CloneSay($"Customize+：读不到他们的配置（代码 {code2}）"); return; }
             bodyScales[original] = json;
             var (code3, _) = Interface.GetIpcSubscriber<ushort, string, (int, Guid?)>("CustomizePlus.Profile.SetTemporaryProfileOnCharacter").InvokeFunc((ushort)toIndex, json);
-            CloneSay($"Customize+: their profile on the copy (code {code3})");
+            CloneSay($"Customize+：他们的配置已套到复制体（代码 {code3}）");
         } catch(Exception ex) {
-            CloneSay($"Customize+ not reachable ({ex.GetType().Name}) - the copy has no body scaling");
+            CloneSay($"Customize+ 不可达（{ex.GetType().Name}）——复制体没有身体缩放");
         }
     }
 
@@ -49,7 +49,7 @@ public sealed partial class Plugin {
         try {
             var (code, _) = Interface.GetIpcSubscriber<ushort, string, (int, Guid?)>("CustomizePlus.Profile.SetTemporaryProfileOnCharacter")
                 .InvokeFunc(((GameObjectStruct*)original)->ObjectIndex, json);
-            CloneSay($"Customize+: their profile back on the real one (code {code})");
+            CloneSay($"Customize+：他们的配置已还原到本体（代码 {code}）");
         } catch(Exception) { }
     }
 
@@ -209,7 +209,7 @@ public sealed partial class Plugin {
         if(led.TryGetValue(c.Clone, out var l)) l.Lift = c.Lift;
         copy->DisableDraw();
         c.RedrawStage = 1;
-        CloneSay($"their look changed (Mare?) - the copy made again with it (lifted {c.Lift:0.00})");
+        CloneSay($"他们的外观变了（Mare？）——用新外观重新生成复制体（抬升 {c.Lift:0.00}）");
     }
 
     /// <summary>Name plates: a pair's real one, hidden while their copy walks with you, shows none (you see the copy).</summary>
