@@ -35,11 +35,10 @@ internal static class SharpFonts {
 
     public static void Start(IUiBuilder builder, ClientLanguage language) {
         ui = builder;
-        // (Latin, Greek, Cyrillic, punctuation, symbols, kana - the thousands of Chinese characters (kanji) only on a Japanese
-        // or Chinese client, Hangul only on a Korean one: at big sizes they're tens of MB. By name: the Chinese and Korean
-        // clients' Dalamud have languages the global one doesn't)
+        // (Latin, Greek, Cyrillic, punctuation, symbols, kana - and always the Chinese characters (kanji): this build's
+        // interface is Chinese on every client, so every client needs them. Hangul only on a Korean one)
         var lang = language.ToString();
-        var han = language == ClientLanguage.Japanese || lang.StartsWith("Chinese", StringComparison.OrdinalIgnoreCase);
+        var han = true;
         var hangul = lang.Equals("Korean", StringComparison.OrdinalIgnoreCase);
         var ranges = new List<ushort> { 0x20, 0x24F, 0x370, 0x4FF, 0x2000, 0x27BF, 0x3000, 0x30FF };
         if(hangul) ranges.AddRange(new ushort[] { 0x1100, 0x11FF, 0x3130, 0x318F, 0xAC00, 0xD7A3 });

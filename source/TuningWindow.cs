@@ -17,7 +17,7 @@ public sealed partial class Plugin {
         private readonly Plugin plugin;
         private int selected;
 
-        // what each part started with, for "Reset"
+        // what each part started with, for "重置"
         private static readonly ZoneDef[] DefaultAll = (ZoneDef[])ZoneDef.All.Clone();
         private static readonly ZoneDef DefaultRue = ZoneDef.RueBelly;
         private static readonly ZoneDef[] DefaultSoft = (ZoneDef[])ZoneDef.SoftThighs.Clone();

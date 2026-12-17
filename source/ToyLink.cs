@@ -146,7 +146,7 @@ internal sealed class ToyLink : IDisposable {
                     if(devicesChanged) {
                         devicesChanged = false;
                         Devices = Snapshot(client);
-                        Status = $"已连接 —— {Devices.Length} 个玩具";
+                        Status = $"Connected - {Devices.Length} toy{(Devices.Length == 1 ? "" : "s")}";
                         resend = true;
                     }
                     float level;
@@ -189,7 +189,7 @@ internal sealed class ToyLink : IDisposable {
         var said = ex.GetBaseException().Message;
         if(said == lastProblem) return;
         lastProblem = said;
-        log($"{status} ({said})");
+        log($"{status}（{said}）");
     }
 
     /// <summary>A call given this long at most - true: it went through.</summary>

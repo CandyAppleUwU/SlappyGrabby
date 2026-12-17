@@ -14,6 +14,7 @@
 2	"out of reach"	Oral.cs,Tits.cs
 2	"sound demo"	Plugin.cs
 2	"the goal not finite"	Oral.cs,Tits.cs
+2	"the hands"	GPose.cs,Hands.cs
 2	"the shaft not measured yet"	Oral.cs,Tits.cs
 2	"the shaft's owner not posed"	Oral.cs,Tits.cs
 2	"too far off to kneel to"	Oral.cs,Tits.cs
@@ -54,11 +55,13 @@
 1	"Penis measured for {actor:X}: radius {radius:0.000} from {distances.Count} vertices."	PenisMeasure.cs
 1	"Slappy & Grabby {BuildVersion}###GrabbySlappy"	SettingsWindow.cs
 1	"Slappy Leash"	LeashActor.cs
+1	"T{flagsWere:X2} R{(int)obj->RenderFlags:X} K{(int)obj->ObjectKind}/{obj->SubKind}"	Actors.cs
 1	"Viera F"	PhoneCamera.cs
 1	"W {st.W:0.00} held {st.Held} kissed {renderFrame - st.KissedFrame}f ago, legs worked out again {renderFrame - st.SolvedFrame}f ago (drop {st.Before.Drop:0.00}->{st.To.Drop:0.00}, lean {st.Before.Lean:0.00}->{st.To.Lean:0.00}, step {st.Before.Step:0.00}->{st.To.Step:0.00}, kneel {st.Before.Kneel}->{st.To.Kneel}, yaw {st.Before.Yaw * 57.3f:0}->{st.To.Yaw * 57.3f:0}), hips shown {st.HaraShown.Y * 100:0.0} cm up, bow to hands {(handsBow.TryGetValue(me.Address, out var hb) ? hb : -1f):0.00}"	SnapWatch.cs
 1	"W {ts.W:0.00} held {ts.Held}"	SnapWatch.cs
 1	"\"anim\":{time * TimelineFps:0.00},"	ClimaxCapture.cs
 1	"a bone not readable"	Kiss.cs
+1	"a clone of you"	Actors.cs
 1	"aim cum"	Plugin.cs
 1	"asked {local.X * 100:0.0}/{local.Y * 100:0.0}/{local.Z * 100:0.0}cm got {offset.X * 100:0.0}/{offset.Y * 100:0.0}/{offset.Z * 100:0.0}cm"	Tits.cs
 1	"bad bone count"	Kiss.cs
@@ -127,7 +130,6 @@
 1	"tits crouch"	Plugin.cs
 1	"tits hands"	Plugin.cs
 1	"too far off to kneel to: {off * 100f:0} cm, {OralBobKneelReach * themScale.Y * 100f:0} at most"	Oral.cs
-1	"too far"	Kiss.cs
 1	"too far: {Vector3.Distance(from, goal) / unit:0.00} of a body away (0.75 at most), legs {legs}"	Kiss.cs
 1	"turn on"	Ipc.cs
 1	"twist wanted {hold.NaturalTwist:0}°, forearm roll {hold.NaturalRoll ?? 0:0}°, wrist {hold.NaturalAngles?.X ?? 0:0}/{hold.NaturalAngles?.Y ?? 0:0}/{hold.NaturalAngles?.Z ?? 0:0}°, arm {hold.ArmBad:0}° past its ranges, elbow swung {hold.ArmSwing:0}°"	Hands.cs
@@ -137,8 +139,10 @@
 1	"wrap: hand skin"	Hands.cs
 1	"wrap: touch search"	Hands.cs
 1	"you stand at {dot.Y:0.00}"	FloorDebug.cs
+1	"your hands"	Actors.cs
 1	"yyyy-MM-dd HH:mm:ss.fff"	CrashTrace.cs
 1	"{FlatDistance(ActorAt(press.Target.Actor), why.Position):0.0} m away - {handsMissWhy}"	Interaction.cs
+1	"{ShownName(giver)} > {ShownName(receiver)}：{DpsNames[Math.Clamp(spot, 0, DpsNames.Length - 1)]}"	Actors.cs
 1	"{cl.X * 100:0.0}/{cl.Y * 100:0.0}/{cl.Z * 100:0.0}"	Tits.cs
 1	"{list[at].Name}  （{at + 1}/{list.Count}）"	Expressions.cs
 1	"{o.Name.TextValue} (base {o.Position.Y:0.00}, {flat:0.0} m)"	FloorDebug.cs
@@ -146,7 +150,6 @@
 1	"{s * 180f / MathF.PI:0.00}x(low {TitsTorsoLow}, high {TitsTorsoHigh}, nod {TitsNod}) deg, axis {across.X:0.00}/{across.Y:0.00}/{across.Z:0.00}"	Tits.cs
 1	"{sideName} hand from {Path.GetFileName(bestFile)}"	SkinPoints.cs
 1	"{spring.Zone.Bone} isn't in the skeleton of {actor:X} - nothing to move."	Bodies.cs
-1	"{status} ({said})"	ToyLink.cs
 1	"{word}000 / min"	SettingsWindow.cs
 1	"â€ nails"	SkinPoints.cs
 1	"† nails"	SkinPoints.cs

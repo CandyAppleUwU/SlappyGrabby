@@ -15,15 +15,15 @@ Chat.Print($"[Slappy & Grabby] balloon: {NameOf(target)} {(line.Balloon ? "float
 Array.ConvertAll(LeashSkins, k => k.Id))}.");	Array.ConvertAll(LeashSkins, k => k.Id))}。");
 $"{NameOf(who)}'s mouth on your pussy"	$"{NameOf(who)} 的嘴在你的私处上"
 $"{NameOf(who)}'s between your breasts"	$"{NameOf(who)} 夹在你的双乳之间"
-$"[Slappy & Grabby] DPS: {what}{(who == testClone ? "（你的复制体）" : LocalLookEditable(who) ? " (local)" : string.Empty)}. /slappy stop ends it."	$"[Slappy & Grabby] DPS：{what}{(who == testClone ? "（你的复制体）" : LocalLookEditable(who) ? "（本地）" : string.Empty)}。/slappy stop 结束。"
+$"[Slappy & Grabby] DPS: {what}{(who == testClone ? "（你的复制体）" : IsActor(who) ? " (your actor)" : string.Empty)}. /slappy stop ends it."	$"[Slappy & Grabby] DPS：{what}{(who == testClone ? "（你的复制体）" : IsActor(who) ? "（你的角色）" : string.Empty)}。/slappy stop 结束。"
 $"[Slappy & Grabby] DPS: recording for {seconds:0.#} s{(dpsLogWho != 0 ? " (your target's)" : string.Empty)}……"	$"[Slappy & Grabby] DPS：正在录制 {seconds:0.#} 秒{(dpsLogWho != 0 ? "（你目标的）" : string.Empty)}……"
 $"[Slappy & Grabby] {GposeActorName(whoAt)}'s {DpsNames[which]} is set (GPose only)."	$"[Slappy & Grabby] {GposeActorName(whoAt)} 的 {DpsNames[which]} 已设置好（仅 GPose）。"
 "拖腿", "扛在肩上", "左腋下夹抱"	"拖腿", "驮在肩上", "左腋下夹抱"
 \nA click: the next way of carrying them (the same as /slappy cpose with them targeted). Right-click: pick one.	\n左键：切换到下一种抱法（等同于选中对方后 /slappy cpose）。右键：挑一种抱法。
 ImGui.TextUnformatted("to");	ImGui.TextUnformatted("到");
-{ "私处", "臀部", "口部", "左手", "右手", "Titjob" };	{ "私处", "臀部", "口部", "左手", "右手", "乳交" };
-(DpsTits, "T", "Titjob")	(DpsTits, "T", "胸部")
-if(TextTile($"{(bottom ? "r" : "g")}{which}", DpsWindowSpots[which], tile, tileHeight, lit, bottom ? DpsPinkLit : AmberLit)) plugin.DpsCommand(which, bottom);	if(TextTile($"{(bottom ? "r" : "g")}{which}", which == DpsTits ? "胸部" : DpsWindowSpots[which], tile, tileHeight, lit, bottom ? DpsPinkLit : AmberLit)) plugin.DpsCommand(which, bottom);
+{ "私处", "臀部", "口部", "左手", "右手", "breasts" };	{ "私处", "臀部", "口部", "左手", "右手", "胸部" };
+(DpsTits, "T", "乳交")	(DpsTits, "T", "胸部")
+if(TextTile($"{(bottom ? "r" : "g")}{which}", DpsWindowSpots[which], tile, tileHeight, lit, bottom ? DpsPinkLit : AmberLit)) DpsSpotClicked(which, bottom);	if(TextTile($"{(bottom ? "r" : "g")}{which}", which == DpsTits ? "胸部" : DpsWindowSpots[which], tile, tileHeight, lit, bottom ? DpsPinkLit : AmberLit)) DpsSpotClicked(which, bottom);
 BindPopup($"{(bottom ? "r" : "g")}{which}", DpsWindowSpots[which], 0, DpsCommandText(which, bottom));	BindPopup($"{(bottom ? "r" : "g")}{which}", which == DpsTits ? "胸部" : DpsWindowSpots[which], 0, DpsCommandText(which, bottom));
 new("Hair", ZoneKind.Hair,	new("头发", ZoneKind.Hair,
 ImGui.Checkbox("Hair", ref config.Hair)	ImGui.Checkbox("头发", ref config.Hair)

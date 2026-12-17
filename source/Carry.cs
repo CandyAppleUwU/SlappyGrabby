@@ -229,9 +229,9 @@ public sealed partial class Plugin {
             Say("[Slappy & Grabby] 太远了 —— 站到他们旁边才能抱起。");
             return;
         }
-        if(who == testClone && testClone != 0) {
+        if(LocalOne(who)) {
             var copy = CarryStart(who, string.Empty, wantSlot);
-            Say($"[Slappy & Grabby] 正抱着你的复制体：{CarryData.Names[copy.Kind]}。/slappy cpose：换一种抱法。/slappy carry 再点他一次：放下。");
+            Say($"[Slappy & Grabby] carrying your {(IsActor(who) ? "actor" : "copy")}: {CarryData.Names[copy.Kind]}. /slappy cpose: another way. /slappy carry on them: put down.");
             return;
         }
         // an NPC: just picked up (nobody to ask) - on your screen only, like one led by the hand
@@ -553,6 +553,11 @@ public sealed partial class Plugin {
                 }
                 if(!withMe) side.Said = false;
             }
+        // (GPose's own: one actor carried by another, picked there - GposeActions.cs)
+        if(sceneCarries.Count > 0) {
+            sceneCarries.RemoveAll(c => !Client.IsGPosing || !ObjectAlive(c.Carrier) || !ObjectAlive(c.One.Target));
+            foreach(var c in sceneCarries) active.Add((c.Carrier, c.One.Target, c.One.Kind, c.One.Fit));
+        }
         // (whoever stopped asking: their "yes" is used up)
         if(carryOnce.Count > 0) carryOnce.RemoveWhere(uid => !remotes.TryGetValue(uid, out var r) || !r.Carry.Has(mine));
         carriedByOwner = by;
@@ -591,6 +596,12 @@ public sealed partial class Plugin {
             Array.Clear(carryReachOff);
             carrySeatMoved = 0;
         }
+        // (GPose's own: the same - and moved / turned as its row's sliders have it)
+        foreach(var c in sceneCarries)
+            if(carryEase.TryGetValue((c.Carrier, c.One.Target), out var posedEase) && posedEase.W > 0) {
+                CarryFitUpdate(c.One, posedEase);
+                if(c.One.Fit != null) { c.One.Fit.Nudge = c.Nudge; c.One.Fit.Turn = c.Turn; }
+            }
         // (yours: where the holding hands go, worked out here - once - and sent along)
         foreach(var one in carries)
             if(one.On && carryEase.TryGetValue((self.Address, one.Target), out var mineEase) && mineEase.W > 0) {

@@ -61,9 +61,11 @@ public sealed partial class Plugin {
         ImGui.SetNextItemWidth(160 * scale);
         changed |= ImGui.SliderFloat("从根部起算##knotat", ref config.KnotAtCm, 0f, 40f, "%.1f cm");
         if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("结在柱体上的位置。");
+        changed |= ResetIcon("KnotAtCm");
         ImGui.SetNextItemWidth(160 * scale);
         changed |= ImGui.SliderFloat("弹入时机##knotgive", ref config.KnotGiveCm, 0.5f, 10f, "%.1f cm");
         if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("在弹进去之前，在入口处再推进多少 —— 更多：挤压更久。");
+        changed |= ResetIcon("KnotGiveCm");
         if(!config.KnotOn) ImGui.EndDisabled();
         return changed;
     }

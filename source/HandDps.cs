@@ -22,7 +22,8 @@ public sealed partial class Plugin {
     /// <summary>The hands that hold for this one: yours; in GPose, another actor's kept set (GPose.cs).</summary>
     private HandHold?[]? HandSetOf(nint on, nint me) {
         if(on == me) return hands;
-        if(!Client.IsGPosing) return null;
+        // (GPose's actors - or, out of it, an actor of your own: no game of its own to hold for it)
+        if(!Client.IsGPosing && !LocalOne(on)) return null;
         if(!gposeHands.TryGetValue(on, out var set)) gposeHands[on] = set = new HandHold?[2];
         return set;
     }
@@ -48,7 +49,7 @@ public sealed partial class Plugin {
     }
 
     /// <summary>That hand DPS fingers (not strokes): on the butthole - or no penis there.</summary>
-    private bool HandFingers(nint from, nint on, int which) => DpsHand(which) && (DpsAnal(from, on, which) || Fingered(from) == true);
+    private bool HandFingers(nint from, nint on, int which) => DpsHand(which) && (DpsAnal(from, on, which) || dpsFinger.Contains((from, on, which)) || Fingered(from) == true);
 
     /// <summary>For the words only (asked before the models are read): fingered - or, not known yet, a woman.</summary>
     private bool FingeredInWords(nint actor) => Fingered(actor) ?? (actor != 0 && DrawnFemale(actor) && !DrawnLalafell(actor));
@@ -233,7 +234,7 @@ public sealed partial class Plugin {
         var wantedAnal = new HashSet<(nint On, int Side)>();   // (those on the butthole: fingering it, whatever's in front)
         if(me != 0 && config.Enabled && PenisZone >= 0)
             foreach(var (from, on, which, _) in dpsNow) {
-                if(!DpsHand(which) || on == 0 || (on != me && !Client.IsGPosing)) continue;
+                if(!DpsHand(which) || on == 0 || (on != me && !Client.IsGPosing && !LocalOne(on))) continue;
                 if(!wanted.TryGetValue(on, out var both)) wanted[on] = both = new nint[2];
                 both[which == DpsLeftHand ? 0 : 1] = from;
                 if(DpsAnal(from, on, which)) wantedAnal.Add((on, which == DpsLeftHand ? 0 : 1));
@@ -416,7 +417,7 @@ public sealed partial class Plugin {
             var side = which == DpsLeftHand ? 0 : 1;
             HandHold? hold = null;
             if(on == me) hold = hands[side];
-            else if(Client.IsGPosing && gposeHands.TryGetValue(on, out var gposeSet)) hold = gposeSet[side];
+            else if((Client.IsGPosing || LocalOne(on)) && gposeHands.TryGetValue(on, out var gposeSet)) hold = gposeSet[side];
             else if(RemoteFor(on) is { } remote) {
                 // (that side's hand - both can be on the one: each its own)
                 if(remote.Hands[side] is { Releasing: false } sided && sided.Actor == from && sided.Zone == PenisZone) hold = sided;
@@ -597,10 +598,12 @@ public sealed partial class Plugin {
             var width = MathF.Min(200 * scale, ImGui.CalcItemWidth());   // (no wider than the pane it's in leaves room for the words)
             ImGui.SetNextItemWidth(width);
             changed |= ImGui.SliderFloat("速度", ref set.Speed, 10f, 240f, "%.0f 次/分");
+            changed |= ResetIconOf(set, HandStrokeDefault, "速度");
             var amount = set.Amount * 100f;
             ImGui.SetNextItemWidth(width);
             if(ImGui.SliderFloat("幅度", ref amount, 10f, 100f, "%.0f%% 占比")) { set.Amount = amount / 100f; changed = true; }
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("在柱体上：抽动覆盖多长。\n在私处上：从揉（低）到手指进入（高）。");
+            changed |= ResetIconOf(set, HandStrokeDefault, "幅度");
             // (fingering / stroking: each its own dropdown - the one the hand's doing now opened as it starts, and lit)
             var mode = !used[side] ? 0 : fingering[side] ? 1 : 2;
             var turned = mode != 0 && mode != handsModeWas[side];
@@ -615,14 +618,17 @@ public sealed partial class Plugin {
             ImGui.SetNextItemWidth(width);
             if(ImGui.SliderFloat("左 / 右##finger", ref fingerLeft, -5f, 5f, "%.1f cm")) { set.FingerLeft = fingerLeft / 100f; changed = true; }
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("朝她左侧（+）或右侧（-）。");
+            changed |= ResetIconOf(set, HandStrokeDefault, "FingerLeft");
             var fingerHigh = set.FingerHigh * 100f;
             ImGui.SetNextItemWidth(width);
             if(ImGui.SliderFloat("上 / 下##finger", ref fingerHigh, -5f, 5f, "%.1f cm")) { set.FingerHigh = fingerHigh / 100f; changed = true; }
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("沿她身体向上（+）或向下朝脚（-）。");
+            changed |= ResetIconOf(set, HandStrokeDefault, "FingerHigh");
             var fingerForward = set.FingerForward * 100f;
             ImGui.SetNextItemWidth(width);
             if(ImGui.SliderFloat("前 / 后##finger", ref fingerForward, -5f, 5f, "%.1f cm")) { set.FingerForward = fingerForward / 100f; changed = true; }
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("朝她身前（+）或身后（-）。");
+            changed |= ResetIconOf(set, HandStrokeDefault, "FingerForward");
             ImGui.TreePop();
             }
             if(turned) ImGui.SetNextItemOpen(mode == 2);
@@ -633,19 +639,24 @@ public sealed partial class Plugin {
             ImGui.SetNextItemWidth(width);
             changed |= ImGui.Combo("握持方向", ref set.From, HandStrokeFroms, HandStrokeFroms.Length);
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("仅抚摸。");
+            changed |= ResetIconOf(set, HandStrokeDefault, "From");
             ImGui.SetNextItemWidth(width);
             changed |= ImGui.Combo("拇指朝向", ref set.Thumb, HandThumbWays, HandThumbWays.Length);
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("仅抚摸。");
+            changed |= ResetIconOf(set, HandStrokeDefault, "拇指");
             var left = set.Left * 100f;
             ImGui.SetNextItemWidth(width);
             if(ImGui.SliderFloat("左 / 右", ref left, -10f, 10f, "%.1f cm")) { set.Left = left / 100f; changed = true; }
+            changed |= ResetIconOf(set, HandStrokeDefault, "左");
             var up = set.Up * 100f;
             ImGui.SetNextItemWidth(width);
             if(ImGui.SliderFloat("上 / 下", ref up, -10f, 10f, "%.1f cm")) { set.Up = up / 100f; changed = true; }
+            changed |= ResetIconOf(set, HandStrokeDefault, "Up");
             var thick = set.Thick * 100f;
             ImGui.SetNextItemWidth(width);
             if(ImGui.SliderFloat("粗细", ref thick, -2f, 4f, "%+.1f cm")) { set.Thick = thick / 100f; changed = true; }
             if(ImGui.IsItemHovered()) ImGui.SetTooltip("仅抚摸。");
+            changed |= ResetIconOf(set, HandStrokeDefault, "Thick");
             ImGui.TreePop();
             }
             ImGui.PopID();

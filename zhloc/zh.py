@@ -27,7 +27,7 @@ GAP = os.path.join(HERE, 'gap.tsv')
 
 # 优先级从高到低：人工裁决 > 补漏批次 > 最新补充 > 批量补充 > 首轮 diff
 SOURCES = [
-    'zh_map14.tsv','zh_map13.tsv', 'zh_map12.tsv', 'zh_map11.tsv', 'zh_map10.tsv', 'zh_map9.tsv', 'zh_map8.tsv', 'zh_map7.tsv', 'zh_map6.tsv', 'zh_map5.tsv', 'zh_fix.tsv', 'zh_map4.tsv', 'zh_map3.tsv', 'zh_map2.tsv', 'zh_map.tsv']
+'zh_map16.tsv', 'zh_map15.tsv', 'zh_map14.tsv','zh_map13.tsv', 'zh_map12.tsv', 'zh_map11.tsv', 'zh_map10.tsv', 'zh_map9.tsv', 'zh_map8.tsv', 'zh_map7.tsv', 'zh_map6.tsv', 'zh_map5.tsv', 'zh_fix.tsv', 'zh_map4.tsv', 'zh_map3.tsv', 'zh_map2.tsv', 'zh_map.tsv']
 # 裸文本替换：插值串里已经半译（三元里是中文）但外层还是英文的，没法用
 # `"原文"` 形式匹配，这里按源码里的裸片段替换。格式 `裸原文<TAB>裸译文`。
 RAW = 'zh_raw.tsv'

@@ -33,7 +33,7 @@ public sealed partial class Plugin {
         if(!config.Enabled) { text = $"{DtrIcon} {DtrCross}"; tip = "Slappy & Grabby：已关闭"; }
         else if(!config.SyncEnabled || sync == null || syncUid.Length == 0 || sync.Status != "已连接") {
             text = $"{DtrIcon} {DtrCross}";
-            tip = !config.SyncEnabled ? "Slappy & Grabby：同步已关闭" : $"Slappy & Grabby：未连接（{sync?.Status ?? "等待中"}）";
+            tip = !config.SyncEnabled ? "Slappy & Grabby：同步已关闭" : $"Slappy & Grabby: not connected ({sync?.Status ?? "waiting"})";
         } else {
             var near = 0;
             foreach(var remote in remotes.Values) if(remote.Owner != 0) near++;

@@ -8,12 +8,17 @@
 ```
 Dev\zhloc\
   zh.py              唯一入口：merge / scan / apply / fuzzy / harvest / verify / stats
-  zh.tsv             合并后的总词库（2390 条，apply 只读这个）
+  zh.tsv             合并后的总词库（2863 条，apply 只读这个）
   conflicts.tsv      合并冲突记录（14 条，已按优先级裁决）
   untranslated.tsv   最近一次 scan 的结果（未命中词库的候选）
   fuzzy.tsv          最近一次 fuzzy 的结果（上游改变量名导致失配的条目）
 
   —— 词库来源，按优先级从高到低 ——
+  zh_map16.tsv   5 条   0.1.1438 新增功能（DPS 分节重置按钮、重置箭头默认/恢复默认 Tooltip）
+  zh_map15.tsv 119 条  0.1.1434 新增功能（Actors / GPose 场景 / SceneAlign / DPS 肛门相关 / 新 Tooltip 与提示）
+  zh_map14.tsv  85 条  0.1.1385 新增功能（SoloClimax / DPS 声音 / Rates / 新标签与新提示）
+  zh_map13.tsv  64 条  漏译补批（主界面 Balloon / Titjob、DPS 面板、声线 / 风格 / 样式 / 浓稠度、聊天消息）
+  zh_map12.tsv 200 条  0.1.1356 新增功能与漏译补批
   zh_map11.tsv 56 条   漏译总清算（第七轮：DPS 面部/射精标签、手部面板、职业下拉全称、抱起姿势名、Dev/Gpose/时间线窗口）
   zh_map10.tsv   8 条   改名失配修复（{num}->{index} 这类变量重命名后的重配）
   zh_map9.tsv    3 条   同步栏与跳过按钮（SYNC/Connected/Skip 的变量改名后续）
@@ -27,7 +32,7 @@ Dev\zhloc\
   zh_map2.tsv  342 条   批量批（0.1.1190 新增 UI、种族名、音频名）
   zh_map.tsv  1667 条   首轮 diff（从 0.1.1035 已汉化版逐行导出）
 
-  zh_raw.tsv     8 条   含内嵌引号/半译片段的裸文本替换（不走 "字面量" 匹配）
+  zh_raw.tsv    41 条   含内嵌引号/半译片段的裸文本替换（不走 "字面量" 匹配）
   mk7.py mk8.py mk9.py mk10.py mk5b.py   生成各批次 tsv 的脚本（原文从源码/JSON 取，防手抄）
   say_candidates.json / ui_candidates.json  分类导出，用于下一轮补译
   apply_zh.py apply_zh_dir.py make_map.py cmp_il.py  旧版工具，已被 zh.py 取代，仅留档
@@ -140,9 +145,9 @@ harvest 出来的条目必须人工核一遍（行内多字面量会错位）。
 
 ## 八、当前覆盖情况
 
-- `zh.tsv` **2390 条**，覆盖 146 个 `.cs` 的全部玩家可见文案：主窗口、设置、按键任务职业下拉（43 个职业全称 + `全部（ALL）`）、牵手/抱起/锁链/亲吻/对打/DPS（含面部/射精/手部/深度全部标签）/玩具/脱衣/相机/时间线、`/slappy` 命令帮助、`[Slappy & Grabby]` 聊天消息整类、DTR 状态栏提示。
-- 最近一次 `scan`：`untranslated.tsv` **128 条**，逐条核对后全部属于第五节的"不翻译"类别（日志、格式串、键名、签名、资源名），没有面向用户的文案。此前该表把纯英文 UI 调用也漏掉了，现已用「UI 调用行 + 无汉字 + 含 ASCII」三重条件单独扫过一遍并清零。
-- 最近一次 `fuzzy`：`fuzzy.tsv` **2 条**（`"let go"`、`"dps dev"`），均为高风险的通用短串，保留原文。
+- `zh.tsv` **2858 条**，覆盖 0.1.1434 全部 `.cs` 的玩家可见文案：主窗口、设置、按键任务职业下拉（43 个职业全称 + `全部（ALL）`）、牵手/抱起/锁链/亲吻/对打/DPS（含面部/射精/手部/深度/肛门全部标签）/玩具/脱衣/相机/时间线/演员控制（Actors）/GPose 场景、`/slappy` 命令帮助、`[Slappy & Grabby]` 聊天消息整类、DTR 状态栏提示。
+- 最近一次 `scan`：`untranslated.tsv` **155 条**，逐条核对后全部属于第五节的"不翻译"类别（日志、格式串、命令别名、键名、签名、资源名、已汉化的混杂串），没有面向用户的文案。
+- 最近一次 `fuzzy`：`fuzzy.tsv` **4 条**（0.1.1438；均为日志/命令别名/注释类误报，无需处理）。
 
 ## 九、维护约定
 
@@ -153,3 +158,21 @@ harvest 出来的条目必须人工核一遍（行内多字面量会错位）。
 ```powershell
 python zh.py verify ..\_src1190_plain ..\GrabbySlappy\GrabbySlappy
 ```
+
+## 十、源码级改动（非词库条目，上游更新后要手工保留）
+
+这些不是"英文→中文"的字面替换，进不了 `zh.tsv`；上游发新版后要逐条核对是否还在：
+
+- **「Titjob」译名分工（0.1.1434 起）**：主界面磁贴（`SettingsWindow.cs:325` 的 `TextTile` 调用）与 `DpsNames[5]`（`Dps.cs:39`，上游是 `"breasts"`）显示「胸部」，其余所有 `Titjob`（`DpsWindowSpots`、`OptionsWindow` 分节）仍是「乳交」。
+  - `Dps.cs:39` 的 `DpsNames[5]` 改成「胸部」、`CompactSpots` 的 `(DpsTits, "T", "胸部")`、`TextTile(... which == DpsTits ? "胸部" : DpsWindowSpots[which] ...)` 三条走 `zh_raw.tsv` 上下文替换（按 pairs 之后的文本匹配，行号 24/25/26）；`Dps.cs:219` 聊天别名数组里的 `"breasts"`/`"titjob"` 绝不能译，所以 `"breasts"` 不能进 `zh.tsv`。
+  - `DpsWindowSpots` 数组本身仍是「乳交」（设置组合框、Dps 弹窗等其它界面不动）。
+  - 上游改到这些行时需同步改 `zh_raw.tsv` 第 18 行（DPS 提示句 ` (your actor)` / `/slappy stop ends it.`）与 24/25/26 行。
+- **非中文客户端 / TC 客户端豆腐块修复**（`SharpFonts.cs` 的 `Start`）：`han` 恒为 `true`，任何客户端都加载汉字区 `0x3400-0x4DBF / 0x4E00-0x9FFF`。原判据只认 `Japanese` 和以 `Chinese` 开头的语言名，漏掉了 `TraditionalChinese`，英文/德文/法文/韩文客户端也都不加载汉字，导致中文界面整片豆腐。
+- **SP 需求修复（上游 0.1.1434 / 0.1.1438 均未采纳，每次上游更新后都必须复核还在）**：
+  - `Humanized.cs`：`IndexOf(nint actor)` 与 `LocalLookEditable(nint actor)`（`ObjectKind != Pc && DrawIsHuman`）。
+  - `Fight.cs`：`fightDummyAgainst` + `FightDummyStart(nint against = 0)`，`LocalLookEditable(who)` 直接开打。
+  - `Undress.cs`：`LocalLookEditable(who)` 走 `TakeOff(slot, NameOf(who), (int)IndexOf(who))`；`RedressLocal(who)` / `dressedOf` 本地穿回；`GlamourerSlotNames` 保持英文键名。
+  - `HandHolding.cs`：`HoldsHandsWith(actor) => config.UseHands || IsPair(actor) || LocalLookEditable(actor)`。
+  - `Dps.cs`：`LocalLookEditable(who)` 时 `ident = string.Empty`（本地模式，不发同步）。
+  - `KeyConditions.cs`：`JobNamesCn` 职业中文名表（43 个职业 + `全部（ALL）` + 全角括号）。
+  - 0.1.1434 新文件 `Actors.cs` / `GposeActions.cs` / `GposeScene.cs` / `GposeStance.cs` / `SceneAlign.cs` 为上游新增功能，SP 不需要改动，仅汉化。

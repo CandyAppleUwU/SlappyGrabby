@@ -103,12 +103,13 @@ public sealed partial class Plugin {
     /// <summary>The characters standing in GPose (not Lalafell), with their names - a number added where two share one.</summary>
     internal unsafe List<(nint Address, string Name)> DpsPoseActors() {
         var list = new List<(nint, string)>();
-        if(!Client.IsGPosing) return list;
+        // (out of GPose: an actor of your own - Actors.cs)
+        if(!Client.IsGPosing) { foreach(var a in actors) if(ObjectAlive(a.Address)) list.Add((a.Address, a.Label)); return list; }
         var seen = new Dictionary<string, int>();
         foreach(var obj in Objects) {
             if(obj.ObjectIndex < 200 || obj is not Dalamud.Game.ClientState.Objects.Types.ICharacter) continue;
             if(Pose(obj.Address, out _) == null || DrawnLalafell(obj.Address) || IsStandIn(obj.Address)) continue;   // (people only - not our own stand-ins (fluid, leashes...), minions, props)
-            var name = obj.Name.TextValue;
+            var name = ActorLabelOf(obj.Address) ?? obj.Name.TextValue;   // (an actor of your own: as its panel calls it)
             if(name.Length == 0) name = $"Actor {obj.ObjectIndex}";
             seen[name] = seen.TryGetValue(name, out var n) ? n + 1 : 1;
             list.Add((obj.Address, seen[name] > 1 ? $"{name}（{seen[name]}）" : name));
@@ -120,12 +121,7 @@ public sealed partial class Plugin {
 
     /// <summary>The DPS settings opened: the DPS window - in GPose, the GPose window at its DPS tab.</summary>
     internal void OpenDps(bool toggle = false) {
-        if(Client.IsGPosing) {
-            if(toggle && gposeWindow.IsOpen) { gposeWindow.IsOpen = false; return; }
-            gposeWindow.IsOpen = true;
-            gposeShowDps = true;
-            return;
-        }
+        // (GPose: the same window - its actors' panel has who gives and receives there)
         if(toggle) dpsWindow.Toggle(); else dpsWindow.IsOpen = true;
     }
 
@@ -137,14 +133,20 @@ public sealed partial class Plugin {
     }
 
     /// <summary>(GPose) That giver's shaft into that receiver's spot - instead of wherever it went before.</summary>
+    /// <summary>Someone as the lists call them: an actor of yours by its panel's name; in GPose, an actor by its name there.</summary>
+    internal string ShownNameOf(nint who) => ActorLabelOf(who) ?? (Client.IsGPosing ? GposeActorName(who) : NameOf(who));
+
     internal void DpsPoseAdd(nint giver, nint receiver, int hole) {
         if(giver == 0 || receiver == 0 || hole is < 0 or > 5 || (giver == receiver && !DpsHand(hole))) return;
         // (put there again: not the other plugin's any more - its IPC add marks it again after this, Ipc.cs)
         dpsPoseByIpc.Remove((giver, receiver));
         // (a giver's one shaft goes one place - but both of someone's hands may be on it at once)
-        dpsPose.RemoveAll(p => p.Giver == giver && !(DpsHand(hole) && DpsHand(p.Hole) && p.Receiver == receiver && p.Hole != hole));
+        // (...and it may be between several pairs of breasts at once)
+        dpsPose.RemoveAll(p => p.Giver == giver && !(DpsHand(hole) && DpsHand(p.Hole) && p.Receiver == receiver && p.Hole != hole) &&
+                               !(hole == DpsTits && p.Hole == DpsTits && p.Receiver != receiver));
         if(dpsPose.Count < 16) dpsPose.Add((giver, receiver, hole));
         DpsPoseByIpcPrune();
+        SceneAlignAsk(giver, receiver, hole);   // (auto align on: the one that can be moved, put there - SceneAlign.cs)
     }
 
     /// <summary>Whose spot that is: yours on your own character (and its GPose copy), a pair's as they've set theirs up,
@@ -153,7 +155,8 @@ public sealed partial class Plugin {
         if(DpsHand(which)) return DpsHandSpot;
         if(which == DpsTits) return DpsTitsSpot;
         // (GPose: an actor with settings of its own - its own spots)
-        if(Client.IsGPosing && !gposeSettings.IsEmpty && gposeSettings.TryGetValue(actor, out var own)) return HoleIn(own, which);
+        if(SceneMode && !gposeSettings.IsEmpty && gposeSettings.TryGetValue(actor, out var own)) return HoleIn(own, which);
+        if(LocalOne(actor)) return MyHole(which);   // (an actor of yours, your copy, with none of its own: as yours)
         var name = NameOf(actor);
         if(Objects.LocalPlayer is { } self && (actor == self.Address || name == self.Name.TextValue)) return MyHole(which);
         foreach(var remote in remotes.Values)
@@ -194,6 +197,7 @@ public sealed partial class Plugin {
     private (nint From, nint On, int Which, DpsHole Hole)[] dpsNow = Array.Empty<(nint, nint, int, DpsHole)>();
     // (of those: the mouth or a hand on the butthole instead - made with dpsNow, never changed after)
     private HashSet<(nint From, nint On, int Which)> dpsAnal = new();
+    private static readonly HashSet<(nint From, nint On, int Which)> dpsFingerNone = new();
     internal bool DpsAnal(nint from, nint on, int which) => dpsAnal.Contains((from, on, which));
     private readonly Dictionary<nint, float> dpsWeight = new();
     private readonly Dictionary<nint, float> dpsShaftMetres = new();   // (render: each shaft's length as last bent, m)
@@ -311,8 +315,8 @@ public sealed partial class Plugin {
         if(which != 2 && !bottom && !DpsChain(self.Address, out _) && !(DpsHand(which) && (dpsAnalNext || Fingered(self.Address) == true))) { Say("[Slappy & Grabby] 你的身体没有可弯曲的柱体骨骼（需要带这些骨骼的身体模组）—— /slappy bot 是对方的进入你的。"); return; }
         if(which != 2 && bottom && !DpsChain(who, out _) && !(DpsHand(which) && (dpsAnalNext || Fingered(who) == true))) { Say($"[Slappy & Grabby] {NameOf(who)} 的身体没有可弯曲的柱体骨骼 —— /slappy top 是你的进入他的。"); return; }
         string ident;
-        if(who == testClone && testClone != 0) ident = string.Empty;
-        else if(LocalLookEditable(who)) ident = string.Empty;   // (an NPC or a pet drawn as a person: nobody to ask - on your screen only)
+        if(LocalOne(who)) ident = string.Empty;
+        else if(LocalLookEditable(who)) ident = string.Empty;   // (a pet drawn as a person: nobody to ask - on your screen only)
         else {
             if(IdentOf(who) is not { Length: > 0 } id) { Say("[Slappy & Grabby] 仅限你的配对对象（以及测试复制体）。"); return; }
             ident = id;
@@ -339,20 +343,22 @@ public sealed partial class Plugin {
         var fingers = DpsHand(which) && FingeredInWords(bottom ? who : me);
         if(fingers) what = bottom ? $"你用你的 {DpsNames[which]} 手指 {NameOf(who)}" : $"{NameOf(who)} 用他们的 {DpsNames[which]} 手指你";
         if(which == DpsTits) what = bottom ? $"{NameOf(who)} 夹在你的双乳之间" : $"你的夹在 {NameOf(who)} 的双乳之间";
-        if(lineUpAnal && which == 2) what = bottom ? $"你的嘴在 {NameOf(who)} 的臀部上" : $"{NameOf(who)} 的嘴在你的臀部上";
-        if(lineUpAnal && DpsHand(which)) what = bottom ? $"你用你的 {DpsNames[which]} 手指 {NameOf(who)} 的臀部" : $"{NameOf(who)} 用他们的 {DpsNames[which]} 手指你的臀部";
+        if(lineUpAnal && which == 2) what = bottom ? $"你的嘴在 {NameOf(who)} 的肛门上" : $"{NameOf(who)}'s mouth on your anus";
+        if(lineUpAnal && DpsHand(which)) what = bottom ? $"你正用你的 {DpsNames[which]} 手指 {NameOf(who)} 的肛门" : $"{NameOf(who)} 正用他们的 {DpsNames[which]} 手指你的肛门";
         // (your one shaft: in one place - a new top ends the one before; one of yours taken by one at a time - a new
         // bottom in the same spot ends the one before)
         foreach(var old in myDps.ToArray()) {
             // (both hands at once - on one shaft, yours or theirs: the other hand goes on)
             if(DpsHand(which) && DpsHand(old.Hole) && old.Hole != which && old.Target == who && old.Bottom == bottom) continue;
+            // (yours between someone's breasts, and someone else's too: both at once - Tits.cs)
+            if(which == DpsTits && old.Hole == DpsTits && !bottom && !old.Bottom && old.Target != who) continue;
             if((!bottom && !old.Bottom) || (bottom && old.Bottom && old.Hole == which) || old.Target == who) DpsStop(old, string.Empty);
         }
         if(myDps.Count >= 6) DpsStop(myDps[0], string.Empty);
         myDps.Add(new MyDps { Target = who, To = ident, Hole = which, Bottom = bottom, AskedAt = clock.Elapsed.TotalSeconds, Anal = lineUpAnal });
         lineUpAnal = false;
-        if(who == me) what = behind ? $"你用你的 {DpsNames[which]} 手指自己的臀部" : fingers ? $"你用你的 {DpsNames[which]} 手指自己" : $"你自己的插进你的 {DpsNames[which]}";
-        Say(ident.Length == 0 ? $"[Slappy & Grabby] DPS：{what}{(who == testClone ? "（你的复制体）" : LocalLookEditable(who) ? "（本地）" : string.Empty)}。/slappy stop 结束。"
+        if(who == me) what = behind ? $"你正用你的 {DpsNames[which]} 手指自己的肛门" : fingers ? $"你用你的 {DpsNames[which]} 手指自己" : $"你自己的插进你的 {DpsNames[which]}";
+        Say(ident.Length == 0 ? $"[Slappy & Grabby] DPS：{what}{(who == testClone ? "（你的复制体）" : IsActor(who) ? "（你的角色）" : string.Empty)}。/slappy stop 结束。"
             : $"[Slappy & Grabby] DPS：{what} —— 会先征求对方同意，除非对方已经为你勾选了 DPS。/slappy stop 结束。");
         if(config.DpsAutoOpen) dpsWindow.IsOpen = true;
     }
@@ -369,7 +375,7 @@ public sealed partial class Plugin {
     /// animations not started over, the SimpleHeels offset left as it is.</summary>
     internal void SwitchDps(nint from, nint on, int which, int hole) {
         if(hole is < 0 or > 5 || hole == which || MyDpsOf(from, on, which) is not { } m) return;
-        if(!m.Bottom && m.Target != testClone && (RemoteFor(m.Target) is not { } switchTo || TheirHole(switchTo, hole) is not { Set: true })) {
+        if(!m.Bottom && !LocalOne(m.Target) && (RemoteFor(m.Target) is not { } switchTo || TheirHole(switchTo, hole) is not { Set: true })) {
             Say($"[Slappy & Grabby] {NameOf(m.Target)} 没有为 DPS 设置 {DpsNames[hole]}。");
             return;
         }
@@ -400,6 +406,8 @@ public sealed partial class Plugin {
 
     /// <summary>One going on with you ended: yours stopped - or theirs told no for a while (their game ends it).</summary>
     internal void DpsEnd(nint from, nint on, int which) {
+        // (one of a scene's - GPose's, or with your own actors: off its list)
+        if(SceneMode && dpsPose.RemoveAll(p => p.Giver == from && p.Receiver == on && p.Hole == which) > 0) return;
         var me = SelfActor()?.Address ?? 0;
         var other = from == me ? on : from;
         var bottom = on == me;
@@ -452,11 +460,12 @@ public sealed partial class Plugin {
         var small = SelfLalafell;
         if(small) dpsPicking = -1;
         var off = !config.DpsOn || NoFollowHere || Client.IsGPosing;
-        if((off || small) && myDps.Count > 0) DpsStop("已停止。");
+        // (GPose: not over - left as it is for the pair, shown there on the actors (GposeScene.cs), and going on after)
+        if((!config.DpsOn || NoFollowHere || small) && myDps.Count > 0) DpsStop("已停止。");
 
         // yours: gone, too far for a moment, or ended by them - over
         foreach(var m in myDps.ToArray()) {
-            if(m.Target == testClone || m.Target == self.Address) { if(!ObjectAlive(m.Target)) { DpsStop(m, "已停止——对方已离开。"); continue; } }
+            if(LocalOne(m.Target) || m.Target == self.Address) { if(!ObjectAlive(m.Target)) { DpsStop(m, "已停止——对方已离开。"); continue; } }
             else if(!ObjectAlive(m.Target) || RemoteFor(m.Target) == null) {
                 // (gone for a moment: paused - only gone a while is it over)
                 if(m.GoneSince < 0) m.GoneSince = now;
@@ -472,9 +481,9 @@ public sealed partial class Plugin {
             var countWas = active.Count;
             void MarkMine() { if(m.Anal && active.Count > countWas) analNow.Add((active[^1].Item1, active[^1].Item2, m.Hole)); }
             if(m.Target == self.Address) active.Add((self.Address, self.Address, m.Hole, MyHole(m.Hole)));
-            else if(m.Target == testClone) active.Add(m.Bottom ? (testClone, self.Address, m.Hole, MyHole(m.Hole)) : (self.Address, testClone, m.Hole, MyHole(m.Hole)));
+            else if(LocalOne(m.Target)) active.Add(m.Bottom ? (m.Target, self.Address, m.Hole, MyHole(m.Hole)) : (self.Address, m.Target, m.Hole, DpsHoleFor(m.Target, m.Hole)));
             MarkMine();
-            if(m.Target == self.Address || m.Target == testClone) continue;
+            if(m.Target == self.Address || LocalOne(m.Target)) continue;
             if(RemoteFor(m.Target) is { } theirs) {
                 // (not said yes to: told no - or no answer for a while; the ask's over, not asked again and again)
                 if(!m.WasOn && !theirs.Dps.Accepts.Contains(mine)) {
@@ -527,11 +536,11 @@ public sealed partial class Plugin {
                         if(d.Said.Add($"{hole}{(bottom ? 'b' : 't')}")) {
                             // (the mouth, a hand on the butthole)
                             if(d.Anal.Contains((to, hole, bottom)) && hole == 2)
-                                Say(bottom ? $"[Slappy & Grabby] DPS：{NameOf(remote.Owner)} 的嘴在你的臀部上。/slappy stop 结束。"
-                                    : $"[Slappy & Grabby] DPS：你的嘴在 {NameOf(remote.Owner)} 的臀部上。/slappy stop 结束。");
+                                Say(bottom ? $"[Slappy & Grabby] DPS：{NameOf(remote.Owner)} 的嘴在你的肛门上。/slappy stop 结束。"
+                                    : $"[Slappy & Grabby] DPS：你的嘴在 {NameOf(remote.Owner)} 的肛门上。/slappy stop 结束。");
                             else if(d.Anal.Contains((to, hole, bottom)) && DpsHand(hole))
-                                Say(bottom ? $"[Slappy & Grabby] DPS：{NameOf(remote.Owner)} 正用他们的 {DpsNames[hole]} 手指你的臀部。/slappy stop 结束。"
-                                    : $"[Slappy & Grabby] DPS：你正用你的 {DpsNames[hole]} 手指 {NameOf(remote.Owner)} 的臀部。/slappy stop 结束。");
+                                Say(bottom ? $"[Slappy & Grabby] DPS：{NameOf(remote.Owner)} 正用他们的 {DpsNames[hole]} 手指你的肛门。/slappy stop 结束。"
+                                    : $"[Slappy & Grabby] DPS：你正用你的 {DpsNames[hole]} 手指 {NameOf(remote.Owner)} 的肛门。/slappy stop 结束。");
                             // (the mouth, and the shaft's side has none: on a pussy)
                             else if(hole == 2 && OralLickOf(bottom ? self.Address : remote.Owner))
                                 Say(bottom ? $"[Slappy & Grabby] DPS：{NameOf(remote.Owner)} 的嘴在你的私处上。/slappy stop 结束。"
@@ -559,18 +568,29 @@ public sealed partial class Plugin {
                 d.Said.RemoveWhere(k => !d.Links.Any(l => l.To == mine && $"{l.Hole}{(l.Bottom ? 'b' : 't')}" == k));
             }
         // GPose: who's posed into whom there (picked in the DPS tab) - on your screen only, as all of GPose is
-        if(!Client.IsGPosing) { if(dpsPose.Count > 0) dpsPose.Clear(); }
+        // (...and out of it, between you and actors of your own - the actors' panel's Scene)
+        HashSet<(nint, nint, int)>? fingerNow = null;
+        if(!SceneMode) { if(dpsPose.Count > 0) dpsPose.Clear(); }
         else if(config.DpsOn)
             for(var i = dpsPose.Count - 1; i >= 0; i--) {
                 var (giver, receiver, spot) = dpsPose[i];
                 if(!ObjectAlive(giver) || !ObjectAlive(receiver)) { dpsPose.RemoveAt(i); continue; }
                 if(DrawnLalafell(giver) || DrawnLalafell(receiver)) continue;
                 active.Add((giver, receiver, spot, DpsHoleFor(receiver, spot)));
+                // (a posed hand said to finger: the butthole - or her pussy, whatever the body has)
+                if(dpsPoseKinds.Count > 0 && dpsPoseKinds.TryGetValue((giver, receiver, spot), out var kind)) {
+                    if(kind == 2) analNow.Add((giver, receiver, spot));
+                    else if(kind == 1) (fingerNow ??= new()).Add((giver, receiver, spot));
+                }
             }
+        if(dpsPoseKinds.Count > 0) foreach(var key in dpsPoseKinds.Keys.ToList()) if(!dpsPose.Contains(key)) dpsPoseKinds.Remove(key);
         DpsPoseByIpcPrune();   // (whatever's left GPose's list - gone, taken off, cleared: no longer the other plugin's)
         // (the same one twice - both sides started it: once)
         dpsNow = active.Distinct().ToArray();
         dpsAnal = analNow;
+        dpsFinger = fingerNow ?? dpsFingerNone;
+        TitsLeadsFind();
+        if(!Client.IsGPosing) { dpsBeforeGpose = dpsNow; dpsAnalBeforeGpose = dpsAnal; }   // (what's going, should GPose come next - GposeScene.cs)
         DpsWindowFollow(self.Address);
         foreach(var (shaft, _, _, _) in active) { DpsLearnTip(shaft); DpsMeasureAfter(shaft); }
         DpsLogTick();
@@ -589,7 +609,7 @@ public sealed partial class Plugin {
         // (your spots' markers: only while their settings are open in the DPS tab - or one's being clicked)
         var show = small ? 0 : dpsShowMask | (dpsPicking is >= 0 and <= 2 ? 1 << dpsPicking : 0);
         dpsShowMask = 0;
-        if(show != 0) DrawDpsMarkers(Client.IsGPosing ? HoleActor : self.Address, show, Client.IsGPosing ? EditingSettings : config);
+        if(show != 0) DrawDpsMarkers(SceneMode ? HoleActor : self.Address, show, SceneMode ? EditingSettings : config);
     }
 
     private bool DpsAccepted(string uid) {
@@ -614,9 +634,9 @@ public sealed partial class Plugin {
         // (the mouth, a hand on the butthole)
         var askedBehind = remote.Dps.Anal.Contains((MyIdent(), dpsAskingHole, dpsAskingBottom));
         if(askedBehind && dpsAskingHole == 2)
-            ImGui.TextUnformatted(dpsAskingBottom ? "想要把嘴贴在你的臀部上（DPS）。" : "想要你的嘴贴在他们的臀部上（DPS）。");
+            ImGui.TextUnformatted(dpsAskingBottom ? "想要把嘴贴在你的肛门上（DPS）。" : "想要你的嘴贴在他们的肛门上（DPS）。");
         else if(askedBehind && DpsHand(dpsAskingHole))
-            ImGui.TextUnformatted(dpsAskingBottom ? $"想用他们的 {spotName} 手指你的臀部（DPS）。" : $"想让你用你的 {spotName} 手指他们的臀部（DPS）。");
+            ImGui.TextUnformatted(dpsAskingBottom ? $"想用他们的 {spotName} 手指你的肛门（DPS）。" : $"想让你用你的 {spotName} 手指他们的肛门（DPS）。");
         // (the mouth, and the shaft's side has none: a pussy - yours if they want yours, theirs if they want theirs in)
         else if(dpsAskingHole == 2 && OralLickOf(dpsAskingBottom ? Objects.LocalPlayer?.Address ?? 0 : remote.Owner))
             ImGui.TextUnformatted(dpsAskingBottom ? "想要为你口交（DPS）。" : "想要你的嘴在他们的私处上（DPS）。");
@@ -775,7 +795,8 @@ public sealed partial class Plugin {
             if(titsCleavage.TryGetValue(actor, out var fromSkin)) spot = boneAt + Vector3.Transform(fromSkin, boneTurn);
             else if(TitsCleavage(body, pose, boneTurn, out var cleavage, out _)) spot = cleavage;
             // (deeper in between them, or further out, as its owner set it: along the chest's own front)
-            var sunk = TitsSetOf(actor).Depth;
+            // (several on the one shaft: as the first of them set it, for all)
+            var sunk = TitsSetOf(TitsLeadFor(actor)).Depth;
             if(sunk != 0f) {
                 var up = SafeNormal(Vector3.Transform(hole.Way, boneTurn), Vector3.UnitY);
                 var front = spot - boneAt;
@@ -853,8 +874,8 @@ public sealed partial class Plugin {
             if(from == 0 || on == 0 || DpsHand(which)) continue;   // (a hand: held and stroked - HandDps.cs)
             // (a mouth on her pussy: no shaft to bend into it - Oral.cs; its ease starts from nothing if it turns to a bob)
             if(which == 2 && OralOnPussy(from, on)) { dpsWeight.Remove(from); continue; }
-            // (one shaft between two pairs of breasts: bent into the first one's)
-            if(which == DpsTits && !titsBent.Add(from)) continue;
+            // (one shaft between several pairs of breasts: bent into the first one's - the first to start)
+            if(which == DpsTits && ((titsLead.TryGetValue(from, out var lead) && lead != on) || !titsBent.Add(from))) continue;
             try { DpsBend(from, on, which, hole); }
             catch(Exception ex) { Log.Warning($"[dps] {ex.Message}"); }
         }
@@ -862,7 +883,10 @@ public sealed partial class Plugin {
 
     /// <summary>A shaft's bone to start from: as StartOf has it - but moved already this frame with the body (a crouch, a
     /// kiss's legs), as it is now: what that noted as "before" is before the body moved.</summary>
+    // (...carried: the whole body's been put where it's carried this frame, from how the game had it - the shaft with
+    // it: from there, or it stays behind where the body was)
     private hkQsTransformf ShaftStart(Body body, int index, hkQsTransformf current) =>
+        carryPosed.Contains(body.Actor) && body.Last.TryGetValue(index, out var carried) && carried.Valid && Same(current, carried.Result) ? current :
         BodyFor(body.Actor).KissPosedFrame == renderFrame && body.Last.TryGetValue(index, out var noted) && noted.Valid && Same(current, noted.Result) ? current : StartOf(body, index, current);
 
     private unsafe void DpsBend(nint from, nint on, int which, DpsHole hole) {
@@ -1339,8 +1363,9 @@ public sealed partial class Plugin {
         var down = (GetAsyncKeyState(0x01) & 0x8000) != 0;
         var pressed = down && !dpsMouseWas;
         dpsMouseWas = down;
-        // (whose: yours - in GPose, the actor picked when it was asked for, into its own settings there)
-        var gpose = Client.IsGPosing;
+        // (whose: yours - in GPose, the actor picked when it was asked for, into its own settings there; out of it, an
+        // actor of your own picked the same way)
+        var gpose = Client.IsGPosing || (IsActor(dpsPickActor) && dpsPickSettings != null);
         var whoAt = gpose ? dpsPickActor : Objects.LocalPlayer?.Address ?? 0;
         if(whoAt == 0 || !ObjectAlive(whoAt) || (gpose && (dpsPickSettings == null || DrawnLalafell(whoAt))) || KeyDown(VirtualKey.ESCAPE)) { dpsPicking = -1; return false; }
         var spots = gpose ? dpsPickSettings! : config;
@@ -1406,7 +1431,7 @@ public sealed partial class Plugin {
             Save();
             dpsPicking = -1;
             if(gpose && spots != mainConfig && dpsPickActor != 0) RebuildStyle(dpsPickActor);
-            Say(gpose && whoAt != (SelfActor()?.Address ?? 0) ? $"[Slappy & Grabby] {GposeActorName(whoAt)} 的 {DpsNames[which]} 已设置好（仅 GPose）。" : $"[Slappy & Grabby] 你的 {DpsNames[which]} 已设置好。");
+            Say(gpose && whoAt != (SelfActor()?.Address ?? 0) ? $"[Slappy & Grabby] {GposeActorName(whoAt)}'s {DpsNames[which]} is set ({(Client.IsGPosing ? "GPose only" : "while it's there")})." : $"[Slappy & Grabby] 你的 {DpsNames[which]} 已设置好。");
         }
         return true;
     }

@@ -1,7 +1,7 @@
 # Slappy & Grabby SP · 开发说明
 
-基线是 [CandyAppleUwU/SlappyGrabby](https://github.com/CandyAppleUwU/SlappyGrabby) 的 **0.1.1385 官方源码**（上游已公开 `source/`，不再走反编译）。
-版本号保持上游 `0.1.1385` 不变，插件介绍与界面已同步汉化。
+基线是 [CandyAppleUwU/SlappyGrabby](https://github.com/CandyAppleUwU/SlappyGrabby) 的 **0.1.1438 官方源码**（上游已公开 `source/`，不再走反编译）。
+版本号保持上游 `0.1.1438` 不变，插件介绍与界面已同步汉化。
 
 本版把「Glamourer 把陆行鸟 / 宠物 / 召唤物 / 坐骑 / 挂饰画成人」之后的一切交互都按**人**处理：牵手、抓起、抱起、亲、脱衣、DPS、对打、锁链，以及在这些人身上的走路动画、位置写者、时间线驱动。
 
@@ -9,9 +9,9 @@
 
 | 路径 | 说明 |
 | --- | --- |
-| `source/` | 开发工程：164 个 `.cs` + 420 个内嵌资源 + `lib\` + `GrabbySlappy.csproj` + `GrabbySlappy.json` |
+| `source/` | 开发工程：170 个 `.cs` + 420 个内嵌资源 + `lib\` + `GrabbySlappy.csproj` + `GrabbySlappy.json` |
 | `build.ps1` | 编译脚本，0 错误时打包 `dist\` 与 `latest.zip`，`-Deploy <目录>` 可直接部署 |
-| `zhloc/` | 汉化方案：总词库 `zh.tsv`（2739 条）+ 唯一入口 `zh.py`，用法见 [`zhloc/HAN-localization.md`](zhloc/HAN-localization.md) |
+| `zhloc/` | 汉化方案：总词库 `zh.tsv`（2863 条）+ 唯一入口 `zh.py`，用法见 [`zhloc/HAN-localization.md`](zhloc/HAN-localization.md) |
 | `tools/` | `extract-res.ps1` / `extract_res_cecil.ps1`：从发行版 dll 提取内嵌资源；`diff_sp.py`：比对 SP 与上游的代码差异 |
 | `latest.zip` | 当前构建产物，`publish` workflow 用它发 `latest` release |
 
@@ -117,11 +117,31 @@ else { StartClone(x, true); /* 只有真 NPC 才复制 */ }
 - 顺带修掉两处 1190 遗留错误译文引起的编译错误（`Fight.cs` 里引用了不存在的 `fightDummyActor`）。
 - `ServerInfoBar` tooltip 的半英文「not connected (waiting)」改为「未连接（等待中）」。
 
+## 0.1.1434 跟进（相对 0.1.1385）
+
+上游 0.1.1434 新增 5 个源文件与多项功能，**未采纳**我方 SP 需求（`Humanized.cs` 无 `IndexOf` / `LocalLookEditable`，`Fight.cs` / `Undress.cs` / `Dps.cs` 仍只认 `RemoteFor` 配对，`HandHolding.cs` 不识别本地可编辑对象），因此在 1434 源码上重新移植了 SP 修复集并汉化新增功能：
+
+| 新增文件 | 内容 |
+| --- | --- |
+| `Actors.cs` | 演员控制：在你身旁生成你的克隆体或来自 MCDF 文件的外观；可控制动画、目标（头眼跟随）、DPS，命名 `Slappy Actor / Doll / Muse / Mate / Friend / Guest`，可回写 Penumbra / Glamourer / Customize+ |
+| `GposeActions.cs` / `GposeStance.cs` / `GposeScene.cs` / `SceneAlign.cs` | GPose 场景、姿态、动作与对齐（`DPS Scene`、`Auto align`、`Clear all` 等） |
+
+- 其它改动集中在 `GPose.cs`（+173/-49）、`GposeProfiles.cs`（+81/-16）、`OptionsWindow.cs`（+108/-31）、`SettingsWindow.cs`（+113/-17）、`Dps.cs`（+59/-34）、`Hands.cs`（+50/-3）、`Oral.cs`（+40/-3）、`PenisSoft.cs`（+31/-5）、`ClimaxHeart.cs`（+28/-5）、`CumAim.cs`（+22/-1）、`Kiss.cs`、`KissLegs.cs`、`PenisTipPick.cs`、`TimelineSequence.cs`、`Tits.cs`、`LeadWalk.cs` 等 37 个文件，共 1181 行。
+- 新增可见文案 119 条 → `zhloc/zh_map15.tsv`。
+- 版本号 `0.1.1434.0`，重新编译部署并全量复核。
+
+## 0.1.1438 跟进（相对 0.1.1434）
+
+上游 0.1.1438 新增 `DpsReset.cs`：DPS 各分节加入「重置」按钮（`Reset`），各滑块/下拉加重置箭头，Tooltip 为 `As it comes` / `Back to as it comes`；`OptionsWindow.cs`、`DpsWindows.cs`、`DpsSounds.cs`、`Hands.cs`、`HandDps.cs`、`Moans.cs`、`Dangle.cs`、`Knot.cs`、`Faces.cs`、`Plugin.cs` 随之调整。仍未采纳 SP 修复。
+
+- 新增可见文案 5 条 → `zhloc/zh_map16.tsv`（`重置` / `默认值` / `恢复默认值` / `这里的所有项都是默认值` / `把这里的所有项恢复为默认值`）。
+- 版本号 `0.1.1438.0`，`GrabbySlappy.csproj`、`AssemblyInfo.cs`、`GrabbySlappy.json` 同步，`TOTAL: 0  UNIQUE: 0`，成品 9 文件（dll 23,271,936 B）。
+
 ## 汉化
 
 全部收在一份方案里，见 [`zhloc/HAN-localization.md`](zhloc/HAN-localization.md)。
 
-- 总词库 `zhloc/zh.tsv` 2739 条，唯一真源；批次来源 `zh_fix.tsv`（人工裁决）> `zh_raw.tsv`（带内嵌引号/反斜杠的原文）> `zh_map14` > `zh_map13` > `zh_map12` > `zh_map11` > … > `zh_map`（1035 版逐行 diff）。
+- 总词库 `zhloc/zh.tsv` 2863 条，唯一真源；批次来源 `zh_fix.tsv`（人工裁决）> `zh_raw.tsv`（带内嵌引号/反斜杠的原文）> `zh_map16` > `zh_map15` > `zh_map14` > `zh_map13` > `zh_map12` > `zh_map11` > … > `zh_map`（1035 版逐行 diff）。
 - 唯一入口 `zhloc/zh.py`：`merge` 合并词库、`scan` 列出未译可见串、`apply` 铺到任意源码目录、`harvest` 从汉化版回捞译文、`verify` 比对字面量、`stats` 统计。
 - 上游发新版后：`python zhloc/zh.py merge` → `python zhloc/zh.py scan <源码目录>` → `python zhloc/zh.py apply <源码目录>` → `build.ps1`。
 - 带引号字面替换，只命中 C# 字符串，不碰标识符、路径、注释。
@@ -135,7 +155,7 @@ pwsh -File build.ps1                       # 产出 dist\ 与 latest.zip
 pwsh -File build.ps1 -Deploy "D:\...\Dev"  # 顺便部署到游戏插件目录
 ```
 
-编译产物：`GrabbySlappy.dll` 约 23.2 MB，另有 manifest、`deps.json` 与 6 个随包依赖（NAudio ×3、NVorbis、Newtonsoft.Json、Buttplug）。
+编译产物：`GrabbySlappy.dll` 23,271,936 B（约 23.2 MB），另有 manifest、`deps.json` 与 6 个随包依赖（NAudio ×3、NVorbis、Newtonsoft.Json、Buttplug）。
 
 ## 验收清单
 
@@ -148,6 +168,8 @@ pwsh -File build.ps1 -Deploy "D:\...\Dev"  # 顺便部署到游戏插件目录
 7. 锁链：Ctrl / Alt 点击人形化宠物成功上锁链。
 8. 设置窗口与主窗口全文中文，无英文残留（调试日志除外）。
 9. 0.1.1385 新增：肛门 DPS（前后两向提示与消息）、DPS 速率/音效设置、单人高潮、音效试听窗口，全部中文。
+10. 0.1.1434 新增：演员控制（克隆体 / MCDF 外观、动画与目标控制、DPS 场景）、GPose 场景 / 姿态 / 动作 / 自动对齐，全部中文。
+11. 0.1.1438 新增：DPS 分节「重置」按钮与各滑块/下拉的重置箭头、「默认值 / 恢复默认值」Tooltip，全部中文。
 
 ## 已知限制
 

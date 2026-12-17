@@ -351,7 +351,8 @@ public sealed partial class Plugin {
             }
         }
         // (GPose, Crouch to reach off: no legs for it - anyone down gets back up; down by hand, the crouch key: left be)
-        if(GposeNoCrouch && CrouchLevelOf(actor) <= 0.001f) {
+        // (...nor a mouth's own DPS - a bob knelt to, a lick: its legs are the DPS's, there as anywhere)
+        if(GposeNoCrouch && CrouchLevelOf(actor) <= 0.001f && !kissLegsPaced && !(oralLegs.TryGetValue(actor, out var oralHas) && oralHas.Frame >= renderFrame - 2)) {
             if(stance == null) return kissing;
             kissing = false; stance.Held = false; stance.KissedFrame = -100;
         }
@@ -651,7 +652,9 @@ public sealed partial class Plugin {
         using var timing = Time("hands: legs");
         if(pose->Skeleton == null || carryPosed.Contains(actor) || carryCarriers.Contains(actor)) return;
         // (whether they crouch and kneel to a grab: each one's own setting - yours here, a pair's as they sent it)
-        var crouches = SelfActor() is { } me && me.Address == actor ? config.GrabCrouchOn : RemoteFor(actor)?.GrabCrouch ?? false;
+        // (...an actor of yours, anyone posed in GPose: as their settings have it - yours, till they've their own)
+        var crouches = SelfActor() is { } me && me.Address == actor ? config.GrabCrouchOn : RemoteFor(actor) is { } pair ? pair.GrabCrouch
+            : (IsActor(actor) || Client.IsGPosing) && SettingsFor(actor).GrabCrouchOn;
         if(CrouchLevelOf(actor) > 0.001f || Seated(actor) || GposeNoCrouch) crouches = false;   // (down by hand - the crouch key: the legs are where the wheel has them, nothing worked out for a grab)
         var count = Math.Min(Math.Min(pose->Skeleton->Bones.Length, pose->ModelPose.Length), Math.Min(pose->LocalPose.Length, pose->Skeleton->ReferencePose.Length));
         var neck = BoneIndex(body, pose, "j_kubi");
@@ -811,18 +814,24 @@ public sealed partial class Plugin {
         if(kissStances.Count == 0) return;
         kissScratch.Clear();
         foreach(var who in kissStances.Keys) kissScratch.Add(who);
-        foreach(var who in kissScratch) {
-            var stance = kissStances[who];
-            if(stance.DoneFrame == renderFrame) continue;   // (kissing: done with the kiss)
-            if(!ObjectAlive(who) || carryPosed.Contains(who) || carryCarriers.Contains(who)) { kissStances.Remove(who); continue; }
+        foreach(var who in kissScratch) KissStanceHoldOne(who);
+    }
+
+    /// <summary>One's legs kept where a kiss, a lick or a bob knelt them - once a frame (also early: before someone's mouth
+    /// measures its way to them, Oral.cs).</summary>
+    private unsafe void KissStanceHoldOne(nint who) {
+        {
+            if(!kissStances.TryGetValue(who, out var stance)) return;
+            if(stance.DoneFrame == renderFrame) return;   // (kissing: done with the kiss)
+            if(!ObjectAlive(who) || carryPosed.Contains(who) || carryCarriers.Contains(who)) { kissStances.Remove(who); return; }
             var pose = Pose(who, out _);
-            if(pose == null || pose->ModelInSync == 0 || pose->Skeleton == null) continue;
+            if(pose == null || pose->ModelInSync == 0 || pose->Skeleton == null) return;
             var body = HandBody(who);
             var head = BoneIndex(body, pose, "j_kao");
             var count = Math.Min(Math.Min(pose->Skeleton->Bones.Length, pose->ModelPose.Length), Math.Min(pose->LocalPose.Length, pose->Skeleton->ReferencePose.Length));
-            if(head < 0 || count <= 0 || count > 4096 || head >= count) continue;
+            if(head < 0 || count <= 0 || count > 4096 || head >= count) return;
             var unit = KissUnit(body, pose, count);
-            if(unit <= 0f) continue;
+            if(unit <= 0f) return;
             kissBefore.Clear();
             var whole = true;
             for(var i = 0; i < count; i++) {
@@ -830,7 +839,7 @@ public sealed partial class Plugin {
                 if(bone == null) { whole = false; break; }
                 kissBefore[i] = StartOf(body, i, *bone);
             }
-            if(!whole) continue;
+            if(!whole) return;
             kissTouched.Clear();
             var restHead = RestTransform(pose, head).Turn;
             ArmsNote(body, pose, count);

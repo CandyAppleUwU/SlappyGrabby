@@ -322,7 +322,7 @@ public sealed partial class Plugin {
                         continue;
                     }
                     var lit = bottom ? plugin.ReceivingIn(which) : plugin.GivingIn(which);
-                    if(TextTile($"{(bottom ? "r" : "g")}{which}", DpsWindowSpots[which], tile, tileHeight, lit, bottom ? DpsPinkLit : AmberLit)) DpsSpotClicked(which, bottom);
+                    if(TextTile($"{(bottom ? "r" : "g")}{which}", which == DpsTits ? "胸部" : DpsWindowSpots[which], tile, tileHeight, lit, bottom ? DpsPinkLit : AmberLit)) DpsSpotClicked(which, bottom);
                     Tip(bottom ? $"/slappy bot：你目标的插进你的 {DpsNames[which]}" : $"/slappy top：你的插进你目标的 {DpsNames[which]}");
                     BindPopup($"{(bottom ? "r" : "g")}{which}", which == DpsTits ? "胸部" : DpsWindowSpots[which], 0, DpsCommandText(which, bottom));
                 }
@@ -1355,6 +1355,10 @@ public sealed partial class Plugin {
         // wrapping to the window's width), SETTINGS (presets, the spots' setup, then the dropdowns - scrolling in whatever
         // height's left). Every piece drawn the same way: rounded, the window's own colours, no raw widgets among them.
 
+        private readonly Dictionary<int, (string[] Names, int Current, Action<int> Set)> rowPicks = new();
+        private readonly Dictionary<int, Action> rowCogs = new();
+        private static string[] CarryOrderNames => carryOrderNames ??= Array.ConvertAll(CarryData.Order, k => CarryData.Names[k]);
+        private static string[]? carryOrderNames;
         private static readonly string[] DpsWindowSpots = { "私处", "臀部", "口部", "左手", "右手", "乳交" };
         private static readonly int[] DpsTileOrder = { 0, 1, 2, DpsTits, DpsLeftHand, DpsRightHand };
         private static readonly string[] DpsShortSpots = { "私处", "臀部", "口部", "左手", "右手", "胸部" };
@@ -1378,7 +1382,7 @@ public sealed partial class Plugin {
         }
 
         /// <summary>A small on / off switch with its words to its left.</summary>
-        private static bool DpsSwitch(string id, string label, ref bool value, Vector2 rightEnd) {
+        internal static bool DpsSwitch(string id, string label, ref bool value, Vector2 rightEnd) {
             var draw = ImGui.GetWindowDrawList();
             var size = new Vector2(36 * Scale, 18 * Scale);
             var labelSize = ImGui.CalcTextSize(label);
@@ -1494,7 +1498,7 @@ public sealed partial class Plugin {
         }
 
         /// <summary>A dropdown drawn as the rest are: rounded, the tiles' colour.</summary>
-        private static void DpsComboStyle(bool push) {
+        internal static void DpsComboStyle(bool push) {
             if(push) {
                 ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, ImGui.GetFrameHeight() / 2);
                 ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(12 * Scale, ImGui.GetStyle().FramePadding.Y));
@@ -1526,15 +1530,20 @@ public sealed partial class Plugin {
 
             // ---------------------------------------------------------------- NOW
             // (Slide: its speed set right there - whose hand or mouth, which of its speeds; Word: what it's doing, before the number)
+            float closeAtX(Vector2 rowAt, float rowWidth) => rowAt.X + rowWidth - 20 * Scale - 6 * Scale;
             var rows = new List<(string Who, Vector4 Edge, int Which, Action<int>? Switch, string? Rate, float? Deep, Action? End, (nint Owner, int Kind)? Slide, string Word)>();
             if(SelfActor() is { } me) {
                 foreach(var (from, on, which, _) in plugin.dpsNow) {
-                    if(from != me.Address && on != me.Address) continue;
+                    // (GPose: every one posed there - whoever's in it)
+                    var posed = Client.IsGPosing;
+                    if(!posed && from != me.Address && on != me.Address) continue;
                     // (fingering her: the hand's the one giving, she's taking - the other way round from a shaft)
                     var fingers = DpsHand(which) && plugin.FingeringNow(from, on, which);
                     var giving = fingers ? on == me.Address : from == me.Address;
                     var other = giving ? (fingers ? from : on) : (fingers ? on : from);
-                    var who = from == on ? "你自己，对自己" : giving ? $"你  →  {plugin.NameOf(other)}" : $"{plugin.NameOf(other)}  →  你";
+                    // (a posed hand: whose hand it is first - the one doing it)
+                    var who = posed ? (from == on ? $"{plugin.ShownNameOf(from)}, on themselves" : DpsHand(which) || plugin.DpsPoseRim(from, on, which) ? $"{plugin.ShownNameOf(on)}  →  {plugin.ShownNameOf(from)}" : $"{plugin.ShownNameOf(from)}  →  {plugin.ShownNameOf(on)}")
+                        : from == on ? "你自己，对自己" : giving ? $"你  →  {plugin.ShownNameOf(other)}" : $"{plugin.ShownNameOf(other)}  →  你";
                     Action<int>? sw = plugin.CanSwitchDps(from, on, which) ? hole => plugin.SwitchDps(from, on, which, hole) : null;
                     var (f, o, w) = (from, on, which);
                     if(DpsHand(which)) {
@@ -1563,14 +1572,73 @@ public sealed partial class Plugin {
                     rows.Add(("你  →  试用玩具", Teal, propHands == 4 ? DpsRightHand : DpsLeftHand, null, propHands == 5 ? "双手" : $"{speed:0} / 分", null, () => plugin.dpsPropOn = false, null, string.Empty));
                 }
             }
-            if(rows.Count > 0 && Client.IsGPosing) {
-                // (in GPose, no give / receive line: Stop all at the top right instead)
-                var stopSize = new Vector2(ImGui.CalcTextSize("全部停止").X + 20 * Scale, ImGui.GetTextLineHeight() + 4 * Scale);
-                var topAt = ImGui.GetCursorScreenPos();
-                ImGui.SetCursorScreenPos(new Vector2(left + width - stopSize.X, topAt.Y));
-                if(DpsPill("dpsstopall", "全部停止", stopSize, Stop)) { plugin.DpsStopAll(); plugin.dpsPropOn = false; }
-                Tip("结束所有正在对你进行的互动 —— 你的，以及别人的");
-                ImGui.SetCursorScreenPos(new Vector2(left, topAt.Y + stopSize.Y + 4 * Scale));
+            // (GPose: the other things posed there - one carried, a leash, a balloon: ended here too)
+            rowPicks.Clear();
+            rowCogs.Clear();
+            if(Client.IsGPosing) {
+                foreach(var carry in plugin.sceneCarries.ToArray()) {
+                    var (c, d, sc) = (carry.Carrier, carry.One.Target, carry);
+                    // (the way of carrying: picked here - the carrier's own list isn't up for an actor)
+                    rowPicks[rows.Count] = (CarryOrderNames, Math.Max(Array.IndexOf(CarryData.Order, sc.One.Kind), 0), to => sc.One.Kind = CarryData.Order[to]);
+                    // (the cog: where the carried one is, off where that way has them - as the carry window's sliders)
+                    rowCogs[rows.Count] = () => {
+                        void Slide(string label, ref float value, float most, string format) {
+                            ImGui.SetNextItemWidth(150 * Scale);
+                            ImGui.SliderFloat(label, ref value, -most, most, format);
+                        }
+                        ImGui.TextDisabled("被抱者：已移动");
+                        Slide("左 / 右##scx", ref sc.Nudge.X, 2f, "%.3f m");
+                        Slide("上 / 下##scy", ref sc.Nudge.Y, 2f, "%.3f m");
+                        Slide("前 / 后##scz", ref sc.Nudge.Z, 2f, "%.3f m");
+                        ImGui.TextDisabled("Turned");
+                        Slide("前倾 / 后仰##scrx", ref sc.Turn.X, 180f, "%.0f\u00b0");
+                        Slide("Turn##scry", ref sc.Turn.Y, 180f, "%.0f\u00b0");
+                        Slide("Roll##scrz", ref sc.Turn.Z, 180f, "%.0f\u00b0");
+                        if(ImGui.Button("Reset##screset")) { sc.Nudge = default; sc.Turn = default; }
+                    };
+                    rows.Add(($"{plugin.ShownNameOf(c)}  →  {plugin.ShownNameOf(d)}", Teal, -1, null, null, null, () => plugin.SceneCarryRemove(c, d), null, "抱起"));
+                }
+                foreach(var (giver, receiver, hold) in plugin.GposeHandHolds()) {
+                    var (g, r, h) = (giver, receiver, hold);
+                    rowPicks[rows.Count] = (Plugin.SceneHoldNames, plugin.SceneHoldPick(g, r), to => plugin.SceneHoldPickSet(g, r, to));
+                    rows.Add(($"{plugin.ShownNameOf(g)}  →  {plugin.ShownNameOf(r)}", Teal, -1, null, null, null, () => h.Releasing = true, null, "牵手"));
+                }
+                foreach(var (holder, line) in plugin.poseLeashes.ToArray()) {
+                    var (h, l) = (holder, line.Actor);
+                    var ln = line;
+                    // (the cog: this leash's own - its length, the hand it's in, its look, its clip - and the chain's, all of them)
+                    rowCogs[rows.Count] = () => {
+                        var config = plugin.config;
+                        var length = Math.Max((int)MathF.Round(ln.Length * 100), 10);
+                        ImGui.SetNextItemWidth(150 * Scale);
+                        if(ImGui.SliderInt(ln.Balloon ? "绳长##plen" : "链条长度##plen", ref length, 10, 100, "%d%%")) ln.Length = Math.Clamp(length / 100f, 0.1f, 1f);
+                        if(ImGui.Button($"{(ln.Side == 0 ? "左手" : "右手")}##pside")) { ln.Side = 1 - ln.Side; plugin.PoseLeashesChanged(); }
+                        Tip("它所在的那只手 —— 点击切换另一只");
+                        if(!ln.Balloon) {
+                            ImGui.SetNextItemWidth(150 * Scale);
+                            if(ImGui.BeginCombo("Look##plook", LeashSkinName(ln.Skin))) {
+                                foreach(var (skinId, skinName, _) in LeashSkins)
+                                    if(ImGui.Selectable(skinName, skinId == SkinPart(ln.Skin)) && skinId != SkinPart(ln.Skin))
+                                        plugin.PoseLeashAdd(h, l, ln.Side, KnownSkin(LookKey(TypePart(ln.Skin), skinId, HandlePart(ln.Skin))));
+                                ImGui.EndCombo();
+                            }
+                            if(ln.SpotRest != null && ImGui.Button("挂点收回去##pclip")) { ln.SpotRest = null; ln.SpotOut = 0; }
+                        }
+                        ImGui.Separator();
+                        var size = (int)MathF.Round(Math.Clamp(config.LeashChainScale, 0.5f, 2f) * 100);
+                        ImGui.SetNextItemWidth(150 * Scale);
+                        if(ImGui.SliderInt(ln.Balloon ? "绳子大小##pscale" : "锁链大小##pscale", ref size, 50, 200, "%d%%")) config.LeashChainScale = Math.Clamp(size / 100f, 0.5f, 2f);
+                        if(ImGui.IsItemDeactivatedAfterEdit()) plugin.Save();
+                        if(!ln.Balloon) {
+                            var off = (int)MathF.Round(config.LeashClearance * 100);
+                            ImGui.SetNextItemWidth(150 * Scale);
+                            if(ImGui.SliderInt("不贴身体##pclear", ref off, 0, 50, "%d cm")) config.LeashClearance = Math.Clamp(off / 100f, 0f, 0.5f);
+                            if(ImGui.IsItemDeactivatedAfterEdit()) plugin.Save();
+                            ImGui.TextDisabled("Ctrl + 点击 / 拖拽被锁链的人：设置它扣在哪里。");
+                        }
+                    };
+                    rows.Add(($"{plugin.ShownNameOf(h)}  →  {plugin.ShownNameOf(l)}", Teal, -1, null, null, null, () => plugin.GposeLeashRemove(h, l), null, line.Balloon ? "气球" : "锁链"));
+                }
             }
             for(var i = 0; i < rows.Count; i++) {
                 var (who, edge, which, sw, rate, deep, end, slide, word) = rows[i];
@@ -1596,14 +1664,43 @@ public sealed partial class Plugin {
                     if(ImGui.Combo($"##dpsnowspot{i}", ref current, DpsWindowSpots, DpsWindowSpots.Length) && current != which) doSwitch(current);
                     DpsComboStyle(false);
                     Tip("切换到另一个孔位 —— 立刻，保持当前状态");
+                } else if(rowPicks.TryGetValue(i, out var pick)) {
+                    // (not a DPS, with ways to it - carried, a hand held: which way)
+                    DpsComboStyle(true);
+                    spotWidth = 0;
+                    foreach(var name in pick.Names) spotWidth = MathF.Max(spotWidth, ImGui.CalcTextSize(name).X);
+                    spotWidth = MathF.Min(spotWidth + ImGui.GetFrameHeight() + 28 * Scale, at.X + width - x - 110 * Scale);
+                    ImGui.SetNextItemWidth(spotWidth);
+                    var current = pick.Current;
+                    if(ImGui.Combo($"##dpsnowpick{i}", ref current, pick.Names, pick.Names.Length) && current != pick.Current) pick.Set(current);
+                    DpsComboStyle(false);
+                    var wordSize = ImGui.CalcTextSize(word);
+                    draw.AddText(new Vector2(closeAtX(at, width) - 12 * Scale - wordSize.X, textY), ImGui.GetColorU32(Soft), word);
                 } else {
-                    var chip = new Vector2(ImGui.CalcTextSize(DpsWindowSpots[Math.Clamp(which, 0, 5)]).X + 24 * Scale, ImGui.GetFrameHeight());
+                    var chipText = which < 0 ? word : DpsWindowSpots[Math.Clamp(which, 0, 5)];   // (not a DPS: what it is)
+                    var chip = new Vector2(ImGui.CalcTextSize(chipText).X + 24 * Scale, ImGui.GetFrameHeight());
                     var chipAt = ImGui.GetCursorScreenPos();
                     draw.AddRectFilled(chipAt, chipAt + chip, ImGui.GetColorU32(TileBg), chip.Y / 2);
-                    draw.AddText(chipAt + new Vector2(12 * Scale, (chip.Y - ImGui.GetTextLineHeight()) / 2), ImGui.GetColorU32(Soft), DpsWindowSpots[Math.Clamp(which, 0, 5)]);
+                    draw.AddText(chipAt + new Vector2(12 * Scale, (chip.Y - ImGui.GetTextLineHeight()) / 2), ImGui.GetColorU32(Soft), chipText);
                     spotWidth = chip.X;
                 }
                 x += spotWidth + 14 * Scale;
+                // (the cog: this one's own settings - a carry's, a leash's)
+                if(rowCogs.TryGetValue(i, out var cogBody)) {
+                    var cog = 20 * Scale;
+                    var cogAt = new Vector2(x - 6 * Scale, at.Y + (height - cog) / 2);
+                    ImGui.SetCursorScreenPos(cogAt);
+                    if(ImGui.InvisibleButton($"##dpsnowcog{i}", new Vector2(cog, cog))) ImGui.OpenPopup($"##dpsnowcogpop{i}");
+                    if(ImGui.IsItemHovered()) draw.AddCircleFilled(cogAt + new Vector2(cog / 2, cog / 2), cog / 2, ImGui.GetColorU32(TileHover), 20);
+                    IconText(draw, cogAt + new Vector2(cog / 2, cog / 2), FontAwesomeIcon.Cog, ImGui.IsItemHovered() ? White : Muted, 0.8f);
+                    Tip("此角色的设置");
+                    ImGui.PushStyleVar(ImGuiStyleVar.PopupRounding, 8 * Scale);
+                    ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, ImGui.GetFrameHeight() / 2);
+                    ImGui.PushStyleVar(ImGuiStyleVar.GrabRounding, ImGui.GetFrameHeight() / 2);
+                    if(ImGui.BeginPopup($"##dpsnowcogpop{i}")) { cogBody(); ImGui.EndPopup(); }
+                    ImGui.PopStyleVar(3);
+                    x += cog + 4 * Scale;
+                }
                 // (the x: this one over)
                 var close = 20 * Scale;
                 var closeAt = new Vector2(at.X + width - close - 6 * Scale, at.Y + (height - close) / 2);
@@ -1728,7 +1825,6 @@ public sealed partial class Plugin {
                 changed |= DpsSpeedSlider(width, "你和同伴的速度（右键：100%）");
                 ImGui.SetCursorScreenPos(new Vector2(left, ImGui.GetCursorScreenPos().Y + 3 * Scale));
             } else {
-                DpsSectionLabel("GPOSE");
                 plugin.optionsWindow.DpsPose();
                 ImGui.Dummy(new Vector2(1, 8 * Scale));
             }
@@ -1766,6 +1862,8 @@ public sealed partial class Plugin {
                 }
                 ImGui.SetCursorScreenPos(new Vector2(left, barAt.Y + barHeight + 4 * Scale));
                 if(!open) return changed;   // (folded: just its name)
+                // (GPose, or an actor of yours about: whose settings these are - yours, or an actor's own - above the presets)
+                plugin.DrawGposeProfilePicker(Scale);
                 // (one row: the presets and Save on the left - the test toy and your spots' setup on the right; the toy lit while
                 // it's out - its settings then a dropdown of their own, first among the rest)
                 {
@@ -1791,8 +1889,6 @@ public sealed partial class Plugin {
                     Tip(toyOn ? "收起测试玩具" : "一个只在你画面上出现的粉色玩具，自行进出 —— 你的反应与对待配对对象一样");
                     ImGui.SetCursorScreenPos(new Vector2(left, MathF.Max(presetEnd.Y, rowAt.Y + pillHeight + 4 * Scale)));
                 }
-                // (GPose: whose settings the dropdowns below show - yours, or an actor's own)
-                plugin.DrawGposeProfilePicker(Scale);
                 // (the sections: thin dropdowns, each lit while in use - scrolling in whatever height the window has left)
                 var rest = MathF.Max(ImGui.GetContentRegionAvail().Y, 60 * Scale);
                 var sectionsTop = ImGui.GetCursorPosY();

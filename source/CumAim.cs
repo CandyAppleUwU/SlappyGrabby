@@ -38,7 +38,18 @@ public sealed partial class Plugin {
         draw.AddCircle(mouse, 9 * UiScale, 0xFFFFFFFF, 24, 1.5f);
         draw.AddLine(mouse - new Vector2(13 * UiScale, 0), mouse + new Vector2(13 * UiScale, 0), 0xFFFFFFFF, 1.2f);
         draw.AddLine(mouse - new Vector2(0, 13 * UiScale), mouse + new Vector2(0, 13 * UiScale), 0xFFFFFFFF, 1.2f);
-        if(ImGui.GetIO().WantCaptureMouse) return true;
+        // (a see-through window over the whole screen while it's aimed: the click is ours - never the game's too (in GPose
+        // it'd target whoever's clicked on). The mouse on another window of ours over it: that window's)
+        var viewport = Dalamud.Interface.Utility.ImGuiHelpers.MainViewport;
+        ImGui.SetNextWindowPos(viewport.Pos);
+        ImGui.SetNextWindowSize(viewport.Size);
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, Vector2.Zero);
+        var overlay = ImGui.Begin("##GrabbySlappyAimOverlay", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoMove |
+            ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoBringToFrontOnFocus | ImGuiWindowFlags.NoNav);
+        ImGui.PopStyleVar();
+        var onIt = overlay && ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
+        ImGui.End();
+        if(!onIt) return true;
         // (the skin under the mouse - the nearest of it to the camera: whoever it could land on, and you)
         var found = false;
         var hit = Vector3.Zero;
@@ -49,6 +60,9 @@ public sealed partial class Plugin {
             var within = 12f * UiScale;
             var bodies = new List<nint>(ShotTargets());
             if(!bodies.Contains(me)) bodies.Add(me);
+            // (GPose: any actor there - yourself too, whoever you pose as; an actor of yours controlled: you)
+            if(Client.IsGPosing) { foreach(var (address, _) in DpsPoseActors()) if(!bodies.Contains(address)) bodies.Add(address); }
+            else if(Objects.LocalPlayer is { } real && !bodies.Contains(real.Address)) bodies.Add(real.Address);
             foreach(var body in bodies) {
                 if(body == 0 || !ObjectAlive(body) || !Root(body, out var rootAt, out var rootTurn, out var rootScale)) continue;
                 if(Vector3.Distance(rootAt, camera) > 12f) continue;
@@ -68,6 +82,13 @@ public sealed partial class Plugin {
         if(pressed) {
             var now = clock.Elapsed.TotalSeconds;
             if(cumAims.Count > 32) cumAims.Clear();
+            // (an actor of yours controlled: its own, aimed there - nothing of yours, nothing sent)
+            if(!Client.IsGPosing && HeartGposeActor() is var shooter and not 0 && shooter != me) {
+                cumAims[shooter] = new CumAimed { At = hit, Local = local, Actor = onActor, From = now, Until = now + TitsBuildFor + ClimaxLength + 1.5 };
+                cumAiming = false;
+                if(GposeActorHasPenis(shooter) && !TitsComeLater(shooter, () => OtherClimaxStart(shooter, false))) OtherClimaxStart(shooter, false);
+                return true;
+            }
             cumAims[me] = new CumAimed { At = hit, Local = local, Actor = onActor, From = now, Until = now + TitsBuildFor + ClimaxLength + 1.5 };
             climaxAimSentAt = hit; climaxAimSentLocal = local;
             climaxAimSentOn = onActor != 0 ? KeptOwnerOf(onActor) : 0;
