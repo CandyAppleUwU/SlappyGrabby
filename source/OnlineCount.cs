@@ -15,7 +15,7 @@ public sealed partial class Plugin {
     }
 
     internal void AskOnline() {
-        if(onlineAsking) return;
+        if(!config.SyncEnabled || onlineAsking) return;
         onlineAskedAt = DateTime.UtcNow;
         var endpoint = syncEndpoint;
         if(endpoint == null) { onlineText = "invalid server"; return; }
@@ -23,6 +23,7 @@ public sealed partial class Plugin {
         onlineAsking = true;
         System.Threading.Tasks.Task.Run(async () => {
             try {
+                if(!config.SyncEnabled) return;
                 var text = (await health.GetStringAsync(url)).Trim();
                 if(endpoint == syncEndpoint) onlineText = text.StartsWith("ok ", StringComparison.Ordinal) ? $"{text[3..]} online" : "?";
             } catch(Exception) {
