@@ -85,6 +85,7 @@ public sealed partial class Plugin {
             var f = remote.Fight;
             if(remote.Owner != 0 && (f.In || f.Down || now - f.UpAt < FightUpTime)) PoseFighter(remote.Owner, f, now);
         }
+        ApplyFightDps(now);
     }
 
     private unsafe void PoseFighter(nint actor, FightSide f, double now) {
@@ -147,6 +148,7 @@ public sealed partial class Plugin {
             }
             // (the face's, the hair's, a hat's skeleton: carried along with the bone each hangs on)
             MoveHungSkeletons(actor, pose, before);
+            fightDpsBodyPosed.Add(actor);
         }
         if(Read(pose, head, out var headAt, out _)) {
             f.Head = rootAt + Vector3.Transform(headAt * rootScale, rootTurn);

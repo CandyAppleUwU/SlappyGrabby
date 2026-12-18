@@ -309,6 +309,59 @@ public sealed partial class Plugin {
         return radius > 0.002f;
     }
 
+    /// <summary>The target's neck cylinder as drawn now (in the target's model space): middle of the throat, axis up
+    /// toward the head, front/left directions, and measured neck radius.</summary>
+    private unsafe bool NeckRing(nint actor, SkinCloud? cloud, out Vector3 centre, out Vector3 axis, out float radius, out Vector3 forward, out Vector3 left) {
+        centre = axis = forward = left = default; radius = 0f;
+        var pose = Pose(actor, out _);
+        if(pose == null) return false;
+        var body = BodyFor(actor);
+        if(!Read(pose, BoneIndex(body, pose, "j_kubi"), out var kubi, out _) ||
+           !Read(pose, BoneIndex(body, pose, "j_kao"), out var kao, out _)) return false;
+        var upSpan = kao - kubi;
+        var height = upSpan.Length();
+        if(height < 1e-4f) return false;
+        axis = upSpan / height;
+        var rawLeft = Read(pose, BoneIndex(body, pose, "j_ude_a_l"), out var shoulderL, out _) &&
+                      Read(pose, BoneIndex(body, pose, "j_ude_a_r"), out var shoulderR, out _)
+            ? shoulderL - shoulderR : Vector3.UnitX;
+        left = SafeNormal(rawLeft - axis * Vector3.Dot(rawLeft, axis), SafeNormal(Vector3.Cross(axis, Vector3.UnitZ), Vector3.UnitX));
+        forward = SafeNormal(Vector3.Cross(left, axis), Vector3.UnitZ);
+        left = SafeNormal(Vector3.Cross(axis, forward), left);
+        // centre the band along the throat column (0.05..0.65) so clavicle and jaw flare don't inflate the radius
+        var mid = kubi + axis * (height * 0.35f);
+        var bandLo = height * 0.05f;
+        var bandHi = height * 0.65f;
+        if(cloud is { Done: true }) {
+            ringScratch.Clear();
+            var radialSum = Vector3.Zero;
+            var count = 0;
+            foreach(var v in cloud.Vertices) {
+                if(v.PartBone != "j_kubi" && !v.PartBone.StartsWith("j_kubi", StringComparison.Ordinal)) continue;
+                if(!SkinPointNow(body, pose, cloud, v, out var at, out _)) continue;
+                var along = Vector3.Dot(at - kubi, axis);
+                if(along < bandLo || along > bandHi) continue;
+                var off = at - mid;
+                radialSum += off - axis * Vector3.Dot(off, axis);
+                ringScratch.Add((at, 1f));
+                count++;
+            }
+            if(count >= 6) {
+                centre = mid + radialSum / count;
+                float rSum = 0f;
+                foreach(var (p, _) in ringScratch) {
+                    var off = p - centre;
+                    rSum += (off - axis * Vector3.Dot(off, axis)).Length();
+                }
+                radius = Math.Clamp(rSum / count, 0.032f, 0.14f);
+                return true;
+            }
+        }
+        centre = mid;
+        radius = Math.Clamp(height * 0.38f, 0.045f, 0.09f);
+        return true;
+    }
+
     private readonly List<(Vector3 At, float Weight)> ringScratch = new();
     private const float LocalReach = 0.06f;   // the skin round a point that tells its outside
 

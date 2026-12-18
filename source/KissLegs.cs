@@ -655,7 +655,9 @@ public sealed partial class Plugin {
         // (...an actor of yours, anyone posed in GPose: as their settings have it - yours, till they've their own)
         var crouches = SelfActor() is { } me && me.Address == actor ? config.GrabCrouchOn : RemoteFor(actor) is { } pair ? pair.GrabCrouch
             : (IsActor(actor) || Client.IsGPosing) && SettingsFor(actor).GrabCrouchOn;
-        if(CrouchLevelOf(actor) > 0.001f || Seated(actor) || GposeNoCrouch) crouches = false;   // (down by hand - the crouch key: the legs are where the wheel has them, nothing worked out for a grab)
+        var canCrouch = !(CrouchLevelOf(actor) > 0.001f || Seated(actor) || GposeNoCrouch);   // (down by hand - the crouch key: the legs are where the wheel has them, nothing worked out for a grab)
+        if(!canCrouch) crouches = false;
+        var hasChoke = false;
         var count = Math.Min(Math.Min(pose->Skeleton->Bones.Length, pose->ModelPose.Length), Math.Min(pose->LocalPose.Length, pose->Skeleton->ReferencePose.Length));
         var neck = BoneIndex(body, pose, "j_kubi");
         if(count <= 0 || count > 4096 || neck < 0 || neck >= count || !Read(pose, neck, out var neckAt, out _)) return;
@@ -670,6 +672,7 @@ public sealed partial class Plugin {
         for(var side = 0; side < 2; side++) {
             var hold = hands[side];
             if(hold == null || hold.Leash || hold.Slap || hold.Releasing || hold.Actor == 0 || hold.Actor == actor || hold.SurfaceWorld == Vector3.Zero) continue;
+            if(hold.Choke) hasChoke = true;
             if(hold.Zone >= 0 && hold.Zone < ZoneDef.All.Length && ZoneDef.All[hold.Zone].Kind == ZoneKind.Hand) continue;   // (a hand held - walking hand in hand: not something to crouch to)
             var s = SideName[side];
             int upper = BoneIndex(body, pose, "j_ude_a_" + s), fore = BoneIndex(body, pose, "j_ude_b_" + s), hand = BoneIndex(body, pose, "j_te_" + s);
@@ -693,6 +696,7 @@ public sealed partial class Plugin {
             held++;
         }
         kissStances.TryGetValue(actor, out var stance);
+        if(hasChoke && canCrouch) crouches = true;   // (choking a low / knocked-out target: crouch in place to reach the neck)
         if(!crouches) need = false;   // (off: nobody's taken down to a grab - legs that are down already (a kiss) are still put there first, below)
         if(held == 0) { HandsBowOut(actor, body, pose, count); return; }
         if(!need && stance == null) { handsBowLast.Remove(actor); return; }

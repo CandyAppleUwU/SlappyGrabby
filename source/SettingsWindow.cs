@@ -114,6 +114,7 @@ public sealed partial class Plugin {
             };
             var fun = new (string Id, FontAwesomeIcon Icon, string Label, bool Lit, Action Do, string Tip)[] {
                 ("fight", FontAwesomeIcon.FistRaised, "Fight", plugin.fightOn, () => plugin.FightCommand(string.Empty), "A fight with your target - or the fight's menu.  (/slappy fight)"),
+                ("choke", FontAwesomeIcon.HandPaper, "Choke", plugin.chokeOn != 0, () => plugin.ChokeCommand(), "Wrap 1 hand (or 2: /slappy choke 2) around your target's neck with cylindrical auto-alignment & in-place crouch - again: let go.  (/slappy choke)"),
                 ("phone", FontAwesomeIcon.MobileAlt, "Phone", plugin.phoneUp, plugin.PhoneCommand, "A phone in your hand - selfies, the back camera, or watch yourself hold it. Very unfinished!  (/slappy phone)"),
                 ("dangle", FontAwesomeIcon.Feather, "Dangle", (config.DangleParts & LooseAll) != 0, plugin.dangleWindow.Toggle, "Which of your limbs hang loose.  (/slappy dangle)"),
                 ("balloon", BalloonIcon, "Balloon", plugin.leashLines.Exists(l => l.Balloon), plugin.BalloonButton, "Your target on a string, floating above your hand like a balloon - an NPC or a pair. Nobody targeted: the Balloons window.  (/slappy balloon)"),
@@ -150,10 +151,13 @@ public sealed partial class Plugin {
                 // (each with its x: that one over)
                 if(plugin.KissingNow(out var kissed)) { if(NowRow(FontAwesomeIcon.Kiss, "Kiss", plugin.NameOf(kissed), null, "kissnow")) plugin.EndKissFromUi(); anything = true; }
                 if(plugin.hugOn != 0) { if(NowRow(FontAwesomeIcon.Heart, "Hug", plugin.NameOf(plugin.hugOn), null, "hugnow")) plugin.HugRelease(); anything = true; }
+                if(plugin.chokeOn != 0) { if(NowRow(FontAwesomeIcon.HandPaper, $"Choke ({plugin.chokeCount}H)", plugin.NameOf(plugin.chokeOn), null, "chokenow")) plugin.ChokeRelease(); anything = true; }
                 foreach(var c in plugin.carries.ToArray()) { if(NowRow(FontAwesomeIcon.PeopleCarry, "Carrying", c.Name.Length > 0 ? c.Name : plugin.NameOf(c.Target), null, $"carry{c.Target:X}")) plugin.CarryStopOne(c, string.Empty); anything = true; }
                 foreach(var l in plugin.leashLines.ToArray()) { if(NowRow(FontAwesomeIcon.Link, "Leash", $"on {plugin.NameOf(l.Actor)}", null, $"leash{l.Actor:X}{l.Slot}")) plugin.UnclipLeash(l.Actor); anything = true; }
                 if(plugin.leashLines.Count == 0 && plugin.leashCarry) { if(NowRow(FontAwesomeIcon.Link, "Leash", "in your hands", null, "leashcarry")) { plugin.HideMyLeashNow(); plugin.leashCarry = false; } anything = true; }
                 if(plugin.fightOn) { if(NowRow(FontAwesomeIcon.FistRaised, "Fight", "you're in one", null, "fightnow")) plugin.FightCommand("leave"); anything = true; }
+                if(plugin.fightDps.Active) { if(NowRow(FontAwesomeIcon.FistRaised, "Impact Play", plugin.fightDps.Target != 0 ? plugin.NameOf(plugin.fightDps.Target) : "active", null, "fightdpsnow")) plugin.FightDpsStop("impact play ended."); anything = true; }
+                if(plugin.forceGrabOn || plugin.forceLimbOverrides.Count > 0) { if(NowRow(FontAwesomeIcon.HandPaper, "Force Grab", plugin.forceGrabOn ? "drag limbs" : "limbs posed", null, "forcegrabnow")) plugin.ClearForceGrab(); anything = true; }
                 if(plugin.phoneUp) { if(NowRow(FontAwesomeIcon.MobileAlt, "Phone", "in your hand", null, "phonenow")) plugin.PutPhoneAway(); anything = true; }
                 if((config.DangleParts & LooseAll) != 0) { if(NowRow(FontAwesomeIcon.Feather, "Dangle", "your limbs hang loose", null, "danglenow")) { config.DangleParts = 0; changed = true; } anything = true; }
                 if(!anything) {
@@ -244,6 +248,8 @@ public sealed partial class Plugin {
             // (the limbs stop hanging loose - all of them)
             if((plugin.config.DangleParts & LooseAll) != 0 && !plugin.config.PermaDangle) { plugin.config.DangleParts = 0; plugin.Save(); }
             if(plugin.fightOn) plugin.FightCommand("leave");
+            plugin.FightDpsStopAll();
+            plugin.ClearForceGrab();
             Say("[Slappy & Grabby] stopped everything.");
         }
 
@@ -555,10 +561,10 @@ public sealed partial class Plugin {
 
         // ---------------------------------------------------------------- right-click: the button's key and command
 
-        private static int TileKey(string id) => id switch { "hold" => 5, "carry" => 13, "kiss" => 15, "hug" => 16, "leash" => 14, _ => 0 };
+        private static int TileKey(string id) => id switch { "hold" => 5, "carry" => 13, "kiss" => 15, "hug" => 16, "leash" => 14, "choke" => 22, _ => 0 };
         private static string TileCommand(string id) => id switch {
             "hold" => "/slappy hold", "carry" => "/slappy carry", "kiss" => "/slappy kiss target", "hug" => "/slappy hug",
-            "leash" => "/slappy leash", "fight" => "/slappy fight", "phone" => "/slappy phone", "dangle" => "/slappy dangle", _ => string.Empty,
+            "choke" => "/slappy choke", "leash" => "/slappy leash", "fight" => "/slappy fight", "phone" => "/slappy phone", "dangle" => "/slappy dangle", _ => string.Empty,
         };
         private static string DpsCommandText(int which, bool bottom) =>
             $"/slappy {(bottom ? "bot" : "top")} {(which switch { 0 => "pussy", 1 => "butthole", 2 => "mouth", DpsLeftHand => "lhand", DpsTits => "tits", _ => "rhand" })}";
@@ -641,6 +647,7 @@ public sealed partial class Plugin {
                     13 => KeyRow(13, "Keybind", ref config.CarryKey, true, false, ref none, "Your target: picked up - or put down."),
                     15 => KeyRow(15, "Keybind", ref config.LipKissKey, true, true, ref config.LipKissToggle, "Hold it: you kiss your target on the lips. Let go: the kiss ends.\nToggle: press once to kiss, again to end it."),
                     16 => KeyRow(16, "Keybind", ref config.HugKey, true, false, ref none, "Your arms round your target - again: let go."),
+                    22 => KeyRow(22, "Keybind", ref config.ChokeKey, true, false, ref none, "Choke your target (/slappy choke) - again: let go."),
                     14 => KeyRow(14, "Keybind", ref config.LeashKey, true, false, ref none, "The leash menu."),
                     _ => false,
                 };
@@ -649,6 +656,14 @@ public sealed partial class Plugin {
                 ImGui.EndTable();
                 if(changed) plugin.Save();
             } else ImGui.TextColored(Muted, "No keybind for this one.");
+            if(id == "choke") {
+                ImGui.Spacing();
+                if(ImGui.Checkbox("Two-handed by default##chokepopup2h", ref config.ChokeTwoHands)) plugin.Save();
+                if(plugin.chokeOn != 0) {
+                    ImGui.SameLine();
+                    if(ImGui.SmallButton($"Switch to {(plugin.chokeCount == 2 ? "1 hand" : "2 hands")}##chokeswap")) plugin.ChokeToggleHands();
+                }
+            }
             if(command.Length > 0) {
                 ImGui.Spacing();
                 ImGui.TextColored(Muted, "Command:");
@@ -1053,6 +1068,7 @@ public sealed partial class Plugin {
                     changed |= KeyRow(8, "Kiss", ref config.KissKey, true, true, ref config.KissToggle, "Hold it and hold the left mouse button on someone's skin: your lips go there (on their mouth: a kiss on the lips).\nThe middle button slides them; the hand lock keeps them there. Kissing mode on or not.\nToggle: the kiss stays after you let go of the mouse - press the key again to end it.");
                     changed |= KeyRow(15, "Target lip kiss", ref config.LipKissKey, true, true, ref config.LipKissToggle, "Hold it: you kiss your target on the lips - no click (nobody targeted: whoever's nearest). Let go: the kiss ends.\nToggle: press once to kiss, again to end it. Kissing mode on or not.");
                     changed |= KeyRow(16, "Hug", ref config.HugKey, true, false, ref none, "Your arms round your target, from wherever you stand by them. Press again: let go.  (/slappy hug)");
+                    changed |= KeyRow(22, "Choke", ref config.ChokeKey, true, false, ref none, "Wrap 1 hand (or 2 with /slappy choke 2) around your target's neck with auto-alignment. Press again: let go.  (/slappy choke)");
                     changed |= KeyRow(9, "Crouch", ref config.CrouchKey, true, false, ref none, "Hold it and turn the mouse wheel: down you go, a notch at a time - and back up.");
                     changed |= KeyRow(7, "Undress", ref config.UndressKey, true, false, ref none, "With a hand on someone: what they wear where your last-placed hand is comes off\n(head, top, gloves, legs, shoes) - through Glamourer; what it becomes is in the cog's Undress tab. A pair is asked first, and it's their game that does it.\nYourself: at once. /slappy redress puts everything back.");
                 ImGui.EndTable();
@@ -1165,6 +1181,7 @@ public sealed partial class Plugin {
             else if(which == 13) config.CarryKey = combo;
             else if(which == 14) config.LeashKey = combo;
             else if(which == 16) config.HugKey = combo;
+            else if(which == 22) config.ChokeKey = combo;
             else if(which == 17) config.ToysStopKey = combo;
             else if(which == 18) config.PhoneAimKey = combo;
             else if(which == 19) config.ClimaxKey = combo;
@@ -1646,6 +1663,24 @@ public sealed partial class Plugin {
                 // (how fast you and your partner go - right-click: back to 100%)
                 changed |= DpsSpeedSlider(width, "How fast you and your partner go (right-click: 100%)");
                 ImGui.SetCursorScreenPos(new Vector2(left, ImGui.GetCursorScreenPos().Y + 3 * Scale));
+                if(rows.Count > 0 || plugin.fightDps.Active || plugin.forceGrabOn || (plugin.testClone != 0 && plugin.IsActorDown(plugin.testClone))) {
+                    var pillH = ImGui.GetFrameHeight();
+                    var ipLabel = plugin.fightDps.Active ? "Impact Play: ON" : "Impact Play";
+                    var ipSize = new Vector2(ImGui.CalcTextSize(ipLabel).X + 20 * Scale, pillH);
+                    if(plugin.fightDps.Active ? DpsHazardPill("dpsimpactplay", ipLabel, ipSize) : DpsPill("dpsimpactplay", ipLabel, ipSize, TileBg, true)) plugin.FightDpsCommand(string.Empty);
+                    Tip("Dom combat during DPS (no HP bars, key 1 punch / key 2 kick in oral) - /slappy impactplay");
+                    ImGui.SameLine(0, gap);
+                    var fgLabel = plugin.forceGrabOn ? "Force Grab: ON" : "Force Grab";
+                    var fgSize = new Vector2(ImGui.CalcTextSize(fgLabel).X + 20 * Scale, pillH);
+                    if(plugin.forceGrabOn ? DpsHazardPill("dpsforcegrab", fgLabel, fgSize) : DpsPill("dpsforcegrab", fgLabel, fgSize, TileBg, true)) plugin.ForceGrabCommand(string.Empty);
+                    Tip("Drag limbs on a KO'd or Impact Play target - /slappy forcegrab");
+                    if(plugin.forceLimbOverrides.Count > 0) {
+                        ImGui.SameLine(0, gap);
+                        var rstSize = new Vector2(ImGui.CalcTextSize("Reset limbs").X + 18 * Scale, pillH);
+                        if(DpsPill("dpsforcegrabreset", "Reset limbs", rstSize, TileBg, true)) plugin.ForceGrabCommand("reset");
+                    }
+                    ImGui.SetCursorScreenPos(new Vector2(left, ImGui.GetCursorScreenPos().Y + 3 * Scale));
+                }
             } else {
                 plugin.optionsWindow.DpsPose();
                 ImGui.Dummy(new Vector2(1, 8 * Scale));

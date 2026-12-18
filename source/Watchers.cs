@@ -155,6 +155,9 @@ public sealed partial class Plugin {
         if(handLock) Unlock();
         EndKissFromUi();   // (a kiss kept on - the hand lock, a kiss key set to toggle - ends too)
         DpsStopAll();
+        FightDpsStopAll();
+        ClearForceGrab();
+        ChokeRelease();
         CancelLineUp(false);
         CarryStopAll();
         foreach(var h in hands) if(h != null) h.Releasing = true;

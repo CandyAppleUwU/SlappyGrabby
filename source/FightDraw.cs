@@ -12,7 +12,7 @@ public sealed partial class Plugin {
 
     private void DrawFight(double now) {
         if(Objects.LocalPlayer is not { } self) return;
-        if(FightActive) {
+        if(FightActive && !fightDps.Active) {
             DrawFightBarOver(self.Address, fightMe, now, true);
             if(fightDummyOn && testClone != 0) DrawFightBarOver(testClone, fightDummy, now, false);
             foreach(var (ident, remote) in fightByIdent)

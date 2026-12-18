@@ -58,6 +58,7 @@ public sealed partial class Plugin {
     private void OnFrameworkUpdate(Dalamud.Plugin.Services.IFramework framework) {
         EnsurePhoneMouse();   // (the selfie's right mouse button kept from the game: put on from the window's own thread)
         FightKeysTick();      // (a fight's keys: read, and kept from the game, before it reads them)
+        FightDpsKeysTick();   // (impact play keys: 1 punch, and 2 kick during oral DPS - kept from the game)
         ComboKeysTick();      // (a key combo held: its key kept from the game - KeyCombos.cs)
         CheckBoneUpdatesPerFrame();
         try {
@@ -219,7 +220,7 @@ public sealed partial class Plugin {
 
     private AutoPairPref AutoPrefMake(string ident, string name) {
         var pref = AutoPrefFor(ident);
-        if(pref == null) { config.AutoPairPrefs.Add(pref = new AutoPairPref { Ident = ident, HandsOk = config.DefHandsOk, LeashOk = config.DefLeashOk, CarryOk = config.DefCarryOk, KissOk = config.DefKissOk, UndressOk = config.DefUndressOk, DpsOk = config.DefDpsOk, TouchOk = config.DefTouchOk }); if(config.AutoPairPrefs.Count > 500) config.AutoPairPrefs.RemoveAt(0); }
+        if(pref == null) { config.AutoPairPrefs.Add(pref = new AutoPairPref { Ident = ident, HandsOk = config.DefHandsOk, LeashOk = config.DefLeashOk, CarryOk = config.DefCarryOk, KissOk = config.DefKissOk, UndressOk = config.DefUndressOk, DpsOk = config.DefDpsOk, FightDpsOk = config.DefFightDpsOk, TouchOk = config.DefTouchOk }); if(config.AutoPairPrefs.Count > 500) config.AutoPairPrefs.RemoveAt(0); }
         if(name.Length > 0) pref.Name = name;
         return pref;
     }
@@ -235,7 +236,7 @@ public sealed partial class Plugin {
     /// <summary>Anything set for them that isn't what everyone gets (the Consent tab's defaults).</summary>
     private bool AutoPrefSet(AutoPairPref p) =>
         p.HandsOk != config.DefHandsOk || p.LeashOk != config.DefLeashOk || p.CarryOk != config.DefCarryOk || p.KissOk != config.DefKissOk ||
-        p.UndressOk != config.DefUndressOk || p.DpsOk != config.DefDpsOk || p.TouchOk != config.DefTouchOk;
+        p.UndressOk != config.DefUndressOk || p.DpsOk != config.DefDpsOk || p.FightDpsOk != config.DefFightDpsOk || p.TouchOk != config.DefTouchOk;
 
     /// <summary>The auto pairs' rows: who (click: target them), online / paused / offline, and whether you've set anything for them.</summary>
     private List<(string Ident, string Name, nint Address, int Status, bool Set)> AutoRows() {
@@ -320,11 +321,12 @@ public sealed partial class Plugin {
                 if(ImGui.Checkbox("Kiss", ref pref.KissOk)) changed = true; ConsentTip("Kiss");
                 if(ImGui.Checkbox("Undress", ref pref.UndressOk)) changed = true; ConsentTip("Undress");
                 if(ImGui.Checkbox("DPS", ref pref.DpsOk)) changed = true; ConsentTip("DPS");
+                if(ImGui.Checkbox("Impact Play", ref pref.FightDpsOk)) changed = true; ConsentTip("Impact Play");
                 if(ImGui.Checkbox("Touch", ref pref.TouchOk)) changed = true; ConsentTip("Touch");
                 ImGui.Separator();
                 if(ImGui.Button("Reset to defaults##autoreset")) {
                     pref.HandsOk = config.DefHandsOk; pref.LeashOk = config.DefLeashOk; pref.CarryOk = config.DefCarryOk; pref.KissOk = config.DefKissOk;
-                    pref.UndressOk = config.DefUndressOk; pref.DpsOk = config.DefDpsOk; pref.TouchOk = config.DefTouchOk;
+                    pref.UndressOk = config.DefUndressOk; pref.DpsOk = config.DefDpsOk; pref.FightDpsOk = config.DefFightDpsOk; pref.TouchOk = config.DefTouchOk;
                     changed = true;
                 }
                 ImGui.EndPopup();

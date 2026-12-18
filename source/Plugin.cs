@@ -38,10 +38,10 @@ public sealed class Settings : IPluginConfiguration {
     public int UpDownMirrorKey = (int)VirtualKey.OEM_PERIOD;                 // press: group grabs mirror up / down too (one up, the other down); again: back. 0 = not set
     public bool ReachTo8;                       // (once: everyone's reach taken up to the new 8 m - it was 4.5)
     // what someone you haven't set anything for starts with (the cog's Consent tab): asked each time unless ticked - grabs and slaps shown unless unticked
-    public bool DefHandsOk, DefLeashOk, DefCarryOk, DefKissOk, DefUndressOk, DefDpsOk;
+    public bool DefHandsOk, DefLeashOk, DefCarryOk, DefKissOk, DefUndressOk, DefDpsOk, DefFightDpsOk;
     public bool DefTouchOk = true;
     // (a default left unticked: its requests said no to at once - no prompt shown. Only while that default's unticked)
-    public bool AutoDenyHands, AutoDenyLeash, AutoDenyCarry, AutoDenyKiss, AutoDenyUndress, AutoDenyDps;
+    public bool AutoDenyHands, AutoDenyLeash, AutoDenyCarry, AutoDenyKiss, AutoDenyUndress, AutoDenyDps, AutoDenyFightDps;
     public enum ConsentDisplay { DalamudToast, CenteredWindow }
     public ConsentDisplay ConsentNotifications = ConsentDisplay.DalamudToast;
     public float MaxDistance = 8f;            // camera to body, metres (times the character's size)
@@ -141,6 +141,9 @@ public sealed class Settings : IPluginConfiguration {
     public int ClimaxKey, CumKey, CumAimKey;    // press: as the climax heart / its Cum / its Aimed cum. 0 = not set
     public bool HeartHideWithUi = true;         // the climax heart hidden with the game's UI
     public int HugKey;                          // press: your arms round your target (/slappy hug) - again: let go. 0 = not set
+    public int ChokeKey;                        // press: choke your target (/slappy choke) - again: let go. 0 = not set
+    public bool ChokeTwoHands;                  // /slappy choke uses both hands by default (off: 1 hand, keeping other hand free)
+    public bool ChokeReactions = true;          // choked facial/gasp reactions on target
     public int CrouchKey;                       // held: the mouse wheel takes you down and back up (Crouch.cs). 0 = not set
     public int LipKissKey;                      // held: you kiss your target on the lips (nobody targeted: whoever's nearest) - no click. 0 = not set
     public int KissKey;                         // held: the mouse kisses (lips on a spot of skin) - whether kissing mode's on or not. 0 = not set
@@ -1043,6 +1046,10 @@ public sealed partial class Plugin : IDalamudPlugin {
                 else if(DpsCommandText(arg)) { }
                 else if(arg.Equals("fight", StringComparison.OrdinalIgnoreCase)) FightCommand(string.Empty);
                 else if(arg.StartsWith("fight ", StringComparison.OrdinalIgnoreCase)) FightCommand(arg[6..].Trim());
+                else if(arg.Equals("impactplay", StringComparison.OrdinalIgnoreCase)) FightDpsCommand(string.Empty);
+                else if(arg.StartsWith("impactplay ", StringComparison.OrdinalIgnoreCase)) FightDpsCommand(arg[11..].Trim());
+                else if(arg.Equals("forcegrab", StringComparison.OrdinalIgnoreCase)) ForceGrabCommand(string.Empty);
+                else if(arg.StartsWith("forcegrab ", StringComparison.OrdinalIgnoreCase)) ForceGrabCommand(arg[10..].Trim());
                 else if(arg.Equals("gpose", StringComparison.OrdinalIgnoreCase)) { dpsWindow.IsOpen = true; gposeDrawerOpen = true; }
                 else if(arg.Equals("hold", StringComparison.OrdinalIgnoreCase) || arg.Equals("handhold", StringComparison.OrdinalIgnoreCase)) HoldCommand();
                 else if(arg.Equals("yank", StringComparison.OrdinalIgnoreCase)) YankCommand();
@@ -1058,6 +1065,8 @@ public sealed partial class Plugin : IDalamudPlugin {
                 else if(arg.Equals("sync", StringComparison.OrdinalIgnoreCase) || arg.Equals("animsync", StringComparison.OrdinalIgnoreCase) || arg.Equals("animationsync", StringComparison.OrdinalIgnoreCase)) AnimSyncCommand();
                 else if(arg.Equals("kiss target", StringComparison.OrdinalIgnoreCase)) KissTargetCommand();
                 else if(arg.Equals("hug", StringComparison.OrdinalIgnoreCase) || arg.Equals("hug target", StringComparison.OrdinalIgnoreCase)) HugCommand();
+                else if(arg.Equals("choke", StringComparison.OrdinalIgnoreCase)) ChokeCommand();
+                else if(arg.StartsWith("choke ", StringComparison.OrdinalIgnoreCase)) ChokeCommand(arg[6..].Trim());
                 else if(arg.Equals("balloon", StringComparison.OrdinalIgnoreCase)) BalloonCommand();
                 else if(arg.Equals("carries", StringComparison.OrdinalIgnoreCase)) {
                     if(carries.Count > 0) carryWindow.Toggle();
@@ -1070,7 +1079,7 @@ public sealed partial class Plugin : IDalamudPlugin {
                 else if(arg.Equals("settings", StringComparison.OrdinalIgnoreCase) || arg.Equals("config", StringComparison.OrdinalIgnoreCase)) optionsWindow.ShowGeneral();
                 else if(arg.Equals("intro", StringComparison.OrdinalIgnoreCase) || arg.Equals("introduction", StringComparison.OrdinalIgnoreCase)) introWindow.IsOpen = true;
                 else if(arg.Length == 0) settingsWindow.Toggle();
-                else Chat.Print("[Slappy & Grabby] /slappy - settings. /slappy leash [type] - a leash in your hands. /slappy leashes - who's on them. /slappy phone - the phone. /slappy cpose - the leash pose, or (holding hands / carrying) the next way of it. /slappy carry - pick your target up (a pair, or an NPC; up to 4), on them again: put down. /slappy carries - who you carry. /slappy kiss target - a short kiss on your target (a pair is asked first). /slappy hug - your arms round your target (again: let go). /slappy balloon - your target goes on your retractable leash and floats above your hand like a balloon (again: back down; no target: everyone on your leash). /slappy sync (or animsync) - everyone in a DPS around you: their animations started over together. /slappy intro - the introduction again. /slappy gpose - the GPose window (your GPose target grabs and kisses; export the pose for Brio). /slappy handhold (or hold) - as the hold hands key on toggle: your target's hand taken, again on them: let go. /slappy yank - yank your leash. /slappy stop (or letgo) - let go of everything. /slappy unleash - slip off a pair's leash. /slappy redress - back on, what the undress key took off. /slappy dangle - loose limbs on yourself. /slappy dress target - asks your target (a pair) to get dressed again. /slappy top <pussy | butthole | mouth> - DPS: yours into your target's (a pair); /slappy bot <...> - theirs into yours. /slappy dps - its settings (and, in GPose, who gives and receives). /slappy fight - invites your target (a pair) to a fight; /slappy fight leave - out of it. /slappy on / off / toggle - the whole plugin on or off. /slappy toys on / off - your toys (Intiface Central - the settings' Toys tab); /slappy toys stop - every toy stops at once, toys off. /slappy debug - logging for a bug report.");
+                else Chat.Print("[Slappy & Grabby] /slappy - settings. /slappy leash [type] - a leash in your hands. /slappy leashes - who's on them. /slappy phone - the phone. /slappy cpose - the leash pose, or (holding hands / carrying) the next way of it. /slappy carry - pick your target up (a pair, or an NPC; up to 4), on them again: put down. /slappy carries - who you carry. /slappy kiss target - a short kiss on your target (a pair is asked first). /slappy hug - your arms round your target (again: let go). /slappy choke [1 | 2 | off] - choke your target with 1 or 2 hands. /slappy balloon - your target goes on your retractable leash and floats above your hand like a balloon (again: back down; no target: everyone on your leash). /slappy sync (or animsync) - everyone in a DPS around you: their animations started over together. /slappy intro - the introduction again. /slappy gpose - the GPose window (your GPose target grabs and kisses; export the pose for Brio). /slappy handhold (or hold) - as the hold hands key on toggle: your target's hand taken, again on them: let go. /slappy yank - yank your leash. /slappy stop (or letgo) - let go of everything. /slappy unleash - slip off a pair's leash. /slappy redress - back on, what the undress key took off. /slappy dangle - loose limbs on yourself. /slappy dress target - asks your target (a pair) to get dressed again. /slappy top <pussy | butthole | mouth> - DPS: yours into your target's (a pair); /slappy bot <...> - theirs into yours. /slappy dps - its settings (and, in GPose, who gives and receives). /slappy fight - invites your target (a pair) to a fight; /slappy fight leave - out of it. /slappy impactplay - Dom combat during DPS (no HP bars). /slappy forcegrab - drag limbs on a KO'd or Impact Play target. /slappy on / off / toggle - the whole plugin on or off. /slappy toys on / off - your toys (Intiface Central - the settings' Toys tab); /slappy toys stop - every toy stops at once, toys off. /slappy debug - logging for a bug report.");
             }) {
                 HelpMessage = "Open Slappy & Grabby settings. /slappy on | off: the whole plugin. /slappy stop (or letgo): let go of everything. /slappy clean: wipe all the cum around away (clean me: just you). /slappy climax: the heart's buttons out (again: away). /slappy cum: climax now. /slappy soft | hard: your penis (/slappy penis 0-100: how hard). /slappy flood (extreme) (pussy | anus): let it out. /slappy unleash: slip off a pair's leash.",
                 ShowInHelp = name == CommandNames[0],
@@ -1177,8 +1186,11 @@ public sealed partial class Plugin : IDalamudPlugin {
         LetGoOfEverything("plugin turned off");
         try { StopToys(); } catch(Exception) { }
         try { HugRelease(); } catch(Exception) { }
+        try { ChokeRelease(); } catch(Exception) { }
         if(phoneUp) PutPhoneAway();
         if(fightOn) FightCommand("leave");
+        FightDpsStopAll();
+        ClearForceGrab();
         partialSelf = null; partialLookups.Clear();   // (partial undressing: nothing looked up comes off later)
         Say("[Slappy & Grabby] turned off - everything stopped, sync disconnected.");
     }
@@ -1222,7 +1234,9 @@ public sealed partial class Plugin : IDalamudPlugin {
         Step("undress", () => { UpdateUndressKey(); UpdateUndressConsent(); });
         Step("fight", UpdateFight);
         Step("lineup", UpdateLineUp);
+        Step("ko crouch", UpdateKoCrouch);
         Step("dps", UpdateDps);
+        Step("impact play", UpdateFightDps);
         Step("oral", UpdateOral);
         Step("tits hands", () => { UpdateTitsCleavage(); UpdateTitsHands(); UpdateTitsCome(); });
         Step("group", UpdateCumGroup);
@@ -1241,6 +1255,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         Step("carry", UpdateCarry);
         Step("kiss", UpdateKiss);
         Step("hug", UpdateHug);
+        Step("choke", UpdateChoke);
         Step("crouch", UpdateCrouch);
         Step("tits crouch", UpdateTitsCrouch);
         Step("command keys", UpdateCommandKeys);
@@ -1299,6 +1314,8 @@ public sealed partial class Plugin : IDalamudPlugin {
         Try(StopToys);
         Try(HugRelease);
         Try(() => DpsStop(string.Empty));
+        Try(FightDpsStopAll);
+        Try(() => ClearForceGrab());
         Try(LetGoAllHeld);
         Try(() => { for(var s = 0; s < 2; s++) { hands[s] = null; parkedHands[s] = null; preGposeHands[s] = null; } });
         Try(partners.Clear);
@@ -1340,6 +1357,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             LegTrace("hands");
             using(Time("leash")) ApplyLeashes();
             using(Time("fight")) ApplyFight();
+            using(Time("force grab")) ApplyForceGrabLimbs();
             LegTrace("leash+fight");
             using(Time("carry")) ApplyCarry();
             HideCarriedWeapons();

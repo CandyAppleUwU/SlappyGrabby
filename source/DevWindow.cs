@@ -519,6 +519,19 @@ public sealed partial class Plugin {
                 ImGui.SameLine();
                 ImGui.Checkbox("It hits back##testclone", ref plugin.FightDummyHitsBack);
                 if(ImGui.IsItemHovered()) ImGui.SetTooltip("The copy swings at you now and then (and blocks) - so being hit, staggered and knocked out can be tried.\nAlso: /slappy fight with the copy targeted.");
+                if(!plugin.fightDummy.Down) { if(ImGui.Button("KO copy##testcloneko")) plugin.FightDummyKnockOut(); }
+                else { if(ImGui.Button("Wake copy##testcloneko")) plugin.FightDummyWake(); }
+                ImGui.SameLine();
+                if(ImGui.Button(plugin.forceGrabOn ? "Force Grab: ON##testclonefg" : "Force Grab##testclonefg")) plugin.ForceGrabCommand(string.Empty);
+                if(plugin.forceLimbOverrides.Count > 0) {
+                    ImGui.SameLine();
+                    if(ImGui.Button("Reset limbs##testclonefgreset")) plugin.ForceGrabCommand("reset");
+                }
+                var consentMode = (int)plugin.TestCloneImpactPlayConsent;
+                ImGui.SetNextItemWidth(Width);
+                if(ImGui.Combo("Impact Play consent##testcloneconsent", ref consentMode, new[] { "Auto Accept", "Ask Me (Sub Sim)", "Auto Deny" }, 3))
+                    plugin.TestCloneImpactPlayConsent = (Plugin.TestCloneConsentMode)consentMode;
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("How the test copy responds when you run /slappy impactplay during DPS.");
             }
             if(plugin.testCloneNote.Length > 0) ImGui.TextDisabled(plugin.testCloneNote);
             return changed;
