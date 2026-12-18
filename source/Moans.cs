@@ -100,6 +100,7 @@ public sealed partial class Plugin {
         }
         foreach(var (from, _, _, finger) in handStrokesNow) if(!finger || fingersInNow.Contains(from)) inIt.Add(from);
         if(DpsPropWorking() is 0 or 1 && SelfActor() is { } propOn) inIt.Add(propOn.Address);   // (the test prop in you)   // (a stroke this game wasn't told the DPS of: a pair on themselves)
+        if(fightDps.Active && fightDps.Accepted && fightDps.Target != 0) inIt.Add(fightDps.Target);
         while(moanImpacts.TryDequeue(out var hit)) {
             if(!inIt.Contains(hit.Actor) || !moanVoices.TryGetValue(hit.Actor, out var v)) continue;
             // (an impact: likelier the harder - after a breath - unless one's still going or was just now)

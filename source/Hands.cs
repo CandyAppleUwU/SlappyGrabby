@@ -145,6 +145,8 @@ public sealed partial class Plugin {
         public double FingerInAt = -10;     // (...when they were last in her (clock seconds): the strokes and moans go by that, not by each frame)
         public Vector3 FingerReachWorld;    // (...where the knuckles go, the further of the two shapes (world) - the body bends to reach that, not the stroke's spot)
         public int FingerReachFrame = -1;   // (...the frame that was worked out in)
+        public bool Choke;                  // cylindrical choke grip around the target's neck (j_kubi)
+        public int ChokeRole;               // 0 = single hand across the throat, -1 / +1 = left / right side in a 2-hand choke
         public float Distance(Settings config) => HandDistanceLocked ? LockedHandDistance : float.IsNaN(Wheel) ? config.HandDistance : Wheel;
     }
 
@@ -1116,10 +1118,10 @@ public sealed partial class Plugin {
     }
 
     /// <summary>Poses the fingers like the grip: each joint aimed the way it pointed in the animation.</summary>
-    private unsafe void GripFingersPose(Body body, hkaPose* pose, int side, HashSet<int> touched, float open) =>
-        PoseFingers(body, pose, side, touched, open, GripJoints);
+    private unsafe void GripFingersPose(Body body, hkaPose* pose, int side, HashSet<int> touched, float open, bool exactThumb = true) =>
+        PoseFingers(body, pose, side, touched, open, GripJoints, exactThumb);
 
-    private unsafe void PoseFingers(Body body, hkaPose* pose, int side, HashSet<int> touched, float open, (string Joint, string Next, Vector3 Way)[] joints) {
+    private unsafe void PoseFingers(Body body, hkaPose* pose, int side, HashSet<int> touched, float open, (string Joint, string Next, Vector3 Way)[] joints, bool exactThumb = true) {
         if(!HandFrame(body, pose, side, out var f, out var n, out var sAxis)) return;
         var s = SideName[side];
         var mirror = side == 0 ? -1f : 1f;   // the grip was taken from a right hand
@@ -1151,7 +1153,7 @@ public sealed partial class Plugin {
             RotateSubtree(body, pose, index, at, FromTo(nextAt - at, wanted), touched);
         }
         // the thumb: exactly as in the example pose (its roll too, which no aiming gets right)
-        var exact = joints == GripJoints ? (side == 1 ? ThumbPenisRight : ThumbPenisLeft)
+        var exact = !exactThumb ? null : joints == GripJoints ? (side == 1 ? ThumbPenisRight : ThumbPenisLeft)
             : joints == BreastGrip.Joints ? (side == 0 ? ThumbBreastLeft : ThumbBreastRight)
             : joints == ButtGrip.Joints ? (side == 0 ? ThumbButtLeft : ThumbButtRight) : null;
         if(exact != null) ExactThumb(body, pose, side, exact, touched);
@@ -1430,7 +1432,7 @@ public sealed partial class Plugin {
             // the penis grip (made for the arm): the thumb closes straight onto the shaft, round the line that takes it
             // there - and far enough to, whatever its thickness (from the example's few degrees it floated off a thin
             // one, and sank into a thick one)
-            if(thumb && tubeOn && AdaptiveGrip(hold) && ZoneDef.All[hold.Zone].Kind == ZoneKind.Penis) {
+            if(thumb && tubeOn && (IsChokeHold(hold, body.Actor) || (AdaptiveGrip(hold) && ZoneDef.All[hold.Zone].Kind == ZoneKind.Penis))) {
                 var thumbLine = SafeNormal(pivotB - pivotA, f);
                 var nearTip = pivotB + (pivotB - pivotA) * 0.9f;
                 var off = nearTip - tubeAt;
@@ -1624,6 +1626,16 @@ public sealed partial class Plugin {
 
     private static bool HandsGrab(ZoneDef def) => def.Kind is ZoneKind.Breasts or ZoneKind.Butt or ZoneKind.Skin or ZoneKind.Hand or ZoneKind.Penis
         or ZoneKind.Ears or ZoneKind.Tail or ZoneKind.Hair or ZoneKind.Balls;
+
+    /// <summary>True when a hand hold rests on a throat skin point (from manual Alt-grab).</summary>
+    private static bool IsThroatVertex(HandHold hold) =>
+        hold.ClickedVertex >= 0 && hold.ClickedCloud is { Done: true } cloud && hold.ClickedVertex < cloud.Vertices.Count &&
+        cloud.Vertices[hold.ClickedVertex].Area == TouchArea.Throat;
+
+    /// <summary>True when a hand hold should wrap cylindrically around another character's neck.</summary>
+    private static bool IsChokeHold(HandHold hold, nint wearer) =>
+        !hold.Slap && !hold.Finger && hold.Actor != wearer &&
+        (hold.Choke || (ZoneDef.All[hold.Zone].Kind == ZoneKind.Skin && IsThroatVertex(hold)));
 
     /// <summary>A part's bone and its body's frame (world): left, up, forward, and the width the grip is measured in.</summary>
     private bool PartFrame(nint actor, ZoneDef def, out Vector3 anchor, out Vector3 left, out Vector3 up, out Vector3 forward, out float width) {
@@ -2797,6 +2809,50 @@ public sealed partial class Plugin {
             var palmDepth = (measuredDepth > 0 ? measuredDepth : PalmThickness) * handGrow;
             var touch = def.Kind == ZoneKind.Skin;   // resting on the skin anywhere: flat on it, nothing pulled
             hold.OwnBody = hold.Actor == actor;
+            // choking (/slappy choke or manual Alt-grab onto the throat): treat the neck (j_kubi -> j_kao) as a cylinder
+            // so the palm presses cleanly into the front throat and fingers/thumb wrap round its true scaled radius
+            var choke = !grip && !looseGrip && !fingering && !hold.World && IsChokeHold(hold, actor) && ObjectAlive(hold.Actor);
+            if(choke && Root(hold.Actor, out var chokeAt, out var chokeTurn, out var chokeScale)) {
+                skins.TryGetValue(hold.Actor, out var chokeCloud);
+                if(NeckRing(hold.Actor, chokeCloud, out var neckAtT, out var neckAxisT, out var neckRadiusT, out var neckForwardT, out var neckLeftT)) {
+                    var toMineTurn = Quaternion.Inverse(rootTurn);
+                    Vector3 ChokeToMine(Vector3 model) => Vector3.Transform(chokeAt + Vector3.Transform(model * chokeScale, chokeTurn) - rootAt, toMineTurn) / rootScale;
+                    Vector3 ChokeTurnToMine(Vector3 dir) => Vector3.Transform(Vector3.Transform(dir, chokeTurn), toMineTurn);
+                    var neckMine = ChokeToMine(neckAtT);
+                    var axisMine = SafeNormal(ChokeTurnToMine(neckAxisT), bodyUp);
+                    var tFwd = SafeNormal(ChokeTurnToMine(neckForwardT), -Vector3.UnitZ);
+                    var tLeft = SafeNormal(ChokeTurnToMine(neckLeftT), Vector3.UnitX);
+                    var neckR = neckRadiusT * chokeScale.Y / MathF.Max(rootScale.Y, 0.01f);
+                    var toShoulder = SafeNormal(shoulder - neckMine, tFwd);
+                    var perpShoulder = SafeNormal(toShoulder - axisMine * Vector3.Dot(toShoulder, axisMine), tFwd);
+                    // 2-hand splits symmetrically across the front quadrants (flipping sides when reaching from behind);
+                    // 1-hand presses the front throat while biasing slightly toward the reaching shoulder so the wrist never twists
+                    Vector3 radial;
+                    if(hold.Choke && hold.ChokeRole != 0) {
+                        var frontSign = Vector3.Dot(tFwd, perpShoulder) >= -0.15f ? 1f : -1f;
+                        radial = SafeNormal(tFwd * 0.78f + tLeft * (hold.ChokeRole * frontSign * 0.62f), tFwd);
+                    } else {
+                        var sideBias = Math.Clamp(Vector3.Dot(perpShoulder, tLeft) * 0.5f, -0.55f, 0.55f);
+                        radial = SafeNormal(tFwd * 0.90f + tLeft * sideBias, tFwd);
+                    }
+                    // right-hand rule: thumb = handed * Cross(fingers, palmFace) => fingers = Cross(palmFace, thumb * handed)
+                    var handed = side == 1 ? 1f : -1f;
+                    palmFace = -radial;
+                    var thumbDir = SafeNormal(axisMine * 0.92f + tFwd * 0.25f, axisMine);
+                    thumbDir = SafeNormal(thumbDir - palmFace * Vector3.Dot(thumbDir, palmFace), axisMine);
+                    fingerWay = SafeNormal(Vector3.Cross(palmFace, thumbDir * handed), SafeNormal(Vector3.Cross(axisMine, radial), Vector3.UnitX));
+                    tubeOn = true;
+                    tubeAt = neckMine;
+                    tubeDir = axisMine;
+                    tubeRadius = neckR;
+                    fingerThickness = FingerThickness * handGrow;
+                    surface = tubeAt + radial * tubeRadius;
+                    // seat the web of the thumb slightly further onto the throat and publish SurfaceWorld for KissLegs
+                    palmTarget = tubeAt + radial * (tubeRadius + palmDepth + wheel) - fingerWay * GripHandLength(body, pose, side) * 0.16f;
+                    hold.SurfaceWorld = ToWorld(surface);
+                    onSkin = true;
+                } else choke = false;
+            }
             // holding hands: both hands meet between you, as in the example (their arm comes too - see the partners)
             // (holding both hands: face to face - each pair of hands between you on its side)
             // (which way of holding them: /slappy cpose - HoldPoses.cs)
@@ -2828,7 +2884,7 @@ public sealed partial class Plugin {
                 hold.MeetElbow = meetElbow;
                 hold.MeetOnBody = meetShape != null && meetKind >= 0 && HoldKinds[meetKind].OnBody;
             }
-            if(config.SnapToSkin && !hold.World && (grip || partGrip != null || touch) && skins.TryGetValue(hold.Actor, out var skinCloud) && skinCloud.Done &&
+            if(!choke && config.SnapToSkin && !hold.World && (grip || partGrip != null || touch) && skins.TryGetValue(hold.Actor, out var skinCloud) && skinCloud.Done &&
                 Root(hold.Actor, out var tAt, out var tTurn, out var tScale)) {
                 var toMineTurn = Quaternion.Inverse(rootTurn);
                 Vector3 ToMine(Vector3 targetModel) => Vector3.Transform(tAt + Vector3.Transform(targetModel * tScale, tTurn) - rootAt, toMineTurn) / rootScale;
@@ -2965,7 +3021,7 @@ public sealed partial class Plugin {
                     }
                 }
             }
-            if(onSkin) tubeOn = grip;
+            if(onSkin) tubeOn = grip || choke;
             else palmTarget += fallbackShift;
             // a slap: the palm drawn back off the spot (and up) while it winds up, then swung in - speeding up - a little
             // into it at the hit
@@ -3099,7 +3155,7 @@ public sealed partial class Plugin {
             // (a lock held in front of you: the palm toward it took a wrist bent right back and the forearm rolled half round -
             // held at the forearm's limit on the wrong side of that, the palm went to the chest. Here the elbow swings out to
             // where the wrist can do it)
-            var natural = grip || fingering || looseGrip ? NaturalArmRest(body, pose, side, upper, fore, hand) : null;
+            var natural = grip || fingering || looseGrip || choke ? NaturalArmRest(body, pose, side, upper, fore, hand) : null;
             var handGoal = Quaternion.Identity;
             Quaternion? looseFlipGoal = null;   // (...the hand with its fingers round it the other way)
             var palmOnHand = Vector3.Zero;
@@ -3261,6 +3317,7 @@ public sealed partial class Plugin {
                 hold.TargetFrame = renderFrame;
                 wrapHold = hold;
                 if(grip || looseGrip) GripFingersPose(body, pose, side, touched, 0);
+                else if(choke) GripFingersPose(body, pose, side, touched, 0.92f, exactThumb: false);
                 else if(fingering) {
                     FingeringHand(body, pose, side, fingerMiddleAt, fingerLastAt, fingerTipAt, fingerIndexBeside,
                         FingerKnuckleBend * MathF.PI / 180, FingerMiddleBend * MathF.PI / 180, FingerLastBend * MathF.PI / 180, touched);
@@ -3286,7 +3343,7 @@ public sealed partial class Plugin {
                     }
                 }
                 else if(def.Kind == ZoneKind.Hand) ExactHand(body, pose, side, hold.MeetShape ?? HoldShape(hold.MeetLead, side), touched);
-                else if(def.Kind == ZoneKind.Skin) {
+                else if(def.Kind == ZoneKind.Skin && !choke) {
                     // resting on the skin: the area's hand shape (else the open hand), then each finger (and the thumb)
                     // curls until it lies on it
                     if(hold.Preset is { } shape) ExactHand(body, pose, side, side == 0 ? shape.Left : shape.Right, touched);
@@ -3345,7 +3402,7 @@ public sealed partial class Plugin {
                     // (an ear / the tail / a lock of hair: never for the shoulder's range either, let go or taken again - the
                     // elbow swings round to whichever side of it the hand can take it from, often the shoulder's edge, and it
                     // bends to meet the hand: only the distance (and turning away) lets go)
-                    var noShoulder = (hold.Finger && hold.Actor == actor) || def.Kind is ZoneKind.Ears or ZoneKind.Tail or ZoneKind.Hair;
+                    var noShoulder = (hold.Finger && hold.Actor == actor) || def.Kind is ZoneKind.Ears or ZoneKind.Tail or ZoneKind.Hair || choke;
                     if(!hold.Away) {
                         // (and you on a mount: someone else's let go of while you ride - they're on the seat behind
                         // you, or gone till you get off)

@@ -93,6 +93,7 @@ public sealed partial class Plugin {
             var started = 0;
             foreach(var actor in chain) {
                 if(!synced.Add(actor)) continue;
+                if(IsActorDown(actor)) continue;   // (knocked out: keep their floor pose instead of snapping to frame 0)
                 if(dpsPoseByIpc.Any(k => k.Giver == actor || k.Receiver == actor)) continue;
                 animSyncs.Enqueue((actor, 0));
                 started++;
@@ -170,6 +171,8 @@ public sealed partial class Plugin {
             if((!bottom && !old.Bottom) || (bottom && old.Bottom && old.Hole == which) || old.Target == who) DpsStop(old, string.Empty);
         // (yours going in: hard at once - it's lined up by its hard shape)
         if(!bottom && me != 0) softSnapHard.Enqueue(SelfActor()?.Address ?? me);
+        // (post-KO target on the floor: crouch/kneel first so SimpleHeels aligns from the crouched shaft height)
+        if(!bottom && IsActorDown(who)) ApplyKoAutoCrouch(who, which, bottom);
         lineUp = new LineUpJob { Partner = who, Ident = ident, Which = which, Bottom = bottom, Started = clock.Elapsed.TotalSeconds, ReadyFrame = renderFrame + LineUpSettleFrames };
         Say($"[Slappy & Grabby] lining you up with {NameOf(who)}...");
     }
@@ -229,7 +232,15 @@ public sealed partial class Plugin {
         var me = Objects.LocalPlayer?.Address ?? 0;
         if(job == null || me == 0) { if(lineUpFrozen.Count > 0) LineUpRelease(); return; }
         LineUpHold(me);
-        LineUpHold(job.Partner);
+        if(!IsActorDown(job.Partner)) LineUpHold(job.Partner);   // (knocked out: keep their FightFall floor pose intact)
+        else {
+            // (apply FightFall + any forcegrab limb overrides before measuring BonesCenter so alignment sees the true floor pose)
+            var now = clock.Elapsed.TotalSeconds;
+            if(job.Partner == testClone && (fightDummy.In || fightDummy.Down)) PoseFighter(testClone, fightDummy, now);
+            else if(RemoteFor(job.Partner) is { } rp && (rp.Fight.In || rp.Fight.Down)) PoseFighter(job.Partner, rp.Fight, now);
+            ApplyForceGrabLimbs(job.Partner);
+        }
+        if(!job.Bottom && crouchLevel > 0.001f) CrouchOne(me, crouchLevel, DateTime.UtcNow, true);
         var ok = BonesCenter(me, job.Bottom ? LineUpHole(job.Which) : LineUpShaft(job.Which), out var from, out var myYaw) &
                  BonesCenter(job.Partner, job.Bottom ? LineUpShaft(job.Which) : LineUpHole(job.Which), out var to, out var theirYaw);
         var rotation = ((FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject*)me)->Rotation;

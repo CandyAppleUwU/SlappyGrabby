@@ -110,7 +110,7 @@ public sealed partial class Plugin {
     /// <summary>Every game tick, before the game reads its keys: the fight's keys read - and kept from the game (your
     /// hotbars don't fire); knocked down or staggered, the movement keys too.</summary>
     private void FightKeysTick() {
-        if(!FightActive) { fightBlockKey = false; Array.Clear(fightKeyWas); return; }
+        if(!FightActive || (fightDummyOn && fightDummy.Down && fightGroup.Count == 0 && testClone != 0 && IsInDpsWith(testClone))) { fightBlockKey = false; Array.Clear(fightKeyWas); return; }
         if(typingNow || !GameInFront()) { fightBlockKey = false; return; }
         try {
             for(var i = 0; i < FightKeys.Length; i++) {
@@ -235,6 +235,31 @@ public sealed partial class Plugin {
         Say("[Slappy & Grabby] fighting your test copy - keys 1-5 and F, or the fight bar. /slappy fight leave ends it.");
     }
 
+    /// <summary>(Dev) Immediately knock out or wake up your test copy for testing post-KO DPS and /slappy forcegrab.</summary>
+    internal void FightDummyKnockOut(int pose = -1) {
+        if(testClone == 0) { Say("[Slappy & Grabby] make the test copy first (the dev window)."); return; }
+        var now = clock.Elapsed.TotalSeconds;
+        if(!fightOn) FightStart();
+        fightDummyOn = true;
+        fightDummy.In = true;
+        fightDummy.Hp = 0;
+        fightDummy.Down = true;
+        fightDummy.Block = fightDummy.Stagger = false;
+        fightDummy.DownAt = now;
+        fightDummy.DownPose = pose >= 0 ? Math.Clamp(pose, 0, FightData.Deaths.Length - 1) : random.Next(FightData.Deaths.Length);
+        fightDummy.DownMirror = random.Next(2) == 0;
+        fightDummyUpAt = now + 12;
+        Say("[Slappy & Grabby] your copy is knocked out! Start DPS on it or use /slappy forcegrab.");
+    }
+
+    internal void FightDummyWake() {
+        if(!fightDummyOn || !fightDummy.Down) return;
+        fightDummy.Down = false;
+        fightDummy.UpAt = clock.Elapsed.TotalSeconds;
+        fightDummy.Hp = FightMaxHp;
+        fightDummyNextAt = clock.Elapsed.TotalSeconds + 2.5;
+    }
+
     private void UpdateFightDummy(double now, nint self) {
         if(!fightDummyOn) return;
         if(testClone == 0) { fightDummyOn = false; fightDummy.In = false; return; }
@@ -270,8 +295,9 @@ public sealed partial class Plugin {
                 FightNumber(testClone, "Staggered!", 0xFF40C0FF, now + 0.15, 1f);
             }
         }
-        // down: up again by itself, fresh
+        // down: up again by itself, fresh (held down while in a post-KO DPS or line-up)
         if(d.Down) {
+            if(IsInDpsWith(testClone) || lineUp?.Partner == testClone) { fightDummyUpAt = Math.Max(fightDummyUpAt, now + 1.5); return; }
             if(now >= fightDummyUpAt) { d.Down = false; d.UpAt = now; d.Hp = FightMaxHp; fightDummyNextAt = now + 2.5; }
             return;
         }

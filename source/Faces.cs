@@ -85,6 +85,8 @@ public sealed partial class Plugin {
         if(config.Enabled) foreach(var (from, _, _, finger) in handStrokesNow) Mood(from, !finger, false);
         // (the test prop in one of your spots: your face as for a pair's)
         if(config.Enabled && DpsPropWorking() is >= 0 and <= 2 and var propSpot && SelfActor() is { } propOn) Mood(propOn.Address, false, propSpot == 2);
+        if(config.Enabled && fightDps.Active && fightDps.Accepted && fightDps.Target != 0) Mood(fightDps.Target, false, false);
+        if(config.Enabled && config.ChokeReactions && chokeOn != 0 && ObjectAlive(chokeOn)) Mood(chokeOn, false, false);
         // (taking it - from anyone - wins over giving it: that's the face)
         foreach(var m in faceMoods.Values) if(m.In) { m.Giver = m.GiveNow && !m.TakeNow; m.Mouth = m.MouthNow; }
         while(faceImpacts.TryDequeue(out var hit)) {

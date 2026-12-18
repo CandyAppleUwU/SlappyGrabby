@@ -254,6 +254,7 @@ public sealed partial class Plugin {
             changed |= ImGui.Checkbox("Kiss##defconsent", ref config.DefKissOk); ConsentTip("Kiss"); changed |= AutoDeny(config.DefKissOk, "kiss", ref config.AutoDenyKiss);
             changed |= ImGui.Checkbox("Undress##defconsent", ref config.DefUndressOk); ConsentTip("Undress"); changed |= AutoDeny(config.DefUndressOk, "undress", ref config.AutoDenyUndress);
             changed |= ImGui.Checkbox("DPS##defconsent", ref config.DefDpsOk); ConsentTip("DPS"); changed |= AutoDeny(config.DefDpsOk, "dps", ref config.AutoDenyDps);
+            changed |= ImGui.Checkbox("Impact Play##defconsent", ref config.DefFightDpsOk); ConsentTip("Impact Play"); changed |= AutoDeny(config.DefFightDpsOk, "fightdps", ref config.AutoDenyFightDps);
             changed |= ImGui.Checkbox("Touch##defconsent", ref config.DefTouchOk); ConsentTip("Touch");
             return changed;
         }
@@ -277,6 +278,9 @@ public sealed partial class Plugin {
             changed |= ImGui.Checkbox("Turn toward what you're grabbing##grabtwist", ref config.GrabTwist);
             changed |= ImGui.Checkbox("Ignore my hair##hairoff", ref config.HairOff);
             ImGui.TextDisabled("No one can grab or pull your hair - hands go to the head under it.");
+            changed |= ImGui.Checkbox("Two-handed choke by default##choketwo", ref config.ChokeTwoHands);
+            ImGui.TextDisabled("Off: /slappy choke uses 1 hand (keeps your other hand free). On: uses both hands.");
+            changed |= ImGui.Checkbox("Choke facial & gasp reactions##chokereact", ref config.ChokeReactions);
             return changed;
         }
 
