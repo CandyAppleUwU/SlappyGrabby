@@ -466,6 +466,7 @@ public sealed partial class Plugin {
             any = true;
         }
         if(any) Say("[Slappy & Grabby] DPS stopped.");
+        FightDpsStopAll();
     }
 
     // ---------------------------------------------------------------- every frame (UI)
@@ -625,7 +626,7 @@ public sealed partial class Plugin {
         dpsAskingHole = askingHole;
         dpsAskingBottom = askingBottom;
         // (one question at a time: hands, the leash, undressing, a fight - then this)
-        if(dpsAsking.Length > 0 && handsAsking.Length == 0 && leashAsking.Length == 0 && undressAsking == null && fightAsking.Length == 0) DrawDpsPrompt();
+        if(dpsAsking.Length > 0 && handsAsking.Length == 0 && leashAsking.Length == 0 && undressAsking == null && fightAsking.Length == 0 && activeFeaturePrompt.Length == 0) DrawDpsPrompt();
         // (your spots' markers: only while their settings are open in the DPS tab - or one's being clicked)
         var show = small ? 0 : dpsShowMask | (dpsPicking is >= 0 and <= 2 ? 1 << dpsPicking : 0);
         dpsShowMask = 0;

@@ -226,6 +226,11 @@ public sealed partial class Plugin {
         }
         // (their toys buzzing on a remote: the taking face - RemoteToy.cs)
         if(config.Enabled) foreach(var run in toyRuns) if(run.Active) Mood(run.Receiver, false, false);
+        // Impact Play: both the receiver and the Dom wear reactive faces during active strikes.
+        if(config.Enabled && fightDps.Active && fightDps.Accepted && fightDps.Target != 0 && !LalaGuard(fightDps.Target)) {
+            Mood(fightDps.Target, false, false);
+            if(fightDps.IsDom && SelfActor() is { } dom) Mood(dom.Address, true, false);
+        }
         // (taking it - from anyone - wins over giving it: that's the face)
         foreach(var m in faceMoods.Values) if(m.In) { m.Giver = m.GiveNow && !m.TakeNow; m.Mouth = m.MouthNow; }
         while(faceImpacts.TryDequeue(out var hit)) {

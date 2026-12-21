@@ -85,6 +85,7 @@ public sealed partial class Plugin {
             var f = remote.Fight;
             if(remote.Owner != 0 && (f.In || f.Down || now - f.UpAt < FightUpTime)) PoseFighter(remote.Owner, f, now);
         }
+        ApplyFightDps(now);
     }
 
     private unsafe void PoseFighter(nint actor, FightSide f, double now) {

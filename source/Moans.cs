@@ -166,6 +166,8 @@ public sealed partial class Plugin {
         foreach(var (_, on) in grabTitsNow) inIt.Add(on);   // (their breasts played with: they moan)
         foreach(var run in toyRuns) if(run.Active) inIt.Add(run.Receiver);   // (their toys buzzing on a remote - RemoteToy.cs)
         if(DpsPropWorking() is 0 or 1 && SelfActor() is { } propOn) inIt.Add(propOn.Address);   // (the test prop in you)   // (a stroke this game wasn't told the DPS of: a pair on themselves)
+        // Impact Play moans (skip during oral DPS so oral audio isn't drowned out).
+        if(fightDps.Active && fightDps.Accepted && fightDps.Target != 0 && !LalaGuard(fightDps.Target) && !ImpactPlayOralWith(fightDps.Target)) inIt.Add(fightDps.Target);
         // (a mouth busy - a shaft in it, or licking: no moans out of it, whatever's done to them meanwhile - in a 69, say;
         // its sucks, gags and licks are its sounds)
         foreach(var (from, on, which, _) in dpsNow) if(which == 2 && from != on && on != 0) inIt.Remove(on);
