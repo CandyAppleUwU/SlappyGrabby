@@ -344,6 +344,95 @@ public sealed partial class Plugin {
         return radius > 0.002f;
     }
 
+    private sealed class NeckVertCache {
+        public SkinCloud? Cloud;
+        public int VertCount;
+        public int[] Indices = Array.Empty<int>();
+    }
+
+    private readonly Dictionary<nint, NeckVertCache> neckVertCaches = new();
+    private readonly Dictionary<nint, (int Frame, Vector3 Centre, Vector3 Axis, float Radius, Vector3 Forward, Vector3 Left)> neckRingCache = new();
+
+    /// <summary>The target's neck cylinder as drawn now (in the target's model space): middle of the throat, axis up
+    /// toward the head, front/left directions, and measured neck radius. Caches j_kubi vertex indices per SkinCloud
+    /// and caches the computed ring once per renderFrame to avoid scanning the full body cloud every hand/frame.</summary>
+    private unsafe bool NeckRing(nint actor, SkinCloud? cloud, out Vector3 centre, out Vector3 axis, out float radius, out Vector3 forward, out Vector3 left) {
+        if(neckRingCache.TryGetValue(actor, out var cached) && cached.Frame == renderFrame) {
+            centre = cached.Centre;
+            axis = cached.Axis;
+            radius = cached.Radius;
+            forward = cached.Forward;
+            left = cached.Left;
+            return true;
+        }
+        centre = axis = forward = left = default; radius = 0f;
+        var pose = Pose(actor, out _);
+        if(pose == null) return false;
+        var body = BodyFor(actor);
+        if(!Read(pose, BoneIndex(body, pose, "j_kubi"), out var kubi, out _) ||
+           !Read(pose, BoneIndex(body, pose, "j_kao"), out var kao, out _)) return false;
+        var upSpan = kao - kubi;
+        var height = upSpan.Length();
+        if(height < 1e-4f) return false;
+        axis = upSpan / height;
+        var rawLeft = Read(pose, BoneIndex(body, pose, "j_ude_a_l"), out var shoulderL, out _) &&
+                      Read(pose, BoneIndex(body, pose, "j_ude_a_r"), out var shoulderR, out _)
+            ? shoulderL - shoulderR : Vector3.UnitX;
+        left = SafeNormal(rawLeft - axis * Vector3.Dot(rawLeft, axis), SafeNormal(Vector3.Cross(axis, Vector3.UnitZ), Vector3.UnitX));
+        forward = SafeNormal(Vector3.Cross(left, axis), Vector3.UnitZ);
+        left = SafeNormal(Vector3.Cross(axis, forward), left);
+        // Centre the band along the throat column (0.05..0.65) so clavicle and jaw flare don't inflate the radius.
+        var mid = kubi + axis * (height * 0.35f);
+        var bandLo = height * 0.05f;
+        var bandHi = height * 0.65f;
+        if(cloud is { Done: true }) {
+            if(!neckVertCaches.TryGetValue(actor, out var vc)) {
+                if(neckVertCaches.Count > 32) neckVertCaches.Clear();
+                neckVertCaches[actor] = vc = new NeckVertCache();
+            }
+            if(vc.Cloud != cloud || vc.VertCount != cloud.Vertices.Count) {
+                var found = new List<int>(64);
+                for(var i = 0; i < cloud.Vertices.Count; i++) {
+                    var bone = cloud.Vertices[i].PartBone;
+                    if(bone == "j_kubi" || bone.StartsWith("j_kubi", StringComparison.Ordinal)) found.Add(i);
+                }
+                vc.Cloud = cloud;
+                vc.VertCount = cloud.Vertices.Count;
+                vc.Indices = found.ToArray();
+            }
+            ringScratch.Clear();
+            var radialSum = Vector3.Zero;
+            var count = 0;
+            for(var k = 0; k < vc.Indices.Length; k++) {
+                var v = cloud.Vertices[vc.Indices[k]];
+                if(!SkinPointNow(body, pose, cloud, v, out var at, out _)) continue;
+                var along = Vector3.Dot(at - kubi, axis);
+                if(along < bandLo || along > bandHi) continue;
+                var off = at - mid;
+                radialSum += off - axis * Vector3.Dot(off, axis);
+                ringScratch.Add((at, 1f));
+                count++;
+            }
+            if(count >= 6) {
+                centre = mid + radialSum / count;
+                float rSum = 0f;
+                for(var i = 0; i < ringScratch.Count; i++) {
+                    var off = ringScratch[i].At - centre;
+                    rSum += (off - axis * Vector3.Dot(off, axis)).Length();
+                }
+                radius = Math.Clamp(rSum / count, 0.032f, 0.14f);
+                if(neckRingCache.Count > 32) neckRingCache.Clear();
+                neckRingCache[actor] = (renderFrame, centre, axis, radius, forward, left);
+                return true;
+            }
+        }
+        centre = mid;
+        radius = Math.Clamp(height * 0.38f, 0.045f, 0.09f);
+        if(neckRingCache.Count > 32) neckRingCache.Clear();
+        neckRingCache[actor] = (renderFrame, centre, axis, radius, forward, left);
+        return true;
+    }
+
     private readonly List<(Vector3 At, float Weight)> ringScratch = new();
     private const float LocalReach = 0.06f;   // the skin round a point that tells its outside
 
