@@ -1342,6 +1342,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             FaceRecordFrame();
             LegTrace("start");
             HeadTrace("start");
+            using(Time("hair start")) HairStart();   // (first: the hair as the game left it)
             LayTestClone();
             LayActors();
             HeadTrace("lay");
@@ -1381,6 +1382,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             using(Time("jiggle")) { ApplyBellyFill(); ApplyJiggle(); }
             HeadTrace("jiggle");
             using(Time("faces")) ApplyFaceMoods();
+            using(Time("hair")) HairEnd();           // (the heads as posed: their hair hung from them)
             HeadTrace("faces");
             using(Time("mouth")) { ApplyMouths(); ApplyHoles(); ApplyClits(); }
             HeadTrace("mouth");
