@@ -19,6 +19,7 @@ public sealed partial class Plugin {
         ["Kiss"] = "Kissing.\nTicked: they can kiss you without asking.\nUnticked: you get asked first - Accept Once, Always Accept or Deny.",
         ["Undress"] = "Undress.\nTicked: with a hand on you, their undress key takes that piece of your outfit off without asking.\nUnticked: you get asked first.\nIt happens in your own game through Glamourer; /slappy redress puts everything back.",
         ["DPS"] = "DPS.\nTicked: they can start DPS with you without asking.\nUnticked: you get asked each time.",
+        ["Impact Play"] = "Impact Play.\nTicked: they can start impact play during DPS with you without asking.\nUnticked: you get asked each time.\n(Not available for Lalafell.)",
         ["Touch"] = "Touch.\nTicked: their grabs and slaps can land on you.\nUnticked: they can't grab or slap you at all, on anyone's screen.\nHand holding has its own setting.",
     };
 

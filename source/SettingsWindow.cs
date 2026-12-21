@@ -295,6 +295,7 @@ public sealed partial class Plugin {
                 foreach(var l in plugin.leashLines.ToArray()) { if(NowRow(FontAwesomeIcon.Link, "Leash", $"on {plugin.NameOf(l.Actor)}", null, $"leash{l.Actor:X}{l.Slot}")) plugin.UnclipLeash(l.Actor); anything = true; }
                 if(plugin.leashLines.Count == 0 && plugin.leashCarry) { if(NowRow(FontAwesomeIcon.Link, "Leash", "in your hands", null, "leashcarry")) { plugin.HideMyLeashNow(); plugin.leashCarry = false; } anything = true; }
                 if(plugin.fightOn) { if(NowRow(FontAwesomeIcon.FistRaised, "Fight", "you're in one", null, "fightnow")) plugin.FightCommand("leave"); anything = true; }
+                if(plugin.fightDps.Active) { if(NowRow(FontAwesomeIcon.FistRaised, "Impact Play", plugin.fightDps.Target != 0 ? plugin.NameOf(plugin.fightDps.Target) : "active", null, "fightdpsnow")) plugin.FightDpsStop("impact play ended."); anything = true; }
                 if(plugin.phoneUp) { if(NowRow(FontAwesomeIcon.MobileAlt, "Phone", "in your hand", null, "phonenow")) plugin.PutPhoneAway(); anything = true; }
                 if((config.DangleParts & LooseAll) != 0) { if(NowRow(FontAwesomeIcon.Feather, "Dangle", "your limbs hang loose", null, "danglenow")) { config.DangleParts = 0; changed = true; } anything = true; }
                 if(!anything) {
@@ -2012,6 +2013,14 @@ public sealed partial class Plugin {
                 // (how fast you and your partner go - right-click: back to 100%)
                 changed |= DpsSpeedSlider(width, "How fast you and your partner go");
                 ImGui.SetCursorScreenPos(new Vector2(left, ImGui.GetCursorScreenPos().Y + 3 * Scale));
+                if(rows.Count > 0 || plugin.fightDps.Active) {
+                    var pillH = ImGui.GetFrameHeight();
+                    var ipLabel = plugin.fightDps.Active ? "Impact Play: ON" : "Impact Play";
+                    var ipSize = new Vector2(ImGui.CalcTextSize(ipLabel).X + 20 * Scale, pillH);
+                    if(plugin.fightDps.Active ? DpsHazardPill("dpsimpactplay", ipLabel, ipSize) : DpsPill("dpsimpactplay", ipLabel, ipSize, TileBg, true)) plugin.FightDpsCommand(string.Empty);
+                    Tip("Dom combat during DPS (no HP bars, key 1 punch / key 2 kick in oral) - /slappy impactplay");
+                    ImGui.SetCursorScreenPos(new Vector2(left, ImGui.GetCursorScreenPos().Y + 3 * Scale));
+                }
             } else {
                 plugin.optionsWindow.DpsPose();
                 ImGui.Dummy(new Vector2(1, 8 * Scale));

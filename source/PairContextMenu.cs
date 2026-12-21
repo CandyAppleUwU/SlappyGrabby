@@ -66,7 +66,7 @@ public sealed partial class Plugin {
 
     private record struct PairChoices {
         public bool? Muted;
-        public bool Paused, Hands, Leash, Carry, Kiss, Undress, Dps, Touch;
+        public bool Paused, Hands, Leash, Carry, Kiss, Undress, Dps, FightDps, Touch;
     }
 
     private PairChoices ReadChoices(SyncPair? pair, AutoPairPref? pref) => new() {
@@ -77,6 +77,7 @@ public sealed partial class Plugin {
         Kiss = pair?.KissOk ?? pref?.KissOk ?? config.DefKissOk,
         Undress = pair?.UndressOk ?? pref?.UndressOk ?? config.DefUndressOk,
         Dps = pair?.DpsOk ?? pref?.DpsOk ?? config.DefDpsOk,
+        FightDps = pair?.FightDpsOk ?? pref?.FightDpsOk ?? config.DefFightDpsOk,
         Touch = pair?.TouchOk ?? pref?.TouchOk ?? config.DefTouchOk,
     };
 
@@ -94,6 +95,7 @@ public sealed partial class Plugin {
         pair.KissOk = value.Kiss;
         pair.UndressOk = value.Undress;
         pair.DpsOk = value.Dps;
+        pair.FightDpsOk = value.FightDps;
         pair.TouchOk = value.Touch;
     }
 
@@ -104,6 +106,7 @@ public sealed partial class Plugin {
         pref.KissOk = value.Kiss;
         pref.UndressOk = value.Undress;
         pref.DpsOk = value.Dps;
+        pref.FightDpsOk = value.FightDps;
         pref.TouchOk = value.Touch;
     }
 

@@ -59,6 +59,7 @@ public sealed partial class Plugin {
     private void OnFrameworkUpdate(Dalamud.Plugin.Services.IFramework framework) {
         EnsurePhoneMouse();   // (the selfie's right mouse button kept from the game: put on from the window's own thread)
         FightKeysTick();      // (a fight's keys: read, and kept from the game, before it reads them)
+        FightDpsKeysTick();   // (impact play keys: 1 punch, and 2 kick during oral DPS - kept from the game)
         ComboKeysTick();      // (a key combo held: its key kept from the game - KeyCombos.cs)
         CheckBoneUpdatesPerFrame();
         try {
@@ -217,7 +218,7 @@ public sealed partial class Plugin {
 
     private AutoPairPref AutoPrefMake(string ident, string name) {
         var pref = AutoPrefFor(ident);
-        if(pref == null) { config.AutoPairPrefs.Add(pref = new AutoPairPref { Ident = ident, HandsOk = config.DefHandsOk, LeashOk = config.DefLeashOk, CarryOk = config.DefCarryOk, KissOk = config.DefKissOk, UndressOk = config.DefUndressOk, DpsOk = config.DefDpsOk, TouchOk = config.DefTouchOk }); if(config.AutoPairPrefs.Count > 500) config.AutoPairPrefs.RemoveAt(0); }
+        if(pref == null) { config.AutoPairPrefs.Add(pref = new AutoPairPref { Ident = ident, HandsOk = config.DefHandsOk, LeashOk = config.DefLeashOk, CarryOk = config.DefCarryOk, KissOk = config.DefKissOk, UndressOk = config.DefUndressOk, DpsOk = config.DefDpsOk, FightDpsOk = config.DefFightDpsOk, TouchOk = config.DefTouchOk }); if(config.AutoPairPrefs.Count > 500) config.AutoPairPrefs.RemoveAt(0); }
         if(name.Length > 0) pref.Name = name;
         return pref;
     }
@@ -233,7 +234,7 @@ public sealed partial class Plugin {
     /// <summary>Anything set for them that isn't what everyone gets (the Consent tab's defaults).</summary>
     private bool AutoPrefSet(AutoPairPref p) =>
         p.HandsOk != config.DefHandsOk || p.LeashOk != config.DefLeashOk || p.CarryOk != config.DefCarryOk || p.KissOk != config.DefKissOk ||
-        p.UndressOk != config.DefUndressOk || p.DpsOk != config.DefDpsOk || p.TouchOk != config.DefTouchOk;
+        p.UndressOk != config.DefUndressOk || p.DpsOk != config.DefDpsOk || p.FightDpsOk != config.DefFightDpsOk || p.TouchOk != config.DefTouchOk;
 
     private enum PairState { Online, Offline, Paused }
     private readonly record struct PairRow(string Ident, string Name, nint Address, PairState Status, SyncPair? Direct = null, bool CustomPermissions = false) {

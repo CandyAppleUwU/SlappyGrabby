@@ -28,6 +28,7 @@ public sealed class AutoPairPref {
     public bool TouchOk = true;          // their grabs and slaps on you are shown (off: not - their hand holding / leash asks as ever)
     public bool UndressOk;               // they can take your clothes off (the undress key) without you being asked
     public bool DpsOk;                   // DPS with you (their /slappy pussy | butthole | mouth) without you being asked
+    public bool FightDpsOk;              // Impact Play during DPS (/slappy impactplay) without you being asked
 }
 
 /// <summary>One of your characters' sync: its own secret (its own code) and its own pairs.</summary>
@@ -54,6 +55,7 @@ public sealed class SyncPair {
     public bool TouchOk = true;          // their grabs and slaps on you are shown (off: not)
     public bool UndressOk;               // they can take your clothes off (the undress key) without you being asked
     public bool DpsOk;                   // DPS with you (their /slappy pussy | butthole | mouth) without you being asked
+    public bool FightDpsOk;              // Impact Play during DPS (/slappy impactplay) without you being asked
     public bool Paused;                  // paused: not paired for now (the server isn't told about them) - kept in the list                 // whitelisted to put you on their leashes (yours only - not both ways)
 }
 
@@ -575,7 +577,7 @@ public sealed partial class Plugin {
                 foreach(var (ident, pin) in config.CodePins)
                     if(pin.Uid == uid && (DateTime.UtcNow - pin.Seen).TotalDays < PinDays) PromoteAudio(uid, ident);
                 if(autoPairUids.Remove(uid)) ForgetPeer(uid);
-                config.SyncPairs.Add(new SyncPair { Uid = uid, HandsOk = config.DefHandsOk, LeashOk = config.DefLeashOk, CarryOk = config.DefCarryOk, KissOk = config.DefKissOk, UndressOk = config.DefUndressOk, DpsOk = config.DefDpsOk, TouchOk = config.DefTouchOk });   // (starting from your defaults: the cog's Consent tab)
+                config.SyncPairs.Add(new SyncPair { Uid = uid, HandsOk = config.DefHandsOk, LeashOk = config.DefLeashOk, CarryOk = config.DefCarryOk, KissOk = config.DefKissOk, UndressOk = config.DefUndressOk, DpsOk = config.DefDpsOk, FightDpsOk = config.DefFightDpsOk, TouchOk = config.DefTouchOk });   // (starting from your defaults: the cog's Consent tab)
                 addPairText = addPairProblem = string.Empty;
                 changed = true;
                 SendPairs();
