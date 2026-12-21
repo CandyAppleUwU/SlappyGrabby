@@ -226,6 +226,11 @@ public sealed partial class Plugin {
         }
         // (their toys buzzing on a remote: the taking face - RemoteToy.cs)
         if(config.Enabled) foreach(var run in toyRuns) if(run.Active) Mood(run.Receiver, false, false);
+        // Choke (command or manual throat Alt-grab): target gets reacted face, choker gets focus/effort face.
+        if(ActiveChokeActors(out var chokeVictim, out var choker)) {
+            Mood(chokeVictim, false, false);
+            if(choker != 0) Mood(choker, true, false);
+        }
         // (taking it - from anyone - wins over giving it: that's the face)
         foreach(var m in faceMoods.Values) if(m.In) { m.Giver = m.GiveNow && !m.TakeNow; m.Mouth = m.MouthNow; }
         while(faceImpacts.TryDequeue(out var hit)) {
@@ -261,6 +266,11 @@ public sealed partial class Plugin {
             } else if(drive.Show == 3) {
                 m.Motion.StrainAt = now;
                 if(now - m.FlashAt > 0.3) Flash(m, m.Giver ? FaceGiverStrain : FaceWince, 0.85f, 0.25, 0.35, now);
+            } else if(drive.Show == 4 && now - m.FlashAt > 0.35) {
+                // Choke gasp/strain: alternate gasp, wince, and worried for a natural breathless reaction.
+                var roll = faceRandom.NextDouble();
+                var pose = m.Giver ? FaceGiverFocus : roll < 0.45 ? FaceGasp : roll < 0.8 ? FaceWince : FaceWorried;
+                Flash(m, pose, m.Giver ? 0.7f : 0.9f, 0.35, 0.5, now);
             }
         }
         IdleFaceMoods(now);

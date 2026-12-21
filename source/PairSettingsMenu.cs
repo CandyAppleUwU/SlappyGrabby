@@ -13,6 +13,7 @@ public sealed partial class Plugin {
         "Kiss" => FontAwesomeIcon.Kiss,
         "Undress" => FontAwesomeIcon.Tshirt,
         "DPS" => FontAwesomeIcon.Fire,
+        "Choke" => FontAwesomeIcon.HandPaper,
         "Touch" => FontAwesomeIcon.HandPointer,
         _ => FontAwesomeIcon.UserShield,
     };
@@ -45,6 +46,7 @@ public sealed partial class Plugin {
         changed |= Toggle("Kiss", ref choices.Kiss);
         changed |= Toggle("Undress", ref choices.Undress);
         changed |= Toggle("DPS", ref choices.Dps);
+        changed |= Toggle("Choke", ref choices.Choke);
         ImGui.Separator();
         changed |= Toggle("Touch", ref choices.Touch);
         ImGui.Separator();

@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
+using System.Text;
+using System.Text.Json;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.ImGuiNotification.EventArgs;
@@ -144,5 +147,85 @@ public sealed partial class Plugin {
             try { return ImGui.Button(label, size); }
             finally { ImGui.PopStyleColor(darkText ? 4 : 3); }
         }
+    }
+
+    // (shared consent helpers for pair-gated features)
+
+    internal class FeatureConsentSide {
+        public bool Active;
+        public string TargetIdent = string.Empty;
+        public readonly HashSet<string> Accepts = new();
+        public readonly HashSet<string> Denies = new();
+    }
+
+    private string activeFeaturePrompt = string.Empty;
+
+    private bool ClaimFeaturePrompt(string key) {
+        if(activeFeaturePrompt.Length > 0 && activeFeaturePrompt != key) return false;
+        activeFeaturePrompt = key;
+        return true;
+    }
+
+    private void ReleaseFeaturePrompt(string key) {
+        if(activeFeaturePrompt == key) activeFeaturePrompt = string.Empty;
+    }
+
+    private bool AnyOtherConsentAsking(string except) =>
+        handsAsking.Length > 0 || leashAsking.Length > 0 || carryAsking.Length > 0 || kissAsking.Length > 0 ||
+        undressAsking != null || fightAsking.Length > 0 || dpsAsking.Length > 0 ||
+        (activeFeaturePrompt.Length > 0 && activeFeaturePrompt != except);
+
+    private bool FeatureAccepted(string uid, HashSet<string> once, Dictionary<string, DateTime> denied,
+        Func<SyncPair, bool> pairPick, Func<AutoPairPref, bool> autoPick, bool defOk) =>
+        !(denied.TryGetValue(uid, out var until) && until > DateTime.UtcNow) &&
+        (once.Contains(uid) || ConsentFor(uid, pairPick, autoPick, defOk));
+
+    private void ResolveConsentChoice(ConsentChoice answer, string uid, string name, HashSet<string> once, Dictionary<string, DateTime> denied,
+        Action<SyncPair> setPair, Action<AutoPairPref> setAuto, Action clearAsking) {
+        if(answer == ConsentChoice.Always) {
+            if(config.SyncPairs.FirstOrDefault(p => p.Uid == uid) is { } pair) setPair(pair);
+            else if(AutoPrefMakeForUid(uid, name) is { } auto) setAuto(auto);
+            else once.Add(uid);
+            Save();
+            clearAsking();
+        } else if(answer == ConsentChoice.Once) {
+            once.Add(uid);
+            clearAsking();
+        } else if(answer == ConsentChoice.Deny) {
+            denied[uid] = DateTime.UtcNow.AddSeconds(20);
+            once.Remove(uid);
+            clearAsking();
+        }
+    }
+
+    private void AppendConsentReplies(StringBuilder sb, Func<RemotePlayer, bool> isAskingMe, Dictionary<string, DateTime> denied, Func<string, bool> isAccepted) {
+        List<string>? ok = null, no = null;
+        var now = DateTime.UtcNow;
+        foreach(var r in remotes.Values) {
+            if(r.Owner == 0 || DrawnLalafell(r.Owner) || !isAskingMe(r)) continue;
+            if(IdentOf(r.Owner) is not { Length: > 0 } ident) continue;
+            if(denied.TryGetValue(r.Uid, out var until) && until > now) (no ??= new()).Add(ident);
+            else if(isAccepted(r.Uid)) (ok ??= new()).Add(ident);
+        }
+        if(ok != null) sb.Append(",\"ok\":[\"").Append(string.Join("\",\"", ok)).Append("\"]");
+        if(no != null) sb.Append(",\"no\":[\"").Append(string.Join("\",\"", no)).Append("\"]");
+    }
+
+    private bool HasConsentReplies(Func<RemotePlayer, bool> isAskingMe, Dictionary<string, DateTime> denied, Func<string, bool> isAccepted) {
+        var now = DateTime.UtcNow;
+        foreach(var r in remotes.Values) {
+            if(r.Owner == 0 || DrawnLalafell(r.Owner) || !isAskingMe(r)) continue;
+            if(IdentOf(r.Owner) is not { Length: > 0 }) continue;
+            if(denied.TryGetValue(r.Uid, out var until) && until > now) return true;
+            if(isAccepted(r.Uid)) return true;
+        }
+        return false;
+    }
+
+    private static void ReadConsentReplies(JsonElement obj, FeatureConsentSide side) {
+        if(obj.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.Array)
+            foreach(var o in ok.EnumerateArray()) if(o.ValueKind == JsonValueKind.String && o.GetString() is { Length: > 0 and <= 96 } s) side.Accepts.Add(s);
+        if(obj.TryGetProperty("no", out var no) && no.ValueKind == JsonValueKind.Array)
+            foreach(var o in no.EnumerateArray()) if(o.ValueKind == JsonValueKind.String && o.GetString() is { Length: > 0 and <= 96 } s) side.Denies.Add(s);
     }
 }

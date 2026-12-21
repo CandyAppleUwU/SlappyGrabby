@@ -4,16 +4,15 @@ namespace GrabbySlappy;
 // (/slappy tail - your target dragged along by the tail, or let go) and the leash key (/slappy leash - the leash menu).
 // Once per press.
 public sealed partial class Plugin {
-    private bool carryKeyWas, leashKeyWas, hugKeyWas, climaxKeyWas, cumKeyWas, cumAimKeyWas, tailDragKeyWas;
+    private bool carryKeyWas, leashKeyWas, hugKeyWas, chokeKeyWas, climaxKeyWas, cumKeyWas, cumAimKeyWas, tailDragKeyWas;
 
     private void UpdateCommandKeys() {
         var carry = config.CarryKey != 0 && CapturingKey == 0 && ComboDown(config.CarryKey);
         var leash = config.LeashKey != 0 && CapturingKey == 0 && ComboDown(config.LeashKey);
         var carryPressed = carry && !carryKeyWas;
         var leashPressed = leash && !leashKeyWas;
-        var hug = config.HugKey != 0 && CapturingKey == 0 && ComboDown(config.HugKey);
-        var hugPressed = hug && !hugKeyWas;
-        hugKeyWas = hug;
+        var hugPressed = Pressed(config.HugKey, ref hugKeyWas);
+        var chokePressed = Pressed(config.ChokeKey, ref chokeKeyWas);
         carryKeyWas = carry;
         leashKeyWas = leash;
         bool Pressed(int combo, ref bool was) { var down = combo != 0 && CapturingKey == 0 && ComboDown(combo); var pressed = down && !was; was = down; return pressed; }
@@ -29,5 +28,6 @@ public sealed partial class Plugin {
         if(tailDragPressed) TailDragCommand();
         if(leashPressed) LeashCommand(null);
         if(hugPressed) HugCommand();
+        if(chokePressed) ChokeCommand();
     }
 }
