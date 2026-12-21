@@ -226,6 +226,8 @@ public sealed partial class Plugin {
         }
         // (their toys buzzing on a remote: the taking face - RemoteToy.cs)
         if(config.Enabled) foreach(var run in toyRuns) if(run.Active) Mood(run.Receiver, false, false);
+        // Force Grab: keep a live (or in-DPS) target's face mood active while their limb is being dragged.
+        if(ActiveForceGrabFaceActor() is not 0 and var fgActor) Mood(fgActor, false, false);
         // (taking it - from anyone - wins over giving it: that's the face)
         foreach(var m in faceMoods.Values) if(m.In) { m.Giver = m.GiveNow && !m.TakeNow; m.Mouth = m.MouthNow; }
         while(faceImpacts.TryDequeue(out var hit)) {

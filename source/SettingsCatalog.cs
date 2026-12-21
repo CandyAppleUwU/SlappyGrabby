@@ -147,6 +147,7 @@ public sealed partial class Plugin {
             Permission("Kiss","Kiss","Receive kisses.",c=>ref c.DefKissOk,c=>ref c.AutoDenyKiss),
             Permission("Undress","Undress","Remove clothing through Glamourer.",c=>ref c.DefUndressOk,c=>ref c.AutoDenyUndress),
             Permission("DPS","DPS","Start a DPS interaction.",c=>ref c.DefDpsOk,c=>ref c.AutoDenyDps),
+            Permission("Force Grab","Force Grab","Forcibly reposition your limbs.",c=>ref c.DefForceGrabOk,c=>ref c.AutoDenyForceGrab),
             Permission("Touch","Touch","Receive grabs and slaps without a prompt.",c=>ref c.DefTouchOk),
             Toggle(Page.Undress,"Clothing","PartialUndress","Partial undressing","Hide just the part under the hand.", "glamourer mod",c=>ref c.PartialUndress,
                 warning:"Requires a matching option in your clothing mod."),

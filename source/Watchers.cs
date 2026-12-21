@@ -155,6 +155,7 @@ public sealed partial class Plugin {
         if(handLock) Unlock();
         EndKissFromUi();   // (a kiss kept on - the hand lock, a kiss key set to toggle - ends too)
         DpsStopAll();
+        ClearForceGrab();
         CancelLineUp(false);
         CarryStopAll();
         TailDragStop(string.Empty);   // (dragging someone by the tail: over - TailDrag.cs)

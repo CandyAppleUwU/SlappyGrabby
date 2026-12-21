@@ -295,6 +295,7 @@ public sealed partial class Plugin {
                 foreach(var l in plugin.leashLines.ToArray()) { if(NowRow(FontAwesomeIcon.Link, "Leash", $"on {plugin.NameOf(l.Actor)}", null, $"leash{l.Actor:X}{l.Slot}")) plugin.UnclipLeash(l.Actor); anything = true; }
                 if(plugin.leashLines.Count == 0 && plugin.leashCarry) { if(NowRow(FontAwesomeIcon.Link, "Leash", "in your hands", null, "leashcarry")) { plugin.HideMyLeashNow(); plugin.leashCarry = false; } anything = true; }
                 if(plugin.fightOn) { if(NowRow(FontAwesomeIcon.FistRaised, "Fight", "you're in one", null, "fightnow")) plugin.FightCommand("leave"); anything = true; }
+                if(plugin.forceGrabOn || plugin.forceLimbOverrides.Count > 0) { if(NowRow(FontAwesomeIcon.HandPaper, "Force Grab", plugin.forceGrabOn ? "drag limbs" : "limbs posed", null, "forcegrabnow")) plugin.ClearForceGrab(); anything = true; }
                 if(plugin.phoneUp) { if(NowRow(FontAwesomeIcon.MobileAlt, "Phone", "in your hand", null, "phonenow")) plugin.PutPhoneAway(); anything = true; }
                 if((config.DangleParts & LooseAll) != 0) { if(NowRow(FontAwesomeIcon.Feather, "Dangle", "your limbs hang loose", null, "danglenow")) { config.DangleParts = 0; changed = true; } anything = true; }
                 if(!anything) {
@@ -2012,6 +2013,19 @@ public sealed partial class Plugin {
                 // (how fast you and your partner go - right-click: back to 100%)
                 changed |= DpsSpeedSlider(width, "How fast you and your partner go");
                 ImGui.SetCursorScreenPos(new Vector2(left, ImGui.GetCursorScreenPos().Y + 3 * Scale));
+                if(rows.Count > 0 || plugin.forceGrabOn || (plugin.testClone != 0 && plugin.fightDummyOn && plugin.fightDummy.Down)) {
+                    var pillH = ImGui.GetFrameHeight();
+                    var fgLabel = plugin.forceGrabOn ? "Force Grab: ON" : "Force Grab";
+                    var fgSize = new Vector2(ImGui.CalcTextSize(fgLabel).X + 20 * Scale, pillH);
+                    if(plugin.forceGrabOn ? DpsHazardPill("dpsforcegrab", fgLabel, fgSize) : DpsPill("dpsforcegrab", fgLabel, fgSize, TileBg, true)) plugin.ForceGrabCommand(string.Empty);
+                    Tip("Drag limbs on a KO'd or DPS target - /slappy forcegrab");
+                    if(plugin.forceLimbOverrides.Count > 0) {
+                        ImGui.SameLine(0, gap);
+                        var rstSize = new Vector2(ImGui.CalcTextSize("Reset limbs").X + 18 * Scale, pillH);
+                        if(DpsPill("dpsforcegrabreset", "Reset limbs", rstSize, TileBg, true)) plugin.ForceGrabCommand("reset");
+                    }
+                    ImGui.SetCursorScreenPos(new Vector2(left, ImGui.GetCursorScreenPos().Y + 3 * Scale));
+                }
             } else {
                 plugin.optionsWindow.DpsPose();
                 ImGui.Dummy(new Vector2(1, 8 * Scale));

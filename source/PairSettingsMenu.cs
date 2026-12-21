@@ -13,6 +13,7 @@ public sealed partial class Plugin {
         "Kiss" => FontAwesomeIcon.Kiss,
         "Undress" => FontAwesomeIcon.Tshirt,
         "DPS" => FontAwesomeIcon.Fire,
+        "Force Grab" => FontAwesomeIcon.ArrowsAlt,
         "Touch" => FontAwesomeIcon.HandPointer,
         _ => FontAwesomeIcon.UserShield,
     };
@@ -28,7 +29,7 @@ public sealed partial class Plugin {
         var height = ImGui.GetFrameHeight();
         var textOffset = height + ImGui.GetStyle().ItemInnerSpacing.X;
         const string resetLabel = "Reset to defaults";
-        var width = textOffset + MathF.Max(ImGui.CalcTextSize("Disable Undress").X,
+        var width = textOffset + MathF.Max(ImGui.CalcTextSize("Disable Force Grab").X,
             ImGui.CalcTextSize(resetLabel).X) + ImGui.GetStyle().FramePadding.X;
         var removal = direct != null ? "Unpair Permanently" : configured ? "Forget Settings" : null;
         const string shortcut = "Ctrl + LMB";
@@ -45,6 +46,7 @@ public sealed partial class Plugin {
         changed |= Toggle("Kiss", ref choices.Kiss);
         changed |= Toggle("Undress", ref choices.Undress);
         changed |= Toggle("DPS", ref choices.Dps);
+        changed |= Toggle("Force Grab", ref choices.ForceGrab);
         ImGui.Separator();
         changed |= Toggle("Touch", ref choices.Touch);
         ImGui.Separator();

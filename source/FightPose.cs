@@ -78,6 +78,7 @@ public sealed partial class Plugin {
 
     /// <summary>Every frame (render): the fighters posed - you, and the pairs who say they fight.</summary>
     private unsafe void ApplyFight() {
+        if(actorBodyPosedThisFrame.Count > 0) actorBodyPosedThisFrame.Clear();
         var now = clock.Elapsed.TotalSeconds;
         if((FightActive || now - fightMe.UpAt < FightUpTime) && SelfActor() is { } self) PoseFighter(self.Address, fightMe, now);
         if(testClone != 0 && (fightDummy.In || fightDummy.Down || now - fightDummy.UpAt < FightUpTime)) PoseFighter(testClone, fightDummy, now);
@@ -147,6 +148,7 @@ public sealed partial class Plugin {
             }
             // (the face's, the hair's, a hat's skeleton: carried along with the bone each hangs on)
             MoveHungSkeletons(actor, pose, before);
+            actorBodyPosedThisFrame.Add(actor);
         }
         if(Read(pose, head, out var headAt, out _)) {
             f.Head = rootAt + Vector3.Transform(headAt * rootScale, rootTurn);
