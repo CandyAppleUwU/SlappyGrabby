@@ -520,6 +520,12 @@ public sealed partial class Plugin {
                 ImGui.SameLine();
                 UiToggle("It hits back##testclone", ref plugin.FightDummyHitsBack);
                 if(ImGui.IsItemHovered()) PluginTip.Text("The copy swings at you now and then (and blocks) - so being hit, staggered and knocked out can be tried.\nAlso: /slappy fight with the copy targeted.");
+                if(!SelfLalafell && !DrawnLalafell(plugin.testClone)) {
+                    if(!plugin.fightDummy.Down) { if(ImGui.Button("KO copy##testcloneko")) plugin.FightDummyKnockOut(); }
+                    else { if(ImGui.Button("Wake copy##testcloneko")) plugin.FightDummyWake(); }
+                } else {
+                    ImGui.TextDisabled("KO DPS is disabled for Lalafell.");
+                }
             }
             if(plugin.testCloneNote.Length > 0) ImGui.TextDisabled(plugin.testCloneNote);
             return changed;
