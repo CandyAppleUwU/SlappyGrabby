@@ -823,7 +823,7 @@ public sealed partial class Plugin {
                 changed |= plugin.ResetIcon("PenisSoftUp");
                 if(config == plugin.mainConfig) {
                     changed |= UiToggle("Transfer Customize+ spacing (experimental)", ref config.PenisSoftTransfer);
-                    if(ImGui.IsItemHovered()) PluginTip.Text("Carry the spacing from your Customize+ profile along the bend as you go soft. Local only.");
+                    if(ImGui.IsItemHovered()) PluginTip.Text("Helps keep your Customize+ shape as you go soft.");
                     changed |= plugin.ResetIcon("PenisSoftTransfer");
                     if(config.PenisSoftTransfer) ImGui.TextWrapped(plugin.softProfileStatus);
                 }
