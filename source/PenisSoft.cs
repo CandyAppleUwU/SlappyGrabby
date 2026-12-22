@@ -424,10 +424,15 @@ public sealed partial class Plugin {
                 if(bone == null || axis < 0) continue;
                 if(axis == 0) bone->Scale.X *= length; else if(axis == 1) bone->Scale.Y *= length; else bone->Scale.Z *= length;
             }
+            var profile = soft >= 0.002f ? SoftProfileFor(actor) : null;
+            Span<Quaternion> beforeSwing = profile != null ? stackalloc Quaternion[ErectBones.Length] : default;
+            if(profile != null && !ReadSoftTurns(body, pose, beforeSwing)) profile = null;
             // (hard or soft, it moves - hard: a little, stiffly - eased off while it's in someone)
             var physics = PenisPhysicsOf(actor);
             if(free >= 0.01f && (physics || eased > 0.002f || CollideAnyNear(actor))) SoftSwing(actor, body, pose, state, eased, dt, free, physics);
             else state.ChainOn = false;   // (not swung: started over from where it is, next time)
+            if(profile != null && TransferSoftSpacing(body, pose, profile, beforeSwing, length, eased))
+                softProfilePose = (profile, renderFrame, eased);
             var thin = 1f - 0.08f * soft;
             if(WornParts(actor).EveShaft) SoftThinEve(body, pose, state, soft >= 0.002f ? eased : 0f, soft >= 0.002f ? length : 1f, free);
             else if(soft >= 0.002f) foreach(var name in ErectBones) {

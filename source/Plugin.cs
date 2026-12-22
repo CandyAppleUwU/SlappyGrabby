@@ -383,6 +383,7 @@ public sealed class Settings : IPluginConfiguration {
     public bool PenisSoftens = true;            // after coming: your shaft goes soft a while (firms up again with more of it)
     public float PenisSwingUp = 40f;            // soft: how far up it may swing off where it'd point hard (deg)...
     public float PenisSwingDown = 120f;         // ...how far down
+    public bool PenisSoftTransfer;   // carry Customize+ spacing through the soft pose on your character
     public float PenisSoftOut = 0f, PenisSoftUp = 0f;   // ...soft: moved out from the body (+) / in, and up (+) / down, cm
     public float PenisSwingSides = 35f;         // ...and how far to either side
     public bool BallsShrink = true;             // after coming: your balls draw in a while (3 minutes)
@@ -1574,6 +1575,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         Step("sounds", UpdateSounds);
         Step("leash actors", UpdateLeashActors);
         Step("render order", KeepRenderOrder);
+        Step("soft pose profile", UpdateSoftProfile);
         Step("phone", UpdatePhone);
         Step("toybox", UpdateToybox);
         Step("sign handles", () => { DrawSignGizmos(); DrawDpsHandGizmos(); DrawHandDemoWall(); DrawToyGizmos(); });
@@ -1712,6 +1714,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             WatchFingers();
             ArmJitterSay();
             ApplyPovHead();   // (a test: your head shrunk in first person - last, after everything that poses it)
+            CompensateSoftProfile();
             FluidRecordPre();   // (the liquids' spots: Customize+ measured against the body as we leave it)
             }
         } catch(Exception ex) {
