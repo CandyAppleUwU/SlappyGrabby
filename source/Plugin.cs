@@ -1448,6 +1448,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         Step("undress", () => { UpdateUndressKey(); UpdateUndressConsent(); });
         Step("fight", UpdateFight);
         Step("lineup", UpdateLineUp);
+        Step("ko crouch", UpdateKoCrouch);
         Step("dps", UpdateDps);
         Step("remote toys", UpdateRemoteToys, () => { toyRuns = Array.Empty<ToyRun>(); remoteToyFelt = 0f; });
         Step("oral", UpdateOral);
