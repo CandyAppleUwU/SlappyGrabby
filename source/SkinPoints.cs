@@ -88,7 +88,10 @@ public sealed partial class Plugin {
         public readonly List<HandPoint>[] Hand = { new(), new() };
         public string Note = string.Empty;
         public volatile bool Done;
+        public bool EveShaft;                     // (Eve's erect penis is worn - PenisSoftEve.cs)
+        public bool BulgeBone;                    // (its belly can bulge by its own bone - BellyBone.cs)
         public bool HasTail;                      // (some of it follows the tail's bones - a tail drawn: set as it's read)
+        public ShaftFit? Fit;                     // (Eve's: the parts under her shaft, its thickness - PenisSoftEve.cs)
         public TailFit? TailFit;                  // (its tail's middle and thickness along its bones - made when first held: TailFit.cs)
         public string Signature = string.Empty;   // race + model files it was read from (changes: read again)
         public long CheckedAt;                    // when that was last compared (ms)
@@ -285,6 +288,7 @@ public sealed partial class Plugin {
         var report = new List<string>();
         // per part: each file's vertices for it (only the file with the most is kept - the body, not a piercing)
         var found = new Dictionary<ZoneKind, Dictionary<string, List<SkinVertex>>>();   // by part: each mesh's points
+        var eveMeshes = new HashSet<string>();   // (those with the material of Eve's penis)
         var groupNames = new Dictionary<string, string>();
         var handFound = new[] { new Dictionary<string, List<HandPoint>>(), new Dictionary<string, List<HandPoint>>() };
         var handBones = new Dictionary<string, int>();
@@ -372,6 +376,7 @@ public sealed partial class Plugin {
                     var nails = IsNailMaterial(mesh.Material);
                     var hairMesh = IsHairMaterial(mesh.Material);
                     var ownSkin = IsSkinMaterial(mesh.Material);
+                    if(mesh.Material.Contains(EveShaftMaterial, StringComparison.OrdinalIgnoreCase)) eveMeshes.Add(group);
                     var model = StringComparer.OrdinalIgnoreCase.GetHashCode(group);   // (the piece itself: one mesh of one model - a jacket and the top under it can be one file)
                     foreach(var (p, normal, slots, weights) in mesh.Vertices) {
                         vertices++;
@@ -472,6 +477,10 @@ public sealed partial class Plugin {
                 if(LoggingOn) Log.Warning($"[skin] {Path.GetFileName(file)}: {report[^1]}"); else Log.Information($"[skin] {file}: {report[^1]}");
             }
             var kept = new List<string>();
+            cloud.EveShaft = EveShaftWorn(found.GetValueOrDefault(ZoneKind.Penis), eveMeshes);
+            cloud.BulgeBone = BulgeBoneWorn(cloud, found, out var bulgeWhy);
+            kept.Add($"belly bulging by {(cloud.BulgeBone ? BulgeBoneName : "the spine")} ({bulgeWhy})");
+            if(LoggingOn) Log.Warning($"[skin] {kept[^1]}, Eve's shaft {cloud.EveShaft}");
             for(var side = 0; side < 2; side++) {
                 string? bestFile = null;
                 foreach(var (file, list) in handFound[side]) if(bestFile == null || list.Count > handFound[side][bestFile].Count) bestFile = file;
@@ -559,6 +568,7 @@ public sealed partial class Plugin {
                 kept.Add($"{kind} from {(kind is ZoneKind.Penis or ZoneKind.Skin or ZoneKind.Body ? bestFile : groupNames.GetValueOrDefault(bestFile!, bestFile!))}");
             }
             MeasureAlongShaft(cloud);
+            if(cloud.EveShaft) cloud.Fit = FitShaft(cloud);
             cloud.HasTail = cloud.Vertices.Exists(v => v.Kind == ZoneKind.Tail);
             for(var i = 0; i < cloud.Vertices.Count; i++) cloud.Vertices[i].Index = i;
             cloud.RestGrid = MakeRestGrid(cloud);
