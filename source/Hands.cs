@@ -184,6 +184,7 @@ public sealed partial class Plugin {
         public bool MeetLead;               // holding hands: this hand leads (the example's smaller character), else it follows (the taller one)
         public bool Leash;                  // the hand holds a leash on them (/slappy leash: Leash.cs) - a fist, no reaching
         public bool TailDrag;               // the hand drags them by the tail (/slappy tail: TailDrag.cs) - held at its D bone, kept after the mouse
+        public bool PairHolds;              // a pair's hand on the tail / a lock of hair that their screen says it has: theirs to let go of (RemoteHands.cs)
         public bool Partner;                // an arm moved because someone holds its hand (not its owner's own grab)
         public Matrix4x4 WantedHand;        // the hand as posed last frame (before Customize+'s turns were cancelled), model space
         public bool HasWantedHand;
@@ -4293,6 +4294,10 @@ public sealed partial class Plugin {
                     // at the range's edge the hand came off, dropped to your side and went back up, over and over)
                     // (an elbow swung round by its owner: theirs to put there, the hand stays)
                     var noShoulder = hold.Actor == actor || hold.ElbowTwist != 0 || def.Kind is ZoneKind.Ears or ZoneKind.Tail or ZoneKind.Hair;
+                    // (a pair's hand on the tail / a lock of hair that they say they have: their screen lets go of it, not this one.
+                    // Here it's measured against the part as it hung before it's pulled to them - it let go at once and never took
+                    // hold again)
+                    var theirs = !local && hold.PairHolds;
                     if(!hold.Away) {
                         // (and you on a mount: someone else's let go of while you ride - they're on the seat behind
                         // you, or gone till you get off)
@@ -4305,7 +4310,7 @@ public sealed partial class Plugin {
                         var shoulderOff = shoulderOver > 0f && !noShoulder;
                         var tooFar = distance > reach * (1 + letGo) && !kissing;
                         var riding = local && hold.Actor != actor && SelfRiding();
-                        var off = tooFar || turnedAway > config.FaceAwayAngle || shoulderOff || riding;
+                        var off = !theirs && (tooFar || turnedAway > config.FaceAwayAngle || shoulderOff || riding);
                         // (on the way down to it - the legs are still taking the body there: not let go of meanwhile)
                         if(crouched != null && crouched.KissedFrame == renderFrame && crouched.To.Ok && crouched.To.Miss < 0.05f && turnedAway <= config.FaceAwayAngle) off = false;
                         hold.FarFor = off ? hold.FarFor + Math.Clamp(dt, 0, 0.1f) : 0;
@@ -4315,7 +4320,7 @@ public sealed partial class Plugin {
                             if(!hold.Finger) LetPartGoForNow(hold);   // (fingering: no part pulled to let go of)
                             if(local) Log.Warning(FormattableString.Invariant($"[hands] let go for now (side {side}): distance {distance:0.000} reach {reach:0.000} (past by {letGo:0.00}), turned away {turnedAway:0}° (most {config.FaceAwayAngle:0}), shoulder past its range by {shoulderOver:0}°, riding {SelfRiding()}, self {hold.Actor == actor}, target {palmTarget}"));
                         }
-                    } else if((distance < reach * (1 + config.LetGoPast / 100f - 0.13f) || kissing) && turnedAway < config.FaceAwayAngle - 10 && (shoulderBack <= 0f || noShoulder) &&
+                    } else if(theirs || (distance < reach * (1 + config.LetGoPast / 100f - 0.13f) || kissing) && turnedAway < config.FaceAwayAngle - 10 && (shoulderBack <= 0f || noShoulder) &&
                         !(local && hold.Actor != actor && SelfRiding())) {
                         hold.Away = false; hold.FarFor = 0;
                         if(!hold.Finger) TakePartAgain(hold);
