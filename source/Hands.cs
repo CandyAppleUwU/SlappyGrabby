@@ -536,8 +536,13 @@ public sealed partial class Plugin {
                 // it comes to meet the hand (it bends toward it) - so a bit out of reach is fine: as far as that bit of it can swing
                 // (and never further than a hand let go of it takes it again from - taken past that, it let go straight away and
                 // stayed off)
+                // (or as it hangs, as far past your arm's length as any grab - but inside where a hand let go of it takes it again,
+                // so it's never let go of for being there. Just past arm's length a lock of hair was the mouse's grab: no hand, and
+                // nothing on a pair's screen. Not while walking over to it: that much closer first, as ever)
                 HandReaches(self.Address, sides[i], nearAt, out var looseReach, out var looseDistance);
-                var fits = looseReach > 0 && looseDistance - lineLength * nearT * 0.8f <= MathF.Min(looseReach + 0.06f, looseReach * (1 + config.LetGoPast / 100f - 0.13f));
+                var takenAgain = looseReach * (1 + config.LetGoPast / 100f - 0.13f);
+                var fits = looseReach > 0 && (looseDistance - lineLength * nearT * 0.8f <= MathF.Min(looseReach + 0.06f, takenAgain) ||
+                    reachFactor >= 1f && looseDistance <= MathF.Min(looseReach * GrabStretch + 0.06f, takenAgain));
                 if(!preview && looseSaid.Add($"hand {zoneDef.Name} {fits}"))
                     Log.Warning($"[zones] {zoneDef.Name}: hand {(fits ? "reaches" : "doesn't reach")} it ({looseDistance:0.00} of {looseReach:0.00} - at {nearT:0.00} along)");
                 if(!fits && !anyReach) return false;
