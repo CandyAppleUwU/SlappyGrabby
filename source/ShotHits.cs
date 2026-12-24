@@ -10,7 +10,7 @@ namespace GrabbySlappy;
 // What a climax's blobs and ropes meet on their way (Climax.cs, CumStrands.cs). With Settings.MeasuredSpots on: the body as
 // it's drawn, skin and clothes, as APE has its surface - whoever's is met first along the way. Where it's met is a point of
 // its own then (OwnPoint), beside one of Slappy's skin points (what's sent, kept, and put back on other clothes). Someone
-// with no surface (yet), or no skin read: Slappy's skin points, as with the setting off.
+// with no surface (yet), one with a piece missing, or no skin read: Slappy's skin points, as with the setting off.
 //  - (UI) UpdateMeasured asks for the surfaces of those in shotPeople and in a DPS with you;
 //  - (the bone update) all the rest here.
 public sealed partial class Plugin {
@@ -52,6 +52,11 @@ public sealed partial class Plugin {
 
     private const float ShotLooksWithin = 2.5f;    // (m from the way: whoever's further isn't looked at)
     private const float ShotPointWithin = 0.08f;   // (m, at rest: the skin point a landed piece also has is this near, or it doesn't land)
+
+    /// <summary>The surface of someone's that cum lands on: none while a file of what they wear couldn't be read. A body or clothes
+    /// in the format from before Dawntrail, say: that's not in the surface then, and all of it went straight through there. Slappy's
+    /// own reading of the skin has it.</summary>
+    private static HitSurface? ShotSurface(BodyMeasures body, HitSurface? hits) => body.Whole ? hits : null;
 
     /// <summary>What cum lands on, of what a surface has: the same as CumSticksTo and Slappy's reading of the skin have it - no
     /// hand, shaft, balls, hair, ear or tail, nothing in the mouth, no jewellery and no fur.</summary>

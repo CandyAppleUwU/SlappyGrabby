@@ -396,9 +396,11 @@ public sealed partial class Plugin {
             m.ClitOnHip = new Matrix4x4?[m.Outfit.Clit.Length];
             m.Body = body;
             if(LoggingOn) Log.Warning($"[measured] {NameOf(actor)}: {(body.Shape.Missing.Length + body.Parts.Missing.Length == 0 ? "all there" : string.Join(" ", body.Shape.Missing) + " " + string.Join(" ", body.Parts.Missing))}");
+            if(LoggingOn && !body.Whole) Log.Warning($"[measured] {NameOf(actor)}: not all of it could be read, cum lands by the skin points: {string.Join(" ", body.Problems)}");
         }
         // (its surface to hit came, was let go of or is a better one: another list of bones)
-        var needs = m.Needs is { } had && had.Of == body && had.Hits == person.Hits ? had : new MeasuredNeeds(body, m.Outfit!.Needs, person.Hits);
+        var hits = ShotSurface(body, person.Hits);
+        var needs = m.Needs is { } had && had.Of == body && had.Hits == hits ? had : new MeasuredNeeds(body, m.Outfit!.Needs, hits);
         m.Good = measuredCrowd.Pose(actor, needs.All) != null && (m.Seen = person.Pose.Bones).Length >= body.Bones.Length;
         if(!m.Good) return;
         if(m.Needs != needs) {

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Offline checks of cum landing on a body with a file that can't be read into its surface (source/ShotHits.cs): dotnet run. No game. -->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<LangVersion>latest</LangVersion>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<InvariantGlobalization>true</InvariantGlobalization>
+		<RootNamespace>GrabbySlappy.Tests</RootNamespace>
+		<AssemblyName>OldModels.Tests</AssemblyName>
+	</PropertyGroup>
+	<ItemGroup>
+		<Compile Include="..\..\source\MdlReader.cs" Link="MdlReader.cs"/>
+		<Compile Include="..\..\Ape\Ape.Tests\MadeFiles.cs" Link="MadeFiles.cs"/>
+		<ProjectReference Include="..\..\Ape\Ape\Ape.csproj"/>
+	</ItemGroup>
+	<!-- (this needs the game: only which surface is landed on, and which parts of it, cut out of it as they are now) -->
+	<Target Name="CutFromSource" BeforeTargets="CoreCompile">
+		<PropertyGroup>
+			<Shots>$([System.IO.File]::ReadAllText(`$(MSBuildProjectDirectory)/../../source/ShotHits.cs`))</Shots>
+			<CutSurface>$([System.Text.RegularExpressions.Regex]::Match($(Shots), `    private static HitSurface\? ShotSurface[^\r\n]*`).Value)</CutSurface>
+			<CutTakes>$([System.Text.RegularExpressions.Regex]::Match($(Shots), `(?s)    private static bool ShotTakes.*?ShotPassesBones = [^\r\n]*`).Value)</CutTakes>
+			<CutFile>$(IntermediateOutputPath)Cut.cs</CutFile>
+			<Cut>using System%3B using Ape%3B namespace GrabbySlappy%3B public sealed partial class Plugin {%0A$([MSBuild]::Escape($(CutSurface)))%0A$([MSBuild]::Escape($(CutTakes)))%0A}</Cut>
+		</PropertyGroup>
+		<Error Condition="'$(CutSurface)' == '' Or '$(CutTakes)' == ''" Text="Not found in ShotHits.cs any more - what's cut out of it, and where, is in this file."/>
+		<WriteLinesToFile File="$(CutFile)" Lines="$(Cut)" Overwrite="true"/>
+		<ItemGroup><Compile Include="$(CutFile)"/></ItemGroup>
+	</Target>
+</Project>
