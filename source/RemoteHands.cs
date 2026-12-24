@@ -60,6 +60,9 @@ public sealed partial class Plugin {
 
     private sealed class RemotePlayer {
         public readonly ToySent?[] Toybox = new ToySent?[2];      // (their Toybox toys, by hand - ToyBox.cs)
+        public List<RpSaid> RpProps = new();   // (what they hold: RpSync.cs)
+        public readonly float[] SignSwing = new float[2], ToySwing = new float[2];   // (their elbows', by hand: ElbowHandle.cs)
+        public readonly ToyGlide[] ToyGlides = { new(), new() };  // (...as they're drawn: between one word of them and the next)
         public readonly HashSet<string> ToyboxOk = new();         // (whose toys may go into them)
         public string ToyAskTo = string.Empty;                    // (who they're asking to use a toy on - an ident)
         public int CleanCount = -1;                          // (how often they cleaned themselves - a new one: cleaned here too)
@@ -224,7 +227,7 @@ public sealed partial class Plugin {
     }
 
     private readonly Dictionary<string, RemotePlayer> remotes = new();
-    private readonly Dictionary<nint, (string Name, uint World, string Ident)> identCache = new();
+    private readonly Dictionary<nint, (string Name, uint World, string Ident, byte[] Raw)> identCache = new();
     private readonly Dictionary<string, nint> byIdent = new();
     private string lastSentState = string.Empty;
     private const int MaxStateLength = 7900;   // (the relay takes 8 KB at most)
@@ -241,14 +244,17 @@ public sealed partial class Plugin {
     // ------------------------------------------------------------------ who is who
 
     /// <summary>The players around, by their character hash (what pairs call each other by).</summary>
-    private void RefreshIdents() {
+    private unsafe void RefreshIdents() {
         byIdent.Clear();
         foreach(var obj in Objects) {
             if(obj.ObjectIndex >= 200 || obj.ObjectKind != ObjectKind.Pc || obj is not IPlayerCharacter pc) continue;
-            var name = pc.Name.TextValue;
+            // (the name as the game gives it - where pc.Name gets it too: only read as text when that's changed, not for everyone every frame)
+            var raw = ((FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject*)pc.Address)->GetName().AsSpan();
             var world = pc.HomeWorld.RowId;
-            if(!identCache.TryGetValue(pc.Address, out var known) || known.Name != name || known.World != world)
-                identCache[pc.Address] = known = (name, world, CharacterIdent(name, world));
+            if(!identCache.TryGetValue(pc.Address, out var known) || known.World != world || !raw.SequenceEqual(known.Raw)) {
+                var name = pc.Name.TextValue;
+                identCache[pc.Address] = known = (name, world, CharacterIdent(name, world), raw.ToArray());
+            }
             byIdent[known.Ident] = pc.Address;
         }
         if(identCache.Count > 400) identCache.Clear();
@@ -321,7 +327,7 @@ public sealed partial class Plugin {
                     text.Append(",\"c\":[").Append(F(rest.X)).Append(',').Append(F(rest.Y)).Append(',').Append(F(rest.Z)).Append(']');
                 }
                 text.Append(",\"w\":").Append(F(HandDistanceLocked ? LockedHandDistance : config.HandDistance));
-                if(hold.ElbowTwist != 0) text.Append(",\"e\":").Append(F(MathF.Round(hold.ElbowTwist)));
+                if(MathF.Round(float.IsNaN(hold.ElbowGoal) ? hold.ElbowTwist : hold.ElbowGoal) is var elbowAt and not 0) text.Append(",\"e\":").Append(F(elbowAt));
                 if(bodies.TryGetValue(hold.Actor, out var body) && body.Springs[hold.Zone] is { } spring && !hold.Away) {
                     Vector3 o = spring.OffsetTarget, t = spring.TurnTarget;
                     text.Append(",\"p\":[").Append(F(o.X)).Append(',').Append(F(o.Y)).Append(',').Append(F(o.Z)).Append(',')
@@ -382,7 +388,7 @@ public sealed partial class Plugin {
         if(holdPoseStep != 0 || holdPoseAt > 0) text.Append(",\"hps\":").Append(holdPoseStep);
         if(holdPoseAt > 0) text.Append(FormattableString.Invariant($",\"hpa\":{holdPoseAt:0.###}"));
         text.Append(HoldPosesState());   // (which way of holding hands: /slappy cpose)
-        return text.Append(LeadState()).Append(",\"lc\":").Append(claimCount).Append(HandConsentState()).Append(LeashConsentState()).Append(",\"lg\":").Append(letGoCount).Append(leashCarry ? $",\"lo\":1,\"lks\":\"{leashCarrySkin}\"" : string.Empty).Append(SelfSpotState()).Append(PhoneState()).Append(SignState()).Append(FaceState()).Append(CrouchState()).Append(DangleState()).Append(FollowState()).Append(UndressState()).Append(HugState()).Append(FightState()).Append(DpsState()).Append(RemoteToyState()).Append(ToyboxState()).Append(JiggleState()).Append(ReactState()).Append(PlapState()).Append(KnotState()).Append(TipState()).Append(CageState()).Append(MoanState()).Append(FaceMoodState()).Append(IdleFaceState()).Append(DpsSpeedState()).Append(RateState()).Append(ClimaxSyncState()).Append(CumStyleState()).Append(PenisModeState()).Append(PenisSoftState()).Append(LipsState()).Append(CleanSyncState()).Append(KeptSyncSaysState()).Append('}');
+        return text.Append(LeadState()).Append(",\"lc\":").Append(claimCount).Append(HandConsentState()).Append(LeashConsentState()).Append(",\"lg\":").Append(letGoCount).Append(leashCarry ? $",\"lo\":1,\"lks\":\"{leashCarrySkin}\"" : string.Empty).Append(SelfSpotState()).Append(PhoneState()).Append(SignState()).Append(FaceState()).Append(CrouchState()).Append(DangleState()).Append(FollowState()).Append(UndressState()).Append(HugState()).Append(FightState()).Append(DpsState()).Append(RemoteToyState()).Append(ToyboxState()).Append(RpState()).Append(JiggleState()).Append(ReactState()).Append(PlapState()).Append(KnotState()).Append(TipState()).Append(CageState()).Append(MoanState()).Append(FaceMoodState()).Append(IdleFaceState()).Append(DpsSpeedState()).Append(RateState()).Append(ClimaxSyncState()).Append(CumStyleState()).Append(PenisModeState()).Append(PenisSoftState()).Append(LipsState()).Append(CleanSyncState()).Append(KeptSyncSaysState()).Append('}');
     }
 
     /// <summary>A hand on a lock of hair: how far along it ("g"), which lock ("hb": its tip bone) and where the held spot
@@ -482,7 +488,7 @@ public sealed partial class Plugin {
             var highBy = Num(h, "gh", 0f);
             w.FingerHigh = float.IsFinite(highBy) ? Math.Clamp(highBy, -0.05f, 0.05f) : 0f;
             w.Wheel = Math.Clamp(w.Wheel, HandCloser, HandFurther);
-            w.Elbow = Math.Clamp(Num(h, "e", 0), -150f, 150f);
+            w.Elbow = Num(h, "e", 0) is var elbow && float.IsFinite(elbow) ? Math.Clamp(elbow, -180f, 180f) : 0;
             w.SlapId = Int(h, "sl", 0);
             w.SlapGroup = Int(h, "sg", 0) == 1;
             w.TailDrag = Int(h, "td", 0) == 1 && ZoneDef.All[zone].Kind == ZoneKind.Tail;
@@ -569,6 +575,7 @@ public sealed partial class Plugin {
         try { ReceiveDps(remote, d); } catch(Exception) { }
         try { ReceiveRemoteToy(remote, d); } catch(Exception) { }
         try { ReceiveToybox(remote, d); } catch(Exception) { }
+        try { ReceiveRpProps(remote, d); } catch(Exception) { }
         try { ReceiveCarry(remote, d); } catch(Exception) { }
         try { ReceiveKiss(remote, d); } catch(Exception) { }
         try { ReceiveTouch(remote, d); } catch(Exception) { }
@@ -728,6 +735,11 @@ public sealed partial class Plugin {
                 var w = remote.Owner != 0 && config.Enabled ? remote.Wanted[side] : null;
                 // (a new slap by hand: it goes, even with the last one's hand still on its way back)
                 var newSlap = w is { SlapId: not 0 } && hold?.SlapId != w.SlapId;
+                // (the one before is just about to land here - theirs has: that first. Far from it yet: it lands now)
+                if(newSlap && hold is { Slap: true, SlapHit: false } landing) {
+                    if((landing.Swing?.Kind.Takes ?? SlapNormal.Takes) - landing.SlapT < .16f) continue;
+                    SlapLandsNow(landing);
+                }
                 if(hold is { Releasing: true } && !newSlap) {
                     if(remote.Owner == 0) remote.Hands[side] = null;   // (their arm isn't here to blend back)
                     continue;
@@ -773,6 +785,7 @@ public sealed partial class Plugin {
                         hold.SlapGroup = w.SlapGroup;
                         hold.Slapper = remote.Owner;
                         hold.Weight = 0;
+                        SlapAfter(hold, remote.Hands[side]);
                         var slapping = hold;
                         var by = remote;
                         hold.SlapImpact = () => RemoteSlapHit(by, slapping);
@@ -803,7 +816,8 @@ public sealed partial class Plugin {
                 }
                 hold.TailDrag = w.TailDrag;
                 hold.Wheel = w.Wheel;
-                hold.ElbowTwist = w.Elbow;
+                if(float.IsNaN(hold.ElbowGoal)) hold.ElbowTwist = w.Elbow;   // (a new hold: there at once; after, on its way - told 10 times a second)
+                hold.ElbowGoal = w.Elbow;
                 hold.GripFrom = w.GripFrom;
                 hold.StrokeNudge = w.Nudge;
                 hold.FingerHigh = w.FingerHigh;
@@ -824,8 +838,9 @@ public sealed partial class Plugin {
                     var bestDistance = float.MaxValue;
                     var lalaSkin = DrawnLalafell(target) || (owner != 0 && DrawnLalafell(owner));
                     foreach(var v in cloud.Vertices) {
-                        if(kind == ZoneKind.Skin ? !ZoneDef.Touchable(v.Kind) : v.Kind != kind) continue;
+                        if(kind == ZoneKind.Skin ? !(ZoneDef.Touchable(v.Kind) || ZoneDef.GlidesOver(v.Kind)) : v.Kind != kind) continue;
                         if(lalaSkin && (LalaOff(v.Kind) || v.Area == TouchArea.Hips)) continue;
+                        if(v.ArmEnd && owner != target) continue;   // (a hand on someone else's: on their wrist, as it's sent)
                         if(sideOfPart >= 0 && !v.PartBone.EndsWith(sideOfPart == 0 ? "_l" : "_r", StringComparison.Ordinal)) continue;
                         var dist = Vector3.DistanceSquared(v.Rest, rest);
                         if(dist < bestDistance) { bestDistance = dist; best = v.Index; }
