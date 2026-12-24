@@ -21,6 +21,7 @@ public sealed class DpsPreset {
 public sealed class DpsPresetPair {
     public string Giver = string.Empty, Receiver = string.Empty;
     public int Spot;
+    public int Kind;   // (a hand: 1 fingering her pussy, 2 the butthole; a mouth: 2 a rimjob - 0, or saved before it was kept: neither)
 }
 
 // DPS presets (the DPS window, above its dropdowns): every DPS setting saved under a name - and in GPose who's posed into
@@ -124,18 +125,55 @@ public sealed partial class Plugin {
             var actors = DpsPoseActors();
             nint Find(string name) { foreach(var (address, actorName) in actors) if(actorName == name) return address; return 0; }
             dpsPose.Clear();
+            dpsPoseKinds.Clear();
             var missing = 0;
             foreach(var pair in preset.Pairs) {
                 var giver = Find(pair.Giver);
                 var receiver = Find(pair.Receiver);
                 if(giver == 0 || receiver == 0) { missing++; continue; }
                 DpsPoseAdd(giver, receiver, pair.Spot);
+                if(pair.Kind is 1 or 2 && dpsPose.Contains((giver, receiver, pair.Spot))) dpsPoseKinds[(giver, receiver, pair.Spot)] = pair.Kind;
             }
             if(missing > 0) Say($"[Slappy & Grabby] preset \"{preset.Name}\": {missing} of its pairs aren't here (by name).");
         }
         Save();
         dpsActivePresets[gposeEditing != 0 && SceneMode ? gposeEditing : 0] = preset.Name;
         if(announce) Say($"[Slappy & Grabby] DPS preset \"{preset.Name}\" loaded.");
+    }
+
+    /// <summary>The settings shown now - and in GPose who's posed into whom - saved under that name (over the one that has it).</summary>
+    private void DpsPresetSaveAs(string name) {
+        var presets = mainConfig.DpsPresets ??= new List<DpsPreset>();
+        var existing = presets.FindIndex(p => p.Name == name);
+        var preset = new DpsPreset { Name = name, Settings = DpsPresetSave() };
+        if(existing >= 0) {
+            preset.Actor = presets[existing].Actor;
+            preset.Actors.AddRange(presets[existing].Actors);
+        }
+        AssociateDpsPreset(preset);
+        if(Client.IsGPosing) {
+            var actors = DpsPoseActors();
+            string NameHere(nint who) { foreach(var (address, actorName) in actors) if(address == who) return actorName; return NameOf(who); }
+            foreach(var (giver, receiver, spot) in dpsPose)
+                preset.Pairs.Add(new DpsPresetPair { Giver = NameHere(giver), Receiver = NameHere(receiver), Spot = spot, Kind = dpsPoseKinds.GetValueOrDefault((giver, receiver, spot)) });
+        }
+        if(existing >= 0) presets[existing] = preset; else presets.Add(preset);
+        dpsPresetPicked = existing >= 0 ? existing : presets.Count - 1;
+        dpsActivePresets[gposeEditing != 0 && SceneMode ? gposeEditing : 0] = preset.Name;
+        Save();
+        Say($"[Slappy & Grabby] DPS preset \"{name}\" saved.");
+    }
+
+    private void DpsPresetRemove(int at) {
+        if(mainConfig.DpsPresets is not { } presets) return;
+        var gone = presets[at].Name;
+        presets.RemoveAt(at);
+        if(dpsPresetPicked == at) dpsPresetPicked = -1;
+        else if(dpsPresetPicked > at) dpsPresetPicked--;
+        dpsPresetDelete = -1;   // (one being asked about: its place may be another's now)
+        dpsActivePresets.Remove(gposeEditing != 0 && SceneMode ? gposeEditing : 0);
+        Save();
+        Say($"[Slappy & Grabby] DPS preset \"{gone}\" deleted.");
     }
 
     /// <summary>(The DPS window, above its dropdowns) pick a preset to load it, save the settings as one, delete one.</summary>
@@ -177,21 +215,7 @@ public sealed partial class Plugin {
             if(existing >= 0) ImGui.TextDisabled("(that name's taken: it's saved over)");
             if(name.Length == 0) ImGui.BeginDisabled();
             if((ImGui.Button(existing >= 0 ? "Save over it" : "Save") || enter) && name.Length > 0) {
-                var preset = new DpsPreset { Name = name, Settings = DpsPresetSave() };
-                if(existing >= 0) preset.Actors.AddRange(presets[existing].Actors);
-                if(existing >= 0) preset.Actor = presets[existing].Actor;
-                AssociateDpsPreset(preset);
-                if(Client.IsGPosing) {
-                    var actors = DpsPoseActors();
-                    string NameHere(nint who) { foreach(var (address, actorName) in actors) if(address == who) return actorName; return NameOf(who); }
-                    foreach(var (giver, receiver, spot) in dpsPose)
-                        preset.Pairs.Add(new DpsPresetPair { Giver = NameHere(giver), Receiver = NameHere(receiver), Spot = spot });
-                }
-                if(existing >= 0) presets[existing] = preset; else presets.Add(preset);
-                dpsPresetPicked = existing >= 0 ? existing : presets.Count - 1;
-                dpsActivePresets[gposeEditing != 0 && SceneMode ? gposeEditing : 0] = preset.Name;
-                Save();
-                Say($"[Slappy & Grabby] DPS preset \"{name}\" saved.");
+                DpsPresetSaveAs(name);
                 ImGui.CloseCurrentPopup();
             }
             if(name.Length == 0) ImGui.EndDisabled();
@@ -207,14 +231,7 @@ public sealed partial class Plugin {
                 ImGui.TextUnformatted($"Delete the preset \"{presets[dpsPresetDelete].Name}\"? This can't be undone.");
                 ImGui.Spacing();
                 if(ImGui.Button("Delete##dpspresetyes", new Vector2(90 * scale, 0))) {
-                    var gone = presets[dpsPresetDelete].Name;
-                    presets.RemoveAt(dpsPresetDelete);
-                    if(dpsPresetPicked == dpsPresetDelete) dpsPresetPicked = -1;
-                    else if(dpsPresetPicked > dpsPresetDelete) dpsPresetPicked--;
-                    dpsPresetDelete = -1;
-                    dpsActivePresets.Remove(gposeEditing != 0 && SceneMode ? gposeEditing : 0);
-                    Save();
-                    Say($"[Slappy & Grabby] DPS preset \"{gone}\" deleted.");
+                    DpsPresetRemove(dpsPresetDelete);
                     ImGui.CloseCurrentPopup();
                 }
                 ImGui.SameLine();

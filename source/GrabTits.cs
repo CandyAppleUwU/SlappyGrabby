@@ -112,6 +112,7 @@ public sealed partial class Plugin {
     private unsafe bool GrabTitsFrontVertex(nint actor, int breast, out SkinCloud? cloud, out int vertex) {
         vertex = -1;
         RequestSkin(actor);
+        if(MeasuredFrontVertex(actor, breast, out cloud, out vertex)) return true;   // (measured: there - not the default spot below)
         if(!skins.TryGetValue(actor, out cloud) || !cloud.Done || !SkinNow(actor, cloud, titsSkin, ZoneKind.Breasts, which: titsSkinVerts) || titsSkin.Count != titsSkinVerts.Count) return false;
         var pose = Pose(actor, out _);
         if(pose == null || pose->ModelInSync == 0 || pose->Skeleton == null) return false;
@@ -188,7 +189,7 @@ public sealed partial class Plugin {
                 if(hands[side] is not { Releasing: false }) { StopGrabTits("a hand was taken off."); return; }
                 grabTitsHad[side] = false;
             }
-            busy[side] = !onIt[side] && hands[side] is { Releasing: false };
+            busy[side] = !onIt[side] && (hands[side] is { Releasing: false } || RpHandFull(side));
         }
         if(busy[0] && busy[1] && !onIt[0] && !onIt[1]) {
             // (both hands busy: placed before - over; not yet - waited for)

@@ -5,7 +5,7 @@ namespace GrabbySlappy;
 
 public sealed partial class Plugin {
     private sealed partial class OptionsWindow {
-        private enum Page { Favorites, General, Interface, Notifications, Keybinds, Grab, Walking, Consent, Undress, DPS, Toys, Sound, Stats }
+        private enum Page { Favorites, General, Interface, Notifications, Keybinds, Grab, Walking, Consent, Undress, DPS, Toys, Sound, Stats, Dependencies }
         private static readonly (Page Page, string Chapter, string Label, FontAwesomeIcon Icon)[] Pages = {
             (Page.Favorites, "", "Favorites", FontAwesomeIcon.Star),
             (Page.General, "General", "General", FontAwesomeIcon.Cog),
@@ -20,13 +20,14 @@ public sealed partial class Plugin {
             (Page.Toys, "Advanced", "Toys", FontAwesomeIcon.Plug),
             (Page.Sound, "System", "Sound", FontAwesomeIcon.VolumeUp),
             (Page.Stats, "System", "Statistics", FontAwesomeIcon.ChartBar),
+            (Page.Dependencies, "System", "Dependencies", FontAwesomeIcon.PuzzlePiece),
         };
 
-        private enum Control { Toggle, Jobs, Huds, Slider, Permission, Touch, Display, Binding, Editor, Colour }
+        private enum Control { Toggle, Jobs, Huds, Slider, Permission, Touch, Display, Binding, Editor, Colour, Choice }
         private sealed record Option(Page Page, string Group, string Id, string Title, string Description, string Keywords,
             Func<Settings, float>? Read = null, Action<Settings, float>? Write = null, Control Kind = Control.Toggle,
             float Min = 0, float Max = 1, string Format = "", string Tip = "", string Warning = "",
-            Func<Settings, string?>? Requires = null, int Detail = -1, int Key = 0, Tint? Colour = null) {
+            Func<Settings, string?>? Requires = null, int Detail = -1, int Key = 0, Tint? Colour = null, string[]? Choices = null) {
             internal readonly string Index = $"{Page} {Group} {Title} {Description} {Keywords} {Tip} {Warning}";
             internal readonly string Heading = $"{Page}  /  {Group}";
         }
@@ -88,6 +89,11 @@ public sealed partial class Plugin {
             c => (int)c.PairEmotes, (c,v) => c.PairEmotes = (Settings.EmotePolicy)(int)v, Control.Permission,
             Tip: "Allow joins automatically when your hands are free. Ask shows a request. Deny declines silently. Individual permissions take priority.");
 
+        private static readonly Option AnimOption = new(Page.Consent, "Default permissions", "AnimSync", "Animation Sync",
+            "Respond to partner animations others start with you through Plappy.", "plappy pair animation emote dance pose allow ask deny block",
+            c => (int)c.AnimSync, (c,v) => c.AnimSync = (Settings.EmotePolicy)(int)v, Control.Permission,
+            Tip: "Allow joins automatically. Ask shows a request. Deny declines silently. Needs the Plappy plugin on both sides. Individual permissions take priority.");
+
         private static readonly Option[] Catalog = {
             Toggle(Page.General, "Plugin", "Enabled", "Enable plugin", "Turning this off ends interactions and disconnects Sync.", "on off pause", c => ref c.Enabled,
                 "Interactions are always disabled in combat and PvP."),
@@ -103,6 +109,12 @@ public sealed partial class Plugin {
                 Control.Slider,-50,100,"%.0f cm", Requires:HeadRequired),
             new(Page.Interface, "First person", "PovHeadSize", "Head size", "", "camera pov", c=>c.PovHeadSize,(c,v)=>c.PovHeadSize=v,
                 Control.Slider,1,100,"%.0f%%", Requires:HeadRequired),
+            Toggle(Page.Interface, "RP Props", "RpBubble", "Prop bubble", "A small bubble for whatever you're holding. Click to use it, hover for more, drag to move it, scroll to size it.", "rp drink smoke cigarette button heart", c=>ref c.RpBubble),
+            Toggle(Page.Interface, "RP Props", "RpLoose", "Light models", "Props, phone, toys, leashes and liquids. Room for more at once. Turn off if they don't show.", "rp prop model weapon character slot invisible toy leash phone liquid", c=>ref c.RpLoose),
+            new(Page.Interface, "RP Props", "RpBubbleScale", "Bubble size", "Or scroll with the mouse on it.", "rp prop", c=>c.RpBubbleScale,(c,v)=>c.RpBubbleScale=v,
+                Control.Slider,Plugin.BubbleLeast,Plugin.BubbleMost,"%.2fx", Requires:c=>c.RpBubble ? null : "Enable Prop bubble."),
+            new(Page.Interface, "RP Props", "RpBubbleOpacity", "Bubble opacity", "", "rp prop transparent", c=>c.RpBubbleOpacity,(c,v)=>c.RpBubbleOpacity=v,
+                Control.Slider,.1f,1,"%.2f", Requires:c=>c.RpBubble ? null : "Enable Prop bubble."),
             Toggle(Page.Notifications, "Chat", "ChatMuted", "Mute chat messages", "Hide plugin messages except command help.", "quiet silence", c=>ref c.ChatMuted),
             Note("NotesScreen","On-screen notes","Show Hand Lock and Mirror Hands over the game.",Settings.NoteWays.OnScreen),
             Toggle(Page.Notifications,"Keybind status","NotesLocked","Lock position","Keep notes in place.", "move drag",c=>ref c.NotesLocked,
@@ -149,8 +161,11 @@ public sealed partial class Plugin {
             PreviewColour("HandPreviewFarColor","Out of reach colour","The preview pulses in this colour.",c=>ref c.HandPreviewFarColor),
             Toggle(Page.Grab,"Movement","GrabCrouchOn","Crouch to reach","Crouch or kneel when a grab is out of reach.", "kneel",c=>ref c.GrabCrouchOn,warning:"Experimental. Your character may step closer."),
             Toggle(Page.Grab,"Movement","KissCrouch","Crouch to kiss","Adjust your height to reach a kiss.", "kneel",c=>ref c.KissCrouch),
+            Toggle(Page.Grab,"Movement","GrabObjects","Hands on objects","Grab walls, tables and other things around you. Crouch key + scroll wheel: bend over it. Hover your feet or knees there to pose your legs.", "surface wall table furniture lean touch rail",c=>ref c.GrabObjects),
             Toggle(Page.Grab,"Movement","GrabApproach","Walk into reach","Move closer to a target you cannot reach.", "approach",c=>ref c.GrabApproach),
             Toggle(Page.Grab,"Movement","GrabTwist","Turn toward target","Face the point you are grabbing.", "rotation twist",c=>ref c.GrabTwist),
+            Toggle(Page.Grab,"Body fit","MeasuredSpots","Fit to each body","Clamps, toys, cum and DPS go by the shape of the body someone wears, mods included.", "measured spots dps pussy butthole anus breasts butt shaft tail ears ape",c=>ref c.MeasuredSpots,
+                "DPS spots you moved yourself stay where you put them. Until a body is measured, the usual spots are used."),
             Toggle(Page.Grab,"Hair","HairOff","Prevent hair pulling","Redirect grabs to your head.", "ignore hair",c=>ref c.HairOff),
             Toggle(Page.Walking,"Hand holding","DelayedFollowing","Delay following","Start, turn and stop slightly after your partner.", "random walking",c=>ref c.DelayedFollowing,
                 "The delay varies slightly. Only your character is affected.", "Experimental. Works with hand holding only, not leashes."),
@@ -165,6 +180,7 @@ public sealed partial class Plugin {
             Permission("Undress","Undress","Remove clothing through Glamourer.",c=>ref c.DefUndressOk,c=>ref c.AutoDenyUndress),
             Permission("DPS","DPS","Start a DPS interaction.",c=>ref c.DefDpsOk,c=>ref c.AutoDenyDps),
             EmoteOption,
+            AnimOption,
             Permission("Touch","Touch","Receive grabs and slaps without a prompt.",c=>ref c.DefTouchOk),
             Toggle(Page.Undress,"Clothing","PartialUndress","Partial undressing","Hide just the part under the hand.", "glamourer mod",c=>ref c.PartialUndress,
                 warning:"Requires a matching option in your clothing mod."),
@@ -204,6 +220,8 @@ public sealed partial class Plugin {
             Toggle(Page.Stats,"Tracking","StatsOn","Track statistics","Keep counts locally on this computer.", "history counters stats",c=>ref c.StatsOn,
                 "Turning this off stops counting and keeps your existing statistics."),
             new(Page.Stats,"Activity","Stats","Interaction counts","","history counters reset stats statistics sfw nsfw",Kind:Control.Editor),
+            new(Page.Dependencies,"Other plugins","Dependencies","Plugins Slappy works with","Each is optional. Without one, only what it is for is missing.",
+                "installed plappy penumbra glamourer customize+ simple heels simpleheels",Kind:Control.Editor),
         };
     }
 }

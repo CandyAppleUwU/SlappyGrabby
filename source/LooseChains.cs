@@ -43,7 +43,7 @@ public sealed partial class Plugin {
     /// <summary>Like <see cref="FindAnyBone"/>, remembered (it's asked every frame by the skin points).</summary>
     private unsafe bool CachedAnyBone(nint actor, string name, out hkaPose* pose, out int index) {
         pose = null; index = -1;
-        if(anyBoneCache.TryGetValue((actor, name), out var known) && known.Pose != 0 && StillPartial(actor, known.Pose)) {
+        if(anyBoneCache.TryGetValue((actor, name), out var known) && known.Pose != 0 && StillPartial(actor, known.Pose) && StillBone((hkaPose*)known.Pose, known.Index, name)) {
             pose = (hkaPose*)known.Pose;
             index = known.Index;
             return index >= 0;
@@ -55,6 +55,12 @@ public sealed partial class Plugin {
         else { anyBoneCache.TryRemove((actor, name), out _); anyBoneMissing[(actor, name)] = Environment.TickCount64; }
         return found;
     }
+
+    /// <summary>Whether that bone's still the one of that name. (Someone turned into another race can have their new face's pose
+    /// right where the old one was, its bones in another order: the lips were then found up by the nose, a cigarette with them.)</summary>
+    private static unsafe bool StillBone(hkaPose* pose, int index, string name) =>
+        pose->Skeleton != null && index >= 0 && index < pose->Skeleton->Bones.Length &&
+        BoneName.Is((byte*)((nint)pose->Skeleton->Bones[index].Name.StringAndFlag & ~1), name);
 
     /// <summary>Whether that's still one of the character's skeletons' poses.</summary>
     private static unsafe bool StillPartial(nint actor, nint pose) {
@@ -126,7 +132,7 @@ public sealed partial class Plugin {
     /// <summary>ChainLine where it's drawn: off the bone update, a crouched one's hair / ears moved with their head and a
     /// tail with their hips (the game's pose has them standing - CrouchShown).</summary>
     private unsafe bool ChainLineShown(nint actor, hkaPose* pose, List<int> links, ZoneKind kind, List<Vector3> points) {
-        if(!ChainLine(pose, links, kind, points)) return false;
+        if(!ChainLine(actor, pose, links, kind, points)) return false;
         var part = kind == ZoneKind.Tail ? CrouchShiftHips : CrouchShiftHead;
         for(var i = 0; i < points.Count; i++) points[i] = CrouchShown(actor, points[i], part);
         var shift = PhoneHungShift(actor, pose);
@@ -136,23 +142,28 @@ public sealed partial class Plugin {
 
     /// <summary>A chain as a line (model space), base to tip: through its links' joints and on past the last one to about
     /// where the tip is (a single bone: see OneBoneTip).</summary>
-    private static unsafe bool ChainLine(hkaPose* pose, List<int> links, ZoneKind kind, List<Vector3> points) {
+    private unsafe bool ChainLine(nint actor, hkaPose* pose, List<int> links, ZoneKind kind, List<Vector3> points) {
         points.Clear();
+        hkQsTransformf last = default;
         foreach(var link in links) {
             if(!PeekModel(pose, link, out var bone)) break;   // (only read: this runs from the UI)
             var at = new Vector3(bone.Translation.X, bone.Translation.Y, bone.Translation.Z);
             if(!float.IsFinite(at.X)) break;
             points.Add(at);
+            last = bone;
         }
         if(points.Count == 0) return false;
-        if(points.Count == 1) points.Add(OneBoneTip(pose, links[0], points[0], kind));
+        if(points.Count == 1) points.Add(OneBoneTip(actor, pose, links[0], last, kind));
         else points.Add(points[^1] + (points[^1] - points[^2]) * 0.6f);
         return true;
     }
 
-    /// <summary>About where a one-bone part's tip is (model space): an ear up and out from its bone, as ears go; a lock of
-    /// hair down, and out from the head (its parent) the way it sits on it.</summary>
-    private static unsafe Vector3 OneBoneTip(hkaPose* pose, int bone, Vector3 at, ZoneKind kind) {
+    /// <summary>About where a one-bone part's tip is (model space), its bone there: an ear's as measured (MeasuredBody.cs),
+    /// else up and out from its bone, as ears go; a lock of hair down, and out from the head (its parent) the way it sits on it.</summary>
+    private unsafe Vector3 OneBoneTip(nint actor, hkaPose* pose, int bone, hkQsTransformf now, ZoneKind kind) {
+        var at = ToVector(now.Translation);
+        if(kind == ZoneKind.Ears && config.MeasuredSpots && MeasuredEarTip(actor, pose, bone,
+            ToMatrix(at, new Quaternion(now.Rotation.X, now.Rotation.Y, now.Rotation.Z, now.Rotation.W), ToVector(now.Scale)), out var tip)) return tip;
         if(kind != ZoneKind.Hair) return at + SafeNormal(Vector3.UnitY * 0.85f + Vector3.UnitX * MathF.Sign(at.X) * 0.5f, Vector3.UnitY) * 0.07f;
         var away = Vector3.Zero;
         var parents = pose->Skeleton->ParentIndices;
@@ -241,9 +252,10 @@ public sealed partial class Plugin {
         }
         // (the tail: the middle of its skin there, off the bones' line, and how thick it is - TailFit.cs)
         hold.TailFitRadius = float.NaN;
-        if(zone.Kind == ZoneKind.Tail && TailFitNow(hold.Actor, pose, links, names, hold.GripT, out var fitOffset, out var fitRadius)) {
+        // (a measured ear: its middle too - but it's flat and folds in the hand, so as thick as it's set)
+        if(zone.Kind is ZoneKind.Tail or ZoneKind.Ears && TailFitNow(hold.Actor, pose, links, names, hold.GripT, out var fitOffset, out var fitRadius)) {
             at += fitOffset;
-            hold.TailFitRadius = fitRadius * rootScale.Y;
+            if(zone.Kind == ZoneKind.Tail) hold.TailFitRadius = fitRadius * rootScale.Y;
         }
         hold.GripPointWorld = rootAt + Vector3.Transform(at * rootScale, rootTurn);
         hold.ShaftDirWorld = SafeNormal(Vector3.Transform(dir, rootTurn), Vector3.UnitY);
@@ -397,14 +409,14 @@ public sealed partial class Plugin {
         // its line unbent (as the game posed it)
         var line = new List<Vector3>();
         foreach(var link in links) line.Add(ToVector(starts[link].Translation));
-        if(line.Count == 1) line.Add(OneBoneTip(pose, links[0], line[0], driver.Zone.Kind));
+        if(line.Count == 1) line.Add(OneBoneTip(actor, pose, links[0], starts[links[0]], driver.Zone.Kind));
         else line.Add(line[^1] + (line[^1] - line[^2]) * 0.6f);
         var pivot = line[0];
         if(!AlongLine(line, along, out var restSpot, out _, out _)) return;
         // (a held tail: the middle of its skin there, not the bones' line - it's that the hand holds (LooseGripFromPose), so
-        // it's that that's brought to the hand; not while the mouse drags it)
+        // it's that that's brought to the hand; not while the mouse drags it. A pair's hand: the spot they send is that middle too)
         var restOffset = Vector3.Zero;
-        var fitted = !dragged && driver.Zone.Kind == ZoneKind.Tail && TailFitBent(actor, links, names, starts, along, null, out restOffset);
+        var fitted = (!dragged || drag.Pair) && driver.Zone.Kind is ZoneKind.Tail or ZoneKind.Ears && TailFitBent(actor, links, names, starts, along, null, out restOffset);
         restSpot += restOffset;
         // where the spot should be: where the mouse drags it (else as it is) - and held in a hand, if that's too far from
         // you, toward you to a comfortable reach
@@ -779,11 +791,12 @@ public sealed partial class Plugin {
         return null;
     }
 
-    /// <summary>The head the lock being pulled hangs from (its first bone's parent), as posed now (model space) - a held
-    /// spot is sent in its frame: the same spot on the head on a pair's screen, whatever the head's animation is doing.</summary>
-    private unsafe bool HairHead(nint actor, out Vector3 at, out Quaternion turn) {
+    /// <summary>The bone the tail / the lock being pulled hangs from (its first bone's parent: the hips, the head), as posed
+    /// now (model space) - a held spot is sent in its frame: the same spot on a pair's screen, whatever that bone's animation
+    /// is doing.</summary>
+    private unsafe bool LooseBase(nint actor, int zone, out Vector3 at, out Quaternion turn) {
         at = default; turn = Quaternion.Identity;
-        if(HairZone < 0 || !LooseChain(actor, ZoneDef.All[HairZone], out var pose, out var links, out _) || links.Count == 0) return false;
+        if((uint)zone >= (uint)ZoneDef.All.Length || !LooseChain(actor, ZoneDef.All[zone], out var pose, out var links, out _) || links.Count == 0) return false;
         var parents = pose->Skeleton->ParentIndices;
         if(links[0] >= parents.Length) return false;
         int parent = parents[links[0]];

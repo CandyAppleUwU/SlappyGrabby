@@ -6,7 +6,8 @@ using Dalamud.Interface.Windowing;
 namespace GrabbySlappy;
 
 // Everything that isn't in the plain settings: grabbing, parts, feel, walking hand in hand, sync tuning, the server,
-// the advanced numbers and the tuning window. Only for the dev's character - it closes for anyone else.
+// the advanced numbers and the tuning window. Only for the dev's character - it closes for anyone else (the tuning window: not
+// in a Debug build).
 public sealed partial class Plugin {
     internal Window devWindow = null!;
 
@@ -52,9 +53,18 @@ public sealed partial class Plugin {
     /// <summary>Every frame: the dev-only windows closed for anyone else.</summary>
     private void KeepDevWindowsClosed() {
         if(!devWindow.IsOpen && !tuningWindow.IsOpen) return;
-        if(IsDev()) return;
-        devWindow.IsOpen = false;
-        tuningWindow.IsOpen = false;
+        if(!IsDev()) devWindow.IsOpen = false;
+        if(!TuningAllowed()) tuningWindow.IsOpen = false;
+    }
+
+    /// <summary>The Tuning window: the dev's - in a Debug build anyone's, for whoever works on the plugin. (Only that window:
+    /// what else the dev key opens stays with it.)</summary>
+    private bool TuningAllowed() {
+#if DEBUG
+        return true;
+#else
+        return IsDev();
+#endif
     }
 
     private sealed class DevWindow : Window {
@@ -420,7 +430,6 @@ public sealed partial class Plugin {
             }
             changed |= UiToggle("Show circles", ref config.ShowCircles);
             if(ImGui.IsItemHovered()) PluginTip.Text("Off: nothing is drawn, but you can still grab and slap the same spots.");
-            changed |= UiToggle("Grab surfaces (test)", ref config.WorldGrabTest);
             changed |= UiToggle("Grab with hands", ref config.UseHands);
             if(ImGui.IsItemHovered()) PluginTip.Text("Holding a part makes your character grab it with a hand (both with the group key).\n" +
                 "Too far for your arm: the normal grab instead.");

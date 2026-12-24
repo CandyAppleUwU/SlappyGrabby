@@ -86,6 +86,8 @@ public sealed partial class Plugin {
             if(!ActorLed(controlled.Address)) controlled.Crouch = CrouchWheel(controlled.Crouch, -notches * CrouchStep);
             return;
         }
+        // (a hand on a counter, a wall: how far you're bent over it - SurfaceBody.cs)
+        if(LeanWheel(who, held ? notches : 0f)) return;
         // (down already - a kiss, a mouth's DPS, a grab got you there: the wheel goes on from as low as that)
         if(held && notches != 0f && crouchLevel <= 0.001f && selfLegsLevelFrame >= renderFrame - 2 && selfLegsLevel > 0.02f)
             crouchLevel = selfLegsLevel > CrouchMost ? CrouchRisen + MathF.Round((selfLegsLevel - CrouchRisen) / CrouchStep) * CrouchStep : MathF.Round(selfLegsLevel / CrouchStep) * CrouchStep;
@@ -142,8 +144,13 @@ public sealed partial class Plugin {
     internal static unsafe bool Seated(nint actor) =>
         actor != 0 && ((FFXIVClientStructs.FFXIV.Client.Game.Character.Character*)actor)->Mode == FFXIVClientStructs.FFXIV.Client.Game.Character.CharacterModes.InPositionLoop;
 
+    /// <summary>Whose the wheel's level is: yours - in GPose, who you pose as (picked only just: still the one before's, till
+    /// the crouch key's next looked at; just in: yours, going on as your own actor's).</summary>
+    private nint CrouchWheelFor() =>
+        !Client.IsGPosing || crouchFor == 0 || crouchFor == (Objects.LocalPlayer?.Address ?? 0) ? SelfActor()?.Address ?? 0 : crouchFor;
+
     private float CrouchLevelOf(nint actor) =>
-        SelfActor() is { } me && me.Address == actor ? crouchLevel : Client.IsGPosing && gposeCrouchLevels.TryGetValue(actor, out var posed) ? posed :
+        actor != 0 && CrouchWheelFor() == actor ? crouchLevel : Client.IsGPosing && gposeCrouchLevels.TryGetValue(actor, out var posed) ? posed :
         IsActor(actor) ? ActorCrouchOf(actor) : RemoteFor(actor)?.Crouch ?? 0f;
 
     private string CrouchState() => crouchLevel > 0.001f ? FormattableString.Invariant($",\"cr\":{crouchLevel:0.##}") : string.Empty;
@@ -204,6 +211,7 @@ public sealed partial class Plugin {
         if(Client.IsGPosing)
             foreach(var (actor, level) in gposeCrouchLevels)
                 if(!crouchedEarly.Contains(actor) && ObjectAlive(actor) && gposeHands.TryGetValue(actor, out var held) && Stroking(held)) { NoteCrouchPosed(actor, CrouchOne(actor, level, now, true)); crouchedEarly.Add(actor); }
+        foreach(var (who, t) in tipsies) if((t.Drunk > 0 || t.High > 0 || t.Top > 0) && !LeansOn(who)) LooseEarly(who);   // (drunk: down first, then swaying from there - RpTipsyBody.cs)
         LowerPhoneHolders(LooseEarly);   // (a phone out: held from where the crouch has them - PhoneCrouch.cs)
     }
 
@@ -212,13 +220,13 @@ public sealed partial class Plugin {
     // to standing height on a crouched body. And which bones the crouch moved: their record's under them)
     private readonly Dictionary<nint, (int Frame, HashSet<int> Bones)> crouchPosed = new();
 
-    private void NoteCrouchPosed(nint who, bool posed) {
+    private void NoteCrouchPosed(nint who, bool posed, bool more = false) {   // (more: on top of what it's been already this frame)
         if(!posed) return;   // (nothing put back or crouched: the hands start as ever)
         if(!crouchPosed.TryGetValue(who, out var had)) {
-            if(crouchPosed.Count > 32) crouchPosed.Clear();
+            MakeRoom(crouchPosed, 32);
             had = (0, new HashSet<int>());
         }
-        had.Bones.Clear();
+        if(!more || had.Frame != renderFrame) had.Bones.Clear();
         if(BodyFor(who).KissPosedFrame == renderFrame) had.Bones.UnionWith(kissTouched);
         crouchPosed[who] = (renderFrame, had.Bones);
     }
@@ -232,7 +240,7 @@ public sealed partial class Plugin {
     private unsafe void NoteCrouchShift(nint who, Body body, hkaPose* pose, float level) {
         if(level <= 0.001f) { crouchShift.Remove(who); return; }
         if(!crouchShift.TryGetValue(who, out var s)) {
-            if(crouchShift.Count > 32) crouchShift.Clear();
+            MakeRoom(crouchShift, 32);
             s = (0, new hkQsTransformf[3], new hkQsTransformf[3]);
         }
         for(var k = 0; k < 3; k++) {
@@ -247,13 +255,19 @@ public sealed partial class Plugin {
 
     /// <summary>(Off the bone update) a point of theirs (model space) moved as the crouch moved that part of them this frame
     /// - the game's pose has them standing. Not crouched, or in the bone update: as it is.</summary>
-    private Vector3 CrouchShown(nint actor, Vector3 model, int part) {
-        if(OnBoneThread || !crouchShift.TryGetValue(actor, out var s) || renderFrame - s.Frame > 3) return model;
+    private Vector3 CrouchShown(nint actor, Vector3 model, int part) => OnBoneThread ? model : CrouchMoved(actor, model, part, out _);
+
+    /// <summary>...the same whichever thread it's asked on: moved as the last crouch moved it - and turned.</summary>
+    private Vector3 CrouchMoved(nint actor, Vector3 model, int part, out Quaternion turn) {
+        turn = Quaternion.Identity;
+        if(!crouchShift.TryGetValue(actor, out var s) || renderFrame - s.Frame > 3) return model;
         var before = s.Before[part];
         var after = s.After[part];
-        var turn = Quaternion.Normalize(Q(after.Rotation) * Quaternion.Conjugate(Q(before.Rotation)));
-        var moved = V(after.Translation) + Vector3.Transform(model - V(before.Translation), turn);
-        return float.IsFinite(moved.X + moved.Y + moved.Z) ? moved : model;
+        var turned = Quaternion.Normalize(Q(after.Rotation) * Quaternion.Conjugate(Q(before.Rotation)));
+        var moved = V(after.Translation) + Vector3.Transform(model - V(before.Translation), turned);
+        if(!float.IsFinite(moved.X + moved.Y + moved.Z)) return model;
+        turn = turned;
+        return moved;
     }
 
     /// <summary>(The hands) whether this one was put back and crouched just now, before them - and the bones the crouch

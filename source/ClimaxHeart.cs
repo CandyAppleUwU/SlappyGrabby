@@ -239,7 +239,7 @@ public sealed partial class Plugin {
                 }
                 // (Cum, hovered - yours, alone: a second button out beside it - aimed: click it, then where it's to go)
                 // (and Shoot milk beside it, with milk on: its own - squirting or cumming doesn't bring milk)
-                var milkSide = mine ? mainConfig.LactateOnClimax && !SelfLalafell : FluidActor(actor) && SettingsFor(actor).LactateOnClimax;   // (yours - or the actor's targeted, by its settings)
+                var milkSide = mine ? SettingsFor(SelfActor()?.Address ?? 0).LactateOnClimax && !SelfLalafell : FluidActor(actor) && SettingsFor(actor).LactateOnClimax;   // (yours - or the actor's targeted, by its settings)
                 if(b == 0 && (!pussy || milkSide)) {   // (Aimed cum: yours - or the actor's you control; GPose: whoever you pose as. Squirting: none)
                     if(over || heartAimOver || heartMilkOver) heartAimKeep = now + 0.45;
                     heartAimOpen += ((now < heartAimKeep && ease > 0.8f ? 1f : 0f) - heartAimOpen) * (1f - MathF.Exp(-dt * 14f));
@@ -321,13 +321,13 @@ public sealed partial class Plugin {
     private void Image(ImDrawListPtr draw, string name, Vector2 centre, float size, float alpha) => Image(draw, name, centre, size, alpha, Vector3.One);
 
     private void Image(ImDrawListPtr draw, string name, Vector2 centre, float size, float alpha, Vector3 tint) {
-        var wrap = HeartTexture(name, size).GetWrapOrEmpty();
+        var picture = BubblePicture(name, size);
         // (its drawing put in the middle - and on whole pixels: half a pixel off, it blurs)
         var off = HeartPictures.TryGetValue(name, out var p) ? p.Off : Vector2.Zero;
         var min = centre - new Vector2(size / 2) - off * size;
         min = new Vector2(MathF.Round(min.X), MathF.Round(min.Y));
         var px = MathF.Round(size);
-        draw.AddImage(wrap.Handle, min, min + new Vector2(px), Vector2.Zero, Vector2.One, ImGui.GetColorU32(new Vector4(tint.X, tint.Y, tint.Z, alpha)));
+        draw.AddImage(picture, min, min + new Vector2(px), Vector2.Zero, Vector2.One, ImGui.GetColorU32(new Vector4(tint.X, tint.Y, tint.Z, alpha)));
     }
 
     /// <summary>The big heart pressed (or its key, or /slappy dps climax): in a DPS, the climax - everyone in it with you;
@@ -372,7 +372,7 @@ public sealed partial class Plugin {
             case 1: OpenDps(true); break;
             case 2:
                 if(Client.IsGPosing) CleanUpCum();   // (GPose: every bit of it, everywhere)
-                else if(HeartGposeActor() is var cleaned and not 0) keptCleanActorAsked = cleaned;   // (an actor of yours controlled: what's on it)
+                else if(HeartGposeActor() is var cleaned and not 0) keptCleanActorsAsked.Enqueue(cleaned);   // (an actor of yours controlled: what's on it)
                 else { CleanSelfCum(); cleanSyncCount++; }
                 break;
             case 3:

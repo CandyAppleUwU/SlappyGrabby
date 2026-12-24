@@ -59,7 +59,6 @@ public sealed partial class Plugin {
         public (nint Actor, int Vertex)? KissMine;
         public Vector2 KissTilt, KissPressMouse;
         public bool KissLocked, KissHeldDown;
-        public int WorldGrabSide = -1;
         public float Lift;                    // (a clone of you: drawn this much above where it stands - as your heels had you when it was made, m)
         public int AnimHold;                  // (frames left out of it: started over once they're up)
         public int AnimRestarts;
@@ -98,14 +97,18 @@ public sealed partial class Plugin {
 
     /// <summary>How far down an actor of yours is - in GPose, as GPose has it (posed as: the wheel's own).</summary>
     private float ActorCrouchNow(ActorOne a) =>
-        !Client.IsGPosing ? a.Crouch : (SelfActor()?.Address ?? 0) == a.Address ? crouchLevel : gposeCrouchLevels.TryGetValue(a.Address, out var posed) ? posed : 0f;
+        !Client.IsGPosing ? a.Crouch : CrouchWheelFor() == a.Address ? crouchLevel : gposeCrouchLevels.TryGetValue(a.Address, out var posed) ? posed : 0f;
 
     private void ActorCrouchPut(ActorOne a, float level) {
         a.Crouch = level;
-        if(!Client.IsGPosing) return;
-        if((SelfActor()?.Address ?? 0) == a.Address) crouchLevel = level;
-        else if(level > 0.001f) gposeCrouchLevels[a.Address] = level;
-        else gposeCrouchLevels.TryRemove(a.Address, out _);
+        if(Client.IsGPosing) GposeCrouchPut(a.Address, level);
+    }
+
+    /// <summary>(GPose) An actor there put this far down - the one the wheel has: the wheel's own.</summary>
+    private void GposeCrouchPut(nint actor, float level) {
+        if(CrouchWheelFor() == actor) crouchLevel = level;
+        else if(level > 0.001f) gposeCrouchLevels[actor] = level;
+        else gposeCrouchLevels.TryRemove(actor, out _);
     }
 
     /// <summary>How far down an actor of yours is crouched (any thread) - not one of yours: none.</summary>
@@ -145,7 +148,6 @@ public sealed partial class Plugin {
             (kissPressMouse, a.KissPressMouse) = (a.KissPressMouse, kissPressMouse);
             (kissLocked, a.KissLocked) = (a.KissLocked, kissLocked);
             (kissHeldDown, a.KissHeldDown) = (a.KissHeldDown, kissHeldDown);
-            (worldGrabSide, a.WorldGrabSide) = (a.WorldGrabSide, worldGrabSide);
         }
         Swap();
         handsScoped = a.Hands;
@@ -165,7 +167,6 @@ public sealed partial class Plugin {
         for(var s = 0; s < 2; s++) if(a.Hands[s] is { Releasing: false } hold) hold.Releasing = true;
         a.Press = null;
         a.KissMine = null; a.KissLocked = a.KissHeldDown = false; a.KissTilt = default;
-        a.WorldGrabSide = -1;
     }
 
     /// <summary>What an actor of yours is called in the lists - not one of yours: none.</summary>

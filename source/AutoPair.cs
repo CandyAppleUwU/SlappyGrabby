@@ -60,11 +60,13 @@ public sealed partial class Plugin {
         if(!CodeReady) return;   // (loading - Warm.cs)
         using var allUpdate = Time("all: update");
         StandInKindsBack();   // (first: before the game's own update - LeashActor.cs)
+        UpdateLoose();        // (the props' models: RpWeapon.cs)
         EnsurePhoneMouse();   // (the selfie's right mouse button kept from the game: put on from the window's own thread)
         FightKeysTick();      // (a fight's keys: read, and kept from the game, before it reads them)
         PhotoKeyTick();       // (the phone out: Space held - PhoneSnap.cs)
         ComboKeysTick();      // (a key combo held: its key kept from the game - KeyCombos.cs)
         CheckBoneUpdatesPerFrame();
+        IpcTry("changed", IpcGposeTick);
         try {
             if(!config.AutoPair || sync == null || (DateTime.UtcNow - autoQueriedAt).TotalSeconds < 2) return;
             autoQueriedAt = DateTime.UtcNow;
@@ -237,7 +239,7 @@ public sealed partial class Plugin {
 
     /// <summary>Anything set for them that isn't what everyone gets (the Consent tab's defaults).</summary>
     private bool AutoPrefSet(AutoPairPref p) =>
-        p.PairEmotes.HasValue ||
+        p.PairEmotes.HasValue || p.AnimSync.HasValue ||
         p.HandsOk != config.DefHandsOk || p.LeashOk != config.DefLeashOk || p.CarryOk != config.DefCarryOk || p.KissOk != config.DefKissOk ||
         p.UndressOk != config.DefUndressOk || p.DpsOk != config.DefDpsOk || p.TouchOk != config.DefTouchOk;
 
@@ -277,7 +279,7 @@ public sealed partial class Plugin {
 
         void AddAuto(string ident,AutoPairPref? pref,bool online) {
             if(!listedIdents.Add(ident)) return;
-            if(config.CodePins.TryGetValue(ident,out var pin) && directUids.Contains(pin.Uid) &&
+            if(mainConfig.CodePins.TryGetValue(ident,out var pin) && directUids.Contains(pin.Uid) &&
                 (now-pin.Seen).TotalDays < PinDays) return;
             var paused = pref?.Paused == true;
             var custom = pref != null && AutoPrefSet(pref);

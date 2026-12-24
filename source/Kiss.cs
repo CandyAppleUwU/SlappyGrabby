@@ -25,8 +25,6 @@ public sealed partial class Plugin {
     private DateTime kissPickAt;
 
     private const float KissWithin = 2.2f;      // (metres between the two of you)
-    private const float KissMouthUp = 0.022f;   // (the lips from the head's joint: up and forward - metres at size 1)
-    private const float KissMouthOut = 0.098f;
 
     // (the kisses' sounds: which lot - picked in the little window that's up while kissing's on; 0: none)
     private static readonly (string Name, string Family, int Takes)[] KissPacks = { ("Regular", "kiss_regular", 7), ("Wet", "kiss_wet", 14), ("Suckles", "kiss_suckle", 22) };
@@ -319,7 +317,7 @@ public sealed partial class Plugin {
         var asking = string.Empty;
         var now = DateTime.UtcNow;
         var kisser = SelfActor()?.Address ?? self.Address;   // (GPose: your GPose copy - or your GPose target: GPose.cs)
-        if(kissMine is { } mineNow && !SelfLalafell) {
+        if(kissMine is { } mineNow && !LalaGuard(mineNow.Actor) && !DrawnLalafell(kisser)) {
             // (a pair: only once they've said yes - asked on their side as your lips go for them; said no: off, and not
             // tried again for a while. An NPC, your test copy: nobody to ask)
             if(RemoteFor(mineNow.Actor) is not { } theirs) (all ??= new()).Add((kisser, mineNow.Actor, mineNow.Vertex, kissTilt, KissHow));
@@ -923,29 +921,57 @@ public sealed partial class Plugin {
     }
 
     /// <summary>The lips against the head's joint (the head's own turned axes): where the face's own lip joints are,
-    /// right now (the face as it's drawn) - none found: about where a face has them.</summary>
-    private unsafe Vector3 KissLipsOf(nint actor, hkaPose* pose, int head, Quaternion restHead, float unit) {
-        var lips = KissLipsBase(actor, pose, head, restHead, unit);
+    /// right now (the face as it's drawn) - none found: about where a face has them. <paramref name="measured"/>: nobody
+    /// clicked them - on a measured face, the middle of its lips.</summary>
+    private unsafe Vector3 KissLipsOf(nint actor, hkaPose* pose, int head, Quaternion restHead, float unit, bool measured = true) {
         // (moved by where they clicked their own lips - theirs as sent, yours as set)
         var off = MineFor(actor) ? (config.LipsOffsetSet ? config.LipsOffset : Vector3.Zero) : StyleFor(actor) is { LipsOffset: { } theirs } ? theirs : Vector3.Zero;
+        if(measured && off == Vector3.Zero && KissLipsMeasured(actor, restHead) is { } own) return own;
+        var lips = KissLipsBase(actor, pose, head, restHead, unit);
         return off == Vector3.Zero ? lips : lips + off * unit;
     }
 
+    /// <summary>The same as measured (MeasuredBody.cs) - as the lips rest: read as drawn, they'd have what the mouth did last
+    /// frame in them, and the head going by them would bob with it.</summary>
+    private Vector3? KissLipsMeasured(nint actor, Quaternion restHead) => MeasuredMouth(actor) is { } mouth ? Vector3.Transform(mouth.Rest * mouth.Size, restHead) : null;
+
+    private static long lipsUnreadSaid;
+
     private unsafe Vector3 KissLipsBase(nint actor, hkaPose* pose, int head, Quaternion restHead, float unit) {
-        var lips = new Vector3(0f, KissMouthUp, KissMouthOut) * unit;
+        var lips = new Vector3(0f, LipRest.Up, LipRest.Out + 0.004f) * unit;
         if(!Read(pose, head, out var headNow, out var headTurnNow)) return lips;
-        var sum = Vector3.Zero;
-        var found = 0;
+        Vector3 sum = Vector3.Zero, rest = Vector3.Zero;
+        int found = 0, resting = 0;
         foreach(var name in KissLipJoints) {
-            if(!CachedAnyBone(actor, name, out var lipPose, out var lipIndex) || lipPose == null || lipIndex < 0 || lipPose->ModelInSync == 0) continue;
-            if(!Read(lipPose, lipIndex, out var lipAt, out _)) continue;
+            if(!CachedAnyBone(actor, name, out var lipPose, out var lipIndex) || lipPose == null || lipIndex < 0) continue;
+            if(LipAtRest(lipPose, lipIndex, restHead) is { } still) { rest += still; resting++; }
+            if(lipPose->ModelInSync == 0 || !Read(lipPose, lipIndex, out var lipAt, out _)) continue;
             sum += lipAt;
             found++;
         }
-        if(found == 0) return KissLipsSteady(actor, null, lips, unit);
+        // (not to be read just now: where this face has them at rest - not where faces have them, more or less)
+        if(resting > 0 && rest / resting is var own && own.Z > 0.03f * unit && own.Length() < 0.25f * unit) lips = own + new Vector3(0f, 0f, 0.004f * unit);
+        if(found == 0) {
+            if(LoggingOn && Environment.TickCount64 - lipsUnreadSaid > 5000) { lipsUnreadSaid = Environment.TickCount64; Log.Warning($"[props] {actor:X}: the lips aren't to be read, {(resting > 0 ? "taken as the face rests" : "no lip bones found")}"); }
+            return KissLipsSteady(actor, null, lips, unit);
+        }
         var local = Vector3.Transform(sum / found - headNow, Quaternion.Inverse(Quaternion.Normalize(headTurnNow * Quaternion.Inverse(restHead))));
         // (only if it's where a mouth could be: in front of the head's joint, not far off it)
         return float.IsFinite(local.X) && local.Z > 0.03f * unit && local.Length() < 0.25f * unit ? KissLipsSteady(actor, local + new Vector3(0f, 0f, 0.004f * unit), lips, unit) : KissLipsSteady(actor, null, lips, unit);
+    }
+
+    /// <summary>A lip bone off the head's joint as the face's own skeleton rests. Null: it doesn't hang from a head.</summary>
+    private static unsafe Vector3? LipAtRest(hkaPose* face, int lip, Quaternion restHead) {
+        if(face->Skeleton == null) return null;
+        var parents = face->Skeleton->ParentIndices;
+        if(lip >= parents.Length || parents.Length > face->Skeleton->ReferencePose.Length) return null;
+        var deep = 0;
+        for(int up = parents[lip]; up >= 0 && up < parents.Length && deep++ < 32; up = parents[up]) {
+            if(!StillBone(face, up, "j_kao")) continue;
+            var skull = RestTransform(face, up);
+            return LipRest.Off(skull.At, skull.Turn, RestTransform(face, lip).At, restHead);
+        }
+        return null;
     }
 
     // (the lips against the head, in the bone update: read once a frame - the first time, before anything's leant the head
@@ -995,9 +1021,9 @@ public sealed partial class Plugin {
     internal bool lipsPicking;
     private bool lipsMouseWas = true;
 
-    /// <summary>Your head as it is now: where it is, how it's turned off its rest (model), your size, the lips found.</summary>
-    private unsafe bool MyHeadFrame(nint me, out Vector3 rootAt, out Quaternion rootTurn, out Vector3 rootScale, out Vector3 headAt, out Quaternion turned, out float unit, out Vector3 lipsBase) {
-        rootAt = headAt = lipsBase = rootScale = default; rootTurn = turned = Quaternion.Identity; unit = 0f;
+    /// <summary>Your head as it is now: where it is, how it's turned off its rest (model), your size, the lips found - and as measured.</summary>
+    private unsafe bool MyHeadFrame(nint me, out Vector3 rootAt, out Quaternion rootTurn, out Vector3 rootScale, out Vector3 headAt, out Quaternion turned, out float unit, out Vector3 lipsBase, out Vector3? lipsMeasured) {
+        rootAt = headAt = lipsBase = rootScale = default; rootTurn = turned = Quaternion.Identity; unit = 0f; lipsMeasured = null;
         var pose = Pose(me, out _);
         if(pose == null || pose->ModelInSync == 0 || pose->Skeleton == null || !Root(me, out rootAt, out rootTurn, out rootScale)) return false;
         var body = HandBody(me);
@@ -1009,6 +1035,7 @@ public sealed partial class Plugin {
         var restHead = RestTransform(pose, head).Turn;
         turned = Quaternion.Normalize(headTurn * Quaternion.Inverse(restHead));
         lipsBase = KissLipsBase(me, pose, head, restHead, unit);
+        lipsMeasured = KissLipsMeasured(me, restHead);
         return true;
     }
 
@@ -1024,9 +1051,11 @@ public sealed partial class Plugin {
         const string hint = "Click the middle of your lips (Esc: cancel)";
         draw.AddText(mouse + new Vector2(19, 9), 0xE0000000, hint);
         draw.AddText(mouse + new Vector2(18, 8), 0xFFFFFFFF, hint);
-        if(!MyHeadFrame(self.Address, out var rootAt, out var rootTurn, out var rootScale, out var headAt, out var turned, out var unit, out var lipsBase)) return true;
+        if(!MyHeadFrame(self.Address, out var rootAt, out var rootTurn, out var rootScale, out var headAt, out var turned, out var unit, out var lipsBase, out var lipsMeasured)) return true;
         Vector3 World(Vector3 model) => rootAt + Vector3.Transform(model * rootScale, rootTurn);
-        var lipsNow = World(headAt + Vector3.Transform(lipsBase + (config.LipsOffsetSet ? config.LipsOffset * unit : Vector3.Zero), turned));
+        // (never clicked: where a kiss goes then - as measured, if they are)
+        var clicked = config.LipsOffsetSet ? config.LipsOffset * unit : Vector3.Zero;
+        var lipsNow = World(headAt + Vector3.Transform(clicked == Vector3.Zero && lipsMeasured is { } own ? own : lipsBase + clicked, turned));
         if(GameGui.WorldToScreen(lipsNow, out var nowDot)) { draw.AddCircleFilled(nowDot, 4 * UiScale, 0xFFFFB040, 16); draw.AddCircle(nowDot, 6.5f * UiScale, 0xFFFFFFFF, 20, 1.2f); }
         if(ImGui.GetIO().WantCaptureMouse) return true;
         // (the point on a flat front through where the lips are found, facing the way the face does, under the mouse)

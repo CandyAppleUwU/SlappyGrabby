@@ -24,7 +24,7 @@ public sealed partial class Plugin {
         direct = null;
         auto = null;
         if(!config.Enabled || !config.SyncEnabled || config.SyncOwner != target.Owner ||
-           LocalCharacterId() != target.Owner || !config.CodePins.TryGetValue(target.Ident, out var pin) ||
+           LocalCharacterId() != target.Owner || !mainConfig.CodePins.TryGetValue(target.Ident, out var pin) ||
            pin.Uid != target.Uid || (DateTime.UtcNow - pin.Seen).TotalDays >= PinDays) return false;
 
         syncPeers.TryGetValue(target.Uid, out var peer);
@@ -41,7 +41,7 @@ public sealed partial class Plugin {
         if(args.Target is not MenuTargetDefault player || player.TargetName is not { Length: > 0 } name ||
            player.TargetHomeWorld.RowId == 0 || config.SyncOwner == 0) return;
         var ident = CharacterIdent(name, player.TargetHomeWorld.RowId);
-        if(ident == MyIdent() || !config.CodePins.TryGetValue(ident, out var pin) ||
+        if(ident == MyIdent() || !mainConfig.CodePins.TryGetValue(ident, out var pin) ||
            !ValidSyncUid(pin.Uid) || pin.Uid == syncUid) return;
         var target = new PairTarget(config.SyncOwner, name, ident, pin.Uid, config.SyncPairs.Any(p => p.Uid == pin.Uid));
         if(!ResolvePair(target, out var direct, out var auto)) return;
@@ -65,13 +65,14 @@ public sealed partial class Plugin {
     }
 
     private record struct PairChoices {
-        public Settings.EmotePolicy? PairEmotes;
+        public Settings.EmotePolicy? PairEmotes, AnimSync;
         public bool? Muted;
         public bool Paused, Hands, Leash, Carry, Kiss, Undress, Dps, Touch;
     }
 
     private PairChoices ReadChoices(SyncPair? pair, AutoPairPref? pref) => new() {
         PairEmotes = pair != null ? pair.PairEmotes : pref?.PairEmotes,
+        AnimSync = pair != null ? pair.AnimSync : pref?.AnimSync,
         Paused = pair?.Paused ?? pref?.Paused ?? false,
         Hands = pair?.HandsOk ?? pref?.HandsOk ?? config.DefHandsOk,
         Leash = pair?.LeashOk ?? pref?.LeashOk ?? config.DefLeashOk,
@@ -95,6 +96,7 @@ public sealed partial class Plugin {
         pair.CarryOk = value.Carry;
         pair.KissOk = value.Kiss;
         pair.PairEmotes = value.PairEmotes;
+        pair.AnimSync = value.AnimSync;
         pair.UndressOk = value.Undress;
         pair.DpsOk = value.Dps;
         pair.TouchOk = value.Touch;
@@ -106,6 +108,7 @@ public sealed partial class Plugin {
         pref.CarryOk = value.Carry;
         pref.KissOk = value.Kiss;
         pref.PairEmotes = value.PairEmotes;
+        pref.AnimSync = value.AnimSync;
         pref.UndressOk = value.Undress;
         pref.DpsOk = value.Dps;
         pref.TouchOk = value.Touch;
@@ -218,6 +221,7 @@ public sealed partial class Plugin {
             Option("Touch", ref draft.Touch);
             ImGui.Separator();
             plugin.PairEmoteOverride(ref draft.PairEmotes, footerWidth);
+            plugin.AnimSyncOverride(target.Uid, ref draft.AnimSync, footerWidth);
             ImGui.Separator();
             if(conflict) ImGui.TextColored(SettingsWindow.Coral, "Settings changed. Revert to load the latest values.");
             ImGui.BeginDisabled(conflict || draft == saved);

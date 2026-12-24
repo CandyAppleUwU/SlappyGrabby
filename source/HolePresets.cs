@@ -145,7 +145,7 @@ public sealed partial class Plugin {
         if(actor == 0 || !SceneMode) return;
         mainConfig.HolePresets ??= new List<HolePreset>();
         var actorName = GposeActorName(actor);
-        var preset = mainConfig.HolePresets.LastOrDefault(p => p.Actor == actorName);
+        var preset = mainConfig.HolePresets.LastOrDefault(p => HolePresetHasActor(p, actorName));
         if(preset != null) HolePresetLoad(preset, false);
     }
 

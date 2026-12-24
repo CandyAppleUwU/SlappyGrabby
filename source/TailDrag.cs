@@ -181,7 +181,7 @@ public sealed partial class Plugin {
     private unsafe float TailDragAlong(nint actor) {
         if(TailZone < 0 || !LooseChain(actor, ZoneDef.All[TailZone], out var pose, out var links, out _) || links.Count < 4) return TailDragAlongElse;
         var line = new List<Vector3>();
-        if(!ChainLine(pose, links, ZoneKind.Tail, line) || line.Count < 5) return TailDragAlongElse;
+        if(!ChainLine(actor, pose, links, ZoneKind.Tail, line) || line.Count < 5) return TailDragAlongElse;
         float toD = 0, total = 0;
         for(var i = 1; i < line.Count; i++) {
             var piece = Vector3.Distance(line[i - 1], line[i]);
@@ -196,6 +196,7 @@ public sealed partial class Plugin {
     private bool TailDragReaches(nint self, int side, nint actor, float along, out Vector3 at) {
         if(!LoosePointWorld(actor, ZoneDef.All[TailZone], along, out at, out var lineLength)) return false;
         HandReaches(self, side, at, out var reach, out var distance);
-        return reach > 0 && distance - lineLength * along * 0.8f <= MathF.Min(reach + 0.06f, reach * (1 + config.LetGoPast / 100f - 0.13f));
+        var takenAgain = reach * (1 + config.LetGoPast / 100f - 0.13f);
+        return reach > 0 && (distance - lineLength * along * 0.8f <= MathF.Min(reach + 0.06f, takenAgain) || distance <= MathF.Min(reach * GrabStretch + 0.06f, takenAgain));
     }
 }

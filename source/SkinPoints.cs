@@ -79,6 +79,7 @@ public sealed partial class Plugin {
     private sealed class SkinCloud {
         public readonly DroolSurface Lip = new(), Tongue = new();
         public readonly List<string> BoneNames = new();
+        public Dictionary<string, int>? Slots;                // (which each is in there: ShotHits.cs, made once)
         public readonly Dictionary<string, (Vector3 At, Quaternion Turn, Vector3 Scale)> Rest = new();   // every skeleton bone
         public readonly List<SkinVertex> Vertices = new();
         public readonly int Read = System.Threading.Interlocked.Increment(ref skinReads);   // (which reading this is - a new one, a new outfit)
@@ -109,6 +110,7 @@ public sealed partial class Plugin {
         public readonly List<HandPoint>[] Hand = { new(), new() };
         public readonly GhostHandMesh[][] GhostHand = { Array.Empty<GhostHandMesh>(), Array.Empty<GhostHandMesh>() };
         public readonly GhostHandMesh[][] GhostElbow = { Array.Empty<GhostHandMesh>(), Array.Empty<GhostHandMesh>() };   // (ElbowHandle.cs)
+        public readonly GhostHandMesh[][] GhostFoot = { Array.Empty<GhostHandMesh>(), Array.Empty<GhostHandMesh>() }, GhostKnee = { Array.Empty<GhostHandMesh>(), Array.Empty<GhostHandMesh>() };   // (LegHandle.cs)
         public bool IncludeGhostHand;
         public string Note = string.Empty;
         public volatile bool Done;
@@ -183,6 +185,33 @@ public sealed partial class Plugin {
     private static bool IsEyesOrMouth(string material) {
         var name = System.IO.Path.GetFileName(material).ToLowerInvariant();
         return name.Contains("_iri") || name.Contains("_etc") || name.Contains("eye") || name.Contains("teeth") || name.Contains("tongue");
+    }
+
+    private const long SkinKeptMs = 120_000;       // (nobody's asked for it this long: every hold, every look of the mouse asks...)
+    private const float SkinKeptWithin = 15f;      // (...and they're gone, or further from the camera than this)
+    private long skinsTidiedAt;
+
+    /// <summary>Skins let go of, of those who've gone or are far off: some MB each. Wanted again, they're read again.</summary>
+    private void TidySkins() {
+        var now = Environment.TickCount64;
+        if(now - skinsTidiedAt is >= 0 and < 5000) return;
+        skinsTidiedAt = now;
+        foreach(var (who, cloud) in skins) {
+            if(!cloud.Done || now - cloud.CheckedAt < SkinKeptMs || ObjectAlive(who) && !FarAway(who, SkinKeptWithin)) continue;
+            if(!skins.TryRemove(new KeyValuePair<nint, SkinCloud>(who, cloud))) continue;
+            // (and what was made from it: they'd keep it)
+            skinUpgrades.Remove(who);
+            armTubeRest.Remove(who);
+            dpsTips.Remove(who);
+            toyNippleRest.Remove(who);
+            ringSkins.Remove(who);
+            hairSets.TryRemove(who, out _);
+            collideSkins.Remove(cloud);
+            if(handBodies.TryGetValue(who, out var hands)) hands.SkinPlaces = null;
+            if(bodies.TryGetValue(who, out var body)) body.SkinPlaces = null;
+        }
+        // (an arm as it was last drawn holds on to its hold, and that to the skin it's on: no use after 3 frames - ComeFromLast)
+        foreach(var (arm, drawn) in drawnArms) if(renderFrame - drawn.Frame > 3) drawnArms.Remove(arm);
     }
 
     internal void ForgetSkins() { skins.Clear(); skinUpgrades.Clear(); tailKnown.Clear(); SkinNote = string.Empty; }
@@ -363,6 +392,7 @@ public sealed partial class Plugin {
         var ghostFound = new[] { new Dictionary<string, List<GhostHandMesh>>(), new Dictionary<string, List<GhostHandMesh>>() };
         // (every piece worn there: what's under another isn't seen - the ghost's hidden behind it as the piece is)
         var elbows = new[] { new List<GhostHandMesh>(), new List<GhostHandMesh>() };
+        List<GhostHandMesh>[] feet = { new(), new() }, knees = { new(), new() };
         var handBones = new Dictionary<string, int>();
         for(var side = 0; side < 2; side++) {
             var sn = side == 0 ? "l" : "r";
@@ -403,14 +433,15 @@ public sealed partial class Plugin {
                 var slot = SlotOf(Path.GetFileName(Known(file)));
                 var handModel = slot is "glv" or "top" or "body";
                 var ghostModel = cloud.IncludeGhostHand && handModel;
+                var legModel = cloud.IncludeGhostHand && (slot is "sho" or "dwn" or "top" or "body");
                 var masked = cloud.Masks.TryGetValue(file, out var mask);
                 MdlReader mdl;
                 try {
                     var bytes = ReadModelBytes(file);
                     if(bytes == null) { report.Add($"{shortName}: not found ({file})"); continue; }
                     mdl = masked
-                        ? MdlReader.Read(bytes, shown: mask, keepTriangles: cloud.Mesh != null ? _ => true : bone => IsDroolBone(bone) || (ghostModel && (handBones.ContainsKey(bone) || ElbowBone(bone))))
-                        : MdlReader.Read(bytes, keepTriangles: ghostModel ? bone => handBones.ContainsKey(bone) || ElbowBone(bone) : null);
+                        ? MdlReader.Read(bytes, shown: mask, keepTriangles: cloud.Mesh != null ? _ => true : bone => IsDroolBone(bone) || (ghostModel && (handBones.ContainsKey(bone) || ElbowBone(bone))) || legModel && LegBone(bone))
+                        : MdlReader.Read(bytes, keepTriangles: ghostModel || legModel ? bone => ghostModel && (handBones.ContainsKey(bone) || ElbowBone(bone)) || legModel && LegBone(bone) : null);
                 } catch(Exception ex) {
                     report.Add($"{shortName}: unreadable ({ex.GetType().Name}: {file})");
                     Log.Warning($"[skin] couldn't read {file}: {ex}");
@@ -438,6 +469,11 @@ public sealed partial class Plugin {
                     if(ghostModel && !mesh.Hidden && mesh.Triangles is { Count: > 0 })
                         for(var side = 0; side < 2; side++)
                             if(CollectGhostElbow(cloud, mesh, side, reshape) is { } band) elbows[side].Add(band);
+                    if(legModel && !mesh.Hidden && mesh.Triangles is { Count: > 0 })
+                        for(var side = 0; side < 2; side++) {
+                            if(CollectGhostLeg(cloud, mesh, side, true, reshape) is { } foot) feet[side].Add(foot);
+                            if(CollectGhostLeg(cloud, mesh, side, false, reshape) is { } knee) knees[side].Add(knee);
+                        }
                     if(mesh.Hidden) continue;   // (none of it drawn - every piece hidden by an attribute, as partial undress does: not on the body now)
                     // each mesh on its own (a model can hold the body and an accessory - a chain, a piercing - side by side)
                     var group = $"{file}#{meshNo}";
@@ -586,6 +622,8 @@ public sealed partial class Plugin {
                     .FirstOrDefault();
                 if(visibleHand.Value != null) cloud.GhostHand[side] = visibleHand.Value.ToArray();
                 if(elbows[side].Sum(mesh => mesh.Indices.Length) <= 27_000) cloud.GhostElbow[side] = elbows[side].ToArray();
+                if(feet[side].Sum(mesh => mesh.Indices.Length) <= 60_000) cloud.GhostFoot[side] = feet[side].ToArray();
+                if(knees[side].Sum(mesh => mesh.Indices.Length) <= 27_000) cloud.GhostKnee[side] = knees[side].ToArray();
 
                 string? bestFile = null;
                 foreach(var (file, list) in handFound[side]) if(bestFile == null || list.Count > handFound[side][bestFile].Count) bestFile = file;
@@ -1549,6 +1587,7 @@ public sealed partial class Plugin {
             // that arm, which its own hand can't hold, and nothing was grabbed. To the other hand's button, and with none
             // pressed, it's there: your other hand can take it. It was gone to both)
             var ownBody = who == pickSelf;
+            var resting = ownBody && !stroking ? LeanArms(who) : 0;
             // (/slappy hand demo: an upright wall through the hips, turned to the camera - only the skin on the camera's side)
             var wallOn = false;
             Vector3 wallAt = default, wallWay = default;
@@ -1557,6 +1596,8 @@ public sealed partial class Plugin {
                 var (model, point) = pickScratch[i];
                 var partKind = point.Kind;
                 if(!ownBody && point.ArmEnd) continue;   // (someone else's hands: PickHands)
+                // (an arm of yours that lies on a table, a wall: that's what's taken hold of there, not the arm - SurfaceHands.cs)
+                if(ownBody && resting != 0 && ArmOrHandSide(point.PartBone) is var rests and >= 0 && (resting >> rests & 1) != 0) continue;
                 if(ownBody && (pickHand >= 0 || stroking) && ArmOrHandSide(point.PartBone) is var limb and >= 0 &&
                     (limb == pickHand || (stroking && limb != strokedArm && !(limb == armAhead && Vector3.Distance(point.Rest, armFrom) < armReach) &&
                      !(limb == armHeld && Vector3.Distance(model, heldFrom) < heldReach)))) continue;
@@ -1830,6 +1871,14 @@ public sealed partial class Plugin {
         around = SkinAround(cloud, vertex);
         read = cloud.Read;
         return vertex >= 0;
+    }
+
+    /// <summary>...<paramref name="own"/>: the place it's at between the points - on with it while the clothes are the same.</summary>
+    private bool SkinPointStill(nint actor, ref int read, ref int vertex, ref int[] around, KeptAnchor anchor, ref OwnPoint? own) {
+        var was = read;
+        var still = SkinPointStill(actor, ref read, ref vertex, ref around, anchor);
+        if(read != was) own = skins.TryGetValue(actor, out var cloud) ? own?.In(cloud) : null;
+        return still;
     }
 
     /// <summary>A nail material (long nails, claws): on the finger, but not its skin.</summary>
