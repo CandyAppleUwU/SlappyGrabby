@@ -70,6 +70,10 @@
 		</Reference>
 	</ItemGroup>
 	<ItemGroup>
+		<ProjectReference Include="..\Ape\Ape\Ape.csproj"/>
+		<ProjectReference Include="..\Ape\Ape.Game\Ape.Game.csproj"/>
+	</ItemGroup>
+	<ItemGroup>
 		<EmbeddedResource Include="Sounds\*.wav" LogicalName="GrabbySlappy.Sounds.%(Filename).wav"/>
 		<EmbeddedResource Include="Sounds\*.ogg" Exclude="Sounds\heart*.ogg" LogicalName="GrabbySlappy.Sounds.%(Filename).ogg"/>
 		<EmbeddedResource Include="Sounds\dps_*.txt" LogicalName="GrabbySlappy.Sounds.%(Filename).txt"/>
