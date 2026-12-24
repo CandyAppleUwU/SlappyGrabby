@@ -97,7 +97,21 @@ public sealed partial class Plugin {
     internal void GposeEditActor(nint actor) {
         if(actor == 0) { gposeEditing = 0; return; }   // (every actor picked has its own - the one you pose as too)
         gposeEditing = actor;
-        if(!gposeSettings.ContainsKey(actor)) { gposeSettings[actor] = CopyOfMySettings(); RebuildStyle(actor); }
+        if(!gposeSettings.ContainsKey(actor)) {
+            gposeSettings[actor] = CopyOfMySettings();
+            RebuildStyle(actor);
+            LoadGposeActorPresets(actor);
+        }
+    }
+
+    private void ClearGposePresetState(nint actor) {
+        dpsActivePresets.Remove(actor);
+        holeActivePresets.Remove(actor);
+    }
+
+    private void LoadGposeActorPresets(nint actor) {
+        DpsPresetAutoLoad(actor);
+        HolePresetAutoLoad(actor);
     }
 
     /// <summary>/slappy test gpose: whose DPS settings are whose, said in chat - each actor, the one being edited, a few
@@ -131,7 +145,7 @@ public sealed partial class Plugin {
             // (an actor of your own out here keeps its own settings while it's there - Actors.cs; GPose's go with GPose)
             // (...an actor of yours keeps its own through GPose and out again - the rest are forgotten)
             if(!gposeSettings.IsEmpty)
-                foreach(var gone in gposeSettings.Keys.Where(a => !IsActor(a) || !ObjectAlive(a)).ToList()) { gposeSettings.TryRemove(gone, out _); gposeStyles.TryRemove(gone, out _); }
+                foreach(var gone in gposeSettings.Keys.Where(a => !IsActor(a) || !ObjectAlive(a)).ToList()) { gposeSettings.TryRemove(gone, out _); gposeStyles.TryRemove(gone, out _); ClearGposePresetState(gone); }
             if(!gposeStyles.IsEmpty)
                 foreach(var gone in gposeStyles.Keys.Where(a => !gposeSettings.ContainsKey(a)).ToList()) gposeStyles.TryRemove(gone, out _);
             if(gposeEditing != 0 && !IsActor(gposeEditing)) gposeEditing = 0;
@@ -144,7 +158,7 @@ public sealed partial class Plugin {
         if(!gposeProfilesWas) { gposeMineBefore = GposeMineSnapshot(); CleanUpCum(); gposeFilled.Clear(); fillDrips.Clear(); }   // (into GPose: yours kept as they are - and the fluid lying about gone: its stand-ins showed up there as nameless actors)
         gposeProfilesWas = true;
         if(!gposeSettings.IsEmpty)
-            foreach(var gone in gposeSettings.Keys.Where(a => !ObjectAlive(a)).ToList()) { gposeSettings.TryRemove(gone, out _); gposeStyles.TryRemove(gone, out _); if(gposeEditing == gone) gposeEditing = 0; }
+            foreach(var gone in gposeSettings.Keys.Where(a => !ObjectAlive(a)).ToList()) { gposeSettings.TryRemove(gone, out _); gposeStyles.TryRemove(gone, out _); ClearGposePresetState(gone); if(gposeEditing == gone) gposeEditing = 0; }
         if(gposeEditing != 0 && !ObjectAlive(gposeEditing)) gposeEditing = 0;
         GposePairsFind();
     }
@@ -263,11 +277,14 @@ public sealed partial class Plugin {
         if(theirs) ImGui.PopStyleColor(2);
         if(open) {
             if(ImGui.Selectable("You", gposeEditing == 0)) gposeEditing = 0;
-            foreach(var (address, name) in actors)
-                if(ImGui.Selectable($"{name}{(gposeSettings.ContainsKey(address) ? " *" : "")}##gposeactor{address}", gposeEditing == address)) {
-                    gposeEditing = address;
-                    if(!gposeSettings.ContainsKey(address)) { gposeSettings[address] = CopyOfMySettings(); RebuildStyle(address); }
+            foreach(var (address, name) in actors) {
+                var dps = DpsActivePresetName(address);
+                var holes = HoleActivePresetName(address);
+                var label = $"{name}{(gposeSettings.ContainsKey(address) ? " *" : "")}  [DPS: {(dps.Length > 0 ? dps : "none")}; Holes: {(holes.Length > 0 ? holes : "none")}]##gposeactor{address}";
+                if(ImGui.Selectable(label, gposeEditing == address)) {
+                    GposeEditActor(address);
                 }
+            }
             ImGui.EndCombo();
         }
         if(ImGui.IsItemHovered()) PluginTip.Text(Client.IsGPosing ? "GPose only: yours and each actor's DPS settings - changes here are put back when GPose ends.\nSave them with the preset bar while they're picked."

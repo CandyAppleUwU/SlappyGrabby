@@ -11,6 +11,9 @@ namespace GrabbySlappy;
 /// <summary>A saved DPS setup: its settings (as text) and, made in GPose, who gives into whose spot there (by name).</summary>
 public sealed class DpsPreset {
     public string Name = string.Empty;
+    // Actor is kept for configurations written by the previous version.
+    public string Actor = string.Empty;
+    public List<string> Actors = new();
     public string Settings = "{}";
     public List<DpsPresetPair> Pairs = new();
 }
@@ -53,6 +56,39 @@ public sealed partial class Plugin {
     private int dpsPresetDelete = -1;
     private bool dpsPresetDeleteAsk;
 
+    private readonly Dictionary<nint, string> dpsActivePresets = new();
+
+    private string DpsPresetActor() => gposeEditing != 0 && SceneMode ? GposeActorName(gposeEditing) : string.Empty;
+
+    private static bool DpsPresetHasActor(DpsPreset preset, string actor) => actor.Length == 0 ? preset.Actor.Length == 0 : preset.Actor == actor || preset.Actors.Contains(actor);
+
+    private void AssociateDpsPreset(DpsPreset preset) {
+        var actor = DpsPresetActor();
+        if(actor.Length > 0 && !DpsPresetHasActor(preset, actor)) preset.Actors.Add(actor);
+    }
+
+    private static string DpsPresetActors(DpsPreset preset) {
+        var actors = preset.Actors.ToList();
+        if(preset.Actor.Length > 0 && !actors.Contains(preset.Actor)) actors.Insert(0, preset.Actor);
+        return string.Join(", ", actors);
+    }
+
+    internal string DpsActivePresetName(nint actor) => dpsActivePresets.TryGetValue(actor, out var name) ? name : string.Empty;
+
+    private void DpsPresetPickedSync(List<DpsPreset> presets) {
+        var actor = gposeEditing != 0 && SceneMode ? gposeEditing : 0;
+        var active = DpsActivePresetName(actor);
+        dpsPresetPicked = active.Length == 0 ? -1 : presets.FindIndex(p => p.Name == active && DpsPresetHasActor(p, DpsPresetActor()));
+    }
+
+    private void DpsPresetAutoLoad(nint actor) {
+        if(actor == 0 || !SceneMode) return;
+        mainConfig.DpsPresets ??= new List<DpsPreset>();
+        var actorName = GposeActorName(actor);
+        var preset = mainConfig.DpsPresets.LastOrDefault(p => DpsPresetHasActor(p, actorName));
+        if(preset != null) DpsPresetLoad(preset, false);
+    }
+
     private string DpsPresetSave() {
         var values = new Dictionary<string, object?>();
         foreach(var name in DpsPresetFields)
@@ -62,7 +98,8 @@ public sealed partial class Plugin {
         return JsonSerializer.Serialize(values, DpsPresetJson);
     }
 
-    private void DpsPresetLoad(DpsPreset preset) {
+    private void DpsPresetLoad(DpsPreset preset, bool announce = true) {
+        AssociateDpsPreset(preset);
         var target = EditingSettings;   // (GPose: the actor picked's own - else yours)
         try {
             using var doc = JsonDocument.Parse(preset.Settings);
@@ -97,7 +134,8 @@ public sealed partial class Plugin {
             if(missing > 0) Say($"[Slappy & Grabby] preset \"{preset.Name}\": {missing} of its pairs aren't here (by name).");
         }
         Save();
-        Say($"[Slappy & Grabby] DPS preset \"{preset.Name}\" loaded.");
+        dpsActivePresets[gposeEditing != 0 && SceneMode ? gposeEditing : 0] = preset.Name;
+        if(announce) Say($"[Slappy & Grabby] DPS preset \"{preset.Name}\" loaded.");
     }
 
     /// <summary>(The DPS window, above its dropdowns) pick a preset to load it, save the settings as one, delete one.</summary>
@@ -105,6 +143,7 @@ public sealed partial class Plugin {
         // (yours - kept in your settings even while a GPose actor's are being edited)
         mainConfig.DpsPresets ??= new List<DpsPreset>();
         var presets = mainConfig.DpsPresets;
+        DpsPresetPickedSync(presets);
         if(dpsPresetPicked >= presets.Count) dpsPresetPicked = -1;
         var changed = false;
         ImGui.SetNextItemWidth(width * scale);
@@ -113,7 +152,8 @@ public sealed partial class Plugin {
             for(var i = 0; i < presets.Count; i++) {
                 ImGui.PushID(i);
                 var deleteWidth = ImGui.CalcTextSize("Delete").X + ImGui.GetStyle().FramePadding.X * 2;
-                if(ImGui.Selectable(presets[i].Name, i == dpsPresetPicked, ImGuiSelectableFlags.None, new Vector2(ImGui.GetContentRegionAvail().X - deleteWidth - ImGui.GetStyle().ItemSpacing.X, 0))) {
+                 var actors = DpsPresetActors(presets[i]);
+                 if(ImGui.Selectable($"{presets[i].Name}{(actors.Length > 0 ? $" ({actors})" : string.Empty)}", i == dpsPresetPicked, ImGuiSelectableFlags.None, new Vector2(ImGui.GetContentRegionAvail().X - deleteWidth - ImGui.GetStyle().ItemSpacing.X, 0))) {
                     dpsPresetPicked = i;
                     dpsPresetName = presets[i].Name;
                     DpsPresetLoad(presets[i]);
@@ -138,6 +178,9 @@ public sealed partial class Plugin {
             if(name.Length == 0) ImGui.BeginDisabled();
             if((ImGui.Button(existing >= 0 ? "Save over it" : "Save") || enter) && name.Length > 0) {
                 var preset = new DpsPreset { Name = name, Settings = DpsPresetSave() };
+                if(existing >= 0) preset.Actors.AddRange(presets[existing].Actors);
+                if(existing >= 0) preset.Actor = presets[existing].Actor;
+                AssociateDpsPreset(preset);
                 if(Client.IsGPosing) {
                     var actors = DpsPoseActors();
                     string NameHere(nint who) { foreach(var (address, actorName) in actors) if(address == who) return actorName; return NameOf(who); }
@@ -146,6 +189,7 @@ public sealed partial class Plugin {
                 }
                 if(existing >= 0) presets[existing] = preset; else presets.Add(preset);
                 dpsPresetPicked = existing >= 0 ? existing : presets.Count - 1;
+                dpsActivePresets[gposeEditing != 0 && SceneMode ? gposeEditing : 0] = preset.Name;
                 Save();
                 Say($"[Slappy & Grabby] DPS preset \"{name}\" saved.");
                 ImGui.CloseCurrentPopup();
@@ -168,6 +212,7 @@ public sealed partial class Plugin {
                     if(dpsPresetPicked == dpsPresetDelete) dpsPresetPicked = -1;
                     else if(dpsPresetPicked > dpsPresetDelete) dpsPresetPicked--;
                     dpsPresetDelete = -1;
+                    dpsActivePresets.Remove(gposeEditing != 0 && SceneMode ? gposeEditing : 0);
                     Save();
                     Say($"[Slappy & Grabby] DPS preset \"{gone}\" deleted.");
                     ImGui.CloseCurrentPopup();
