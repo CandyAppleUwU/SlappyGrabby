@@ -33,6 +33,39 @@ public sealed partial class Plugin {
     private const float ShaftRingsEnd = 1.24f;   // (past the tip, as far as a stroke's top and the line round it reach)
     private const float ShaftRingAround = 0.08f; // (which way it runs: from the ring that much before to that much after)
 
+    /// <summary>A ring's middle as the circle through its points has it (and that circle's thickness), not their average:
+    /// where the points bunch up - a seam, a ridge, a denser side - the average leans that way and the fingers float off
+    /// the far side. False (keep the average) if they don't make a circle.</summary>
+    private static bool CircleMiddle((int Point, float T)[] sorted, int from, Vector3[] at, float t, float band, Vector3 centre,
+        Vector3 axis, Vector3 across, float radius, out Vector3 middle, out float round) {
+        middle = centre; round = radius;
+        var up = Vector3.Cross(axis, across);
+        // (a circle u^2 + v^2 = A u + B v + C through them, least squares, each point counted as for the average)
+        double uu = 0, uv = 0, vv = 0, u1 = 0, v1 = 0, w1 = 0, ru = 0, rv = 0, r1 = 0;
+        for(var k = from; k < sorted.Length && sorted[k].T < t + band; k++) {
+            var near = 1 - MathF.Abs(sorted[k].T - t) / band;
+            if(near <= 0) continue;
+            double w = near * near;
+            var off = at[sorted[k].Point] - centre;
+            double u = Vector3.Dot(off, across), v = Vector3.Dot(off, up), r = u * u + v * v;
+            uu += w * u * u; uv += w * u * v; vv += w * v * v; u1 += w * u; v1 += w * v; w1 += w;
+            ru += w * r * u; rv += w * r * v; r1 += w * r;
+        }
+        var det = uu * (vv * w1 - v1 * v1) - uv * (uv * w1 - v1 * u1) + u1 * (uv * v1 - vv * u1);
+        if(!(Math.Abs(det) > 1e-30)) return false;
+        var a = (ru * (vv * w1 - v1 * v1) - uv * (rv * w1 - v1 * r1) + u1 * (rv * v1 - vv * r1)) / det;
+        var b = (uu * (rv * w1 - v1 * r1) - ru * (uv * w1 - v1 * u1) + u1 * (uv * r1 - rv * u1)) / det;
+        var c = (uu * (vv * r1 - v1 * rv) - uv * (uv * r1 - rv * u1) + ru * (uv * v1 - vv * u1)) / det;
+        var (cu, cv) = (a / 2, b / 2);
+        var fit = c + cu * cu + cv * cv;
+        // (no circle, or one off past half its thickness: a few stray points, not a shaft's cross-section)
+        if(!(fit > 0) || cu * cu + cv * cv > 0.25 * radius * radius) return false;
+        round = (float)Math.Sqrt(fit);
+        if(!(round > 0.002f) || round > radius * 2) return false;
+        middle = centre + across * (float)cu + up * (float)cv;
+        return true;
+    }
+
     private ShaftRings ShaftRingsOf(SkinCloud cloud, int chain) {
         var all = shaftRings.GetValue(cloud, c => new ShaftRings[c.ChainLength.Length]);
         return all[chain] ??= MakeShaftRings(cloud, chain);
@@ -98,10 +131,13 @@ public sealed partial class Plugin {
                 for(var b = rest.From[i]; b < rest.From[i + 1]; b++) hangs[rest.Bones[b]] = hangs.GetValueOrDefault(rest.Bones[b]) + rest.Weights[b] * w;
             }
             if(total <= 0 || sum / total <= 0.002f) continue;
+            var across = SafeNormal(Vector3.Cross(axis, MathF.Abs(axis.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX), Vector3.UnitX);
+            var radius = sum / total;
+            if(CircleMiddle(sorted, First(t - band), rest.Rest, t, band, centre, axis, across, radius, out var middle, out var round)) (centre, radius) = (middle, round);
             rings.Centre[s] = centre;
             rings.Axis[s] = axis;
-            rings.Across[s] = SafeNormal(Vector3.Cross(axis, MathF.Abs(axis.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX), Vector3.UnitX);
-            rings.Radius[s] = sum / total;
+            rings.Across[s] = across;
+            rings.Radius[s] = radius;
             // (the bones that carry most of it: four will do)
             var hung = 0f;
             foreach(var (bone, weight) in hangs) hung += weight;
@@ -260,4 +296,75 @@ public sealed partial class Plugin {
 
     /// <summary>Too thick for the hand to close round: the thumb isn't closed onto it.</summary>
     private bool ShaftHug(HandHold hold) => shaftHands.TryGetValue(hold, out var s) && s.Hug;
+
+    // ---------------------------------------------------------------- the palm on it
+
+    /// <summary>Your palm's own skin at rest, off the palm's middle: how far out of it (its facing), toward the fingers,
+    /// and across it.</summary>
+    private sealed class PalmSkin {
+        public float[] Out = Array.Empty<float>(), Along = Array.Empty<float>(), Across = Array.Empty<float>();
+    }
+
+    private readonly ConditionalWeakTable<SkinCloud, PalmSkin?[]> palmSkins = new();
+    private const float PalmSkinOwn = 0.95f;   // (how much of a point's weight on the palm bone, for it to count as the palm's)
+
+    private PalmSkin MakePalmSkin(SkinCloud cloud, int side) {
+        var palm = new PalmSkin();
+        var s = SideName[side];
+        if(!cloud.Rest.TryGetValue($"j_te_{s}", out var wrist) || !cloud.Rest.TryGetValue($"j_naka_a_{s}", out var middle) ||
+           !cloud.Rest.TryGetValue($"j_hito_a_{s}", out var index) || !cloud.Rest.TryGetValue($"j_ko_a_{s}", out var little)) return palm;
+        // (the palm's middle and facing as PalmNormal has them)
+        var centre = Vector3.Lerp(wrist.At, middle.At, 0.6f);
+        var normal = SafeNormal(Vector3.Cross(middle.At - wrist.At, index.At - little.At) * (side == 0 ? 1 : -1), Vector3.UnitZ);
+        if(config.FlipPalm) normal = -normal;
+        var reach = middle.At - wrist.At;
+        var fingers = SafeNormal(reach - normal * Vector3.Dot(reach, normal), Vector3.UnitY);
+        var across = Vector3.Cross(normal, fingers);
+        var top = $"j_te_{s}";
+        var (outs, alongs, acrosses) = (new List<float>(), new List<float>(), new List<float>());
+        foreach(var hp in cloud.Hand[side]) {
+            if(hp.Top != top) continue;
+            // (only skin that moves with the palm alone: the thumb's ball hangs partly on the thumb, closed round the shaft
+            // with it - taken as rigid, it held the palm 6 mm off)
+            var onPalm = 0f;
+            for(var k = 0; k < hp.Bones.Length; k++) if(hp.Bones[k] == top) onPalm += hp.Weights[k];
+            if(onPalm < PalmSkinOwn) continue;
+            var off = hp.Rest - centre;
+            var up = Vector3.Dot(off, normal);
+            if(up <= 0) continue;   // (the back of the hand never meets it)
+            outs.Add(up);
+            alongs.Add(Vector3.Dot(off, fingers));
+            acrosses.Add(Vector3.Dot(off, across));
+        }
+        (palm.Out, palm.Along, palm.Across) = (outs.ToArray(), alongs.ToArray(), acrosses.ToArray());
+        return palm;
+    }
+
+    /// <summary>How far the palm's middle sits off the shaft's surface (tubeRadius, tubeSqueeze) for its own skin to lie
+    /// on it - the skin that meets it first pressed in as far as the fingers are. The palm faces back along `radial`, the
+    /// shaft runs `axis` (slanted across the palm with the fingers' slant), `along` nearer the fingers than the palm's
+    /// middle. Your model space, your hand grown by `grow`; `fallback` if your hand's skin isn't read.</summary>
+    private float PalmOnShaft(nint self, int side, Vector3 radial, Vector3 fingerWay, Vector3 axis, float along, float grow, float fallback) {
+        if(!(grow > 0) || !skins.TryGetValue(self, out var cloud) || !cloud.Done) return fallback;
+        var palm = palmSkins.GetValue(cloud, _ => new PalmSkin?[2])[side] ??= MakePalmSkin(cloud, side);
+        var reach = (tubeRadius - tubeSqueeze) / grow;
+        if(palm.Out.Length < 5 || !(reach > 0)) return fallback;
+        // (the shaft's way in the palm's own plane: across it, leaning toward the fingers by the slant)
+        var face = -radial;
+        var fingers = SafeNormal(fingerWay - face * Vector3.Dot(fingerWay, face), Vector3.UnitY);
+        var (wf, ws) = (Vector3.Dot(axis, fingers), Vector3.Dot(axis, Vector3.Cross(face, fingers)));
+        var wl = MathF.Sqrt(wf * wf + ws * ws);
+        if(wl < 1e-4f) return fallback;
+        (wf, ws) = (wf / wl, ws / wl);
+        var at = along / grow;
+        // (each point meets the shaft with the palm's middle its own height plus the shaft's reach out, less how far it's
+        // off the shaft's line in the palm's plane; the one wanting the middle furthest out is where they meet)
+        var most = float.NegativeInfinity;
+        for(var i = 0; i < palm.Out.Length; i++) {
+            var off = (palm.Along[i] - at) * ws - palm.Across[i] * wf;
+            if(MathF.Abs(off) >= reach) continue;
+            most = MathF.Max(most, palm.Out[i] + MathF.Sqrt(reach * reach - off * off));
+        }
+        return float.IsFinite(most) ? most * grow - tubeRadius : fallback;
+    }
 }

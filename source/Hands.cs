@@ -3224,9 +3224,11 @@ public sealed partial class Plugin {
                     radial = armRadial;
                     fingerWay = armFingers;
                 }
-                palmTarget = gripPoint + radial * (tubeRadius + 0.01f * scaleBy + config.PenisHandDistance / MathF.Max(rootScale.Y, 0.01f));
-                // (the shaft across the fingers' base, not the palm's middle: there the fingers reach right round it)
-                if(armGrip) palmTarget -= fingerWay * GripAlongPalm(body, pose, side, 2f * tubeRadius);
+                // (the shaft across the fingers' base, not the palm's middle: there the fingers reach right round it; the palm on
+                // it by its own skin - PalmOnShaft)
+                var shaftAlong = armGrip ? GripAlongPalm(body, pose, side, 2f * tubeRadius) : 0f;
+                palmTarget = gripPoint + radial * (tubeRadius + PalmOnShaft(actor, side, radial, fingerWay, z, shaftAlong, handGrow, 0.01f * scaleBy) +
+                    config.PenisHandDistance / MathF.Max(rootScale.Y, 0.01f)) - fingerWay * shaftAlong;
                 // the palm faces the shaft's middle (flat against it), the fingers carry on round it
                 palmFace = -radial;
                 surface = gripPoint;
@@ -3489,8 +3491,9 @@ public sealed partial class Plugin {
                             fingerWay = armFingers;
                         }
                         // (the penis has its own hand distance - 0: the palm right on it - not the general one)
-                        palmTarget = tubeAt + radial * (tubeRadius + palmDepth + config.PenisHandDistance * unit);
-                        if(armGrip) palmTarget -= fingerWay * GripAlongPalm(body, pose, side, 2f * tubeRadius);
+                        var shaftAlong = armGrip ? GripAlongPalm(body, pose, side, 2f * tubeRadius) : 0f;
+                        palmTarget = tubeAt + radial * (tubeRadius + PalmOnShaft(actor, side, radial, fingerWay, tubeDir, shaftAlong, handGrow, palmDepth) +
+                            config.PenisHandDistance * unit) - fingerWay * shaftAlong;
                         palmFace = -radial;
                         fingerThickness = FingerThickness * handGrow;
                         surface = tubeAt + radial * tubeRadius;
@@ -3520,8 +3523,9 @@ public sealed partial class Plugin {
                             var radialNow = -palmFace;
                             radialNow = SafeNormal(radialNow - tubeDir * Vector3.Dot(radialNow, tubeDir), radialNow);
                             palmFace = -radialNow;
-                            palmTarget = tubeAt + radialNow * (tubeRadius + palmDepth + config.PenisHandDistance * unit);
-                            if(shaftArmGrip) palmTarget -= fingerWay * GripAlongPalm(body, pose, side, 2f * tubeRadius);
+                            var shaftAlong = shaftArmGrip ? GripAlongPalm(body, pose, side, 2f * tubeRadius) : 0f;
+                            palmTarget = tubeAt + radialNow * (tubeRadius + PalmOnShaft(actor, side, radialNow, fingerWay, tubeDir, shaftAlong, handGrow, palmDepth) +
+                                config.PenisHandDistance * unit) - fingerWay * shaftAlong;
                             fingerThickness = FingerThickness * handGrow;
                             surface = tubeAt + radialNow * tubeRadius;
                             onSkin = true;
