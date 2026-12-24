@@ -634,25 +634,27 @@ public sealed partial class Plugin {
             if(ImGui.CollapsingHeader("Leash skins (the metal's look)")) changed |= SkinTuner(config);
             if(ImGui.CollapsingHeader("Leash types (where they go)")) {
                 void Slider(string label, ref float value, float min, float max, string format = "%.3f m") { ImGui.SetNextItemWidth(Width); changed |= ImGui.SliderFloat(label, ref value, min, max, format); }
-                ImGui.TextDisabled("Plug");
-                Slider("Back from the hip joints##plug", ref config.LeashPlugBack, -0.05f, 0.2f);
-                Slider("Down##plug", ref config.LeashPlugDown, -0.1f, 0.15f);
-                Slider("Tipped up##plug", ref config.LeashPlugTilt, -1f, 2f, "%.2f");
-                ImGui.TextDisabled("Nipple chain");
-                Slider("Out from the tip##nip", ref config.LeashNippleOut, -0.03f, 0.1f);
-                Slider("Down##nip", ref config.LeashNippleDown, -0.05f, 0.05f);
-                Slider("Out of the skin (a picked spot)##nip", ref config.LeashNippleSkinOut, -0.02f, 0.05f, "%.3f");
-                ImGui.TextDisabled("Handcuffs (from the hips)");
-                Slider("Behind: back##cuff", ref config.LeashCuffBackOut, 0f, 0.35f);
-                Slider("Behind: up##cuff", ref config.LeashCuffBackUp, -0.2f, 0.3f);
-                Slider("In front: out##cuff", ref config.LeashCuffFrontOut, 0f, 0.45f);
-                Slider("In front: up##cuff", ref config.LeashCuffFrontUp, -0.2f, 0.4f);
-                ImGui.TextDisabled("Penis ring");
-                Slider("Along the shaft##ring", ref config.LeashRingAlong, 0f, 1f, "%.2f");
-                Slider("Ring size##ring", ref config.LeashRingSize, 0.3f, 3f, "%.2fx");
-                ImGui.TextDisabled("Clipped to the crotch (chastity)");
-                Slider("Out in front##crotch", ref config.LeashCrotchOut, -0.05f, 0.12f);
-                Slider("Down##crotch", ref config.LeashCrotchDown, -0.08f, 0.08f);
+                if(config.ShowNsfwOptions) {
+                    ImGui.TextDisabled("Plug");
+                    Slider("Back from the hip joints##plug", ref config.LeashPlugBack, -0.05f, 0.2f);
+                    Slider("Down##plug", ref config.LeashPlugDown, -0.1f, 0.15f);
+                    Slider("Tipped up##plug", ref config.LeashPlugTilt, -1f, 2f, "%.2f");
+                    ImGui.TextDisabled("Nipple chain");
+                    Slider("Out from the tip##nip", ref config.LeashNippleOut, -0.03f, 0.1f);
+                    Slider("Down##nip", ref config.LeashNippleDown, -0.05f, 0.05f);
+                    Slider("Out of the skin (a picked spot)##nip", ref config.LeashNippleSkinOut, -0.02f, 0.05f, "%.3f");
+                    ImGui.TextDisabled("Handcuffs (from the hips)");
+                    Slider("Behind: back##cuff", ref config.LeashCuffBackOut, 0f, 0.35f);
+                    Slider("Behind: up##cuff", ref config.LeashCuffBackUp, -0.2f, 0.3f);
+                    Slider("In front: out##cuff", ref config.LeashCuffFrontOut, 0f, 0.45f);
+                    Slider("In front: up##cuff", ref config.LeashCuffFrontUp, -0.2f, 0.4f);
+                    ImGui.TextDisabled("Penis ring");
+                    Slider("Along the shaft##ring", ref config.LeashRingAlong, 0f, 1f, "%.2f");
+                    Slider("Ring size##ring", ref config.LeashRingSize, 0.3f, 3f, "%.2fx");
+                    ImGui.TextDisabled("Clipped to the crotch (chastity)");
+                    Slider("Out in front##crotch", ref config.LeashCrotchOut, -0.05f, 0.12f);
+                    Slider("Down##crotch", ref config.LeashCrotchDown, -0.08f, 0.08f);
+                }
                 ImGui.TextDisabled("On a minion");
                 Slider("Out of its skin##minion", ref config.LeashMinionOut, -0.02f, 0.05f, "%.3f");
                 changed |= UiToggle("Kneel down to clip it on (when it's low)##minion", ref config.LeashKneel);

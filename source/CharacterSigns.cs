@@ -56,7 +56,7 @@ public sealed partial class Plugin {
         Gesture.Money => Dalamud.Interface.FontAwesomeIcon.MoneyBillWave, Gesture.Gasp => Dalamud.Interface.FontAwesomeIcon.Surprise,
         Gesture.CheekHook => Dalamud.Interface.FontAwesomeIcon.GrinTongue, _ => Dalamud.Interface.FontAwesomeIcon.HandPaper
     };
-    private bool SignShown(Gesture kind) => !DevOnlySign(kind) || IsDev();
+    private bool SignShown(Gesture kind) => (!DevOnlySign(kind) || IsDev()) && (config.ShowNsfwOptions || !SuggestiveSign(kind));
     private static bool SuggestiveSign(Gesture kind) => kind is >= Gesture.InAndOut and <= Gesture.LipV;
     private static bool SignAllowed(nint actor, Gesture kind) {
         if(!SuggestiveSign(kind)) return true;

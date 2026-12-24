@@ -26,23 +26,26 @@ public sealed partial class Plugin {
         private sealed record Option(Page Page, string Group, string Id, string Title, string Description, string Keywords,
             Func<Settings, float>? Read = null, Action<Settings, float>? Write = null, Control Kind = Control.Toggle,
             float Min = 0, float Max = 1, string Format = "", string Tip = "", string Warning = "",
-            Func<Settings, string?>? Requires = null, int Detail = -1, int Key = 0, Tint? Colour = null) {
+            Func<Settings, string?>? Requires = null, int Detail = -1, int Key = 0, Tint? Colour = null, bool Nsfw = false) {
             internal readonly string Index = $"{Page} {Group} {Title} {Description} {Keywords} {Tip} {Warning}";
             internal readonly string Heading = $"{Page}  /  {Group}";
+            internal bool IsNsfw => Nsfw || IsNsfwPage(Page);
         }
+
+        private static bool IsNsfwPage(Page page) => page is Page.Undress or Page.DPS or Page.Toys;
 
         private delegate ref bool Flag(Settings settings);
         private delegate ref System.Numerics.Vector3 Tint(Settings settings);
         private delegate ref int Shortcut(Settings settings);
 
-        private static Option Binding(int key, string group, string id, string label, string description, Shortcut field) =>
+        private static Option Binding(int key, string group, string id, string label, string description, Shortcut field, bool nsfw = false) =>
             new(Page.Keybinds,group,id,label,description,"keyboard hotkey shortcut mouse",
-                c=>field(c),(c,v)=>field(c)=(int)v,Control.Binding,Key:key);
+                c=>field(c),(c,v)=>field(c)=(int)v,Control.Binding,Key:key,Nsfw:nsfw);
 
         private static Option Toggle(Page page, string group, string id, string label, string description, string tags, Flag field,
-            string tip = "", string warning = "", Func<Settings, string?>? requires = null) =>
+            string tip = "", string warning = "", Func<Settings, string?>? requires = null, bool nsfw = false) =>
             new(page, group, id, label, description, tags, c => field(c) ? 1 : 0, (c,v) => field(c) = v != 0,
-                Control.Toggle, Tip: tip, Warning: warning, Requires: requires);
+                Control.Toggle, Tip: tip, Warning: warning, Requires: requires, Nsfw: nsfw);
 
         private static Option PreviewColour(string id, string label, string description, Tint field) =>
             new(Page.Grab, "Preview", id, label, description, "hand preview ghost color hue red blue", Kind: Control.Colour,
@@ -53,13 +56,13 @@ public sealed partial class Plugin {
                 c => (c.StatusNoteWays & way) != 0 ? 1 : 0,
                 (c,v) => c.StatusNoteWays = v != 0 ? c.StatusNoteWays | way : c.StatusNoteWays & ~way);
 
-        private static Option Permission(string id, string label, string description, Flag allow, Flag? deny = null) =>
+        private static Option Permission(string id, string label, string description, Flag allow, Flag? deny = null, bool nsfw = false) =>
             new(Page.Consent, "Default permissions", id, label, description, "sync pair auto accept allow ask deny block",
                 c => allow(c) ? 0 : deny == null || deny(c) ? 2 : 1,
                 (c,v) => { allow(c) = v == 0; if(deny != null) deny(c) = v == 2; },
                 deny == null ? Control.Touch : Control.Permission,
                 Tip: deny == null ? "Touch has no request prompt. Hand holding is controlled separately." :
-                "Allow skips the prompt. Ask shows a request. Deny declines requests automatically. Existing pair permissions still apply.");
+                "Allow skips the prompt. Ask shows a request. Deny declines requests automatically. Existing pair permissions still apply.", Nsfw:nsfw);
 
         private static Option Detail(int id, string name, string tags, string warning = "") =>
             new(Page.DPS, "Interaction settings", "dps." + id, name, "",
@@ -94,7 +97,8 @@ public sealed partial class Plugin {
             Toggle(Page.General, "Plugin", "InGpose", "Allow in GPose", "Grab and slap while using Group Pose.", "camera photo", c => ref c.InGpose),
             Toggle(Page.General, "Plugin", "InDuty", "Allow in duties", "Grab and slap outside combat.", "dungeon instance", c => ref c.InDuty,
                 "Following by hand or leash is unavailable in duties and PvP."),
-            Toggle(Page.General, "Features", "DpsOn", "Dynamic penetration system (18+)", "Enable DPS interactions and display them for pairs.", "dps", c => ref c.DpsOn),
+            Toggle(Page.General, "Plugin", "ShowNsfwOptions", "Show NSFW options (18+)", "Show adult-only settings, including DPS, undressing, toys, carry poses and NSFW statistics. Hiding them does not stop existing interactions.", "adult explicit", c => ref c.ShowNsfwOptions),
+            Toggle(Page.General, "Features", "DpsOn", "Dynamic penetration system (18+)", "Enable DPS interactions and display them for pairs.", "dps", c => ref c.DpsOn, nsfw:true),
             Toggle(Page.Interface, "Game interface", "ServerInfoBar", "Server info bar", "Show nearby pairs in the game’s server bar.", "dtr online count sync", c => ref c.ServerInfoBar,
                 "Click the entry to open or close the main window."),
             Toggle(Page.Interface, "First person", "PovHead", "Hide head in first person", "Hide your own head, hair and hat locally.", "pov+ camera", c => ref c.PovHead,
@@ -129,16 +133,16 @@ public sealed partial class Plugin {
             Toggle(Page.Keybinds,"Body","LipKissToggle","Toggle lip kiss","Press again to stop instead of holding the key.","",c=>ref c.LipKissToggle),
             Binding(16,"Body","HugKey","Hug","Hug your target.",c=>ref c.HugKey),
             Binding(9,"Body","CrouchKey","Crouch","Use with the scroll wheel.",c=>ref c.CrouchKey),
-            Binding(7,"Body","UndressKey","Undress","Use while grabbing clothing.",c=>ref c.UndressKey),
+            Binding(7,"Body","UndressKey","Undress","Use while grabbing clothing.",c=>ref c.UndressKey,nsfw:true),
             Binding(5,"Together","HoldHandsKey","Hold hands","Hold with your target or a nearby allowed pair.",c=>ref c.HoldHandsKey),
             Binding(13,"Together","CarryKey","Carry","Pick up or put down your target.",c=>ref c.CarryKey),
             Binding(23,"Together","TailDragKey","Drag by tail","Use with a target.",c=>ref c.TailDragKey),
             Binding(14,"Together","LeashKey","Leash","Open the leash menu.",c=>ref c.LeashKey),
-            Binding(19,"DPS","ClimaxKey","Climax","",c=>ref c.ClimaxKey),
-            Binding(20,"DPS","CumKey","Cum","",c=>ref c.CumKey),
-            Binding(21,"DPS","CumAimKey","Aimed cum","",c=>ref c.CumAimKey),
-            Binding(22,"DPS","MilkKey","Milk","Requires milk to be enabled in Liquids.",c=>ref c.MilkKey),
-            Binding(24,"DPS","ToyMotionKey","Toy motion","Toys: the toy in your hand goes in and out of the nearest spot.",c=>ref c.ToyMotionKey),
+            Binding(19,"DPS","ClimaxKey","Climax","",c=>ref c.ClimaxKey,nsfw:true),
+            Binding(20,"DPS","CumKey","Cum","",c=>ref c.CumKey,nsfw:true),
+            Binding(21,"DPS","CumAimKey","Aimed cum","",c=>ref c.CumAimKey,nsfw:true),
+            Binding(22,"DPS","MilkKey","Milk","Requires milk to be enabled in Liquids.",c=>ref c.MilkKey,nsfw:true),
+            Binding(24,"DPS","ToyMotionKey","Toy motion","Toys: the toy in your hand goes in and out of the nearest spot.",c=>ref c.ToyMotionKey,nsfw:true),
             Binding(18,"Other","PhoneAimKey","Aim selfie camera","Hold to aim. Tap to face yourself.",c=>ref c.PhoneAimKey),
             Binding(17,"Other","ToysStopKey","Stop all toys","Stops all devices and disables toys.",c=>ref c.ToysStopKey),
             Toggle(Page.Grab,"Preview","ShowHandPreview","Show hand preview","", "ghost hover slap",c=>ref c.ShowHandPreview,
@@ -163,8 +167,8 @@ public sealed partial class Plugin {
             Permission("Leash","Leash","Follow another player on a leash.",c=>ref c.DefLeashOk,c=>ref c.AutoDenyLeash),
             Permission("Carry","Carry","Be carried or dragged by the tail.",c=>ref c.DefCarryOk,c=>ref c.AutoDenyCarry),
             Permission("Kiss","Kiss","Receive kisses.",c=>ref c.DefKissOk,c=>ref c.AutoDenyKiss),
-            Permission("Undress","Undress","Remove clothing through Glamourer.",c=>ref c.DefUndressOk,c=>ref c.AutoDenyUndress),
-            Permission("DPS","DPS","Start a DPS interaction.",c=>ref c.DefDpsOk,c=>ref c.AutoDenyDps),
+            Permission("Undress","Undress","Remove clothing through Glamourer.",c=>ref c.DefUndressOk,c=>ref c.AutoDenyUndress,nsfw:true),
+            Permission("DPS","DPS","Start a DPS interaction.",c=>ref c.DefDpsOk,c=>ref c.AutoDenyDps,nsfw:true),
             EmoteOption,
             Permission("Touch","Touch","Receive grabs and slaps without a prompt.",c=>ref c.DefTouchOk),
             Toggle(Page.Undress,"Clothing","PartialUndress","Partial undressing","Hide just the part under the hand.", "glamourer mod",c=>ref c.PartialUndress,
@@ -194,13 +198,13 @@ public sealed partial class Plugin {
             Toggle(Page.Sound,"Effects","SoundLeash","Leash and chain","", "audio mute",c=>ref c.SoundLeash),
             Toggle(Page.Sound,"Effects","SoundSlaps","Slaps","", "audio mute",c=>ref c.SoundSlaps),
             Toggle(Page.Sound,"Effects","SoundKiss","Kisses","", "audio mute",c=>ref c.SoundKiss),
-            Toggle(Page.Sound,"Effects","SoundDps","DPS sounds","Play interaction sounds.", "audio mute moan impacts",c=>ref c.SoundDps),
-            Toggle(Page.Sound,"Effects","SoundDpsOthers","Other pairs","Hear nearby DPS interactions outside your own scene.", "audio mute",c=>ref c.SoundDpsOthers,requires:SoundRequired),
+            Toggle(Page.Sound,"Effects","SoundDps","DPS sounds","Play interaction sounds.", "audio mute moan impacts",c=>ref c.SoundDps,nsfw:true),
+            Toggle(Page.Sound,"Effects","SoundDpsOthers","Other pairs","Hear nearby DPS interactions outside your own scene.", "audio mute",c=>ref c.SoundDpsOthers,requires:SoundRequired,nsfw:true),
             new(Page.Sound,"Playback","SoundVolume","Volume","Relative to the game’s sound effects volume.", "audio mute",c=>c.SoundVolume*100,(c,v)=>c.SoundVolume=v/100,
                 Control.Slider,0,200,"%.0f%%",Tip:"When the game mutes background audio, the plugin does too."),
             new(Page.Sound,"Playback","SoundDistance","Hearing distance","Sounds fade with distance from the camera.", "audio range",c=>c.SoundDistance,(c,v)=>c.SoundDistance=v,
                 Control.Slider,5,35,"%.0f m"),
-            new(Page.Sound,"DPS","Effects","DPS sound settings","","audio volume moan impact echo mouth",Kind:Control.Editor,Requires:SoundRequired),
+            new(Page.Sound,"DPS","Effects","DPS sound settings","","audio volume moan impact echo mouth",Kind:Control.Editor,Requires:SoundRequired,Nsfw:true),
             Toggle(Page.Stats,"Tracking","StatsOn","Track statistics","Keep counts locally on this computer.", "history counters stats",c=>ref c.StatsOn,
                 "Turning this off stops counting and keeps your existing statistics."),
             new(Page.Stats,"Activity","Stats","Interaction counts","","history counters reset stats statistics sfw nsfw",Kind:Control.Editor),

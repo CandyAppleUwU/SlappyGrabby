@@ -254,7 +254,7 @@ public sealed partial class Plugin {
                         }
                         break;
                     case MainSection.Dps:
-                        changed |= DpsRow(layout, layout >= DpsRowWidth(true));
+                        if(config.ShowNsfwOptions) changed |= DpsRow(layout, layout >= DpsRowWidth(true));
                         break;
                     case MainSection.Sync:
                         DrawSyncCard();

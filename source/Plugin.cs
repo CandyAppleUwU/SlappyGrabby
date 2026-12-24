@@ -13,7 +13,7 @@ namespace GrabbySlappy;
 
 [Serializable]
 public sealed class Settings : IPluginConfiguration {
-    public int Version { get; set; } = 48;
+    public int Version { get; set; } = 49;
     public bool Enabled = true;
     public bool InGpose = true, InDuty = false;   // also works in GPose / in duties (never in combat)
     public int Key = (int)VirtualKey.MENU;      // hold this to grab / slap (Alt to start)
@@ -238,6 +238,7 @@ public sealed class Settings : IPluginConfiguration {
     public PhonePose PhoneRemote = PhonePose.RemoteDefault();   // how the phone's held while it's out for the toy remote (pairs see it so too)
     public PhonePose PhoneSeen = PhonePose.SeenDefault();   // how pairs see you hold it from a selfie (and "Me" after one) - your selfie screen stays as Selfie
     public System.Collections.Generic.Dictionary<string, SignPlace> SignPlaces = new();   // (each hand sign: where it's held - HandSigns.cs)
+    public bool ShowNsfwOptions = true;         // (the settings browser: adult-only settings are hidden until enabled)
     public bool DpsOn = true;                   // DPS: the shaft bent into a pair's spot (/slappy pussy | butthole | mouth)
     // sound room (dev window, Sound FX): reverb and distance on the DPS impacts (or every sound)
     public bool MoanOn;                         // DPS: your moans, in your voice...
@@ -1034,6 +1035,11 @@ public sealed partial class Plugin : IDalamudPlugin {
             // (the shot's shape: one of many now)
             config.PhoneShape = config.PhoneSquare ? "1:1" : config.PhonePortrait ? "9:16" : "16:9";
             config.Version = 48;
+            Save();
+        }
+        if(config.Version < 49) {
+            config.ShowNsfwOptions = true;
+            config.Version = 49;
             Save();
         }
         GiveAutoPrefsCodes();

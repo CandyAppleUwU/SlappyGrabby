@@ -68,6 +68,13 @@ public sealed partial class Plugin {
         return type;
     }
 
+    private bool LeashTypeOptionShown(string key) {
+        var type = key.IndexOf('/') >= 0 ? TypePart(key) : key;
+        return config.ShowNsfwOptions || type is not ("nipple" or "plug" or "cuffs" or "cockring");
+    }
+
+    private string LeashTypeOptionName(string key) => LeashTypeOptionShown(key) ? LeashTypeName(key) : "Chain";
+
     /// <summary>The type part of a look's key ("leather/gold|5a1020" - no type: the chain).</summary>
     internal static string TypePart(string key) => key.IndexOf('/') is var slash and >= 0 ? key[..slash] : LeashTypeChain;
     private readonly Dictionary<string, Guid> leashSkinCollections = new();

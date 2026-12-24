@@ -45,7 +45,7 @@ public sealed partial class Plugin {
             var rows = sfw;
             if(ImGui.BeginTabBar("##statstabs")) {
                 if(ImGui.BeginTabItem("SFW##statssfw", plugin.requestedStatsTab == false ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None)) { rows = sfw; ImGui.EndTabItem(); }
-                if(ImGui.BeginTabItem("NSFW##statsnsfw", plugin.requestedStatsTab == true ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None)) { rows = nsfw; ImGui.EndTabItem(); }
+                if(config.ShowNsfwOptions && ImGui.BeginTabItem("NSFW##statsnsfw", plugin.requestedStatsTab == true ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None)) { rows = nsfw; ImGui.EndTabItem(); }
                 plugin.requestedStatsTab = null;
                 ImGui.EndTabBar();
             }
