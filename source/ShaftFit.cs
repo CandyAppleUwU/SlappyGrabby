@@ -202,6 +202,7 @@ public sealed partial class Plugin {
     private const float ShaftRefit = 0.03f;             // (3% thicker or thinner, in its log)
     private const float ShaftMovedOn = 0.003f;          // (the palm that much nearer or further, m)
     private static readonly float ShaftTurnedOn = MathF.Cos(3f * MathF.PI / 180f);   // (...or turned on it 3 degrees)
+    private const float ShaftSqueeze = 0.0015f;         // (the fingers that far into a shaft, m: a hand squeezing one)
     private const float ShaftHugFrom = 0.9f, ShaftHugTill = 0.85f;   // (the tables' width, its thickness / 2.11 hand lengths: about 14 cm on an average hand)
 
     /// <summary>The thickness the hand's shape is made for: the shaft's, changed only when that's 3% off.</summary>

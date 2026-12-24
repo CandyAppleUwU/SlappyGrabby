@@ -266,6 +266,7 @@ public sealed partial class Plugin {
     private bool tubeOn;
     private Vector3 tubeAt, tubeDir;
     private float tubeRadius, fingerThickness;
+    private float tubeSqueeze;   // (a shaft: how far into it the fingers close - see ShaftSqueeze)
 
     /// <summary>How far a point is from the tube's middle line.</summary>
     private float TubeDistance(Vector3 point) {
@@ -281,7 +282,7 @@ public sealed partial class Plugin {
         // a finger only bends one way: round the hand's own hinge line (across the knuckles), never sideways
         var axis = Vector3.Normalize(hinge);
         // how far outside the surface (the real skin, else the tube) a point is, past a finger's thickness
-        float Gap(Vector3 p) => contactOn ? SkinGap(p) - fingerThickness : TubeDistance(p) - tubeRadius - fingerThickness;
+        float Gap(Vector3 p) => contactOn ? SkinGap(p) - fingerThickness : TubeDistance(p) - tubeRadius + tubeSqueeze - fingerThickness;
         // the knuckle itself is in (hand pressed too far in): nothing sensible to do - keep the grip
         if(Gap(at) < -fingerThickness) return;
         bool Clear(float degrees) {
@@ -1816,7 +1817,7 @@ public sealed partial class Plugin {
                     for(var k = points.Count - 1; k >= 0 && points.Count > 2; k--)
                         if(Vector3.Distance(points[k], pivotA) < reach * 0.35f) { points.RemoveAt(k); partOf.RemoveAt(k); }
                     closeThickness = thickness;
-                    closeGap ??= q => TubeDistance(Vector3.Transform(q, fingerDelta)) - tubeRadius - closeThickness;   // (where that point of the finger is drawn)
+                    closeGap ??= q => TubeDistance(Vector3.Transform(q, fingerDelta)) - tubeRadius + tubeSqueeze - closeThickness;   // (where that point of the finger is drawn)
                     jointPivots[0] = pivotA; jointPivots[1] = pivotB; jointPivots[2] = pivotC;
                     jointHinges[0] = digitHinge; jointHinges[1] = jointHinges[2] = tipHinge;
                     jointBends[0] = bendA; jointBends[1] = bendB; jointBends[2] = CurlC;
@@ -1854,7 +1855,7 @@ public sealed partial class Plugin {
             if(contactOn) ContactsAll();
             float Gap(Vector3 q) {
                 q = Vector3.Transform(q, drawn);   // where that point of the finger is drawn
-                return contactOn ? SkinGap(q) - thickness : TubeDistance(q) - tubeRadius - thickness;
+                return contactOn ? SkinGap(q) - thickness : TubeDistance(q) - tubeRadius + tubeSqueeze - thickness;
             }
             // how far the digit is off the skin (its nearest point; negative: in it) at a curl - or, asked only whether
             // it's in, the first point in it (the rest can't change that)
@@ -3212,6 +3213,7 @@ public sealed partial class Plugin {
                 tubeRadius = (measured > 0 ? measured * config.PenisFit : config.PenisRadius) * hold.ShaftScale * SoftAcrossNow(hold.Actor) / MathF.Max(rootScale.Y, 0.01f);
                 if(PropShaftOf(hold.Actor) is { } toyTube) tubeRadius = toyTube.Radius / MathF.Max(rootScale.Y, 0.01f);   // (the test toy: its own thickness)
                 fingerThickness = 0.008f * scaleBy * handGrow;
+                tubeSqueeze = ShaftSqueeze / MathF.Max(rootScale.Y, 0.01f);
                 // the palm sits on the same side of the shaft as in the animation (that side, off the surface by a palm's
                 // thickness) - so a thicker shaft only moves it straight out, it never slides round
                 var radial = SafeNormal(x * GripOffset.X * mirror + y * GripOffset.Y, -x * mirror);
@@ -3255,6 +3257,7 @@ public sealed partial class Plugin {
                 tubeAt = gripPoint;
                 tubeDir = z;
                 tubeRadius = looseRadius;
+                tubeSqueeze = 0f;
                 fingerThickness = FingerThickness * handGrow;
                 palmTarget = gripPoint + radial * (looseRadius + looseDepth);
                 palmFace = -radial;
