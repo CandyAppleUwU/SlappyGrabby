@@ -223,7 +223,6 @@ public sealed partial class Plugin {
             HandChoice("Thumb", "thumb toward", HandThumbWays, x => x.Thumb, (x, v) => x.Thumb = v);
             Hand("Left", "stroking, left / right (m)", -HandEditReach, HandEditReach, 0.001f, x => x.Left, (x, v) => x.Left = v);
             Hand("Up", "stroking, up / down (m)", -HandEditReach, HandEditReach, 0.001f, x => x.Up, (x, v) => x.Up = v);
-            Hand("Thick", "stroking, thickness (m)", -0.02f, HandEditThick, 0.001f, x => x.Thick, (x, v) => x.Thick = v);
             Hand("FingerLeft", "fingering, left / right (m)", -HandEditReach, HandEditReach, 0.001f, x => x.FingerLeft, (x, v) => x.FingerLeft = v);
             Hand("FingerHigh", "fingering, up / down (m)", -HandEditReach, HandEditReach, 0.001f, x => x.FingerHigh, (x, v) => x.FingerHigh = v);
             Hand("FingerForward", "fingering, forward / back (m)", -HandEditReach, HandEditReach, 0.001f, x => x.FingerForward, (x, v) => x.FingerForward = v);

@@ -208,11 +208,10 @@ public sealed partial class Plugin {
         public bool RingKnown;
         public Vector2 StrokeNudge;
         public float FingerHigh;             // (a fingering hand: moved up her by its owner - metres; StrokeNudge its left and forward)
-        public float StrokeThick;
         public float StrokeRadius;   // (stroking: how thick the shaft is where the hand is - off the skin, eased)...
         public Vector3 StrokeOff, StrokeAxis;   // (...its mesh's middle off the shaft's line, and which way it runs - the shaft owner's model space)
         public bool StrokeMeshKnown;
-        public bool ThumbToBase;             // (a stroking hand: the thumb toward the base, not the tip)            // (a stroking hand: the shaft taken as this much thicker for the grip - metres, on its radius)          // (a stroking hand: moved off the shaft by its owner - left / right, up / down of it, metres)         // (the thumb's end GripFrom's way round was worked out for)                // the penis grip, a hand DPS's (as its owner set it): 0 where the arm comes from, 1 over the top (palm down onto it), 2 from underneath (palm up)
+        public bool ThumbToBase;             // (a stroking hand: the thumb toward the base, not the tip)          // (a stroking hand: moved off the shaft by its owner - left / right, up / down of it, metres)         // (the thumb's end GripFrom's way round was worked out for)                // the penis grip, a hand DPS's (as its owner set it): 0 where the arm comes from, 1 over the top (palm down onto it), 2 from underneath (palm up)
         public bool Stroking;
         public Vector3 PatTurn;             // (...the hand turned round them, tilted, rolled - degrees, as its owner set it)
         public int PatMode;                 // (...its owner's choice: 0 by itself, 1 always stroked, 2 always tapped - sent to pairs)
@@ -1751,7 +1750,8 @@ public sealed partial class Plugin {
             // the penis grip (made for the arm): the thumb closes straight onto the shaft, round the line that takes it
             // there - and far enough to, whatever its thickness (from the example's few degrees it floated off a thin
             // one, and sank into a thick one)
-            if(thumb && tubeOn && AdaptiveGrip(hold) && ZoneDef.All[hold.Zone].Kind == ZoneKind.Penis) {
+            // (too thick to close round: it lies on it, as the fingers do)
+            if(thumb && tubeOn && AdaptiveGrip(hold) && ZoneDef.All[hold.Zone].Kind == ZoneKind.Penis && !ShaftHug(hold)) {
                 var thumbLine = SafeNormal(pivotB - pivotA, f);
                 var nearTip = pivotB + (pivotB - pivotA) * 0.9f;
                 var off = nearTip - tubeAt;
@@ -1772,8 +1772,9 @@ public sealed partial class Plugin {
             var thickness = SkinTouch;
             // (where it touches is worked out every third frame - the fingers of both hands taking turns, a few each
             // frame; the finger eases there every frame regardless. The preview: when it's due, PreviewWrapNow)
+            // (a penis grip: only while its thickness or the hand on it has changed - ShaftFit.cs)
             var fresh = seen && (float.IsNaN(jointWise ? hold.JointGoal[i * 3] : hold.CurlGoal[i]) ||
-                (hold.PreviewStep > 0f ? hold.PreviewWrapNow : (renderFrame + side + i) % 3 == 0));
+                (hold.PreviewStep > 0f ? hold.PreviewWrapNow : (renderFrame + side + i) % 3 == 0 && !ShaftGripSettled(hold)));
             if(useSkin && fresh) {
                 using var handSkin = Time("wrap: hand skin");
                 // (posed once, sorted by which joint each hangs off - not twice over)
@@ -3210,7 +3211,6 @@ public sealed partial class Plugin {
                 var measured = MeasuredRadius(hold.Actor);
                 tubeRadius = (measured > 0 ? measured * config.PenisFit : config.PenisRadius) * hold.ShaftScale * SoftAcrossNow(hold.Actor) / MathF.Max(rootScale.Y, 0.01f);
                 if(PropShaftOf(hold.Actor) is { } toyTube) tubeRadius = toyTube.Radius / MathF.Max(rootScale.Y, 0.01f);   // (the test toy: its own thickness)
-                if(hold.Stroking && hold.StrokeThick != 0) tubeRadius = MathF.Max(0.004f, tubeRadius + hold.StrokeThick / MathF.Max(rootScale.Y, 0.01f));
                 fingerThickness = 0.008f * scaleBy * handGrow;
                 // the palm sits on the same side of the shaft as in the animation (that side, off the surface by a palm's
                 // thickness) - so a thicker shaft only moves it straight out, it never slides round
@@ -3504,7 +3504,6 @@ public sealed partial class Plugin {
                             meshOff -= meshAxis * Vector3.Dot(meshOff, meshAxis);   // (square to it: how far along is the stroke's)
                             if(meshOff.Length() > 0.05f) meshOff = Vector3.Normalize(meshOff) * 0.05f;
                             var meshWant = meshRadius * tScale.Y / MathF.Max(rootScale.Y, 0.01f);
-                            if(hold.StrokeThick != 0) meshWant = MathF.Max(0.004f, meshWant + hold.StrokeThick / MathF.Max(rootScale.Y, 0.01f));
                             var meshEase = hold.StrokeMeshKnown ? MathF.Min(1f, dt * 12f) : 1f;
                             hold.StrokeOff += (meshOff - hold.StrokeOff) * meshEase;
                             hold.StrokeAxis = hold.StrokeMeshKnown ? SafeNormal(hold.StrokeAxis + (meshAxis - hold.StrokeAxis) * meshEase, meshAxis) : meshAxis;
@@ -4184,14 +4183,16 @@ public sealed partial class Plugin {
             Phase(ref phase, "set: 6 fingers, after");
             if(!preview) hold.Joints = ArmJointsOf(pose, upper, fore, hand, chestTurn);
             // the fingers curl toward the palm side; the thumb comes round a little less
-            if(PalmNormal(body, pose, side, out var palmFacing, out _, out var palmAt)) {
+            if(PalmNormal(body, pose, side, out var palmFacing, out var palmFingers, out var palmAt)) {
                 hold.IntendedPalm = ToWorld(palmAt);
                 hold.TargetWorld = ToWorld(palmTarget);
                 hold.TargetFrame = renderFrame;
                 wrapHold = hold;
                 // the shaft: the hand's shape for its thickness (Grip hand logic), then each finger and the thumb onto it. The
                 // preview: settled at once (its grip isn't kept from one look to the next)
-                if(grip && TableGrip(actor, body, pose, side, touched, 2f * tubeRadius, false, preview ? 0f : dt)) {
+                // (its shape: for the thickness as it was, till that's changed by 3% - then the fingers find it again)
+                if(grip && TableGrip(actor, body, pose, side, touched, preview ? 2f * tubeRadius : ShaftGripDiameter(hold, 2f * tubeRadius), false, preview ? 0f : dt)) {
+                    ShaftGripWatch(hold, actor, side, palmFacing, palmFingers, palmAt, rootScale.Y);
                     if((tubeOn || contactOn) && config.WrapFingers && !handsCheapNow) using(Time("hands: fingers wrap")) WrapFingers(body, pose, side, touched, hold);
                 } else if(grip || looseGrip) GripFingersPose(body, pose, side, touched, 0);
                 else if(fingering) {

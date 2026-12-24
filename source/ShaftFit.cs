@@ -1,0 +1,262 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using FFXIVClientStructs.Havok.Animation.Rig;
+
+namespace GrabbySlappy;
+
+// The penis grip: how thick the shaft is where the hand is, and when the hand's shape for it is worked out again.
+//  - Rings along each chain are measured once per skin reading, from its points at rest: every ring's middle, which way
+//    the shaft runs there, how thick it is, and the bones it hangs on. Held, only those few bones are read - posed as the
+//    skin is (Customize+ and the soft / hard sizing come with them). Before, every point round the hand was read three
+//    to five times a frame, for each hand.
+//  - The hand's shape for that thickness (GripTables.cs) and where each finger touches (WrapFingers) are worked out again
+//    only when it's changed: 3% thicker or thinner (a Customize+ come in, soft / hard, sliding along a shaft that tapers),
+//    the hand moved on it, or the hand's shape still settling. Else the fingers keep their last touch.
+//  - Too thick to close round (wider than the hand can wrap, like a log): the palm and fingers lie on it, the thumb isn't
+//    closed onto it.
+public sealed partial class Plugin {
+    /// <summary>One penis chain's rings at rest (its skin's model space), evenly along it from its base.</summary>
+    private sealed class ShaftRings {
+        public float Step;                                  // (how far apart, as a share of the chain's length)
+        public Vector3[] Centre = Array.Empty<Vector3>();
+        public Vector3[] Axis = Array.Empty<Vector3>();     // (which way it runs there)
+        public Vector3[] Across = Array.Empty<Vector3>();   // (a way square to that)
+        public float[] Radius = Array.Empty<float>();       // (0: too few points there for a ring)
+        public int[] From = Array.Empty<int>();             // (the bones each hangs on: Bones / Weights from From[k] up to From[k + 1])
+        public int[] Bones = Array.Empty<int>();
+        public float[] Weights = Array.Empty<float>();
+    }
+
+    private readonly ConditionalWeakTable<SkinCloud, ShaftRings[]> shaftRings = new();
+    private const float ShaftRingsEnd = 1.24f;   // (past the tip, as far as a stroke's top and the line round it reach)
+    private const float ShaftRingAround = 0.08f; // (which way it runs: from the ring that much before to that much after)
+
+    private ShaftRings ShaftRingsOf(SkinCloud cloud, int chain) {
+        var all = shaftRings.GetValue(cloud, c => new ShaftRings[c.ChainLength.Length]);
+        return all[chain] ??= MakeShaftRings(cloud, chain);
+    }
+
+    private static ShaftRings MakeShaftRings(SkinCloud cloud, int chain) {
+        var row = RowOf(cloud);
+        var rest = row.Points;
+        var points = chain < row.Shaft.Length ? (ReadOnlySpan<(int Point, float T)>)row.Shaft[chain] : default;
+        // (as the rings were read from the points as drawn: each point counts by how near it is along the shaft, fading
+        // out over 2 cm either way)
+        var band = 0.02f / cloud.ChainLength[chain];
+        var step = Math.Clamp(band * 0.5f, 0.01f, 0.05f);
+        var count = Math.Min((int)MathF.Ceiling(ShaftRingsEnd / step) + 1, 160);
+        var sorted = points.ToArray();
+        Array.Sort(sorted, (a, b) => a.T.CompareTo(b.T));
+        int First(float t) {
+            int lo = 0, hi = sorted.Length;
+            while(lo < hi) { var mid = (lo + hi) >> 1; if(sorted[mid].T < t) lo = mid + 1; else hi = mid; }
+            return lo;
+        }
+        bool Middle(float t, out Vector3 middle) {
+            middle = Vector3.Zero;
+            var total = 0f;
+            var n = 0;
+            for(var k = First(t - band); k < sorted.Length && sorted[k].T < t + band; k++) {
+                var near = 1 - MathF.Abs(sorted[k].T - t) / band;
+                if(near <= 0) continue;
+                middle += rest.Rest[sorted[k].Point] * (near * near);
+                total += near * near;
+                n++;
+            }
+            if(n < 6 || total <= 0) return false;
+            middle /= total;
+            return true;
+        }
+        var rings = new ShaftRings {
+            Step = step, Centre = new Vector3[count], Axis = new Vector3[count], Across = new Vector3[count], Radius = new float[count],
+            From = new int[count + 1],
+        };
+        var bones = new List<int>();
+        var weights = new List<float>();
+        var hangs = new Dictionary<int, float>();
+        for(var s = 0; s < count; s++) {
+            rings.From[s] = bones.Count;
+            var t = s * step;
+            if(!Middle(t, out var centre)) continue;
+            var (back, ahead) = (MathF.Max(t - ShaftRingAround, 0.02f), t + ShaftRingAround);
+            Vector3 axis;
+            if(Middle(back, out var behind) && Middle(ahead, out var before) && Vector3.DistanceSquared(behind, before) > 1e-8f) axis = Vector3.Normalize(before - behind);
+            else if(Middle(back, out behind) && Vector3.DistanceSquared(behind, centre) > 1e-8f) axis = Vector3.Normalize(centre - behind);
+            else continue;
+            float sum = 0, total = 0;
+            hangs.Clear();
+            for(var k = First(t - band); k < sorted.Length && sorted[k].T < t + band; k++) {
+                var near = 1 - MathF.Abs(sorted[k].T - t) / band;
+                if(near <= 0) continue;
+                var w = near * near;
+                var i = sorted[k].Point;
+                var off = rest.Rest[i] - centre;
+                sum += (off - axis * Vector3.Dot(off, axis)).Length() * w;
+                total += w;
+                for(var b = rest.From[i]; b < rest.From[i + 1]; b++) hangs[rest.Bones[b]] = hangs.GetValueOrDefault(rest.Bones[b]) + rest.Weights[b] * w;
+            }
+            if(total <= 0 || sum / total <= 0.002f) continue;
+            rings.Centre[s] = centre;
+            rings.Axis[s] = axis;
+            rings.Across[s] = SafeNormal(Vector3.Cross(axis, MathF.Abs(axis.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX), Vector3.UnitX);
+            rings.Radius[s] = sum / total;
+            // (the bones that carry most of it: four will do)
+            var hung = 0f;
+            foreach(var (bone, weight) in hangs) hung += weight;
+            for(var b = 0; b < 4 && hangs.Count > 0; b++) {
+                var (most, heaviest) = (-1, 0f);
+                foreach(var (bone, weight) in hangs) if(weight > heaviest) (most, heaviest) = (bone, weight);
+                if(most < 0 || heaviest < hung * 0.02f) break;
+                bones.Add(most);
+                weights.Add(heaviest);
+                hangs.Remove(most);
+            }
+        }
+        rings.From[count] = bones.Count;
+        (rings.Bones, rings.Weights) = (bones.ToArray(), weights.ToArray());
+        return rings;
+    }
+
+    /// <summary>A ring as its bones are drawn now: its middle and how thick it is (its character's model space).</summary>
+    private unsafe bool ShaftRingNow(Body body, hkaPose* pose, SkinCloud cloud, ShaftRings rings, int s, out Vector3 centre, out float radius) {
+        centre = default; radius = 0;
+        if(rings.Radius[s] <= 0) return false;
+        var moved = new Matrix4x4();
+        var total = 0f;
+        for(var k = rings.From[s]; k < rings.From[s + 1]; k++) {
+            var bone = rings.Bones[k];
+            if((uint)bone >= (uint)cloud.FrameStamp.Length || cloud.FrameStamp[bone] != renderFrame) SkinBoneNow(body, pose, cloud, bone, out _);
+            if((uint)bone >= (uint)cloud.FrameOk.Length || !cloud.FrameOk[bone]) continue;
+            moved += cloud.FrameMats[bone] * rings.Weights[k];
+            total += rings.Weights[k];
+        }
+        if(total <= 0) return false;
+        moved *= 1 / total;
+        centre = Vector3.Transform(rings.Centre[s], moved);
+        // (as thick as it's drawn across: grown or shrunk square to the shaft, not along it)
+        var across = rings.Across[s];
+        var other = Vector3.Cross(rings.Axis[s], across);
+        radius = rings.Radius[s] * MathF.Sqrt(Vector3.TransformNormal(across, moved).Length() * Vector3.TransformNormal(other, moved).Length());
+        return float.IsFinite(centre.X) && radius > 0.002f;
+    }
+
+    /// <summary>The shaft that far along it, between its two nearest rings, as drawn now.</summary>
+    private unsafe bool ShaftNow(Body body, hkaPose* pose, SkinCloud cloud, ShaftRings rings, float t, out Vector3 centre, out float radius) {
+        centre = default; radius = 0;
+        var count = rings.Radius.Length;
+        if(count < 2) return false;
+        var x = Math.Clamp(t, 0f, ShaftRingsEnd) / rings.Step;
+        var a = Math.Clamp((int)x, 0, count - 2);
+        var f = Math.Clamp(x - a, 0f, 1f);
+        var okA = ShaftRingNow(body, pose, cloud, rings, a, out var centreA, out var radiusA);
+        var okB = ShaftRingNow(body, pose, cloud, rings, a + 1, out var centreB, out var radiusB);
+        if(okA && okB) (centre, radius) = (Vector3.Lerp(centreA, centreB, f), radiusA + (radiusB - radiusA) * f);
+        else if(okA && f < 0.5f) (centre, radius) = (centreA, radiusA);
+        else if(okB && f >= 0.5f) (centre, radius) = (centreB, radiusB);
+        else return false;
+        return true;
+    }
+
+    /// <summary>The shaft where the hand is (as drawn now, its character's model space): the middle, which way it runs,
+    /// and how thick it is there.</summary>
+    private unsafe bool PenisRing(HandHold hold, SkinCloud cloud, out Vector3 centre, out Vector3 axis, out float radius) {
+        centre = axis = default; radius = 0;
+        var chain = hold.ChainIndex;
+        if(chain < 0 || chain >= cloud.ChainLength.Length || cloud.ChainLength[chain] <= 0) return false;
+        var rings = ShaftRingsOf(cloud, chain);
+        if(rings.Radius.Length < 2) return false;
+        var pose = Pose(hold.Actor, out _);
+        if(pose == null) return false;
+        var body = BodyFor(hold.Actor);
+        var t0 = hold.GripT;
+        if(!ShaftNow(body, pose, cloud, rings, t0, out centre, out radius)) return false;
+        // its direction: from a bit before to a bit after (the shaft can be bent)
+        var (back, ahead) = (MathF.Max(t0 - ShaftRingAround, 0.02f), t0 + ShaftRingAround);
+        var hasBehind = ShaftNow(body, pose, cloud, rings, back, out var behind, out _);
+        if(hasBehind && ShaftNow(body, pose, cloud, rings, ahead, out var before, out _) && Vector3.DistanceSquared(behind, before) > 1e-8f)
+            axis = Vector3.Normalize(before - behind);
+        else if(hasBehind && Vector3.DistanceSquared(behind, centre) > 1e-8f) axis = Vector3.Normalize(centre - behind);
+        else return false;
+        return true;
+    }
+
+    // ---------------------------------------------------------------- when the hand's shape is worked out again
+
+    /// <summary>A penis-gripping hand's: the thickness its shape is for, and where it was on the shaft when its fingers
+    /// last found it.</summary>
+    private sealed class ShaftHand {
+        public float Diameter = float.NaN;   // (the hand's shape is for this one: moved on only past ShaftRefit)
+        public int Due = int.MinValue / 2;   // (the frame its fingers were to find the shaft again from)
+        public float Gap = float.NaN;
+        public Vector3 Facing, Fingers;      // (the palm's facing and its fingers' way, in the shaft's own frame there)
+        public bool Hug;                     // (too thick to close round: lain on, the thumb not closed onto it)
+        public int Seen = int.MinValue / 2;  // (the last frame its fingers were looked at)
+        public int HandSkin = -1, ThumbSet;  // (the hand's own skin reading its fingers found the shaft with; the thumb's settings)
+        public float HandSize = float.NaN;   // (how thick its fingers were, Customize+ included)
+    }
+
+    private readonly ConditionalWeakTable<HandHold, ShaftHand> shaftHands = new();
+    private int shaftFitRefits;   // (how many times a hand's shape was made for a new thickness: the test rig reads it)
+    private const float ShaftRefit = 0.03f;             // (3% thicker or thinner, in its log)
+    private const float ShaftMovedOn = 0.003f;          // (the palm that much nearer or further, m)
+    private static readonly float ShaftTurnedOn = MathF.Cos(3f * MathF.PI / 180f);   // (...or turned on it 3 degrees)
+    private const float ShaftHugFrom = 0.9f, ShaftHugTill = 0.85f;   // (the tables' width, its thickness / 2.11 hand lengths: about 14 cm on an average hand)
+
+    /// <summary>The thickness the hand's shape is made for: the shaft's, changed only when that's 3% off.</summary>
+    private float ShaftGripDiameter(HandHold hold, float diameter) {
+        var s = shaftHands.GetOrCreateValue(hold);
+        if(!float.IsFinite(s.Diameter) || !(diameter > 0) || MathF.Abs(MathF.Log(diameter / s.Diameter)) > ShaftRefit) {
+            if(diameter > 0) s.Diameter = diameter;
+            s.Due = renderFrame;
+            shaftFitRefits++;
+        }
+        return float.IsFinite(s.Diameter) ? s.Diameter : diameter;
+    }
+
+    /// <summary>After the hand's shape is laid (TableGrip): whether its fingers find the shaft again this frame - its shape
+    /// still settling, the palm moved or turned on it, or the hand itself changed - and whether it's too thick to close
+    /// round (the preview too: it shows the same).</summary>
+    private void ShaftGripWatch(HandHold hold, nint actor, int side, Vector3 palmFacing, Vector3 palmFingers, Vector3 palmAt, float scale) {
+        var s = shaftHands.GetOrCreateValue(hold);
+        if(gripStates.TryGetValue((actor, side), out var st) && float.IsFinite(st.LogWidth)) {
+            var width = MathF.Exp(st.LogWidth);
+            var hug = s.Hug ? width > ShaftHugTill : width >= ShaftHugFrom;
+            if(hug != s.Hug || MathF.Abs(st.Want - st.LogWidth) > 0.003f || st.FarMix is > 0f and < 1f) s.Due = renderFrame;
+            s.Hug = hug;
+        }
+        // (the palm against the shaft, in the shaft's own frame there: the shaft moving or bending with the hand on it is no change)
+        var off = palmAt - tubeAt;
+        var square = off - tubeDir * Vector3.Dot(off, tubeDir);
+        var gap = square.Length() - tubeRadius;
+        var outward = SafeNormal(square, Vector3.UnitY);
+        var round = Vector3.Cross(tubeDir, outward);
+        Vector3 Own(Vector3 v) => new(Vector3.Dot(v, outward), Vector3.Dot(v, tubeDir), Vector3.Dot(v, round));
+        var (facing, fingers) = (Own(SafeNormal(palmFacing, Vector3.UnitY)), Own(SafeNormal(palmFingers, Vector3.UnitX)));
+        // (the hand's own side: its skin read in, or read again for new gear; Customize+ resizing it; the thumb's settings moved)
+        var handSkin = HasHandSkin(actor, side) && skins.TryGetValue(actor, out var cloud) ? cloud.Read : 0;
+        var handSize = fingerThickness * MathF.Sqrt(new Vector3(fingerDelta.M11, fingerDelta.M12, fingerDelta.M13).Length() *
+                                                    new Vector3(fingerDelta.M21, fingerDelta.M22, fingerDelta.M23).Length());
+        var thumbSet = HashCode.Combine(config.ThumbBaseBend, config.ThumbHinge, config.ThumbLift, config.ThumbSpread, config.ThumbTwist);
+        if(!float.IsFinite(s.Gap) || MathF.Abs(gap - s.Gap) * scale > ShaftMovedOn ||
+           Vector3.Dot(facing, s.Facing) < ShaftTurnedOn || Vector3.Dot(fingers, s.Fingers) < ShaftTurnedOn ||
+           handSkin != s.HandSkin || thumbSet != s.ThumbSet ||
+           handSize > 0 && float.IsFinite(handSize) && (!float.IsFinite(s.HandSize) || MathF.Abs(MathF.Log(handSize / s.HandSize)) > ShaftRefit))
+            s.Due = renderFrame;
+        if(s.Due == renderFrame) (s.Gap, s.Facing, s.Fingers, s.HandSkin, s.HandSize, s.ThumbSet) = (gap, facing, fingers, handSkin, handSize, thumbSet);
+    }
+
+    /// <summary>A penis-gripping hand whose fingers keep their last touch: nothing's changed for long enough that every
+    /// finger has found the shaft since (each takes its turn every third frame). Asked each frame its fingers are seen.</summary>
+    private bool ShaftGripSettled(HandHold hold) {
+        if(!tubeOn || ZoneDef.All[hold.Zone].Kind != ZoneKind.Penis || !shaftHands.TryGetValue(hold, out var s)) return false;
+        // (back in view, or wrapping again after a while: the shaft may have changed meanwhile)
+        if(s.Seen < renderFrame - 1) s.Due = renderFrame;
+        s.Seen = renderFrame;
+        return renderFrame - s.Due >= 3;
+    }
+
+    /// <summary>Too thick for the hand to close round: the thumb isn't closed onto it.</summary>
+    private bool ShaftHug(HandHold hold) => shaftHands.TryGetValue(hold, out var s) && s.Hug;
+}

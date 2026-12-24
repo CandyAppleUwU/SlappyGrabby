@@ -385,10 +385,9 @@ public sealed partial class Plugin {
                     going.Hold.FingerHigh = Math.Clamp(stroke.PatForward, -0.05f, 0.05f);
                     going.Hold.PatTurn = new Vector3(Math.Clamp(stroke.PatTurn, -90f, 90f), Math.Clamp(stroke.PatTilt, -60f, 60f), Math.Clamp(stroke.PatRoll, -90f, 90f));
                 }
-                // (stroking only: where it's gripped from, the thumb's end, how thick it's taken - none of it fingering)
+                // (stroking only: where it's gripped from, the thumb's end - none of it fingering)
                 if(going.Hold.Finger) continue;
                 going.Hold.GripFrom = Math.Clamp(stroke.From, 0, 2);
-                going.Hold.StrokeThick = Math.Clamp(stroke.Thick, -0.02f, 0.04f);
                 going.Hold.ThumbToBase = stroke.Thumb == 1;
             }
         }
@@ -739,11 +738,6 @@ public sealed partial class Plugin {
             ImGui.SetNextItemWidth(width);
             if(ImGui.SliderFloat("Up / down", ref up, -10f, 10f, "%.1f cm")) { set.Up = up / 100f; changed = true; }
             changed |= ResetIconOf(set, HandStrokeDefault, "Up");
-            var thick = set.Thick * 100f;
-            ImGui.SetNextItemWidth(width);
-            if(ImGui.SliderFloat("Thickness", ref thick, -2f, 4f, "%+.1f cm")) { set.Thick = thick / 100f; changed = true; }
-            if(ImGui.IsItemHovered()) PluginTip.Text("Stroking only.");
-            changed |= ResetIconOf(set, HandStrokeDefault, "Thick");
             ImGui.TreePop();
             }
             // a flaccid penis: patted from above instead - its own speed and how hard

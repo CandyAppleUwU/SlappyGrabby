@@ -30,7 +30,6 @@ public sealed partial class Plugin {
         public int PatMode;         // (stroking: 0 by itself, 1 always stroked, 2 always tapped - "pk")
         public Vector3 PatTurn;     // (tapping a flaccid penis: the hand turned round them / tilted / rolled, degrees - "pt")
         public float FingerHigh;    // (fingering: up her - its own key, "gh": an older client takes "gn" only as two)
-        public float Thick;
         public bool ThumbToBase;
         public bool Finger;         // (a hand DPS fingering her - no shaft: her pussy's spot)
         public Vector3? Clicked;
@@ -335,7 +334,6 @@ public sealed partial class Plugin {
                     if(hold.Finger && hold.FingerWhich == 1) text.Append(",\"fa\":1");   // (the butthole - older versions: her pussy)   // (fingering her, not stroking: her pussy's spot)
                 }
                 if(hold.ThumbToBase) text.Append(",\"gb\":1");
-                if(hold.StrokeThick != 0) text.Append(",\"gk\":").Append(F(hold.StrokeThick));
                 if(hold.StrokeNudge != Vector2.Zero) text.Append(",\"gn\":[").Append(F(hold.StrokeNudge.X)).Append(',').Append(F(hold.StrokeNudge.Y)).Append(']');
                 if(hold.FingerHigh != 0) text.Append(",\"gh\":").Append(F(hold.FingerHigh));
                 if(hold.Stroking && hold.PatMode != 0) text.Append(",\"pk\":").Append(hold.PatMode);
@@ -524,8 +522,8 @@ public sealed partial class Plugin {
             }
             var tilt = Num(h, "gl", float.NaN);
             w.Tilt = float.IsFinite(tilt) ? Math.Clamp(tilt, 0f, 60f) : float.NaN;
-            var thickBy = Num(h, "gk", 0f);
-            w.Thick = float.IsFinite(thickBy) ? Math.Clamp(thickBy, -0.02f, 0.04f) : 0f;
+            // ("gk", a stroking hand's thickness setting, is gone: the grip goes by the shaft as it's drawn. Older versions
+            // still send it - not read)
             if(h.TryGetProperty("gn", out var gn) && gn.ValueKind == JsonValueKind.Array && gn.GetArrayLength() == 2 &&
                gn[0].NumSingle(out var nx) && gn[1].NumSingle(out var ny) && float.IsFinite(nx) && float.IsFinite(ny))
                 w.Nudge = new Vector2(Math.Clamp(nx, -0.1f, 0.1f), Math.Clamp(ny, -0.1f, 0.1f));
@@ -887,7 +885,6 @@ public sealed partial class Plugin {
                 hold.FingerHigh = w.FingerHigh;
                 hold.PatTurn = w.PatTurn;
                 hold.PatMode = w.PatMode;
-                hold.StrokeThick = w.Thick;
                 hold.ThumbToBase = w.ThumbToBase;
                 if(w.Stroking) hold.Stroking = true;   // (stroking on their screen: stroking here too - not left to whether this DPS is known here)
                 hold.GripTilt = w.Tilt;
