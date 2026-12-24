@@ -41,6 +41,7 @@ public sealed partial class Plugin {
             ImGui.TextUnformatted("Type");
             var typeColumn = 0;
             foreach(var (typeId, typeName) in LeashTypes) {
+                if(!plugin.LeashTypeOptionShown(typeId)) continue;
                 if(typeColumn++ % 3 != 0) ImGui.SameLine();
                 var on = typeId == KnownType(plugin.config.LeashType);
                 if(on) ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
@@ -229,9 +230,9 @@ public sealed partial class Plugin {
                 ImGui.SameLine();
                 if(ImGui.RadioButton("Right hand##poseleash", poseSide == 1)) poseSide = 1;
                 ImGui.SetNextItemWidth(190 * scale);
-                if(ImGui.BeginCombo("Type##poseleash", LeashTypeName(poseSkin))) {
+                if(ImGui.BeginCombo("Type##poseleash", plugin.LeashTypeOptionName(poseSkin))) {
                     foreach(var (typeId, typeName) in LeashTypes)
-                        if(ImGui.Selectable(typeName, typeId == TypePart(poseSkin))) poseSkin = KnownSkin(LookKey(typeId, SkinPart(poseSkin), HandlePart(poseSkin)));
+                        if(plugin.LeashTypeOptionShown(typeId) && ImGui.Selectable(typeName, typeId == TypePart(poseSkin))) poseSkin = KnownSkin(LookKey(typeId, SkinPart(poseSkin), HandlePart(poseSkin)));
                     ImGui.EndCombo();
                 }
                 ImGui.SetNextItemWidth(190 * scale);
@@ -275,7 +276,7 @@ public sealed partial class Plugin {
                 if(ImGui.SmallButton($"{(line.Side == 0 ? "Left" : "Right")}##poseleashside{i}")) { line.Side = 1 - line.Side; changed = true; }
                 if(ImGui.IsItemHovered()) PluginTip.Action("Switch hands");
                 ImGui.SameLine();
-                ImGui.TextUnformatted($"{NameOfActor(holder)}  ->  {NameOfActor(line.Actor)}  ({LeashTypeName(line.Skin)}{(line.Length < 0.995f ? $", {line.Length * 100:0}%" : string.Empty)})");
+                ImGui.TextUnformatted($"{NameOfActor(holder)}  ->  {NameOfActor(line.Actor)}  ({plugin.LeashTypeOptionName(line.Skin)}{(line.Length < 0.995f ? $", {line.Length * 100:0}%" : string.Empty)})");
                 if(line.SpotRest != null) {
                     ImGui.SameLine();
                     if(ImGui.SmallButton($"Clip back##poseleashclip{i}")) { line.SpotRest = null; line.SpotOut = 0; }
@@ -417,9 +418,9 @@ public sealed partial class Plugin {
                                             line.Skin = KnownSkin(LookKey(TypePart(line.Skin), skinId, HandlePart(line.Skin)));
                                     ImGui.EndMenu();
                                 }
-                                if(!balloons && ImGui.BeginMenu($"Type: {LeashTypeName(line.Skin)}")) {
+                                if(!balloons && ImGui.BeginMenu($"Type: {plugin.LeashTypeOptionName(line.Skin)}")) {
                                     foreach(var (typeId, typeName) in LeashTypes)
-                                        if(ImGui.MenuItem(typeName, string.Empty, typeId == TypePart(line.Skin)))
+                                        if(plugin.LeashTypeOptionShown(typeId) && ImGui.MenuItem(typeName, string.Empty, typeId == TypePart(line.Skin)))
                                             line.Skin = KnownSkin(LookKey(typeId, SkinPart(line.Skin), HandlePart(line.Skin)));
                                     ImGui.EndMenu();
                                 }

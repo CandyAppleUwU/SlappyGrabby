@@ -300,6 +300,7 @@ public sealed partial class Plugin {
     /// <summary>(The carry window's right click) straight to this way of carrying.</summary>
     private void CarrySetKind(CarryOne one, int kind) {
         if(kind < 0 || kind >= CarryData.Poses.Length || kind == one.Kind) return;
+        if(kind == CarryData.UpsideDown && !config.ShowNsfwOptions) return;
         if(!CarryKindOk(kind, Objects.LocalPlayer?.Address ?? 0, one.Target)) { Say($"[Slappy & Grabby] {CarryData.Names[kind]}: not with a Lalafell."); return; }
         one.Kind = kind;
         Say($"[Slappy & Grabby] {one.Name}: {CarryData.Names[one.Kind]}.");
@@ -316,8 +317,11 @@ public sealed partial class Plugin {
     }
 
     /// <summary>A way of carrying these two may be posed in: the 18+ one never with a Lalafell, whichever way round.</summary>
-    private static bool CarryKindOk(int kind, nint carrier, nint carried) =>
-        kind != CarryData.UpsideDown || (carrier != 0 && carried != 0 && !DrawnLalafell(carrier) && !DrawnLalafell(carried));
+    private bool CarryKindOk(int kind, nint carrier, nint carried) =>
+        kind != CarryData.UpsideDown || config.ShowNsfwOptions && carrier != 0 && carried != 0 && !DrawnLalafell(carrier) && !DrawnLalafell(carried);
+
+    private string CarryKindLabel(int kind) =>
+        kind == CarryData.UpsideDown && !config.ShowNsfwOptions ? "Custom pose" : CarryData.Names[Math.Clamp(kind, 0, CarryData.Names.Length - 1)];
 
     /// <summary>/slappy cpose, carrying: the next way of carrying - the one of yours you've targeted, else the first.
     /// False: no carrying going on.</summary>
@@ -382,20 +386,20 @@ public sealed partial class Plugin {
                         ImGui.TextDisabled(" ");
                         continue;
                     }
-                    if(ImGui.IsItemHovered()) PluginTip.Show(CarryData.Names[Math.Clamp(one.Kind, 0, CarryData.Names.Length - 1)], "Cycle poses with /slappy cpose while targeting them.",
+                    if(ImGui.IsItemHovered()) PluginTip.Show(plugin.CarryKindLabel(one.Kind), "Cycle poses with /slappy cpose while targeting them.",
                         ("Next pose", "LMB"), ("Choose pose", "RMB"));
                     if(clicked) plugin.CarryNext(one);
                     // (a right click: every way of carrying, to pick one straight off)
                     if(ImGui.IsItemClicked(ImGuiMouseButton.Right)) ImGui.OpenPopup($"##carrykinds{slot}");
                     if(PluginTip.BeginPopup($"##carrykinds{slot}")) {
                         foreach(var kind in CarryData.Order)
-                            if(CarryKindOk(kind, Objects.LocalPlayer?.Address ?? 0, one.Target) && ImGui.Selectable($"{CarryData.Names[kind]}##carrykind{slot}_{kind}", kind == one.Kind)) plugin.CarrySetKind(one, kind);
+                            if(plugin.CarryKindOk(kind, Objects.LocalPlayer?.Address ?? 0, one.Target) && ImGui.Selectable($"{CarryData.Names[kind]}##carrykind{slot}_{kind}", kind == one.Kind)) plugin.CarrySetKind(one, kind);
                         PluginTip.EndPopup();
                     }
                     ImGui.SameLine(0, 3 * scale);
                     if(SettingsWindow.ActionButton($"##down{slot}",FontAwesomeIcon.Times,null,new Vector2(height),false,SettingsWindow.Coral,SettingsWindow.Stop)) down = one;
                     if(ImGui.IsItemHovered()) PluginTip.Text($"Put {one.Name} down");
-                    ImGui.TextDisabled(CarryData.Names[Math.Clamp(one.Kind, 0, CarryData.Names.Length - 1)]);
+                    ImGui.TextDisabled(plugin.CarryKindLabel(one.Kind));
                 }
                 ImGui.EndTable();
             }

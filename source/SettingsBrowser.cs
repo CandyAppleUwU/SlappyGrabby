@@ -30,7 +30,8 @@ public sealed partial class Plugin {
         private Page Current {
             get {
                 var id = plugin.config.SettingsPage;
-                foreach(var p in Pages) if(p.Label == id) return p.Page;
+                foreach(var p in Pages)
+                    if(p.Label == id) return !plugin.config.ShowNsfwOptions && IsNsfwPage(p.Page) ? Page.General : p.Page;
                 return Page.General;
             }
         }
@@ -139,6 +140,7 @@ public sealed partial class Plugin {
             var current = Current;
             var last = "";
             foreach(var p in Pages) {
+                if(!c.ShowNsfwOptions && IsNsfwPage(p.Page)) continue;
                 if(last != p.Chapter) {
                     last = p.Chapter;
                     ImGui.Spacing();
@@ -266,6 +268,7 @@ public sealed partial class Plugin {
             var count = searching ? matches.Count : Catalog.Length;
             for(var k = 0; k < count; k++) {
                 var o = searching ? matches[k] : Catalog[k];
+                if(!c.ShowNsfwOptions && o.IsNsfw) continue;
                 if(!searching && !modified && (page == Page.Favorites ? !c.FavoriteSettings.Contains(o.Id) : page != o.Page)) continue;
                 if(modified && !IsModified(o,c)) continue;
                 visible.Add(o);

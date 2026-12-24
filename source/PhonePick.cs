@@ -253,7 +253,7 @@ public sealed partial class Plugin {
             foreach(var (name, first, last) in SignGroups) {
                 PickHeading(name);
                 for(var kind = first; kind <= last; kind++)
-                    if(GestureNames[(int)kind].Length != 0 && offered(kind) && PickRow(((int)kind).ToString(), SignIcon(kind), GestureNames[(int)kind], kind == now, DevOnlySign(kind))) picked = kind;
+                    if(GestureNames[(int)kind].Length != 0 && SignShown(kind) && offered(kind) && PickRow(((int)kind).ToString(), SignIcon(kind), GestureNames[(int)kind], kind == now, DevOnlySign(kind))) picked = kind;
             }
             pickHeadingDue = false;
         }

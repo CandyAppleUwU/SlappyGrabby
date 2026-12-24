@@ -244,6 +244,7 @@ public sealed class Settings : IPluginConfiguration {
     public PhonePose PhoneRemote = PhonePose.RemoteDefault();   // how the phone's held while it's out for the toy remote (pairs see it so too)
     public PhonePose PhoneSeen = PhonePose.SeenDefault();   // how pairs see you hold it from a selfie (and "Me" after one) - your selfie screen stays as Selfie
     public System.Collections.Generic.Dictionary<string, SignPlace> SignPlaces = new();   // (each hand sign: where it's held - HandSigns.cs)
+    public bool ShowNsfwOptions = true;         // (the settings browser: adult-only settings are hidden until enabled)
     public bool DpsOn = true;                   // DPS: the shaft bent into a pair's spot (/slappy pussy | butthole | mouth)
     // sound room (dev window, Sound FX): reverb and distance on the DPS impacts (or every sound)
     public bool MoanOn;                         // DPS: your moans, in your voice...
@@ -1056,6 +1057,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             Save();
         }
         if(config.Version < 49) {
+            config.ShowNsfwOptions = true;
             // (the hand previews, two of them now: both on for everyone to begin with)
             config.ShowHandPreview = config.ShowPosePreview = true;
             config.Version = 49;
