@@ -514,7 +514,7 @@ public sealed partial class Plugin {
         // (a hand a hand DPS has takes hold of nobody: the press is the normal grab)
         for(var i = 0; i < pick.Count; i++)
             if(DpsHolds(hands[sides[i]])) {
-                if(!preview) handsMissWhy = $"the {(sides[i] == 0 ? "left" : "right")} hand's stroking (hand DPS)";
+                if(!preview) handsMissWhy = $"the {(sides[i] == 0 ? "left" : "right")} hand's busy in a hand DPS";
                 return false;
             }
         // (a hand that has something in it takes hold of nobody)
@@ -4074,8 +4074,8 @@ public sealed partial class Plugin {
                 reach = upperLength + foreLength;
                 // (a grip near the arm's full length - a stroke's far end: the shoulder drops and rolls forward for the last bit,
                 // as a real one does. Without it the elbow locked straight there and bent again each stroke. Round 1: the first
-                // with the palm where it really is on the hand)
-                if(round == 1 && (grip || fingering) && collar >= 0 && distance > reach * ReachEase && Read(pose, collar, out var reachPivot, out _)) {
+                // with the palm where it really is on the hand; Shoulder help at 0: not at all)
+                if(round == 1 && (grip || fingering) && collar >= 0 && config.ShoulderHelp > 0 && distance > reach * ReachEase && Read(pose, collar, out var reachPivot, out _)) {
                     var collarWay = shoulder - reachPivot;
                     var toWrist = wristTarget - reachPivot;
                     float near = collarWay.Length(), far = toWrist.Length(), want = reach * ReachEase;
