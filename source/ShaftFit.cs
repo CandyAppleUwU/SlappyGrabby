@@ -24,6 +24,7 @@ public sealed partial class Plugin {
         public Vector3[] Axis = Array.Empty<Vector3>();     // (which way it runs there)
         public Vector3[] Across = Array.Empty<Vector3>();   // (a way square to that)
         public float[] Radius = Array.Empty<float>();       // (0: too few points there for a ring)
+        public float[] Profile = Array.Empty<float>();      // (each ring's radius at ShapeSectors ways round, Across toward Axis x Across)
         public int[] From = Array.Empty<int>();             // (the bones each hangs on: Bones / Weights from From[k] up to From[k + 1])
         public int[] Bones = Array.Empty<int>();
         public float[] Weights = Array.Empty<float>();
@@ -66,6 +67,47 @@ public sealed partial class Plugin {
         return true;
     }
 
+    /// <summary>A ring's radius all the way round (its points' distance off its middle, by which way round each is), so
+    /// what's held follows the shaft's own cross-section - oval, flatter underneath - and not one circle through it. Ways
+    /// round with no point near: from the ones either side; too few with points: the circle all round.</summary>
+    private static void RingProfile((int Point, float T)[] sorted, int from, Vector3[] at, float t, float band, Vector3 centre, Vector3 axis,
+        Vector3 across, float radius, Span<float> profile) {
+        var up = Vector3.Cross(axis, across);
+        Span<float> sum = stackalloc float[ShapeSectors], weight = stackalloc float[ShapeSectors];
+        sum.Clear(); weight.Clear();
+        for(var k = from; k < sorted.Length && sorted[k].T < t + band; k++) {
+            var near = 1 - MathF.Abs(sorted[k].T - t) / band;
+            if(near <= 0) continue;
+            var off = at[sorted[k].Point] - centre;
+            off -= axis * Vector3.Dot(off, axis);
+            var r = off.Length();
+            if(!(r > 1e-5f)) continue;
+            // (shared between the two ways round it falls between)
+            var u = MathF.Atan2(Vector3.Dot(off, up), Vector3.Dot(off, across)) * (ShapeSectors / (2 * MathF.PI));
+            if(u < 0) u += ShapeSectors;
+            var i = (int)u % ShapeSectors;
+            var f = u - MathF.Floor(u);
+            var w = near * near;
+            sum[i] += r * w * (1 - f); weight[i] += w * (1 - f);
+            sum[(i + 1) % ShapeSectors] += r * w * f; weight[(i + 1) % ShapeSectors] += w * f;
+        }
+        var filled = 0;
+        for(var i = 0; i < ShapeSectors; i++) if(weight[i] > 1e-4f) filled++;
+        if(filled < ShapeSectors / 4) { profile.Fill(radius); return; }
+        Span<float> raw = stackalloc float[ShapeSectors];
+        for(var i = 0; i < ShapeSectors; i++) {
+            if(weight[i] > 1e-4f) { raw[i] = sum[i] / weight[i]; continue; }
+            int back = 1, ahead = 1;
+            while(weight[(i - back + ShapeSectors) % ShapeSectors] <= 1e-4f) back++;
+            while(weight[(i + ahead) % ShapeSectors] <= 1e-4f) ahead++;
+            var (rb, ra) = (sum[(i - back + ShapeSectors) % ShapeSectors] / weight[(i - back + ShapeSectors) % ShapeSectors], sum[(i + ahead) % ShapeSectors] / weight[(i + ahead) % ShapeSectors]);
+            raw[i] = rb + (ra - rb) * back / (back + ahead);
+        }
+        // (a seam or a vein evened out with the ways either side: a finger lies over them)
+        for(var i = 0; i < ShapeSectors; i++)
+            profile[i] = (raw[(i - 1 + ShapeSectors) % ShapeSectors] + 2 * raw[i] + raw[(i + 1) % ShapeSectors]) / 4;
+    }
+
     private ShaftRings ShaftRingsOf(SkinCloud cloud, int chain) {
         var all = shaftRings.GetValue(cloud, c => new ShaftRings[c.ChainLength.Length]);
         return all[chain] ??= MakeShaftRings(cloud, chain);
@@ -104,7 +146,7 @@ public sealed partial class Plugin {
         }
         var rings = new ShaftRings {
             Step = step, Centre = new Vector3[count], Axis = new Vector3[count], Across = new Vector3[count], Radius = new float[count],
-            From = new int[count + 1],
+            Profile = new float[count * ShapeSectors], From = new int[count + 1],
         };
         var bones = new List<int>();
         var weights = new List<float>();
@@ -138,6 +180,7 @@ public sealed partial class Plugin {
             rings.Axis[s] = axis;
             rings.Across[s] = across;
             rings.Radius[s] = radius;
+            RingProfile(sorted, First(t - band), rest.Rest, t, band, centre, axis, across, radius, rings.Profile.AsSpan(s * ShapeSectors, ShapeSectors));
             // (the bones that carry most of it: four will do)
             var hung = 0f;
             foreach(var (bone, weight) in hangs) hung += weight;
@@ -155,11 +198,10 @@ public sealed partial class Plugin {
         return rings;
     }
 
-    /// <summary>A ring as its bones are drawn now: its middle and how thick it is (its character's model space).</summary>
-    private unsafe bool ShaftRingNow(Body body, hkaPose* pose, SkinCloud cloud, ShaftRings rings, int s, out Vector3 centre, out float radius) {
-        centre = default; radius = 0;
+    /// <summary>How a ring's bones move it now (rest to drawn, its character's model space).</summary>
+    private unsafe bool ShaftRingMove(Body body, hkaPose* pose, SkinCloud cloud, ShaftRings rings, int s, out Matrix4x4 moved) {
+        moved = new Matrix4x4();
         if(rings.Radius[s] <= 0) return false;
-        var moved = new Matrix4x4();
         var total = 0f;
         for(var k = rings.From[s]; k < rings.From[s + 1]; k++) {
             var bone = rings.Bones[k];
@@ -170,6 +212,13 @@ public sealed partial class Plugin {
         }
         if(total <= 0) return false;
         moved *= 1 / total;
+        return true;
+    }
+
+    /// <summary>A ring as its bones are drawn now: its middle and how thick it is (its character's model space).</summary>
+    private unsafe bool ShaftRingNow(Body body, hkaPose* pose, SkinCloud cloud, ShaftRings rings, int s, out Vector3 centre, out float radius) {
+        centre = default; radius = 0;
+        if(!ShaftRingMove(body, pose, cloud, rings, s, out var moved)) return false;
         centre = Vector3.Transform(rings.Centre[s], moved);
         // (as thick as it's drawn across: grown or shrunk square to the shaft, not along it)
         var across = rings.Across[s];
@@ -231,6 +280,8 @@ public sealed partial class Plugin {
         public int Seen = int.MinValue / 2;  // (the last frame its fingers were looked at)
         public int HandSkin = -1, ThumbSet;  // (the hand's own skin reading its fingers found the shaft with; the thumb's settings)
         public float HandSize = float.NaN;   // (how thick its fingers were, Customize+ included)
+        public readonly float[] Shape = new float[ShapeProbes * 6];   // (the shaft's shape under the hand: ShapeSignature)
+        public bool ShapeKnown;
     }
 
     private readonly ConditionalWeakTable<HandHold, ShaftHand> shaftHands = new();
@@ -238,6 +289,8 @@ public sealed partial class Plugin {
     private const float ShaftMovedOn = 0.003f;          // (the palm that much nearer or further, m)
     private static readonly float ShaftTurnedOn = MathF.Cos(3f * MathF.PI / 180f);   // (...or turned on it 3 degrees)
     private const float ShaftSqueeze = 0.0015f;         // (the fingers that far into a shaft, m: a hand squeezing one)
+    private const float ShaftShapeOn = 0.002f;          // (its shape under the hand that much different anywhere, m)
+    private static readonly float[] shapeSig = new float[ShapeProbes * 6];
     private const float ShaftHugFrom = 0.9f, ShaftHugTill = 0.85f;   // (the tables' width, its thickness / 2.11 hand lengths: about 14 cm on an average hand)
 
     /// <summary>The thickness the hand's shape is made for: the shaft's, changed only when that's 3% off.</summary>
@@ -279,7 +332,23 @@ public sealed partial class Plugin {
            handSkin != s.HandSkin || thumbSet != s.ThumbSet ||
            handSize > 0 && float.IsFinite(handSize) && (!float.IsFinite(s.HandSize) || MathF.Abs(MathF.Log(handSize / s.HandSize)) > ShaftRefit))
             s.Due = renderFrame;
-        if(s.Due == renderFrame) (s.Gap, s.Facing, s.Fingers, s.HandSkin, s.HandSize, s.ThumbSet) = (gap, facing, fingers, handSkin, handSize, thumbSet);
+        // (the shaft's own shape under the hand, asked for this frame: bending or swelling under the outer fingers, which
+        // the palm and the thickness at the grip don't show - laid here if the palm didn't: whenever the fingers look this
+        // frame, they'd lay it anyway; settled, every third frame, as often as each finger looks)
+        var asked = shaftShapes.TryGetValue(hold, out var a) ? a : null;
+        var shape = asked != null && (asked.Frame == renderFrame || renderFrame - s.Due < 3 || (renderFrame + side) % 3 == 0) ? LaidShape(asked) : null;
+        if(shape != null) {
+            ShapeSignature(shape, outward, round, scale, shapeSig);
+            var moved = !s.ShapeKnown;
+            for(var i = 0; i < shapeSig.Length && !moved; i++) moved = MathF.Abs(shapeSig[i] - s.Shape[i]) * scale > ShaftShapeOn;
+            if(moved) s.Due = renderFrame;
+        }
+        if(s.Due == renderFrame) {
+            (s.Gap, s.Facing, s.Fingers, s.HandSkin, s.HandSize, s.ThumbSet) = (gap, facing, fingers, handSkin, handSize, thumbSet);
+            // (fitted without it - the round tube: once it's back, fitted again; on a refit frame it's always tried above)
+            if(shape != null) { Array.Copy(shapeSig, s.Shape, shapeSig.Length); s.ShapeKnown = true; }
+            else s.ShapeKnown = false;
+        }
     }
 
     /// <summary>A penis-gripping hand whose fingers keep their last touch: nothing's changed for long enough that every
@@ -343,8 +412,10 @@ public sealed partial class Plugin {
     /// <summary>How far the palm's middle sits off the shaft's surface (tubeRadius, tubeSqueeze) for its own skin to lie
     /// on it - the skin that meets it first pressed in as far as the fingers are. The palm faces back along `radial`, the
     /// shaft runs `axis` (slanted across the palm with the fingers' slant), `along` nearer the fingers than the palm's
-    /// middle. Your model space, your hand grown by `grow`; `fallback` if your hand's skin isn't read.</summary>
-    private float PalmOnShaft(nint self, int side, Vector3 radial, Vector3 fingerWay, Vector3 axis, float along, float grow, float fallback) {
+    /// middle. Your model space, your hand grown by `grow`; `fallback` if your hand's skin isn't read. `shape`: the shaft's own
+    /// shape round the hand (each palm point meets it where it is along it and round it), else the round tube.</summary>
+    private float PalmOnShaft(nint self, int side, Vector3 radial, Vector3 fingerWay, Vector3 axis, float along, float grow, float fallback,
+        ShaftShape? shape = null) {
         if(!(grow > 0) || !skins.TryGetValue(self, out var cloud) || !cloud.Done) return fallback;
         var read = palmSkins.GetValue(cloud, _ => new PalmSkin?[2]);
         if(read[side] is not { } palm || palm.Flipped != config.FlipPalm) read[side] = palm = MakePalmSkin(cloud, side);
@@ -358,6 +429,7 @@ public sealed partial class Plugin {
         if(wl < 1e-4f) return fallback;
         (wf, ws) = (wf / wl, ws / wl);
         var at = along / grow;
+        if(LaidShape(shape) is { } laid) return PalmOnShape(laid, palm, radial, fingers, Vector3.Cross(face, fingers), wf, ws, at, grow, fallback);
         // (each point meets the shaft with the palm's middle its own height plus the shaft's reach out, less how far it's
         // off the shaft's line in the palm's plane; the one wanting the middle furthest out is where they meet)
         var most = float.NegativeInfinity;
@@ -367,5 +439,31 @@ public sealed partial class Plugin {
             most = MathF.Max(most, palm.Out[i] + MathF.Sqrt(reach * reach - off * off));
         }
         return float.IsFinite(most) ? most * grow - tubeRadius : fallback;
+    }
+
+    /// <summary>PalmOnShaft on the shaft's own shape: each palm point where it is along the shaft and the way round it faces,
+    /// meeting the skin there - off the middle of the ring there, at its radius that way round.</summary>
+    private float PalmOnShape(ShaftShape shape, PalmSkin palm, Vector3 radial, Vector3 fingers, Vector3 across, float wf, float ws, float at,
+        float grow, float fallback) {
+        // (in the palm's plane: along the shaft, and square to it)
+        var lateral = fingers * ws - across * wf;
+        var most = float.NegativeInfinity;
+        for(var i = 0; i < palm.Out.Length; i++) {
+            var off = ((palm.Along[i] - at) * ws - palm.Across[i] * wf) * grow;
+            var h = ((palm.Along[i] - at) * wf + palm.Across[i] * ws) * grow;
+            var k = ShapeRingAt(shape, h, out var f);
+            var middle = shape.X * (shape.Cx[k] + (shape.Cx[k + 1] - shape.Cx[k]) * f) + shape.Y * (shape.Cy[k] + (shape.Cy[k + 1] - shape.Cy[k]) * f);
+            var (inward, aside) = (Vector3.Dot(middle, radial), off - Vector3.Dot(middle, lateral));
+            // (which way round it meets the skin: off the ring's middle by the reach out toward the palm, aside across - the
+            // reach first as the round tube's, then as read that way)
+            var reach = tubeRadius - tubeSqueeze;
+            for(var pass = 0; pass < 2 && reach > 0; pass++) {
+                var way = radial * MathF.Sqrt(MathF.Max(reach * reach - aside * aside, 0f)) + lateral * aside;
+                reach = ShapeRadius(shape, k, f, Vector3.Dot(way, shape.X), Vector3.Dot(way, shape.Y)) - tubeSqueeze;
+            }
+            if(!(reach > 0) || MathF.Abs(aside) >= reach) continue;
+            most = MathF.Max(most, palm.Out[i] * grow + inward + MathF.Sqrt(reach * reach - aside * aside));
+        }
+        return float.IsFinite(most) ? most - tubeRadius : fallback;
     }
 }

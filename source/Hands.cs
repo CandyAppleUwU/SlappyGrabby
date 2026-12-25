@@ -1692,6 +1692,8 @@ public sealed partial class Plugin {
     /// <summary>Curls each finger (knuckle and middle joint together, like a real finger closing) until its skin -
     /// or its bones, if the hand's skin isn't known - just touches the part, then eases there.</summary>
     private unsafe void WrapFingers(Body body, hkaPose* pose, int side, HashSet<int> touched, HandHold hold, Vector3? palmFacing = null) {
+        // (a shaft: its own shape round this hand, asked for this frame - ShaftShape.cs)
+        tubeShape = tubeOn && shaftShapes.TryGetValue(hold, out var held) && held.Asked == renderFrame ? held : null;
         DigitsInRange(body, pose, side, touched);   // (the shape it starts from inside the range first: where they touch is looked for as drawn)
         if(!HandFrame(body, pose, side, out var f, out var n, out _)) return;
         if(palmFacing is { } facing) n = facing;   // (cupped: the little finger's knuckle moved - the palm as it was)
@@ -1851,11 +1853,18 @@ public sealed partial class Plugin {
                     for(var k = points.Count - 1; k >= 0 && points.Count > 2; k--)
                         if(Vector3.Distance(points[k], pivotA) < reach * 0.35f) { points.RemoveAt(k); partOf.RemoveAt(k); }
                     closeThickness = thickness;
-                    closeGap ??= q => TubeDistance(Vector3.Transform(q, fingerDelta)) - tubeRadius + tubeSqueeze - closeThickness;   // (where that point of the finger is drawn)
+                    closeGap ??= q => TubeGap(Vector3.Transform(q, fingerDelta)) + tubeSqueeze - closeThickness;   // (where that point of the finger is drawn)
                     jointPivots[0] = pivotA; jointPivots[1] = pivotB; jointPivots[2] = pivotC;
                     jointHinges[0] = digitHinge; jointHinges[1] = jointHinges[2] = tipHinge;
                     jointBends[0] = bendA; jointBends[1] = bendB; jointBends[2] = CurlC;
-                    CloseJoints(joints, jointPivots, jointHinges, jointBends, thumb ? ThumbLows : FingerLows, points, partOf, closeGap, jointCurls);
+                    // (the tip's pad short of its far end may sink as far again as the squeeze: a straight tip laid on a curve
+                    // touches mid-pad first and stopped there, its end 3-4 mm off)
+                    pointAllow.Clear();
+                    var tipSpan = 0f;
+                    if(joints == 3) for(var k = 0; k < points.Count; k++) if(partOf[k] == 2) tipSpan = MathF.Max(tipSpan, Vector3.Distance(points[k], pivotC));
+                    for(var k = 0; k < points.Count; k++)
+                        pointAllow.Add(joints == 3 && partOf[k] == 2 && Vector3.Distance(points[k], pivotC) < tipSpan * TipPadEnd ? tubeSqueeze : 0f);
+                    CloseJoints(joints, jointPivots, jointHinges, jointBends, thumb ? ThumbLows : FingerLows, points, partOf, pointAllow, closeGap, jointCurls);
                     for(var j = 0; j < 3; j++) hold.JointGoal[i * 3 + j] = j < joints ? jointCurls[j] : 0;
                 }
                 // each joint eased there (opening - out of the skin - quicker than closing), then turned in order: the
@@ -1890,7 +1899,7 @@ public sealed partial class Plugin {
             float Gap(Vector3 q) {
                 q = Vector3.Transform(q, drawn);   // where that point of the finger is drawn
                 // (the thumb lies along a shaft on its pad: not squeezed into it - squeezed, its whole length sank in)
-                return contactOn ? SkinGap(q) - thickness : TubeDistance(q) - tubeRadius + (thumb ? 0f : tubeSqueeze) - thickness;
+                return contactOn ? SkinGap(q) - thickness : TubeGap(q) + (thumb ? 0f : tubeSqueeze) - thickness;
             }
             // how far the digit is off the skin (its nearest point; negative: in it) at a curl - or, asked only whether
             // it's in, the first point in it (the rest can't change that)
@@ -1985,15 +1994,15 @@ public sealed partial class Plugin {
     /// bends in until the digit touches, then the middle joint from there, then the tip - each part laid on it in turn
     /// instead of the whole digit stopping where its tip first reaches it. Joint j turns round hinges[j] through
     /// pivots[j] (the digit as it is now) by its curl x bends[j] degrees, + toward the palm; its curl lows[j]..CurlMax.
-    /// points / parts: the digit's points as it is now and which joint each hangs off; gap: how far a point is off
-    /// what's held (negative: in it). Worked out on each part's few points nearest what's held with the digit opened right
+    /// points / parts / allows: the digit's points as it is now, which joint each hangs off and how far past touching it
+    /// may go; gap: how far a point is off what's held (negative: in it). Worked out on each part's few points nearest what's held with the digit opened right
     /// out (where it touches first); then every other point is checked, any left in it added, and it's worked out again
     /// (up to three times: a joint stopped sooner can let the next one close further). Fills curls[0..joints).</summary>
     internal static void CloseJoints(int joints, Vector3[] pivots, Vector3[] hinges, float[] bends, float[] lows, List<Vector3> points,
-        List<int> parts, Func<Vector3, float> gap, float[] curls) {
-        sampled.Clear(); sampledParts.Clear();
+        List<int> parts, List<float> allows, Func<Vector3, float> gap, float[] curls) {
+        sampled.Clear(); sampledParts.Clear(); sampledAllows.Clear();
         if(points.Count <= NearestPerPart * joints) {
-            CloseJointsOn(joints, pivots, hinges, bends, lows, points, parts, gap, curls);
+            CloseJointsOn(joints, pivots, hinges, bends, lows, points, parts, allows, gap, curls);
             return;
         }
         if(pointGaps.Length < points.Count) { pointGaps = new float[points.Count * 2]; pointTaken = new bool[points.Count * 2]; }
@@ -2002,7 +2011,7 @@ public sealed partial class Plugin {
             var part = Math.Min(parts[k], joints - 1);
             var q = points[k];
             for(var j = part; j >= 0; j--) q = pivots[j] + Vector3.Transform(q - pivots[j], at[j]);
-            return gap(q);
+            return gap(q) + allows[k];
         }
         for(var j = 0; j < joints; j++) turns[j] = Quaternion.CreateFromAxisAngle(hinges[j], lows[j] * bends[j] * MathF.PI / 180);
         for(var k = 0; k < points.Count; k++) { pointGaps[k] = GapAt(k, turns); pointTaken[k] = false; }
@@ -2013,41 +2022,44 @@ public sealed partial class Plugin {
                     if(!pointTaken[k] && Math.Min(parts[k], joints - 1) == p && (pick < 0 || pointGaps[k] < pointGaps[pick])) pick = k;
                 if(pick < 0) break;
                 pointTaken[pick] = true;
-                sampled.Add(points[pick]); sampledParts.Add(parts[pick]);
+                sampled.Add(points[pick]); sampledParts.Add(parts[pick]); sampledAllows.Add(allows[pick]);
             }
-        CloseJointsOn(joints, pivots, hinges, bends, lows, sampled, sampledParts, gap, curls);
+        CloseJointsOn(joints, pivots, hinges, bends, lows, sampled, sampledParts, sampledAllows, gap, curls);
         for(var pass = 0; pass < 3; pass++) {
             for(var j = 0; j < joints; j++) turns[j] = Quaternion.CreateFromAxisAngle(hinges[j], curls[j] * bends[j] * MathF.PI / 180);
             var added = false;
             for(var k = 0; k < points.Count; k++) {
                 if(pointTaken[k] || GapAt(k, turns) >= 0) continue;
                 pointTaken[k] = true;
-                sampled.Add(points[k]); sampledParts.Add(parts[k]);
+                sampled.Add(points[k]); sampledParts.Add(parts[k]); sampledAllows.Add(allows[k]);
                 added = true;
             }
             if(!added) return;
-            CloseJointsOn(joints, pivots, hinges, bends, lows, sampled, sampledParts, gap, curls);
+            CloseJointsOn(joints, pivots, hinges, bends, lows, sampled, sampledParts, sampledAllows, gap, curls);
         }
     }
 
     private const int NearestPerPart = 6;
     private static readonly List<Vector3> sampled = new();
     private static readonly List<int> sampledParts = new();
+    private static readonly List<float> sampledAllows = new();
+    private static readonly List<float> pointAllow = new();   // (how far each point may go past touching: WrapFingers)
+    private const float TipPadEnd = 0.75f;                    // (the tip's pad past this share of its length is its end)
     private static float[] pointGaps = new float[128];
     private static bool[] pointTaken = new bool[128];
 
     private static void CloseJointsOn(int joints, Vector3[] pivots, Vector3[] hinges, float[] bends, float[] lows, List<Vector3> points,
-        List<int> parts, Func<Vector3, float> gap, float[] curls) {
+        List<int> parts, List<float> allows, Func<Vector3, float> gap, float[] curls) {
         for(var j = 0; j < joints; j++) curls[j] = lows[j];
         // in it even opened right out: that part stays open, and every joint before it
         var first = 0;
-        JointGaps(joints, pivots, hinges, bends, points, parts, gap, curls, 0, jointLeast);
+        JointGaps(joints, pivots, hinges, bends, points, parts, allows, gap, curls, 0, jointLeast);
         for(var k = joints - 1; k >= 0; k--) if(jointLeast[k] < 0) { first = k + 1; break; }
         for(var j = first; j < joints; j++) {
             // the nearest the digit past this joint comes (the joints after it still open), at a curl
             float Least(float curl) {
                 curls[j] = curl;
-                JointGaps(joints, pivots, hinges, bends, points, parts, gap, curls, j, jointLeast);
+                JointGaps(joints, pivots, hinges, bends, points, parts, allows, gap, curls, j, jointLeast);
                 var least = float.MaxValue;
                 for(var k = j; k < joints; k++) least = MathF.Min(least, jointLeast[k]);
                 return least;
@@ -2077,7 +2089,7 @@ public sealed partial class Plugin {
     /// <summary>Each part's point nearest what's held (negative: in it) with the joints at <paramref name="curls"/> - the
     /// parts from <paramref name="from"/> on (the ones before it aren't moving).</summary>
     private static void JointGaps(int joints, Vector3[] pivots, Vector3[] hinges, float[] bends, List<Vector3> points, List<int> parts,
-        Func<Vector3, float> gap, float[] curls, int from, float[] least) {
+        List<float> allows, Func<Vector3, float> gap, float[] curls, int from, float[] least) {
         Span<Quaternion> turns = stackalloc Quaternion[3];
         for(var j = 0; j < joints; j++) {
             least[j] = float.MaxValue;
@@ -2090,7 +2102,7 @@ public sealed partial class Plugin {
             // them in order, each carrying the ones past it)
             var q = points[k];
             for(var j = part; j >= 0; j--) q = pivots[j] + Vector3.Transform(q - pivots[j], turns[j]);
-            least[part] = MathF.Min(least[part], gap(q));
+            least[part] = MathF.Min(least[part], gap(q) + allows[k]);
         }
     }
 
@@ -3530,7 +3542,8 @@ public sealed partial class Plugin {
                         }
                         // (the penis has its own hand distance - 0: the palm right on it - not the general one)
                         var shaftAlong = armGrip ? GripAlongPalm(body, pose, side, 2f * tubeRadius) : 0f;
-                        palmTarget = tubeAt + radial * (tubeRadius + PalmOnShaft(actor, side, radial, fingerWay, tubeDir, shaftAlong, handGrow, palmDepth) +
+                        var shape = AskShaftShape(hold, skinCloud, tAt, tTurn, tScale, rootAt, rootTurn, rootScale);   // (its own shape round the hand)
+                        palmTarget = tubeAt + radial * (tubeRadius + PalmOnShaft(actor, side, radial, fingerWay, tubeDir, shaftAlong, handGrow, palmDepth, shape) +
                             config.PenisHandDistance * unit) - fingerWay * shaftAlong;
                         palmFace = -radial;
                         fingerThickness = FingerThickness * handGrow;
@@ -3562,7 +3575,8 @@ public sealed partial class Plugin {
                             radialNow = SafeNormal(radialNow - tubeDir * Vector3.Dot(radialNow, tubeDir), radialNow);
                             palmFace = -radialNow;
                             var shaftAlong = shaftArmGrip ? GripAlongPalm(body, pose, side, 2f * tubeRadius) : 0f;
-                            palmTarget = tubeAt + radialNow * (tubeRadius + PalmOnShaft(actor, side, radialNow, fingerWay, tubeDir, shaftAlong, handGrow, palmDepth) +
+                            var shape = AskShaftShape(hold, skinCloud, tAt, tTurn, tScale, rootAt, rootTurn, rootScale);
+                            palmTarget = tubeAt + radialNow * (tubeRadius + PalmOnShaft(actor, side, radialNow, fingerWay, tubeDir, shaftAlong, handGrow, palmDepth, shape) +
                                 config.PenisHandDistance * unit) - fingerWay * shaftAlong;
                             fingerThickness = FingerThickness * handGrow;
                             surface = tubeAt + radialNow * tubeRadius;
