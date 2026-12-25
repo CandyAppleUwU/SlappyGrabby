@@ -6,7 +6,7 @@ namespace GrabbySlappy;
 
 // Hand DPS edit mode (the DPS window's Hands: Edit): a handle on each of your hands that's stroking, tapping or fingering.
 // Drag it with the left button: the hand moved - the same offsets the sliders set (they're still there, for the last bit),
-// so pairs see it as before. Stroking: across and along the shaft's sides, the wheel its thickness. Fingering: her left,
+// so pairs see it as before. Stroking: across and along the shaft's sides. Fingering: her left,
 // up her, her front. Tapping: their left, up, in front - the right button held and dragged turns it (Shift: rolls).
 // Ctrl held: the other hand's set the same, mirrored.
 public sealed partial class Plugin {

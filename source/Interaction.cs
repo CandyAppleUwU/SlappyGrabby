@@ -424,7 +424,9 @@ public sealed partial class Plugin {
                         $"movement hook {(walkHook != null)}, hands grab it {HandsGrab(ZoneDef.All[press.Target.Zone])}, riding {SelfRiding()}, " +
                         $"{FlatDistance(ActorAt(press.Target.Actor), why.Position):0.0} m away - {handsMissWhy}");
                 // too far for your hand (someone else - not far off): you walk over to them, and it's grabbed once in reach
-                if(!press.Hands && config.UseHands && config.GrabApproach && walkHook != null && SelfActor() is { } approacher && press.Target.Actor != approacher.Address &&
+                // (not when a hand DPS has the hand - or one of the two: that's not out of reach)
+                var dpsHand = press.Pair == null ? DpsHolds(hands[press.Button == ImGuiMouseButton.Right ? 1 : 0]) : DpsHolds(hands[0]) || DpsHolds(hands[1]);
+                if(!press.Hands && !dpsHand && config.UseHands && config.GrabApproach && walkHook != null && SelfActor() is { } approacher && press.Target.Actor != approacher.Address &&
                         HandsGrab(ZoneDef.All[press.Target.Zone]) && !SelfRiding() &&
                         FlatDistance(ActorAt(press.Target.Actor), approacher.Position) < 12f) {
                     press.Approaching = true;

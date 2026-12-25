@@ -234,7 +234,6 @@ public sealed partial class Plugin {
     }
 
     private readonly ConditionalWeakTable<HandHold, ShaftHand> shaftHands = new();
-    private int shaftFitRefits;   // (how many times a hand's shape was made for a new thickness: the test rig reads it)
     private const float ShaftRefit = 0.03f;             // (3% thicker or thinner, in its log)
     private const float ShaftMovedOn = 0.003f;          // (the palm that much nearer or further, m)
     private static readonly float ShaftTurnedOn = MathF.Cos(3f * MathF.PI / 180f);   // (...or turned on it 3 degrees)
@@ -247,7 +246,6 @@ public sealed partial class Plugin {
         if(!float.IsFinite(s.Diameter) || !(diameter > 0) || MathF.Abs(MathF.Log(diameter / s.Diameter)) > ShaftRefit) {
             if(diameter > 0) s.Diameter = diameter;
             s.Due = renderFrame;
-            shaftFitRefits++;
         }
         return float.IsFinite(s.Diameter) ? s.Diameter : diameter;
     }
@@ -255,10 +253,10 @@ public sealed partial class Plugin {
     /// <summary>After the hand's shape is laid (TableGrip): whether its fingers find the shaft again this frame - its shape
     /// still settling, the palm moved or turned on it, or the hand itself changed - and whether it's too thick to close
     /// round (the preview too: it shows the same).</summary>
-    private void ShaftGripWatch(HandHold hold, nint actor, int side, Vector3 palmFacing, Vector3 palmFingers, Vector3 palmAt, float scale) {
+    private void ShaftGripWatch(HandHold hold, nint actor, int side, Vector3 palmFacing, Vector3 palmFingers, Vector3 palmAt, float scale, float grow) {
         var s = shaftHands.GetOrCreateValue(hold);
         if(gripStates.TryGetValue((actor, side), out var st) && float.IsFinite(st.LogWidth)) {
-            var width = MathF.Exp(st.LogWidth);
+            var width = MathF.Exp(st.LogWidth) / (grow > 0 ? grow : 1f);   // (the hand as drawn: Customize+'s size of it too)
             var hug = s.Hug ? width > ShaftHugTill : width >= ShaftHugFrom;
             if(hug != s.Hug || MathF.Abs(st.Want - st.LogWidth) > 0.003f || st.FarMix is > 0f and < 1f) s.Due = renderFrame;
             s.Hug = hug;
@@ -303,6 +301,7 @@ public sealed partial class Plugin {
     /// and across it.</summary>
     private sealed class PalmSkin {
         public float[] Out = Array.Empty<float>(), Along = Array.Empty<float>(), Across = Array.Empty<float>();
+        public bool Flipped;   // (Flip palm as it was read: changed, it's read again)
     }
 
     private readonly ConditionalWeakTable<SkinCloud, PalmSkin?[]> palmSkins = new();
@@ -316,6 +315,7 @@ public sealed partial class Plugin {
         // (the palm's middle and facing as PalmNormal has them)
         var centre = Vector3.Lerp(wrist.At, middle.At, 0.6f);
         var normal = SafeNormal(Vector3.Cross(middle.At - wrist.At, index.At - little.At) * (side == 0 ? 1 : -1), Vector3.UnitZ);
+        palm.Flipped = config.FlipPalm;
         if(config.FlipPalm) normal = -normal;
         var reach = middle.At - wrist.At;
         var fingers = SafeNormal(reach - normal * Vector3.Dot(reach, normal), Vector3.UnitY);
@@ -346,7 +346,8 @@ public sealed partial class Plugin {
     /// middle. Your model space, your hand grown by `grow`; `fallback` if your hand's skin isn't read.</summary>
     private float PalmOnShaft(nint self, int side, Vector3 radial, Vector3 fingerWay, Vector3 axis, float along, float grow, float fallback) {
         if(!(grow > 0) || !skins.TryGetValue(self, out var cloud) || !cloud.Done) return fallback;
-        var palm = palmSkins.GetValue(cloud, _ => new PalmSkin?[2])[side] ??= MakePalmSkin(cloud, side);
+        var read = palmSkins.GetValue(cloud, _ => new PalmSkin?[2]);
+        if(read[side] is not { } palm || palm.Flipped != config.FlipPalm) read[side] = palm = MakePalmSkin(cloud, side);
         var reach = (tubeRadius - tubeSqueeze) / grow;
         if(palm.Out.Length < 5 || !(reach > 0)) return fallback;
         // (the shaft's way in the palm's own plane: across it, leaning toward the fingers by the slant)

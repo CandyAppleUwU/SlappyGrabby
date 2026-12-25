@@ -511,11 +511,12 @@ public sealed partial class Plugin {
             for(var other = 0; other < 2; other++)
                 if(hands[other] is { Releasing: false } held && held.Actor == pick[0].Actor && ZoneDef.All[held.Zone].Kind == ZoneKind.Hand &&
                    held.Zone != pick[0].Zone) { sides[0] = 1 - other; break; }
-        // (a hand a hand DPS has: the other hand goes instead - never onto its own arm - else no hand)
-        if(pick.Count == 1 && DpsHolds(hands[sides[0]]) && !DpsHolds(hands[1 - sides[0]]) &&
-           !(pick[0].Zone == ZoneDef.SkinZone && pick[0].Actor == self.Address && clicked >= 0 && skins.TryGetValue(self.Address, out var dpsSkin) &&
-             dpsSkin.Done && clicked < dpsSkin.Vertices.Count && ArmOrHandSide(dpsSkin.Vertices[clicked].PartBone) == 1 - sides[0])) sides[0] = 1 - sides[0];
-        for(var i = 0; i < pick.Count; i++) if(DpsHolds(hands[sides[i]])) return false;
+        // (a hand a hand DPS has takes hold of nobody: the press is the normal grab)
+        for(var i = 0; i < pick.Count; i++)
+            if(DpsHolds(hands[sides[i]])) {
+                if(!preview) handsMissWhy = $"the {(sides[i] == 0 ? "left" : "right")} hand's stroking (hand DPS)";
+                return false;
+            }
         // (a hand that has something in it takes hold of nobody)
         for(var i = 0; i < pick.Count; i++) if(RpHandFull(sides[i])) return false;
         // Automatic selection and explicit fallback can resolve to the same arm.
@@ -811,7 +812,7 @@ public sealed partial class Plugin {
     private void UnlockGrabs() {
         handLock = false;
         foreach(var hold in hands) {
-            if(hold is not { Test: false } || ZoneDef.All[hold.Zone].Kind == ZoneKind.Hand || hold.TailDrag) continue;   // (and a tail dragged by: as hand holding)
+            if(hold is not { Test: false } || ZoneDef.All[hold.Zone].Kind == ZoneKind.Hand || hold.TailDrag || DpsHolds(hold)) continue;   // (and a tail dragged by: as hand holding; a hand DPS's: let go when it stops)
             LetPartGo(hold);
             hold.Releasing = true;
         }
@@ -1691,6 +1692,7 @@ public sealed partial class Plugin {
     /// <summary>Curls each finger (knuckle and middle joint together, like a real finger closing) until its skin -
     /// or its bones, if the hand's skin isn't known - just touches the part, then eases there.</summary>
     private unsafe void WrapFingers(Body body, hkaPose* pose, int side, HashSet<int> touched, HandHold hold, Vector3? palmFacing = null) {
+        DigitsInRange(body, pose, side, touched);   // (the shape it starts from inside the range first: where they touch is looked for as drawn)
         if(!HandFrame(body, pose, side, out var f, out var n, out _)) return;
         if(palmFacing is { } facing) n = facing;   // (cupped: the little finger's knuckle moved - the palm as it was)
         var hinge = SafeNormal(Vector3.Cross(f, n), Vector3.UnitX);   // turning round it takes the fingers toward the palm side
@@ -4258,15 +4260,15 @@ public sealed partial class Plugin {
                 // preview: settled at once (its grip isn't kept from one look to the next)
                 // (its shape: for the thickness as it was, till that's changed by 3% - then the fingers find it again)
                 if(grip && TableGrip(actor, body, pose, side, touched, preview ? 2f * tubeRadius : ShaftGripDiameter(hold, 2f * tubeRadius), false, preview ? 0f : dt)) {
-                    ShaftGripWatch(hold, actor, side, palmFacing, palmFingers, palmAt, rootScale.Y);
+                    ShaftGripWatch(hold, actor, side, palmFacing, palmFingers, palmAt, rootScale.Y, handGrow);
                     var cupTable = gripCupped && tubeOn;   // (cupped: the ring and little fingers drawn in first - then they close round it from there)
                     if(cupTable) CupHand(body, pose, side, palmFacing, touched);
-                    DigitsInRange(body, pose, side, touched);   // (the table's shape inside the range first: the wrap then closes a thumb that bends that way)
                     if((tubeOn || contactOn) && config.WrapFingers && !handsCheapNow) using(Time("hands: fingers wrap")) WrapFingers(body, pose, side, touched, hold, cupTable ? palmFacing : null);
                 } else if(grip || looseGrip) GripFingersPose(body, pose, side, touched, 0);
                 else if(fingering) {
                     FingeringHand(body, pose, side, fingerMiddleAt, fingerLastAt, fingerTipAt, fingerIndexBeside,
                         FingerKnuckleBend * MathF.PI / 180, FingerMiddleBend * MathF.PI / 180, FingerLastBend * MathF.PI / 180, touched);
+                    DigitsInRange(body, pose, side, touched);   // (before the fingertip's read below: it's the one drawn)
                     // (where the hand is against her hips now: whatever moves her - or you - later this frame (a bob, a
                     // lean, a crouch), the hand's put back there after it: FingerFollow)
                     if(herPose != null && Read(pose, BoneIndex(body, pose, $"j_te_{s}"), out var wristPosed, out var handPosed) && Root(hold.Actor, out var hipsRootAt, out var hipsRootTurn, out var hipsRootScale) &&
