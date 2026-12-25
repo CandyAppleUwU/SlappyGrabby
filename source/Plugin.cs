@@ -409,6 +409,7 @@ public sealed class Settings : IPluginConfiguration {
     public bool PenisSoftens = true;            // after coming: your shaft goes soft a while (firms up again with more of it)
     public float PenisSwingUp = 40f;            // soft: how far up it may swing off where it'd point hard (deg)...
     public float PenisSwingDown = 120f;         // ...how far down
+    public bool PenisSoftTransfer;
     public float PenisSoftOut = 0f, PenisSoftUp = 0f;   // ...soft: moved out from the body (+) / in, and up (+) / down, cm
     public float PenisSwingSides = 35f;         // ...and how far to either side
     public bool BallsShrink = true;             // after coming: your balls draw in a while (3 minutes)
@@ -1675,6 +1676,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         Step("sounds", UpdateSounds);
         Step("leash actors", UpdateLeashActors);
         Step("render order", KeepRenderOrder);
+        Step("soft pose profile", UpdateSoftProfile);
         Step("phone", UpdatePhone);
         Step("toybox", UpdateToybox);
         Step("rp props", () => { UpdateRpPairs(); UpdateRpProps(); UpdateLeans(); UpdateTipsy(); }, () => { RpClear(); leans.Clear(); tipsies.Clear(); });
@@ -1744,6 +1746,7 @@ public sealed partial class Plugin : IDalamudPlugin {
     }
 
     private nint OnRenderBones(nint a1, nint a2, nint a3, int a4) {
+        softTransfers.Clear();
         if(WorldSteady()) try {
             renderFrame++;
             loosePosed.Clear();
@@ -1829,6 +1832,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             ArmJitterSay();
             LooseUnposed();   // (what nobody's put anywhere this frame: not seen - RpWeapon.cs)
             ApplyPovHead();   // (a test: your head shrunk in first person - last, after everything that poses it)
+            PrepareSoftTransfers();
             FluidRecordPre();   // (the liquids' spots: Customize+ measured against the body as we leave it)
             }
         } catch(Exception ex) {
@@ -1837,6 +1841,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             renderHook?.Disable();
         }
         var result = renderHook!.Original(a1, a2, a3, a4);
+        try { RecordSoftTransfers(); } catch(Exception ex) { Log.Warning($"[soft] recording pair spacing failed ({ex.Message})"); }
         // (the faces and mouths as drawn - Customize+ and all - before anything's taken away below)
         try { RecordFacesDrawn(); } catch(Exception ex) { Log.Warning($"[faces] recording them as drawn failed ({ex.Message})"); }
         try { RecordRpHeads(); RecordRpHands(); } catch(Exception ex) { Log.Warning($"[props] measuring the hands as drawn failed ({ex.Message})"); }

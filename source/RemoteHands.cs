@@ -80,6 +80,7 @@ public sealed partial class Plugin {
         public (bool On, float Droop, float Most, float Lower)? Balls;   // (their balls' physics: on, droop 0..1, most deg, lower m)
         public bool? PenisPhysicsOn;                        // (their shaft's physics on)
         public float? PenisSoftNow;                         // (how soft theirs is going, as they have it - 0 hard, 1 soft)
+        public bool PenisSoftTransfer;
         public bool PenisHeldSoft;                          // (/slappy soft: theirs kept soft)
         public int PenisHardCount, PenisHardSeen = -1;       // (/slappy hard: each one sent - and the last one seen here)
         public (bool Softens, bool Shrinks)? PenisSoft;     // (after coming: their shaft softens, their balls draw in)
@@ -397,6 +398,8 @@ public sealed partial class Plugin {
         text.Append(KissState());
         text.Append(TouchState());
         if(config.HairOff) text.Append(",\"nh\":1");
+        if(config.Enabled && !Client.IsGPosing && self != null && SoftProfileFor(self.Address) != null)
+            text.Append(",\"pst\":1");
         if(!config.GrabTwist) text.Append(",\"gtw\":0");   // ("gtw": "gt" is Grab Tits' too - sent after this, it was the one read)
         text.Append(HoldNudgeState());
         text.Append(HoldChainState());   // (your hair: not to be grabbed)
@@ -713,6 +716,7 @@ public sealed partial class Plugin {
     /// <summary>A pair left, unpaired or went elsewhere: their hands let go.</summary>
     private void DropRemote(string uid) {
         if(!remotes.Remove(uid, out var remote)) return;
+        remote.PenisSoftTransfer = false;   // GPose can still reference this pair.
         handsOnce.Remove(uid);
         keptSyncSeen.Remove(uid);   // (gone and back between two sends - a reconnect, a new body: new to you all the same - CumKeepSync.cs)
         handsJoinedAt.Remove(uid);

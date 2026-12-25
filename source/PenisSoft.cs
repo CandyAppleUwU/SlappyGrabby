@@ -22,6 +22,7 @@ public sealed partial class Plugin {
     private static readonly string[][] BallBoneNames = { new[] { "iv_kougan_l", "iv_kintama_phys_l" }, new[] { "iv_kougan_r", "iv_kintama_phys_r" } };
 
     private sealed class SoftState {
+        public SoftTransfer? Transfer;
         public double CameAt = -1e5, SpentAt = -1e5, TouchedAt, Logged = -10;
         public bool? RestsWas;       // (an actor of yours: dynamic on or off as it was last - changed: shown at once)
         public float ArcStart = float.NaN;   // (Eve's soft one: where its even curve's root was last - PenisSoftEve.cs)
@@ -424,10 +425,16 @@ public sealed partial class Plugin {
                 if(bone == null || axis < 0) continue;
                 if(axis == 0) bone->Scale.X *= length; else if(axis == 1) bone->Scale.Y *= length; else bone->Scale.Z *= length;
             }
+            var transfer = soft >= 0.002f ? BeginSoftTransfer(actor, state, pose) : null;
+            var moves = transfer?.Moves;
+            Span<Quaternion> beforeSwing = moves != null ? stackalloc Quaternion[ErectBones.Length] : default;
+            if(moves != null && !ReadSoftTurns(body, pose, beforeSwing)) moves = null;
             // (hard or soft, it moves - hard: a little, stiffly - eased off while it's in someone)
             var physics = PenisPhysicsOf(actor);
             if(free >= 0.01f && (physics || eased > 0.002f || CollideAnyNear(actor))) SoftSwing(actor, body, pose, state, eased, dt, free, physics);
             else state.ChainOn = false;   // (not swung: started over from where it is, next time)
+            if(moves != null && TransferSoftSpacing(body, pose, moves, beforeSwing, length, eased))
+                transfer!.Weight = eased;
             var thin = 1f - 0.08f * soft;
             if(WornParts(actor).EveShaft) SoftThinEve(body, pose, state, soft >= 0.002f ? eased : 0f, soft >= 0.002f ? length : 1f, free);
             else if(soft >= 0.002f) foreach(var name in ErectBones) {
@@ -918,6 +925,8 @@ public sealed partial class Plugin {
         remote.PenisHeldSoft = ok && p.GetArrayLength() >= 4 && p[2].TryGetInt32(out var held) && held != 0;
         if(ok && p.GetArrayLength() >= 4 && p[3].TryGetInt32(out var hard)) remote.PenisHardCount = hard;
         remote.PenisSoftNow = d.TryGetProperty("ps", out var sn) && sn.ValueKind == JsonValueKind.Number && sn.TryGetSingle(out var soft) && float.IsFinite(soft) ? Math.Clamp(soft, 0f, 1f) : null;
+        remote.PenisSoftTransfer = ok && remote.PenisSoftNow.HasValue && d.TryGetProperty("pst", out var pst) &&
+            pst.ValueKind == JsonValueKind.Number && pst.TryGetInt32(out var transfer) && transfer == 1;
         remote.Balls = d.TryGetProperty("pb", out var pb) && pb.ValueKind == JsonValueKind.Array && pb.GetArrayLength() == 4 && pb.EnumerateArray().All(v => v.ValueKind == JsonValueKind.Number) &&
                        pb[0].TryGetInt32(out var bOn) && pb[1].TryGetSingle(out var bDroop) && pb[2].TryGetSingle(out var bMost) && pb[3].TryGetSingle(out var bLower) && float.IsFinite(bDroop + bMost + bLower)
             ? (bOn != 0, Math.Clamp(bDroop, 0f, 100f) / 100f, Math.Clamp(bMost, 0f, 120f), Math.Clamp(bLower, 0f, 3f) / 100f) : null;
