@@ -66,6 +66,7 @@ public sealed partial class Plugin {
     // (dev: your test copy as a sparring partner - on your screen only, nothing of it is sent)
     private readonly FightSide fightDummy = new();
     internal bool fightDummyOn;
+    private volatile nint fightDummyWho;   // (who it is: the test copy, or an actor of yours - that one never swings back)
     internal bool FightDummyHitsBack = true;
     private double fightDummyStaggerUntil, fightDummyNextAt, fightDummyUpAt;
     private readonly List<(int Kind, double At)> fightDummyComing = new();
@@ -144,6 +145,8 @@ public sealed partial class Plugin {
             return;
         }
         if(fightMe.Down || fightLeaveAt >= 0) { Say("[Slappy & Grabby] you're knocked out - get up first."); return; }
+        // (an actor of yours targeted: nobody to ask, it just takes your hits)
+        if(Targets.Target is { } own && IsActor(own.Address)) { FightDummyStart(own.Address); return; }
         // (dev: your test copy - targeted, or there with nobody else targeted)
         if(testClone != 0 && IsDev() && (Targets.Target is not { } aimed || aimed.Address == testClone || aimed.Address == self.Address)) { FightDummyStart(); return; }
         if(Targets.Target is not { } target || target.Address == self.Address) { Say("[Slappy & Grabby] target the pair to fight first."); return; }
@@ -210,42 +213,57 @@ public sealed partial class Plugin {
         fightInviteTo = string.Empty;
         fightComing.Clear();
         fightStaggerUntil = 0;
+        // (an actor knocked out - the fight won: it lies there a moment, UpdateFightDummy gets it up)
+        if(fightDummyOn && fightDummy.Down) { fightDummy.Down = false; fightDummy.UpAt = clock.Elapsed.TotalSeconds; }
         fightDummyOn = false;
         fightDummy.In = fightDummy.Block = fightDummy.Stagger = false;
-        if(fightDummy.Down) { fightDummy.Down = false; fightDummy.UpAt = clock.Elapsed.TotalSeconds; }
         fightDummyComing.Clear();
         if(why.Length > 0) Say($"[Slappy & Grabby] {why}");
     }
 
-    /// <summary>(Dev) A fight with your test copy: it takes your hits as a pair would, and (if set) swings back.</summary>
-    internal void FightDummyStart() {
-        if(testClone == 0) { Say("[Slappy & Grabby] make the test copy first (the dev window)."); return; }
+    /// <summary>A fight with an actor of yours: it takes your hits as a pair would, and does nothing back. None given
+    /// (dev): your test copy, which (if set) swings back.</summary>
+    internal void FightDummyStart(nint who = 0) {
+        if(who == 0) who = testClone;
+        if(who == 0) { Say("[Slappy & Grabby] make the test copy first (the dev window)."); return; }
         if(fightMe.Down || fightLeaveAt >= 0) return;
+        if(fightDummyOn && fightDummyWho == who && who != testClone) { Say($"[Slappy & Grabby] {FightDummyName()} is in your fight already."); return; }
         if(!fightOn) FightStart();
         var now = clock.Elapsed.TotalSeconds;
+        var lying = fightDummyWho == who && fightDummy.Down;   // (still down from the last one: up off the floor, not snapped up)
+        fightDummyWho = who;
         fightDummyOn = true;
         fightDummy.In = true;
         fightDummy.Hp = FightMaxHp;
         fightDummy.Down = fightDummy.Block = fightDummy.Stagger = false;
-        fightDummy.AttackAt = fightDummy.FlinchAt = fightDummy.UpAt = -100;
+        fightDummy.AttackAt = fightDummy.FlinchAt = -100;
+        fightDummy.UpAt = lying ? now : -100;
         fightDummy.AttackCount = 0;
         fightDummyStaggerUntil = 0;
         fightDummyNextAt = now + 2;
         fightDummyComing.Clear();
-        Say("[Slappy & Grabby] fighting your test copy - keys 1-5 and F, or the fight bar. /slappy fight leave ends it.");
+        Say($"[Slappy & Grabby] fighting {FightDummyName()} - keys 1-5 and F, or the fight bar. /slappy fight leave ends it.");
     }
 
+    private string FightDummyName() => ActorLabelOf(fightDummyWho) ?? "your test copy";
+
     private void UpdateFightDummy(double now, nint self) {
-        if(!fightDummyOn) return;
-        if(testClone == 0) { fightDummyOn = false; fightDummy.In = false; return; }
+        var who = fightDummyWho;
+        if(who == 0) return;
         var d = fightDummy;
+        // (taken away, or gone with a zone change)
+        if(!LocalOne(who)) { fightDummyOn = d.In = d.Down = d.Block = d.Stagger = false; d.UpAt = -100; fightDummyWho = 0; fightDummyComing.Clear(); return; }
+        if(!fightDummyOn) {
+            if(d.Down && now >= fightDummyUpAt) { d.Down = false; d.UpAt = now; d.Hp = FightMaxHp; }
+            return;
+        }
         d.Stagger = now < fightDummyStaggerUntil;
         // your swings getting there
         for(var i = fightDummyComing.Count - 1; i >= 0; i--) {
             var (kind, at) = fightDummyComing[i];
             if(now < at) continue;
             fightDummyComing.RemoveAt(i);
-            if(d.Down || !FightReaches(self, testClone, FightMoves[kind].Reach, true)) continue;
+            if(d.Down || !FightReaches(self, who, FightMoves[kind].Reach, true)) continue;
             var move = FightMoves[kind];
             var crit = random.NextDouble() < FightCritChance;
             var blocked = d.Block;
@@ -256,18 +274,28 @@ public sealed partial class Plugin {
             d.Hp = Math.Max(0, d.Hp - taken);
             d.FlinchAt = now;
             d.FlinchSize = blocked ? 0.35f : kind >= 2 ? 1.8f : 1f;
-            FightHitShown(testClone, taken, crit, blocked, now);
+            FightHitShown(who, taken, crit, blocked, now);
             if(d.Hp <= 0) {
                 d.Down = true;
                 d.DownAt = now;
                 d.DownPose = random.Next(FightData.Deaths.Length);
                 d.DownMirror = random.Next(2) == 0;
                 d.Block = false;
+                if(who != testClone) {
+                    // (an actor: that's it beaten - the fight's won, unless pairs are in it too)
+                    fightDummyUpAt = now + FightReviveWait;
+                    var name = FightDummyName();
+                    fightDummyOn = d.In = d.Stagger = false;
+                    fightDummyComing.Clear();
+                    if(fightGroup.Count == 0 && fightInvited.Count == 0) FightEnd($"you won the fight - {name} is knocked out!");
+                    else Say($"[Slappy & Grabby] {name} is knocked out!");
+                    return;
+                }
                 fightDummyUpAt = now + 7;
                 Say("[Slappy & Grabby] your copy is knocked out! (It gets up again in a moment.)");
             } else if(!blocked && move.Stagger > 0 && random.NextDouble() < move.Stagger) {
                 fightDummyStaggerUntil = now + FightStaggerTime;
-                FightNumber(testClone, "Staggered!", 0xFF40C0FF, now + 0.15, 1f);
+                FightNumber(who, "Staggered!", 0xFF40C0FF, now + 0.15, 1f);
             }
         }
         // down: up again by itself, fresh
@@ -275,7 +303,7 @@ public sealed partial class Plugin {
             if(now >= fightDummyUpAt) { d.Down = false; d.UpAt = now; d.Hp = FightMaxHp; fightDummyNextAt = now + 2.5; }
             return;
         }
-        if(!FightDummyHitsBack || d.Stagger || fightMe.Down || fightLeaveAt >= 0) { d.Block = false; return; }
+        if(who != testClone || !FightDummyHitsBack || d.Stagger || fightMe.Down || fightLeaveAt >= 0) { d.Block = false; return; }
         // it swings back now and then - and blocks for a moment in between
         if(now >= fightDummyNextAt) {
             var roll = random.NextDouble();
@@ -402,7 +430,7 @@ public sealed partial class Plugin {
             if(!fightOn || fightMe.Down || fightLeaveAt >= 0) continue;
             if(uid == FightDummyUid) {
                 // (the copy doesn't turn to you: its reach alone)
-                if(fightDummyOn && testClone != 0 && FightReaches(testClone, self.Address, FightMoves[kind].Reach, false)) FightTakeHit(kind, now, random.NextDouble() < FightCritChance);
+                if(fightDummyOn && testClone != 0 && fightDummyWho == testClone && FightReaches(testClone, self.Address, FightMoves[kind].Reach, false)) FightTakeHit(kind, now, random.NextDouble() < FightCritChance);
                 continue;
             }
         }

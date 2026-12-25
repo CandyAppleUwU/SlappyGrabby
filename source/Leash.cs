@@ -935,7 +935,7 @@ public sealed partial class Plugin {
         if(!balloon && DrawnLalafell(who)) return;   // (left out - like grabs; a minion drawn as one too)
         if(!balloon && !IsCompanion(who) && SelfLalafell) { Say("[Slappy & Grabby] your leash only goes on a minion."); return; }
         // (other players: your pairs only - the dev test aside; and not one who just said no)
-        if(IsPlayer(who) && !IsPair(who) && !StrangersTest) { Say("[Slappy & Grabby] leashes only go on your synced pairs."); return; }
+        if(IsPlayer(who) && !IsPair(who) && !LocalOne(who) && !StrangersTest) { Say("[Slappy & Grabby] leashes only go on your synced pairs."); return; }
         if(RemoteFor(who) is { LeashDeniesMe: true }) { Say($"[Slappy & Grabby] {NameOf(who)} said no just now - give it a moment."); return; }
         if(LeashedBy(who) && (!LeashFree || balloon || (leashCarry && leashCarryBalloon))) { Say($"[Slappy & Grabby] {NameOf(who)} is leading you - get off their leash first."); return; }   // (each led by the other: neither would move)
         int left = 0, right = 0;

@@ -80,7 +80,7 @@ public sealed partial class Plugin {
     private unsafe void ApplyFight() {
         var now = clock.Elapsed.TotalSeconds;
         if((FightActive || now - fightMe.UpAt < FightUpTime) && SelfActor() is { } self) PoseFighter(self.Address, fightMe, now);
-        if(testClone != 0 && (fightDummy.In || fightDummy.Down || now - fightDummy.UpAt < FightUpTime)) PoseFighter(testClone, fightDummy, now);
+        if(fightDummyWho is var dummy and not 0 && LocalOne(dummy) && (fightDummy.In || fightDummy.Down || now - fightDummy.UpAt < FightUpTime)) PoseFighter(dummy, fightDummy, now);
         foreach(var remote in remotes.Values) {
             var f = remote.Fight;
             if(remote.Owner != 0 && (f.In || f.Down || now - f.UpAt < FightUpTime) && ObjectAlive(remote.Owner)) PoseFighter(remote.Owner, f, now);
