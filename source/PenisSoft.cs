@@ -40,6 +40,7 @@ public sealed partial class Plugin {
         public readonly Quaternion[] BallTurn = { Quaternion.Identity, Quaternion.Identity };   // (each ball's swing as last put on: turned, moved - model)
         public readonly Vector3[] BallMove = new Vector3[2];
         public float Shape, Across = 1f;   // (Eve's: how long for its width it's drawn, against its model - 0: not measured yet; how thick it is now, against hard - PenisSoftEve.cs)
+        public float Lift;           // (held in a hand: how much it's held up, eased - 1: it hangs none)
         public bool Stroked;         // (stroked since it came)
         public bool Spent, Held;     // (came: firms up only after a while more of it - /slappy soft: kept soft)
         public readonly Vector3[] Dir = new Vector3[5], Spin = new Vector3[5];   // (the soft shaft: each stretch's way, and how fast it's turning - the body's own space)
@@ -203,8 +204,10 @@ public sealed partial class Plugin {
         else foreach(var actor in actorAddresses) if(GposePenisOn(actor) || ActorPermaSoft(actor)) SoftStateOf(actor, now);
         // (each hand on a shaft - yours or anyone's: a stroke's worth of sliding along it, or a slap, makes it harder)
         var touches = new Dictionary<nint, float>();
+        var gripped = new Dictionary<nint, float>();   // (each shaft: how much a hand holds it - a slap doesn't)
         void Hand(HandHold? hold) {
             if(hold == null || hold.Releasing || hold.Finger || hold.Pat || hold.Zone < 0 || hold.Zone >= ZoneDef.All.Length || ZoneDef.All[hold.Zone].Kind != ZoneKind.Penis) return;
+            if(!hold.Slap) gripped[hold.Actor] = MathF.Max(gripped.TryGetValue(hold.Actor, out var g) ? g : 0f, Math.Clamp(hold.Weight, 0f, 1f));
             softHands.TryGetValue(hold, out var was);
             var gain = 0.03f * dt * FirmByStrokes;   // (just held: slowly)
             if(hold.Slap) { if(!was.Slapped) gain += 0.12f * FirmBySlaps; }
@@ -340,6 +343,8 @@ public sealed partial class Plugin {
             s.Soft += (want - s.Soft) * (1 - MathF.Exp(-dt * (want < s.Soft ? 1.2f : 1.5f)));
             // (in someone: the shaft goes where it's put - the droop eased off, not snapped)
             s.InBlend += ((inside ? 1f : 0f) - s.InBlend) * (1 - MathF.Exp(-dt * 6f));
+            // (held in a hand: held up - hanging between the legs it was past the arm's reach, the hand only tapped at it)
+            s.Lift += ((gripped.TryGetValue(actor, out var lift) ? lift : 0f) - s.Lift) * (1 - MathF.Exp(-dt * 4f));
             var shrinkWant = !shrinks || after < 0f ? 0f : after < 10f ? after / 10f : MathF.Max(0f, 1f - (after - 10f) / (BallsBackAfter - 10f));
             s.Shrink += (shrinkWant - s.Shrink) * (1 - MathF.Exp(-dt * 0.6f));
             // (far off, off the screen - or no penis on them at all: nothing to pose)
@@ -490,7 +495,7 @@ public sealed partial class Plugin {
             s.BendWay = Vector3.Zero;
         }
         var profile = Swing;
-        var hang = eased * profile.Hang;
+        var hang = eased * profile.Hang * (1f - Math.Clamp(s.Lift, 0f, 1f));   // (held: the hand holds it up)
         var stiff = 400f + (profile.Stiff - 400f) * eased;
         var dampBy = 2f * (HardRatio + (profile.Ratio - HardRatio) * eased) * MathF.Sqrt(stiff);
         // (the body speeding up or slowing: swung the other way - as far as that would tip a weight hanging, scaled)

@@ -1880,7 +1880,8 @@ public sealed partial class Plugin {
             if(contactOn) ContactsAll();
             float Gap(Vector3 q) {
                 q = Vector3.Transform(q, drawn);   // where that point of the finger is drawn
-                return contactOn ? SkinGap(q) - thickness : TubeDistance(q) - tubeRadius + tubeSqueeze - thickness;
+                // (the thumb lies along a shaft on its pad: not squeezed into it - squeezed, its whole length sank in)
+                return contactOn ? SkinGap(q) - thickness : TubeDistance(q) - tubeRadius + (thumb ? 0f : tubeSqueeze) - thickness;
             }
             // how far the digit is off the skin (its nearest point; negative: in it) at a curl - or, asked only whether
             // it's in, the first point in it (the rest can't change that)
@@ -2177,6 +2178,7 @@ public sealed partial class Plugin {
     private const float SkinTurnRested = 1.5f;                      // (...your own hand on you, once it's there)
     private const float SkinTurnMost = 5.2f;                        // (at most this many radians a second: 300 degrees)
     private const float MaxShoulderTurn = 10f * MathF.PI / 180;
+    private const float ReachEase = 0.95f, ReachShoulderMost = 12f * MathF.PI / 180;   // (a grip past this much of the arm's length: the shoulder gives the rest, up to this)
     private const float ShoulderAcross = 22f * MathF.PI / 180;      // (...but a hand on yourself, over on your other side: forward as far as this - the emotes' median 6 to 15 degrees, 20 to 27 at most)
     private const float ShoulderRiseFrom = 60f * MathF.PI / 180, ShoulderRiseMost = 40f * MathF.PI / 180;   // (the shoulder rising with the arm reaching up: from this far up, at most this)
     private const float ShoulderDrop = 0.2f;                        // how much of a downward reach the collarbone follows    // the collarbone turns at most this much
@@ -4045,6 +4047,29 @@ public sealed partial class Plugin {
                 var toTarget = wristTarget - shoulder;
                 distance = toTarget.Length();
                 reach = upperLength + foreLength;
+                // (a grip near the arm's full length - a stroke's far end: the shoulder drops and rolls forward for the last bit,
+                // as a real one does. Without it the elbow locked straight there and bent again each stroke. Round 1: the first
+                // with the palm where it really is on the hand)
+                if(round == 1 && (grip || fingering) && collar >= 0 && distance > reach * ReachEase && Read(pose, collar, out var reachPivot, out _)) {
+                    var collarWay = shoulder - reachPivot;
+                    var toWrist = wristTarget - reachPivot;
+                    float near = collarWay.Length(), far = toWrist.Length(), want = reach * ReachEase;
+                    var reachAxis = Vector3.Cross(collarWay, toWrist);
+                    if(near > 1e-4f && far > 1e-4f && reachAxis.LengthSquared() > 1e-12f) {
+                        var apart = MathF.Acos(Math.Clamp(Vector3.Dot(collarWay, toWrist) / (near * far), -1f, 1f));
+                        var by = Math.Clamp(apart - MathF.Acos(Math.Clamp((near * near + far * far - want * want) / (2 * near * far), -1f, 1f)), 0f, ReachShoulderMost);
+                        if(by > 1e-4f) {
+                            RotateSubtree(body, pose, collar, reachPivot, Quaternion.CreateFromAxisAngle(Vector3.Normalize(reachAxis), by), touched);
+                            Read(pose, upper, out shoulder, out _);
+                            Read(pose, fore, out elbow, out _);
+                            Read(pose, hand, out wrist, out _);
+                            palmNow = fingering && Read(pose, BoneIndex(body, pose, $"j_naka_a_{s}"), out var knuckleAgain, out _) ? knuckleAgain : PalmCentre(body, pose, side, wrist);
+                            wristTarget = palmTarget - (palmNow - wrist);
+                            toTarget = wristTarget - shoulder;
+                            distance = toTarget.Length();
+                        }
+                    }
+                }
                 var dir = SafeNormal(toTarget, -Vector3.UnitY);
                 if(!ArmRange(upperLength, foreLength, 0.999f, out var armNear, out var armFar)) break;   // (an arm read wrong - mid-redraw: left as the game has it)
                 var d = Math.Clamp(distance, armNear, armFar);
