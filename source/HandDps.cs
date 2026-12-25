@@ -15,6 +15,12 @@ namespace GrabbySlappy;
 public sealed partial class Plugin {
     // (each hand stroking: whose hands - yours, or in GPose anyone's - and which; whose shaft, the hold, how far into its stroke)
     private readonly Dictionary<(nint On, int Side), (nint From, HandHold Hold)> handDps = new();
+    // (a hand DPS's hold is its own: the mouse neither takes that hand nor lets it go - taken or let go, the DPS took it
+    // back the next frame from scratch, and the hand jumped half a turn)
+    private bool DpsHolds(HandHold? hold) {
+        if(hold != null) foreach(var (_, going) in handDps) if(going.Hold == hold) return true;
+        return false;
+    }
     private readonly Dictionary<(nint On, int Side), double> handDpsPhase = new();
     // (since when a hand's hold has been the wrong way for the body - fingering a shaft, stroking a pussy)
     private readonly Dictionary<(nint On, int Side), double> handDpsWrongSince = new();

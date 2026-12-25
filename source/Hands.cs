@@ -511,6 +511,11 @@ public sealed partial class Plugin {
             for(var other = 0; other < 2; other++)
                 if(hands[other] is { Releasing: false } held && held.Actor == pick[0].Actor && ZoneDef.All[held.Zone].Kind == ZoneKind.Hand &&
                    held.Zone != pick[0].Zone) { sides[0] = 1 - other; break; }
+        // (a hand a hand DPS has: the other hand goes instead - never onto its own arm - else no hand)
+        if(pick.Count == 1 && DpsHolds(hands[sides[0]]) && !DpsHolds(hands[1 - sides[0]]) &&
+           !(pick[0].Zone == ZoneDef.SkinZone && pick[0].Actor == self.Address && clicked >= 0 && skins.TryGetValue(self.Address, out var dpsSkin) &&
+             dpsSkin.Done && clicked < dpsSkin.Vertices.Count && ArmOrHandSide(dpsSkin.Vertices[clicked].PartBone) == 1 - sides[0])) sides[0] = 1 - sides[0];
+        for(var i = 0; i < pick.Count; i++) if(DpsHolds(hands[sides[i]])) return false;
         // (a hand that has something in it takes hold of nobody)
         for(var i = 0; i < pick.Count; i++) if(RpHandFull(sides[i])) return false;
         // Automatic selection and explicit fallback can resolve to the same arm.
@@ -663,11 +668,12 @@ public sealed partial class Plugin {
 
     /// <summary>The hand holding this part of this character, if one of yours is.</summary>
     /// <summary>The hand on it - that side's hand first when both are (the mouse button's: left click your left hand,
-    /// right click your right), else whichever is.</summary>
+    /// right click your right), else whichever is. Never a hand DPS's: this is the mouse's hand.</summary>
     private HandHold? HandOn(nint actor, int zone, int preferSide) {
-        if(preferSide is 0 or 1 && hands[preferSide] is { Releasing: false, Away: false, Finger: false } preferred && preferred.Actor == actor && preferred.Zone == zone)
+        if(preferSide is 0 or 1 && hands[preferSide] is { Releasing: false, Away: false, Finger: false } preferred && preferred.Actor == actor && preferred.Zone == zone && !DpsHolds(preferred))
             return preferred;
-        return HandOn(actor, zone);
+        foreach(var hold in hands) if(hold is { Releasing: false, Away: false, Finger: false } && hold.Actor == actor && hold.Zone == zone && !DpsHolds(hold)) return hold;
+        return null;
     }
     private HandHold? HandOn(nint actor, int zone) {
         foreach(var hold in hands) if(hold != null && !hold.Releasing && !hold.Away && !hold.Finger && hold.Actor == actor && hold.Zone == zone) return hold;
@@ -709,6 +715,7 @@ public sealed partial class Plugin {
                 if(!locked && SelfActor() is { } me && ZoneDef.All[hold.Zone].Kind == ZoneKind.Hand && hold.Actor != me.Address) continue;
                 // (dragging someone by the tail: the same - /slappy tail, a click with that hand, or let go of everything)
                 if(!locked && hold.TailDrag) continue;
+                if(DpsHolds(hold)) continue;   // (a hand DPS's: let go when the DPS stops)
                 hold.Releasing = true;
             }
     }
