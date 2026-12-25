@@ -1761,8 +1761,9 @@ public sealed partial class Plugin {
                 if(ontoShaft.LengthSquared() > 1e-10f) digitHinge = Vector3.Normalize(ontoShaft);
                 bendA = ThumbOntoShaftBend;
             }
-            // closing joint by joint (the thumb only when it wraps round too): the tip joint too, where the skeleton has one
-            var jointWise = gripJoints && tubeOn && (!thumb || gripThumbWraps);
+            // closing joint by joint (the thumb only when it wraps round too): the tip joint too, where the skeleton has one.
+            // A shaft always (one curl for the whole finger stopped where its tip first touched: the rest of it floated 5-12 mm)
+            var jointWise = (gripJoints || ZoneDef.All[hold.Zone].Kind == ZoneKind.Penis) && tubeOn && (!thumb || gripThumbWraps);
             if(thumb && jointWise) bendB = ThumbWrapTip;
             var c = jointWise && !thumb ? TipBone(body, pose, digit, s) : -1;
             if(!Read(pose, c, out var pivotC, out _)) c = -1;
@@ -4200,7 +4201,9 @@ public sealed partial class Plugin {
                 // (its shape: for the thickness as it was, till that's changed by 3% - then the fingers find it again)
                 if(grip && TableGrip(actor, body, pose, side, touched, preview ? 2f * tubeRadius : ShaftGripDiameter(hold, 2f * tubeRadius), false, preview ? 0f : dt)) {
                     ShaftGripWatch(hold, actor, side, palmFacing, palmFingers, palmAt, rootScale.Y);
-                    if((tubeOn || contactOn) && config.WrapFingers && !handsCheapNow) using(Time("hands: fingers wrap")) WrapFingers(body, pose, side, touched, hold);
+                    var cupTable = gripCupped && tubeOn;   // (cupped: the ring and little fingers drawn in first - then they close round it from there)
+                    if(cupTable) CupHand(body, pose, side, palmFacing, touched);
+                    if((tubeOn || contactOn) && config.WrapFingers && !handsCheapNow) using(Time("hands: fingers wrap")) WrapFingers(body, pose, side, touched, hold, cupTable ? palmFacing : null);
                 } else if(grip || looseGrip) GripFingersPose(body, pose, side, touched, 0);
                 else if(fingering) {
                     FingeringHand(body, pose, side, fingerMiddleAt, fingerLastAt, fingerTipAt, fingerIndexBeside,

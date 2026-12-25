@@ -567,11 +567,16 @@ public sealed partial class Plugin {
         var pose = Pose(actor, out _);
         if(pose == null || pose->ModelInSync == 0 || !Root(actor, out var rootAt, out var rootTurn, out var rootScale)) return false;
         var body = HandBody(actor);
+        var drawn = BodyFor(actor);
         for(var c = 0; c < chains.Length; c++) {
             if(chain >= 0 && c != chain) continue;
             var points = new List<Vector3>();
             foreach(var name in chains[c]) {
-                if(!Read(pose, BoneIndex(body, pose, name), out var p, out _)) break;
+                var index = BoneIndex(body, pose, name);
+                if(!Read(pose, index, out var p, out _)) break;
+                // (as drawn: Customize+ & co move and size the shaft after us - the bone as drawn last frame against as we
+                // left it. Without it the hand slid along the shaft's bones as animated, off a resized one)
+                p = Vector3.Transform(p, DeltaOf(drawn, index));
                 points.Add(rootAt + Vector3.Transform(p * rootScale, rootTurn));
             }
             if(ShaftCurveAt(points, grip, out at, out dir)) { used = c; return true; }
