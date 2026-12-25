@@ -323,6 +323,7 @@ public sealed partial class Plugin {
             if(RemoteFor(mineNow.Actor) is not { } theirs) (all ??= new()).Add((kisser, mineNow.Actor, mineNow.Vertex, kissTilt, KissHow));
             else if(theirs.KissDenies.Contains(mine)) {
                 kissNoFrom[theirs.Uid] = now.AddSeconds(20);
+                Log.Act("Kiss", $"{LogName(mineNow.Actor)} said no to your kiss");
                 kissMine = null; kissLocked = false; kissByButton = false; kissTilt = default; kissTimedOn = 0; lipKissOn = false;
                 Say($"[Slappy & Grabby] {NameOf(mineNow.Actor)} said no to the kiss.");
             } else if(theirs.KissAccepts.Contains(mine)) (all ??= new()).Add((kisser, mineNow.Actor, mineNow.Vertex, kissTilt, KissHow));

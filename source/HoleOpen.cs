@@ -148,7 +148,7 @@ public sealed partial class Plugin {
                     h.GapeSize = Math.Clamp(0.45f + 0.15f * Math.Clamp((h.Girth - 1f) / 0.8f, 0f, 1f) + (h.Filled && h.Used >= GapeAfterUse ? 0.1f : 0f), 0.4f, 0.75f);
                     h.GapeClose = 40f + random.NextSingle() * 20f;
                     h.GapeSeed = random.NextSingle() * 6.283f;
-                    if(LoggingOn) Log.Debug($"[hole] {(key.Which == 0 ? "pussy" : "anus")} left open ({(h.Filled ? "came in" : "used")} {h.Used:0} s) - closes over {GapeFlutter + h.GapeClose:0} s");
+                    Log.Event($"[hole] {(key.Which == 0 ? "pussy" : "anus")} left open ({(h.Filled ? "came in" : "used")} {h.Used:0} s) - closes over {GapeFlutter + h.GapeClose:0} s");
                     h.Used = 0f;
                     h.Filled = false;
                 }
@@ -167,7 +167,7 @@ public sealed partial class Plugin {
             // (nothing in it any more: back to as set as it closes - not at once)
             h.Fit = inUse ? HoleFitOf(key, h.Open) : h.Fit + (1f - h.Fit) * (1 - MathF.Exp(-dt * 4f));
             try { HolePose(key.Actor, key.Which, SmoothStep(Math.Clamp(h.Open, 0f, 1f)) * Math.Clamp(strength, 0f, 2f) * h.Fit, Math.Clamp((h.Girth - 1.2f) / 0.8f, 0f, 1f)); }
-            catch(Exception ex) { Log.Warning($"[hole] {ex.Message}"); }
+            catch(Exception ex) { Log.EventOnce($"[hole] {ex.Message}"); }
         }
         if(gone != null) foreach(var key in gone) holeStates.Remove(key);
     }
@@ -275,7 +275,7 @@ public sealed partial class Plugin {
                     cr.Translation.X += nudge.By.X; cr.Translation.Y += nudge.By.Y; cr.Translation.Z += nudge.By.Z;
                     MouthWrite(pose, c, cs, cr);
                 }
-            } catch(Exception ex) { Log.Warning($"[clit] {ex.Message}"); }
+            } catch(Exception ex) { Log.EventOnce($"[clit] {ex.Message}"); }
         }
         foreach(var actor in clitGone) clitNudges.Remove(actor);
         clitPosed.Clear();

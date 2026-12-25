@@ -91,7 +91,7 @@ public sealed partial class Plugin {
                 if(draw == 0) continue;   // (mid redraw: the old one kept till the new one's there)
                 if(dpsDraws.TryGetValue(actor, out var was) && was.Draw != draw && at - was.Seen < 2) {
                     dpsRedrawSyncAt[actor] = at + 0.5;
-                    if(LoggingOn) Log.Warning($"[animsync] {NameOf(actor)} redrawn - their DPS chain started over in a moment");
+                    Log.Event($"[animsync] {NameOf(actor)} redrawn - their DPS chain started over in a moment");
                 }
                 dpsDraws[actor] = (draw, at);
             }
@@ -118,7 +118,7 @@ public sealed partial class Plugin {
                 animSyncs.Enqueue((actor, 0));
                 started++;
             }
-            if(LoggingOn && started > 0) Log.Warning($"[animsync] a DPS chain of {chain.Count} started over together");
+            if(started > 0) Log.Event($"[animsync] a DPS chain of {chain.Count} started over together");
         }
     }
 
@@ -477,7 +477,7 @@ public sealed partial class Plugin {
             alignNudge = Vector3.Zero;
             alignNudgeTurn = 0f;
             alignDrawerOpen = true;
-            if(LoggingOn) Log.Debug($"[lineup] done: offset {j.Auto} rotate {j.AutoRotation:0.00} in {j.Passes} passes");
+            Log.Event($"[lineup] done: offset {j.Auto} rotate {j.AutoRotation:0.00} in {j.Passes} passes");
             DpsBegin(j.Partner, j.Ident, j.Which, j.Bottom);
         }
     }

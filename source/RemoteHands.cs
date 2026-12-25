@@ -713,6 +713,7 @@ public sealed partial class Plugin {
     /// <summary>A pair left, unpaired or went elsewhere: their hands let go.</summary>
     private void DropRemote(string uid) {
         if(!remotes.Remove(uid, out var remote)) return;
+        Log.Act("Sync", $"pair {uid} ({LogName(remote.BoundActor)}) dropped: their holds and accept-once answers reset");
         handsOnce.Remove(uid);
         keptSyncSeen.Remove(uid);   // (gone and back between two sends - a reconnect, a new body: new to you all the same - CumKeepSync.cs)
         handsJoinedAt.Remove(uid);

@@ -186,7 +186,7 @@ public sealed partial class Plugin {
                 gposeCrouch = true;
             }
         }
-        if(!missing && LoggingOn) Log.Warning("[gpose] grabs, hands held and kisses going: taken into GPose");
+        if(!missing) Log.Event("[gpose] grabs, hands held and kisses going: taken into GPose");
         return !missing;
     }
 

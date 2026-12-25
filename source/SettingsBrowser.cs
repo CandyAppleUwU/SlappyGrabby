@@ -21,6 +21,7 @@ public sealed partial class Plugin {
 
         internal void FlushChanges() {
             if(!savePending && !navigationChanged) return;
+            if(savePending) LogSettingChanges();
             plugin.Save();
             savePending = navigationChanged = false;
         }
@@ -241,7 +242,7 @@ public sealed partial class Plugin {
             ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted(title);
             dpsUnavailable = (page == Page.DPS || results) && SelfLalafell;
-            if(!results && page != Page.Dependencies && !(page == Page.DPS && dpsUnavailable)) {
+            if(!results && page is not (Page.Dependencies or Page.Diagnostics) && !(page == Page.DPS && dpsUnavailable)) {
                 ImGui.SameLine();
                 ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0,ImGui.GetContentRegionAvail().X - ImGui.GetFrameHeight()));
                 if(IconButton("##resetPage",FontAwesomeIcon.Redo,"Reset section")) resetPage = page;
@@ -333,7 +334,7 @@ public sealed partial class Plugin {
             var changed = false;
             var editor = o.Kind == Control.Editor;
             var permission = o.Kind is Control.Permission or Control.Touch;
-            var disabled = !c.Enabled && o.Page is not (Page.General or Page.Interface or Page.Notifications or Page.Stats or Page.Dependencies)
+            var disabled = !c.Enabled && o.Page is not (Page.General or Page.Interface or Page.Notifications or Page.Stats or Page.Dependencies or Page.Diagnostics)
                 || !c.Enabled && o.Id is "InGpose" or "InDuty";
             var reason = disabled ? "Enable the plugin in General." : o.Requires?.Invoke(c);
             if(o.Page == Page.DPS && dpsUnavailable) reason = "DPS is unavailable for this character.";
@@ -344,6 +345,7 @@ public sealed partial class Plugin {
             var controlWidth = o.Kind switch {
                 Control.Toggle or Control.Colour => ToggleWidth,
                 Control.Editor => frame,
+                Control.Action => ActionWidth,
                 _ => MathF.Min(12.5f * Em, width - 2*pad)
             };
             var stacked = width - controlWidth < 16 * Em;

@@ -427,11 +427,11 @@ public sealed partial class Plugin {
         return false;
     }
 
-    /// <summary>(The bone update, each frame first) a new frame's lookups - and, logging on, what a reading put back, once
+    /// <summary>(The bone update, each frame first) a new frame's lookups - and what a reading put back, once
     /// it's all been done.</summary>
     private void KeptRemapFrame() {
         if(!keptRemapBusy && keptBack + keptWornOver + keptNothingNear > 0) {
-            if(LoggingOn) Log.Warning($"[kept] body read again: {keptBack} back on, {keptWornOver} hidden under something worn, {keptNothingNear} hidden (nothing of theirs near)");
+            Log.Event($"[kept] body read again: {keptBack} back on, {keptWornOver} hidden under something worn, {keptNothingNear} hidden (nothing of theirs near)");
             keptBack = keptWornOver = keptNothingNear = 0;
         }
         keptRemapBusy = false;

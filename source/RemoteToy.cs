@@ -190,6 +190,7 @@ public sealed partial class Plugin {
     }
 
     internal void RemoteStop(string? why) {
+        if(remoteSession is { } stopping && why != null) Log.Act("Toys", $"remote on {(stopping.To.Length > 0 ? Poss(stopping.Target) : IsYou(stopping.Target) ? "your own" : stopping.Target == testClone ? "your test copy's" : Poss(stopping.Target))} toys ended: {why.TrimStart('-', ' ')}");
         if(remoteSession is { } s && why != null)
             Say(s.To.Length == 0 ? $"[Slappy & Grabby] remote {why}" : $"[Slappy & Grabby] remote on {NameOf(s.Target)}'s toys {why}");
         remoteSession = null;

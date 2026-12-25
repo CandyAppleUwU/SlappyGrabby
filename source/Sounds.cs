@@ -297,7 +297,7 @@ public sealed partial class Plugin {
             soundOutFailedAt = -1;
             return true;
         } catch(Exception ex) {
-            if(LoggingOn) Log.Warning($"[sound] low-delay output couldn't open ({ex.Message}) - the plain one used");
+            Log.Event($"[sound] low-delay output couldn't open ({ex.Message}) - the plain one used");
         }
         soundDeviceId = string.Empty;
         var plain = new WaveOutEvent { DesiredLatency = 90, NumberOfBuffers = 3 };

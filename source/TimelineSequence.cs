@@ -134,7 +134,7 @@ public sealed partial class Plugin {
         var part = 0;
         var partStart = 0.0;
         while(part < TestSequence.Length && t >= partStart + TestSequence[part].Length) { partStart += TestSequence[part].Length; part++; }
-        if(part >= TestSequence.Length) { SequenceStop(); if(LoggingOn) Log.Debug("[climax] sequence done"); return; }
+        if(part >= TestSequence.Length) { SequenceStop(); Log.Event("[climax] sequence done"); return; }
         var p = TestSequence[part];
         var into = t - partStart;
         var group = TimelineGroup(who);

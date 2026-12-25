@@ -732,7 +732,7 @@ public sealed partial class Plugin {
             ImGui.EndDisabled();
             ImGui.Spacing();
             if(UiToggle("Logging", ref config.DebugLog)) { LoggingOn = config.DebugLog; changed = true; }
-            if(ImGui.IsItemHovered()) PluginTip.Text("Everything to the log (off: only errors). Anyone can turn it on with /slappy debug.");
+            if(ImGui.IsItemHovered()) PluginTip.Text("Dev detail in the log file and everything in /xllog (off: actions and problems only). Also /slappy debug.");
             // (always clickable: greyed out with logging off, a ticked box couldn't be unticked)
             changed |= UiToggle("Perf timings", ref config.PerfLog);
             if(ImGui.IsItemHovered()) PluginTip.Text("The time each step takes per frame, logged every few seconds (only while Logging is on).");

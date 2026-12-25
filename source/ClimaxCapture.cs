@@ -51,7 +51,7 @@ public sealed partial class Plugin {
         if(captureWriter == null) return;
         try { captureWriter.Flush(); captureWriter.Dispose(); } catch(Exception) { }
         captureWriter = null;
-        if(LoggingOn) Log.Debug($"[climax] capture saved: {captureLines} frames (climax_capture.jsonl)");
+        Log.Event($"[climax] capture saved: {captureLines} frames (climax_capture.jsonl)");
     }
 
     /// <summary>(The bone update, last of all) this frame written down.</summary>

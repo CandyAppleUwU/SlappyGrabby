@@ -203,7 +203,7 @@ public sealed partial class Plugin {
         if(config.AutoDenyHands && !config.DefHandsOk) {
             handsDenied[handsAsking] = DateTime.UtcNow.AddSeconds(15);
             ReleaseHandsOn(remote.Owner);
-            if(LoggingOn) Log.Warning($"[hands] {name}: denied (auto)");
+            Log.Event($"[hands] {name}: denied (auto)");
             handsAsking = string.Empty;
             return;
         }

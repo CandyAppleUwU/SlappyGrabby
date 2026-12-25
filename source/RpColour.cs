@@ -60,7 +60,7 @@ public sealed partial class Plugin {
 
     private static void RpLiveCant(RpItem item) {
         item.LiveOk = false;
-        if(LoggingOn) Log.Warning($"[props] the colour of {item.P.Type} can't be changed on the glass that's there: made anew");
+        Log.Event($"[props] the colour of {item.P.Type} can't be changed on the glass that's there: made anew");
     }
 
     /// <summary>A drink's colour as it comes.</summary>

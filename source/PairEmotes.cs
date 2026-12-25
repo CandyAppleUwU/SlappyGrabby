@@ -31,21 +31,21 @@ public sealed partial class Plugin
     // including packets rejected before the consent prompt.
     private void TraceDuoReceived(RemotePlayer remote, JsonElement data)
     {
-        if (!LoggingOn || !data.TryGetProperty("duo", out var a) || a.ValueKind != JsonValueKind.Array ||
+        if (!data.TryGetProperty("duo", out var a) || a.ValueKind != JsonValueKind.Array ||
             a.GetArrayLength() != 7 || a[0].ValueKind != JsonValueKind.String || !a[0].ValueEquals(syncUid) ||
             !a[1].NumInt32(out var token) || !a[3].NumInt32(out var stage) ||
             a[4].ValueKind != JsonValueKind.Number || !a[4].TryGetInt64(out var at)) return;
         var key = (token, (DuoStage)stage, remote.Duo != null);
         if (remote.LastDuoTrace == key) return;
         remote.LastDuoTrace = key;
-        Log.Warning($"[duo-trace] #{token} received {(DuoStage)stage} parsed={remote.Duo != null} ageMs={DuoNow - at} local={duoState?.Stage}");
+        Log.Event($"[duo-trace] #{token} received {(DuoStage)stage} parsed={remote.Duo != null} ageMs={DuoNow - at} local={duoState?.Stage}");
     }
 
     private void TraceDuoSent()
     {
-        if (!LoggingOn || duoState is not { Preview: null } s || lastDuoSent == (s.Token, s.Stage)) return;
+        if (duoState is not { Preview: null } s || lastDuoSent == (s.Token, s.Stage)) return;
         lastDuoSent = (s.Token, s.Stage);
-        Log.Warning($"[duo-trace] #{s.Token} queued {s.Stage} {s.Kind}");
+        Log.Event($"[duo-trace] #{s.Token} queued {s.Stage} {s.Kind}");
     }
 
     private static long DuoNow => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -150,6 +150,7 @@ public sealed partial class Plugin
     private void ReplyDuo(RemotePlayer r, DuoState invite, bool join)
     {
         r.AnsweredDuoToken = invite.Token;
+        Log.Act("Emote", $"{(join ? "joined" : "declined")} {LogName(r.BoundActor)}'s {DuoNames[(int)invite.Kind]}");
         if (!join) duoRefused[r.Uid] = Environment.TickCount64 + DuoRefusedFor;
         duoState = new(r.Uid, invite.Token, invite.Kind, join ? DuoStage.Joined : DuoStage.Declined,
             DuoNow, PickPlay(), characterSign.Face) { JoinedTick = Environment.TickCount64 };
@@ -207,8 +208,8 @@ public sealed partial class Plugin
                 note = s.StartProblem ?? (note.Length > 0 ? note : "No start confirmation from the other player.");
                 Say($"[Slappy & Grabby] {DuoNames[(int)s.Kind]}: {note}");
             }
-            if (LoggingOn && s.Preview == null && note.Length > 0)
-                Log.Warning($"[duo-trace] #{s.Token} end {s.Stage} {note}");
+            if (s.Preview == null && note.Length > 0)
+                Log.Event($"[duo-trace] #{s.Token} end {s.Stage} {note}");
             duoNote = note;
             duoState = null;
         }
@@ -244,8 +245,8 @@ public sealed partial class Plugin
                     var hostStart = other.HostStart ?? other.At;
                     var start = LocalDuoStart(s.JoinedTick, received, now, hostStart);
                     var correction = (start - received) - (hostStart - now);
-                    if (LoggingOn && correction != 0)
-                        Log.Warning($"[duo-trace] #{s.Token} {s.Kind}: start adjusted by {correction} ms, round trip {received - s.JoinedTick} ms");
+                    if (correction != 0)
+                        Log.Event($"[duo-trace] #{s.Token} {s.Kind}: start adjusted by {correction} ms, round trip {received - s.JoinedTick} ms");
                     duoState = s with { StartTick = start, StartProblem = "Start confirmed, but the pose was interrupted." };
                 }
                 else if (DuoElapsed(other, s) >= Duration(s.Kind) * 1000) End("");

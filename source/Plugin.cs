@@ -23,7 +23,7 @@ public sealed class Settings : IPluginConfiguration {
     public int GroupKey = (int)VirtualKey.CONTROL; // hold this instead to grab / slap both cheeks or both breasts at once
     public int HandLockKey = (int)VirtualKey.L;                     // press: your hands stay where they hold (again: let go). 0 = not set
     public bool ChatMuted;                      // the plugin's own chat lines off (General tab: Turn off Slappy chat messages)
-    public bool DebugLog;                       // logging on (/slappy debug, or the dev window) - off by default: nothing logged but errors
+    public bool DebugLog;                       // dev detail in the logs (/slappy debug, or the dev window) - off: the support log still has actions and problems
     public bool PerfLog;                        // (dev) the time each step takes, logged every few seconds
     public bool LegacyWasOn;                    // (legacy movement switched to standard while following - to put back)
     public bool LeadStrangersTest;             // (test, dev only) another player who isn't synced: led / leashed on your screen too, held and placed like a real pair
@@ -599,7 +599,7 @@ public sealed partial class Plugin : IDalamudPlugin {
     [PluginService] public static IPluginLog RawLog { get; private set; } = null!;
     [PluginService] public static IChatGui Chat { get; private set; } = null!;
     public static readonly GatedLog Log = new(() => RawLog);
-    /// <summary>Logging on (Settings.DebugLog) - off, the plugin logs nothing but errors.</summary>
+    /// <summary>The dev switch (Settings.DebugLog): dev-only lines, Trace, and the Dalamud log. Off, the support log still gets the rest.</summary>
     public static bool LoggingOn;
     /// <summary>Settings.ChatMuted - the plugin's own chat lines (what a command did, and so on) not printed.</summary>
     public static bool ChatQuiet;
@@ -743,6 +743,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             config.LeashHandleThick = 1f; config.LeashHandleLength = 1f; config.LeashHandleWidth = 1f;
             config.LeashHandleV2 = true;
         }
+        StartSupportLog();   // (every session's log kept, switch or not: ActionLog.cs)
         LoggingOn = config.DebugLog;
         ChatQuiet = config.ChatMuted;
         Log.Warning($"[NPC copy] Slappy & Grabby {typeof(Plugin).Assembly.GetName().Version} loaded (keep NPCs in view: {config.KeepNpcsInView})");
@@ -1168,8 +1169,11 @@ public sealed partial class Plugin : IDalamudPlugin {
         foreach(var name in CommandNames)
             Commands.AddHandler(name, new CommandInfo((_, args) => {
                 var arg = args.Trim();
+                var mark = arg.Equals("mark", StringComparison.OrdinalIgnoreCase) || arg.StartsWith("mark ", StringComparison.OrdinalIgnoreCase);
+                if(!mark) Log.Act("Command", "/slappy " + (arg.StartsWith("devkey", StringComparison.OrdinalIgnoreCase) ? "devkey (hidden)" : arg));
+                if(mark) MarkLog(arg[4..].Trim());
                 // (the dev's tools: only for the dev's character)
-                if(arg.Equals("floor", StringComparison.OrdinalIgnoreCase)) { if(IsDev()) StartFloorProbe(); }
+                else if(arg.Equals("floor", StringComparison.OrdinalIgnoreCase)) { if(IsDev()) StartFloorProbe(); }
                 else if(arg.Equals("tuning", StringComparison.OrdinalIgnoreCase)) { if(TuningAllowed()) tuningWindow.Toggle(); }
                 else if(arg.Equals("freeze", StringComparison.OrdinalIgnoreCase)) { if(IsDev()) ToggleFreezeTest(); }
                 else if(arg.Equals("prop dev", StringComparison.OrdinalIgnoreCase) || arg.StartsWith("prop dev ", StringComparison.OrdinalIgnoreCase)) LooseCommand(arg[8..].Trim());
@@ -1333,7 +1337,7 @@ public sealed partial class Plugin : IDalamudPlugin {
                 else if(arg.Equals("settings", StringComparison.OrdinalIgnoreCase) || arg.Equals("config", StringComparison.OrdinalIgnoreCase)) optionsWindow.IsOpen = true;
                 else if(arg.Equals("intro", StringComparison.OrdinalIgnoreCase) || arg.Equals("introduction", StringComparison.OrdinalIgnoreCase)) introWindow.IsOpen = true;
                 else if(arg.Length == 0) settingsWindow.Toggle();
-                else Chat.Print("[Slappy & Grabby] /slappy - settings. /slappy leash [type] - a leash in your hands. /slappy leashes - who's on them. /slappy phone - the phone. /slappy cpose - the leash pose, or (holding hands / carrying) the next way of it. /slappy carry - pick your target up (a pair, or an NPC; up to 4), on them again: put down. /slappy carries - who you carry. /slappy tail - a hand takes your target's tail and, walking off, you drag them along by it (a pair, or an NPC; one at a time), on them again: let go. /slappy kiss target - a short kiss on your target (a pair is asked first). /slappy hug - your arms round your target (again: let go). /slappy balloon - your target goes on your retractable leash and floats above your hand like a balloon (again: back down; no target: everyone on your leash). /slappy sync (or animsync) - everyone in a DPS around you: their animations started over together. /slappy intro - the introduction again. /slappy gpose - the GPose window (your GPose target grabs and kisses; export the pose for Brio). /slappy handhold (or hold) - as the hold hands key on toggle: your target's hand taken, again on them: let go. /slappy yank - yank your leash. /slappy stop (or letgo) - let go of everything. /slappy unleash - slip off a pair's leash. /slappy move - drag the status notes where you want them. /slappy redress - back on, what the undress key took off. /slappy dangle - loose limbs on yourself. /slappy dress target - asks your target (a pair) to get dressed again. /slappy top <pussy | butthole | mouth> - DPS: yours into your target's (a pair); /slappy bot <...> - theirs into yours. /slappy dps - its settings (and, in GPose, who gives and receives). /slappy remote - the toy remote: buzz your target's toys (a pair is asked first) or set up your own; /slappy remote stop - your remote off. /slappy fight - invites your target (a pair) to a fight; /slappy fight leave - out of it. /slappy on / off / toggle - the whole plugin on or off. /slappy toys on / off - your toys (Intiface Central - the settings' Toys tab); /slappy toys stop - every toy stops at once, toys off. /slappy debug - logging for a bug report.");
+                else Chat.Print("[Slappy & Grabby] /slappy - settings. /slappy leash [type] - a leash in your hands. /slappy leashes - who's on them. /slappy phone - the phone. /slappy cpose - the leash pose, or (holding hands / carrying) the next way of it. /slappy carry - pick your target up (a pair, or an NPC; up to 4), on them again: put down. /slappy carries - who you carry. /slappy tail - a hand takes your target's tail and, walking off, you drag them along by it (a pair, or an NPC; one at a time), on them again: let go. /slappy kiss target - a short kiss on your target (a pair is asked first). /slappy hug - your arms round your target (again: let go). /slappy balloon - your target goes on your retractable leash and floats above your hand like a balloon (again: back down; no target: everyone on your leash). /slappy sync (or animsync) - everyone in a DPS around you: their animations started over together. /slappy intro - the introduction again. /slappy gpose - the GPose window (your GPose target grabs and kisses; export the pose for Brio). /slappy handhold (or hold) - as the hold hands key on toggle: your target's hand taken, again on them: let go. /slappy yank - yank your leash. /slappy stop (or letgo) - let go of everything. /slappy unleash - slip off a pair's leash. /slappy move - drag the status notes where you want them. /slappy redress - back on, what the undress key took off. /slappy dangle - loose limbs on yourself. /slappy dress target - asks your target (a pair) to get dressed again. /slappy top <pussy | butthole | mouth> - DPS: yours into your target's (a pair); /slappy bot <...> - theirs into yours. /slappy dps - its settings (and, in GPose, who gives and receives). /slappy remote - the toy remote: buzz your target's toys (a pair is asked first) or set up your own; /slappy remote stop - your remote off. /slappy fight - invites your target (a pair) to a fight; /slappy fight leave - out of it. /slappy on / off / toggle - the whole plugin on or off. /slappy toys on / off - your toys (Intiface Central - the settings' Toys tab); /slappy toys stop - every toy stops at once, toys off. /slappy mark <words> - a marker in the log at this moment.");
             }) {
                 HelpMessage = "Open Slappy & Grabby settings. /slappy on | off: the whole plugin. /slappy stop (or letgo): let go of everything. /slappy clean: wipe all the cum around away (clean me: just you). /slappy climax: the heart's buttons out (again: away). /slappy cum: climax now. /slappy soft | hard: your penis (/slappy penis 0-100: how hard). /slappy flood (extreme) (pussy | anus): let it out. /slappy unleash: slip off a pair's leash. /slappy move: drag the status notes where you want them.",
                 ShowInHelp = name == CommandNames[0],
@@ -1427,6 +1431,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         Step(() => { SequenceStop(); CaptureStop(); if(TimelinePausedNow) TimelinePause(false); });   // (an animation held on the timeline: played on)
         Step(() => windows.RemoveAllWindows());
         Step(() => devWindows.RemoveAllWindows());
+        Step(StopSupportLog);   // (last: the unload's own lines in it)
     }
 
     private void OpenSettings() => settingsWindow.IsOpen = true;
@@ -1472,7 +1477,7 @@ public sealed partial class Plugin : IDalamudPlugin {
     }
     private const double SlowStepMs = 40;
 
-    // (a freeze, with the logging on: how long, and what of it was code compiled, memory cleaned, settings written)
+    // (a freeze: how long, and what of it was code compiled, memory cleaned, settings written)
     private const double FreezeMs = 100;   // (as Dalamud counts one)
     private (string Name, double Ms) slowest;
     private double savedMs;   // (writing the settings, this frame)
@@ -1481,9 +1486,9 @@ public sealed partial class Plugin : IDalamudPlugin {
 
     private void SayFreeze(string what, (long At, TimeSpan Jit, TimeSpan Pause) from) {
         var ms = System.Diagnostics.Stopwatch.GetElapsedTime(from.At).TotalMilliseconds;
-        if(!LoggingOn || ms < FreezeMs) return;
+        if(ms < FreezeMs) return;
         var now = FreezeWatch();
-        Log.Warning(FormattableString.Invariant($"[freeze] {what} took {ms:0} ms: compiling {(now.Jit - from.Jit).TotalMilliseconds:0}, garbage {(now.Pause - from.Pause).TotalMilliseconds:0}, saving settings {savedMs:0}{(slowest.Name != null ? $"; most of it '{slowest.Name}' {slowest.Ms:0}" : "")} (code ready: {warmNote})"));
+        Log.Event(FormattableString.Invariant($"[freeze] {what} took {ms:0} ms: compiling {(now.Jit - from.Jit).TotalMilliseconds:0}, garbage {(now.Pause - from.Pause).TotalMilliseconds:0}, saving settings {savedMs:0}{(slowest.Name != null ? $"; most of it '{slowest.Name}' {slowest.Ms:0}" : "")} (code ready: {warmNote})"));
     }
 
     private DateTime offAt;   // (when the plugin was turned off - default while it's on)
@@ -1694,6 +1699,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         if(perfTestAt >= 0) DrawPerfTest();
         SlowStep("windows", windowsStart);
         Step("consent notifications", () => CloseConsentToasts());
+        Step("action log", ActionLogTick);
         try { DrawPhoneScreen(); } catch(Exception ex) { Log.Error(ex, "Slappy & Grabby phone screen failed."); PutPhoneAway(); }
     }
 
@@ -1838,14 +1844,14 @@ public sealed partial class Plugin : IDalamudPlugin {
         }
         var result = renderHook!.Original(a1, a2, a3, a4);
         // (the faces and mouths as drawn - Customize+ and all - before anything's taken away below)
-        try { RecordFacesDrawn(); } catch(Exception ex) { Log.Warning($"[faces] recording them as drawn failed ({ex.Message})"); }
-        try { RecordRpHeads(); RecordRpHands(); } catch(Exception ex) { Log.Warning($"[props] measuring the hands as drawn failed ({ex.Message})"); }
-        try { RecordHandleGhost(); } catch(Exception ex) { DropHandleGhost(); Log.Warning($"[hands] the hand's own handle failed ({ex.Message})"); }
-        try { RecordShaftsDrawn(); } catch(Exception ex) { softDrawnNow.Clear(); Log.Warning($"[soft] measuring them as drawn failed ({ex.Message})"); }
+        try { RecordFacesDrawn(); } catch(Exception ex) { Log.EventOnce($"[faces] recording them as drawn failed ({ex.Message})"); }
+        try { RecordRpHeads(); RecordRpHands(); } catch(Exception ex) { Log.EventOnce($"[props] measuring the hands as drawn failed ({ex.Message})"); }
+        try { RecordHandleGhost(); } catch(Exception ex) { DropHandleGhost(); Log.EventOnce($"[hands] the hand's own handle failed ({ex.Message})"); }
+        try { RecordShaftsDrawn(); } catch(Exception ex) { softDrawnNow.Clear(); Log.EventOnce($"[soft] measuring them as drawn failed ({ex.Message})"); }
         // (the copies / stand-ins let go of: taken away only now - after every plugin's done with this frame's bones.
         // Taken away from the UI before, Customize+ still had them in its list for this frame and read the gone one's
         // skeleton: the game crashed)
-        try { DeleteQueuedObjects(); } catch(Exception ex) { Log.Warning($"[objects] taking one away failed ({ex.Message})"); }
+        try { DeleteQueuedObjects(); } catch(Exception ex) { Log.EventOnce($"[objects] taking one away failed ({ex.Message})"); }
         return result;
     }
 }

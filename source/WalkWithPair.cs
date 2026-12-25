@@ -462,6 +462,7 @@ public sealed partial class Plugin {
             var walkedByThem = config.WalkWithPair && (notWalkedSince == default || (DateTime.UtcNow - notWalkedSince).TotalSeconds < 2);
             carriedLocked = carriedByOwner != 0 && walkedByThem && config.Enabled && !Client.IsGPosing && !NoFollowHere;   // (carried: moved by the one carrying you, like on a leash - Carry.cs)
             if(onAnyLeash && !statOnLeash) Count(ref config.StatTimesLeashed);
+            if(onAnyLeash != statOnLeash) Log.Act("Leash", onAnyLeash ? "you're on a pair's leash (or balloon string)" : "you're off every pair's leash");
             statOnLeash = onAnyLeash;
             leashedByPair = onLeash && walkedByThem && config.Enabled && !Client.IsGPosing && !VanillaFollowOn && !NoFollowHere;
             onPairLeash = onLeash && config.Enabled && !Client.IsGPosing && !NoFollowHere;

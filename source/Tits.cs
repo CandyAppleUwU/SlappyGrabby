@@ -101,7 +101,7 @@ public sealed partial class Plugin {
         if(level > 0.02f) {
             crouchLevel = Math.Clamp(level, 0f, 1f);
             titsCrouchSet = true;
-            if(LoggingOn) Log.Warning(FormattableString.Invariant($"[tits] crouched to the shaft: level {level:0.00}"));
+            Log.Event(FormattableString.Invariant($"[tits] crouched to the shaft: level {level:0.00}"));
         }
     }
 
@@ -202,7 +202,7 @@ public sealed partial class Plugin {
                 // a pair's - their game grabs, as synced; anyone else's (your copy, GPose) - posed here)
                 var me = SelfActor()?.Address ?? 0;
                 if(on != me && RemoteFor(on) == null && !TitsGrabbed(on)) TitsArms(on, w, run.Stroke, run.Reach);
-            } catch(Exception ex) { Log.Warning($"[tits] {ex.Message}"); }
+            } catch(Exception ex) { Log.EventOnce($"[tits] {ex.Message}"); }
         }
     }
 

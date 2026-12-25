@@ -534,6 +534,7 @@ public sealed partial class Plugin {
 
     private void DpsStop(MyDps one, string why) {
         if(!myDps.Remove(one)) return;
+        Log.Act("DPS", $"yours with {LogName(one.Target)} ({DpsSpot(one.Hole)}{(one.Bottom ? ", theirs in yours" : string.Empty)}) ended: {(why.Length > 0 ? why.TrimStart('-', ' ') : "replaced")}");
         if(why.Length > 0) Say($"[Slappy & Grabby] DPS {why}");
     }
 

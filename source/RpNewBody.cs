@@ -22,7 +22,7 @@ public sealed partial class Plugin {
         if(rpBodies.Count > 128) rpBodies.Clear();
         rpBodies[who] = now;
         if(was == default) return false;
-        if(LoggingOn) Log.Warning($"[props] {who:X}: another body ({was.Race:0000} to {now.Race:0000}), measured again");
+        Log.Event($"[props] {who:X}: another body ({was.Race:0000} to {now.Race:0000}), measured again");
         RpForgetBody(who);
         return true;
     }
