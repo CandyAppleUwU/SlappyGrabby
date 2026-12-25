@@ -1892,8 +1892,10 @@ public sealed partial class Plugin {
             }
             // how far the digit is off the skin (its nearest point; negative: in it) at a curl - or, asked only whether
             // it's in, the first point in it (the rest can't change that)
+            // (the thumb as it'll be drawn: held inside the game's range for it after - DigitsInRange - so the touch is looked for there)
+            var thumbRoom = thumb ? RoomOf(body, pose, $"j_oya_a_{s}") : default;
             float Closest(float t, bool firstIn = false) {
-                var ra = Quaternion.CreateFromAxisAngle(digitHinge, t * bendA * MathF.PI / 180);
+                var ra = thumbRoom.Kept(Quaternion.CreateFromAxisAngle(digitHinge, t * bendA * MathF.PI / 180));
                 var rb = Quaternion.CreateFromAxisAngle(SafeNormal(Vector3.Transform(tipHinge, ra), tipHinge), TipCurl(t) * bendB * MathF.PI / 180);
                 var pivotBNow = pivotA + Vector3.Transform(pivotB - pivotA, ra);
                 var closest = float.MaxValue;
@@ -4259,6 +4261,7 @@ public sealed partial class Plugin {
                     ShaftGripWatch(hold, actor, side, palmFacing, palmFingers, palmAt, rootScale.Y);
                     var cupTable = gripCupped && tubeOn;   // (cupped: the ring and little fingers drawn in first - then they close round it from there)
                     if(cupTable) CupHand(body, pose, side, palmFacing, touched);
+                    DigitsInRange(body, pose, side, touched);   // (the table's shape inside the range first: the wrap then closes a thumb that bends that way)
                     if((tubeOn || contactOn) && config.WrapFingers && !handsCheapNow) using(Time("hands: fingers wrap")) WrapFingers(body, pose, side, touched, hold, cupTable ? palmFacing : null);
                 } else if(grip || looseGrip) GripFingersPose(body, pose, side, touched, 0);
                 else if(fingering) {
@@ -4317,6 +4320,7 @@ public sealed partial class Plugin {
                         Curl(body, pose, new[] { $"j_{finger}_a_{s}", $"j_{finger}_b_{s}", $"iv_{finger}_c_{s}" }, palmFacing, config.FingerCurl, touched);
                     Curl(body, pose, new[] { $"j_oya_a_{s}", $"j_oya_b_{s}" }, palmFacing, config.ThumbCurl, touched);
                 }
+                DigitsInRange(body, pose, side, touched);
                 // out of your arm's reach (they walked off): let go for now - the part springs back - and take hold again
                 // once they're back in reach (a bit inside it: no flickering at the edge)
                 // (and someone else round behind you - you turned away: the same)

@@ -524,15 +524,9 @@ public sealed partial class Plugin {
         var upTurn = Quaternion.Normalize(new Quaternion(up->Rotation.X, up->Rotation.Y, up->Rotation.Z, up->Rotation.W));
         var r = skeleton->ReferencePose[b].Rotation;
         var rest = Quaternion.Normalize(new Quaternion(r.X, r.Y, r.Z, r.W));
-        var off = Quaternion.Normalize(Quaternion.Inverse(rest) * Quaternion.Inverse(upTurn) * turn);
-        if(off.W < 0) off = Quaternion.Negate(off);
-        var angle = 2f * MathF.Acos(Math.Clamp(off.W, -1f, 1f));
-        var sin = MathF.Sqrt(MathF.Max(1f - off.W * off.W, 0f));
-        var vec = sin > 1e-6f ? new Vector3(off.X, off.Y, off.Z) / sin * angle * (180f / MathF.PI) : Vector3.Zero;
+        var vec = RangeDegrees(Quaternion.Normalize(Quaternion.Inverse(rest) * Quaternion.Inverse(upTurn) * turn));
         if(!float.IsFinite(vec.X + vec.Y + vec.Z)) return false;
-        static float Spare(float edge, bool low, float other) => MathF.Abs(edge) < 0.5f && MathF.Abs(other) < 0.5f ? 0f : low ? edge - 5f : edge + 5f;
-        var lo = new Vector3(Spare(limit.Min.X, true, limit.Max.X), Spare(limit.Min.Y, true, limit.Max.Y), Spare(limit.Min.Z, true, limit.Max.Z));
-        var hi = new Vector3(Spare(limit.Max.X, false, limit.Min.X), Spare(limit.Max.Y, false, limit.Min.Y), Spare(limit.Max.Z, false, limit.Min.Z));
+        var (lo, hi) = RangeSpare(limit);
         var kept = Vector3.Clamp(vec, lo, hi);
         if(Vector3.DistanceSquared(kept, vec) < 0.01f) return false;
         var keptAngle = kept.Length() * MathF.PI / 180f;
