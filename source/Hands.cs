@@ -32,6 +32,7 @@ public sealed partial class Plugin {
         public Vector3 RestDirWorld;                // the shaft's direction unbent (strokes are measured along it)
         public float ShaftScale = 1f;               // its bones' scale x the body's scale (Customize+, height): the tube grows with it
         public float ShaftLength = 0.15f;
+        public float ShaftBare = 1f;                // its length before Customize+ & co against as drawn, at most 1: strokes keep to its own length from the base
         public Vector3 LastBend;                    // the bend last frame (the tip lags behind changes - its wiggle)
         public float Size = 1f;
         public bool HasTarget;
@@ -1195,11 +1196,21 @@ public sealed partial class Plugin {
         var body = BodyFor(hold.Actor);
         foreach(var chain in chains) {
             var points = new List<Vector3>();
+            // (its length as drawn and as we left it, before Customize+ & co: a shaft it made longer is stroked over its own length)
+            float drawnLength = 0f, bareLength = 0f;
+            var bareKnown = true;
+            Vector3 drawnLast = default, bareLast = default;
             foreach(var name in chain) {
                 if(!ModelPoint(hold.Actor, body, name, out var p)) break;
+                if(bareKnown && BarePoint(hold.Actor, body, name, out var bare)) {
+                    if(points.Count > 0) { drawnLength += Vector3.Distance(drawnLast, p); bareLength += Vector3.Distance(bareLast, bare); }
+                    bareLast = bare;
+                } else bareKnown = false;
+                drawnLast = p;
                 points.Add(at + Vector3.Transform(p * scale, turn));
             }
             if(points.Count < 2) continue;
+            hold.ShaftBare = bareKnown && drawnLength > 1e-4f && bareLength > 1e-4f ? Math.Clamp(bareLength / drawnLength, 0.05f, 1f) : 1f;
             var total = 0f;
             for(var i = 1; i < points.Count; i++) total += Vector3.Distance(points[i - 1], points[i]);
             if(total < 1e-4f) continue;
@@ -1215,6 +1226,18 @@ public sealed partial class Plugin {
             hold.HasChain = true;
             return;
         }
+    }
+
+    /// <summary>A bone as we left it last frame (model space) - before Customize+ & co.</summary>
+    private static unsafe bool BarePoint(nint actor, Body body, string name, out Vector3 position) {
+        position = default;
+        var pre = body.Pre;
+        var pose = Pose(actor, out _);
+        if(pre == null || pose == null || body.PreSkeleton != (nint)pose->Skeleton) return false;
+        var index = BoneIndex(body, pose, name);
+        if(index < 0 || index >= pre.Length) return false;
+        position = new Vector3(pre[index].M41, pre[index].M42, pre[index].M43);
+        return float.IsFinite(position.X + position.Y + position.Z);
     }
 
     /// <summary>The penis's base and tip (the chain that shows: erect if there is one), for the hand to wrap round.</summary>
@@ -1235,6 +1258,7 @@ public sealed partial class Plugin {
         hold.ChainTip = points[^1];
         hold.ShaftLength = total;
         hold.ShaftScale = 1f;
+        hold.ShaftBare = 1f;
         hold.HasChain = true;
     }
 

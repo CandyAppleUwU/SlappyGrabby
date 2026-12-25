@@ -367,7 +367,7 @@ public sealed partial class Plugin {
                 if(soloHold) { phase = heldAt; handDpsPhase[key] = phase; }
                 // (fingering: how deep - 0 just in .. 1 as deep as it goes)
                 var gripWanted = going.Hold.Finger ? FingerStroke(phase) : StrokeUnderLips(from, going.Hold, StrokeGripAt(going.Hold, phase, stroke.Amount, two, side));
-                if(patting) gripWanted = PatGrip;
+                if(patting) gripWanted = PatGrip * Math.Clamp(going.Hold.ShaftBare, 0.05f, 1f);
                 going.Hold.GripT = climaxHold || soloHold ? going.Hold.GripT + (gripWanted - going.Hold.GripT) * MathF.Min(1f, dt * 10f) : gripWanted;
                 going.Hold.StrokeSpeed = speedNow;
                 // (patting: how hard - sent as the stroke's amount, so a pair's screen pats as hard)
@@ -409,7 +409,7 @@ public sealed partial class Plugin {
                 h.StrokePhase += dt * h.StrokeSpeed / 60.0 * Math.PI * 2 + fix;
                 h.StrokePhase -= Math.Floor(h.StrokePhase / (Math.PI * 2)) * Math.PI * 2;
                 var two = remote.Hands[1 - side] is { Stroking: true, Finger: false, Releasing: false } o && o.Actor == h.Actor;
-                h.GripT = h.Finger ? FingerStroke(h.StrokePhase) : h.Pat ? PatGrip : StrokeUnderLips(h.Actor, h, StrokeGripAt(h, h.StrokePhase, h.StrokeAmount, two, side));
+                h.GripT = h.Finger ? FingerStroke(h.StrokePhase) : h.Pat ? PatGrip * Math.Clamp(h.ShaftBare, 0.05f, 1f) : StrokeUnderLips(h.Actor, h, StrokeGripAt(h, h.StrokePhase, h.StrokeAmount, two, side));
                 h.GripGoal = float.NaN;
             }
         // strokes - each one coming back down to the base end: the giver's moan, their face (whoever's hand it is)
@@ -477,7 +477,7 @@ public sealed partial class Plugin {
             if(hold.Finger) fingering.Add(key);
             if(hold.Finger && FingersInLately(hold)) fingersIn.Add(from);
             // (your toy: the hand down at the base - or the fingers deep - all the way in)
-            if(!hold.Finger) ToyStrokeNote(from, on, which, MathF.Max(1.08f - grip, 0f) * MathF.Max(hold.ShaftLength, 0.05f));
+            if(!hold.Finger) ToyStrokeNote(from, on, which, MathF.Max(1.08f * Math.Clamp(hold.ShaftBare, 0.05f, 1f) - grip, 0f) * MathF.Max(hold.ShaftLength, 0.05f));
             else if(FingersInLately(hold)) ToyStrokeNote(from, on, which, grip * 0.06f);
             if(handStrokeSeen.TryGetValue(key, out var last)) {
                 var movedAt = MathF.Abs(grip - last.Grip) > .0001f ? strokeTime : last.MovedAt;
@@ -621,18 +621,23 @@ public sealed partial class Plugin {
         if(float.IsNaN(top)) return grip;
         var lowest = Math.Clamp(0.065f / length, GripMin + 0.03f, 0.6f);
         if(top <= lowest) return lowest;
-        return lowest + (grip - lowest) * (top - lowest) / (1.08f - lowest);
+        var strokeTop = 1.08f * Math.Clamp(hold.ShaftBare, 0.05f, 1f);   // (a shaft Customize+ made longer: the stroke ends short of its tip anyway)
+        if(top >= strokeTop) return grip;
+        return lowest + (grip - lowest) * (top - lowest) / MathF.Max(strokeTop - lowest, 1e-3f);
     }
 
     /// <summary>Where along the shaft a stroking hand is, that far into its stroke - the same sum on every screen.</summary>
     private static float StrokeGripAt(HandHold hold, double phase, float amount, bool two, int side) {
+        // (from the base, over the shaft's own length: one Customize+ made longer isn't stroked out to its far tip)
+        var bare = Math.Clamp(hold.ShaftBare, 0.05f, 1f);
+        var length = MathF.Max(hold.ShaftLength * bare, 0.05f);
         // (never down against the body: the hand's middle half a hand and a bit from the base)
-        var lowest = Math.Clamp(0.065f / MathF.Max(hold.ShaftLength, 0.05f), GripMin + 0.03f, 0.6f);
+        var lowest = Math.Clamp(0.065f / length, GripMin + 0.03f, 0.6f);
         // (both hands on the one shaft: the left one's strokes stop a hand's width short of the bottom, the right's a
         // hand's width short of the top - each its own speed and length, never on top of each other)
-        var handWidth = Math.Clamp(0.09f / MathF.Max(hold.ShaftLength, 0.05f), 0.12f, 0.45f);
-        if(two && side == 1) return MathF.Max(lowest, HandStrokeGrip(phase, lowest + handWidth, amount) - handWidth);
-        return HandStrokeGrip(phase, two ? MathF.Min(lowest + handWidth, 0.9f) : lowest, amount);
+        var handWidth = Math.Clamp(0.09f / length, 0.12f, 0.45f);
+        if(two && side == 1) return bare * MathF.Max(lowest, HandStrokeGrip(phase, lowest + handWidth, amount) - handWidth);
+        return bare * HandStrokeGrip(phase, two ? MathF.Min(lowest + handWidth, 0.9f) : lowest, amount);
     }
 
 
