@@ -209,6 +209,8 @@ public sealed partial class Plugin {
         var mouse = MoodMouse(ImGui.GetMousePos());
         var draw = ImGui.GetWindowDrawList();
         // UpdatePetPick(mouse, draw);   // (minions: petted - off for now)
+        // (slap fights: the other hand's button down before this click's let go - this one slaps now, the other's a press of its own)
+        if(press is { Grabbing: false } rolled && grabOverlayUp && ObjectAlive(rolled.Target.Actor) && SlapRolled(rolled, now)) Release(now);
         // (an elbow of yours under the mouse, or in hand: the rest waits, held as it is)
         if(UpdateHoldElbow(mouse, group, now, draw)) {
             ResetSlidePick();
@@ -398,6 +400,9 @@ public sealed partial class Plugin {
             // (hair: the lock under the mouse is the one slapped / pulled)
             if(press.Target.Lock is { } pressedLock) PickHair(press.Target.Actor, pressedLock);
         }
+        // (slap fights: the other hand's button while this hand's grab has only just begun - that hand slaps, this one holds on)
+        if(press is { Grabbing: true } young && hovered >= 0 && SlapRolled(young, now) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem))
+            SlapOther(young, targets[hovered], meshVertex, now);
         // nobody under the mouse: a hand on whatever's there, if it reaches (SurfaceHands.cs)
         if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem) && hovered < 0 && !pickIdle && config.UseHands && (press == null || press is { Grabbing: true, Hands: true, Approaching: false, Pair: null } && handDown[press.Button == ImGuiMouseButton.Right ? 0 : 1]) && (grabOn || group) && !RpPlaceByGrab(mouse) && grabOn) LeanHover(mouse);
         // (your other hand slid along something meanwhile: what this one holds stays as it's pulled)
@@ -412,7 +417,7 @@ public sealed partial class Plugin {
                 if(press.Grabbing) Log.Warning($"[hands] let go: the {press.Button} mouse button's not held any more (as ImGui sees it - wants mouse {ImGui.GetIO().WantCaptureMouse})");
                 Release(now);
             }
-            else if(!press.Grabbing && (now - press.StartTime > config.ClickTime || Vector2.Distance(mouse, press.StartMouse) > 8 * UiScale)) {
+            else if(!press.Grabbing && (now - press.StartTime > config.ClickTime || Vector2.Distance(mouse, press.StartMouse) > ClickWobble * UiScale)) {
                 press.Grabbing = true;
                 // with hands on: your hand(s) take it, if they reach - otherwise the normal grab
                 // (one part: the hand of the button you clicked with - the other hand stays where it is)
@@ -1147,7 +1152,8 @@ public sealed partial class Plugin {
     /// held: looked for as ever. Looked for a little before the slide's due: the pick itself takes a moment.
     /// The mouse resting since: the hand stays on its spot - not looked for either.</summary>
     private bool PickIdle(Vector2 mouse, DateTime now) {
-        if(press is not { Grabbing: true, Approaching: false } holding || config.ShowCircles || ShowSkin || slideDown) return false;
+        // (the other hand's button just down on a grab only just begun: who's under the mouse now - SlapOther)
+        if(press is not { Grabbing: true, Approaching: false } holding || config.ShowCircles || ShowSkin || slideDown || SlapRolled(holding, clock.Elapsed.TotalSeconds)) return false;
         return holding.Touch is not { Releasing: false } resting || (now - resting.SlidAt).TotalSeconds < SlideEvery - 0.003 || !SlideMoved(holding, mouse);
     }
 
