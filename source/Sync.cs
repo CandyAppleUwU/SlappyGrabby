@@ -137,7 +137,7 @@ public sealed partial class Plugin {
             var here = HereMessage();
             if(here != lastHere || (DateTime.UtcNow - hereSentAt).TotalSeconds > 30) {
                 var moved = here != lastHere;
-                if(moved) Log.Warning($"[sync] you are here: {here}");
+                if(moved) Log.Warning($"[sync] you are here: zone {Objects.LocalPlayer.CurrentWorld.RowId}:{Client.TerritoryType}");   // (not the message: no ident in the logs)
                 lastHere = here;
                 hereSentAt = DateTime.UtcNow;
                 sync.Send(here);
@@ -175,11 +175,11 @@ public sealed partial class Plugin {
         } catch(Exception ex) when(ex is System.IO.IOException or UnauthorizedAccessException) {
             busy = true;
             syncProblem = "This character's sync file can't be read right now - trying again.";
-            if(syncFileBusySaid != character) { syncFileBusySaid = character; Log.Warning($"[sync] this character's sync file can't be read right now - tried again till it can: {ex.Message}"); }
+            if(syncFileBusySaid != character) { syncFileBusySaid = character; Log.Event($"[sync] this character's sync file can't be read right now - tried again till it can: {SyncFileWhy(ex, character)}"); }
             return null;
         } catch(Exception ex) {
             // (damaged: it won't get better - put aside, the shared settings' code and pairs used)
-            Log.Warning($"[sync] this character's sync file is damaged - kept as .bad: {ex.Message}");
+            Log.Event($"[sync] this character's sync file is damaged - kept as .bad: {SyncFileWhy(ex, character)}");
             try { System.IO.File.Copy(path, path + ".bad", true); } catch(Exception) { }
             return null;
         }
@@ -198,8 +198,11 @@ public sealed partial class Plugin {
             System.IO.File.WriteAllText(temp, text);
             System.IO.File.Move(temp, path, true);
             syncFileWritten = text;
-        } catch(Exception ex) { Log.Warning($"[sync] couldn't write this character's sync file: {ex.Message}"); }
+        } catch(Exception ex) { Log.Event($"[sync] couldn't write this character's sync file: {SyncFileWhy(ex, syncFileFor)}"); }
     }
+
+    // (the file's name is the character's id: not in the log)
+    private static string SyncFileWhy(Exception ex, ulong character) => ex.Message.Replace(character.ToString(), "<character>");
 
     /// <summary>The sync code and pairs of this character in config.SyncKey / SyncPairs (the last one's put away) -
     /// true if they changed. The first character you log in with keeps the code from before codes were per character.</summary>
@@ -631,6 +634,7 @@ public sealed partial class Plugin {
                 if(autoPairUids.Remove(uid)) ForgetPeer(uid);
                 config.SyncPairs.Add(new SyncPair { Uid = uid, HandsOk = config.DefHandsOk, LeashOk = config.DefLeashOk, CarryOk = config.DefCarryOk, KissOk = config.DefKissOk, UndressOk = config.DefUndressOk, DpsOk = config.DefDpsOk, TouchOk = config.DefTouchOk });   // (starting from your defaults: the cog's Consent tab)
                 addPairText = addPairProblem = string.Empty;
+                Log.Act("Pair", $"pair added: {uid}");
                 changed = true;
                 SendPairs();
             }
@@ -718,6 +722,7 @@ public sealed partial class Plugin {
     private void SetDirectPaused(SyncPair pair, bool paused) {
         if(pair.Paused == paused) return;
         pair.Paused = paused;
+        Log.Act("Pair", $"pair {pair.Uid} {(paused ? "paused" : "resumed")}");
         if(paused) {
             autoPairUids.Remove(pair.Uid);
             DropRemote(pair.Uid);
@@ -823,6 +828,7 @@ public sealed partial class Plugin {
         AudioPrefs.Set(pair.Uid, null);
         StopPairAudio(pair.Uid);
         config.SyncPairs.Remove(pair);
+        Log.Act("Pair", $"pair removed: {pair.Uid}");
         autoPairUids.Remove(pair.Uid);
         ForgetPeer(pair.Uid);
         SendPairs();

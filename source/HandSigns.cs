@@ -91,7 +91,7 @@ public sealed partial class Plugin {
         remote.RaisedSign = ReadCharacterSign(d);
         remote.PointAim = remote.RaisedSign?.Kind == Gesture.Point ? ReadPoint(d) : null;
         remote.Duo = ReceiveDuo(d, remote.Duo, autoReplaying || directReplaying);
-        if (LoggingOn) TraceDuoReceived(remote, d);
+        TraceDuoReceived(remote, d);
         ReceiveAnim(remote, d, autoReplaying || directReplaying);
         ReceiveSignEdit(remote, d);
         remote.Sign = 0;

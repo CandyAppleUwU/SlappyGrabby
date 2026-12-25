@@ -214,6 +214,7 @@ public sealed partial class Plugin {
     private void SetAutoPaused(AutoPairPref pref, bool paused) {
         if(pref.Paused == paused) return;
         pref.Paused = paused;
+        Log.Act("Pair", $"auto pair {pref.Name} {(paused ? "paused" : "resumed")}");
         if(paused) {
             foreach(var uid in autoPairUids)
                 if(AutoOnly(uid) && syncPeers.TryGetValue(uid, out var peer) && peer.Ident == pref.Ident) ForgetPeer(uid);

@@ -125,6 +125,7 @@ public sealed partial class Plugin {
         private static float Scale => UiScale;
         internal bool collapseSpots = true;
         public override void OnOpen() {
+            LogSettingChanges();   // (the first time: what later changes are told against)
             collapseSpots = true;
             search = indexed = string.Empty;
             resetPage = null;

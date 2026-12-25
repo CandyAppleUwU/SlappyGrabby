@@ -5,7 +5,7 @@ namespace GrabbySlappy;
 
 public sealed partial class Plugin {
     private sealed partial class OptionsWindow {
-        private enum Page { Favorites, General, Interface, Notifications, Keybinds, Grab, Walking, Consent, Undress, DPS, Toys, Sound, Stats, Dependencies }
+        private enum Page { Favorites, General, Interface, Notifications, Keybinds, Grab, Walking, Consent, Undress, DPS, Toys, Sound, Stats, Dependencies, Diagnostics }
         private static readonly (Page Page, string Chapter, string Label, FontAwesomeIcon Icon)[] Pages = {
             (Page.Favorites, "", "Favorites", FontAwesomeIcon.Star),
             (Page.General, "General", "General", FontAwesomeIcon.Cog),
@@ -21,9 +21,10 @@ public sealed partial class Plugin {
             (Page.Sound, "System", "Sound", FontAwesomeIcon.VolumeUp),
             (Page.Stats, "System", "Statistics", FontAwesomeIcon.ChartBar),
             (Page.Dependencies, "System", "Dependencies", FontAwesomeIcon.PuzzlePiece),
+            (Page.Diagnostics, "System", "Diagnostics", FontAwesomeIcon.Stethoscope),
         };
 
-        private enum Control { Toggle, Jobs, Huds, Slider, Permission, Touch, Display, Binding, Editor, Colour, Choice }
+        private enum Control { Toggle, Jobs, Huds, Slider, Permission, Touch, Display, Binding, Editor, Colour, Choice, Action }
         private sealed record Option(Page Page, string Group, string Id, string Title, string Description, string Keywords,
             Func<Settings, float>? Read = null, Action<Settings, float>? Write = null, Control Kind = Control.Toggle,
             float Min = 0, float Max = 1, string Format = "", string Tip = "", string Warning = "",
@@ -222,6 +223,10 @@ public sealed partial class Plugin {
             new(Page.Stats,"Activity","Stats","Interaction counts","","history counters reset stats statistics sfw nsfw",Kind:Control.Editor),
             new(Page.Dependencies,"Other plugins","Dependencies","Plugins Slappy works with","Each is optional. Without one, only what it is for is missing.",
                 "installed plappy penumbra glamourer customize+ simple heels simpleheels",Kind:Control.Editor),
+            new(Page.Diagnostics,"Support","SaveLog","Log file","Send this file when making a bug report.",
+                "log logs bug report support export debug error crash file",Kind:Control.Action),
+            new(Page.Diagnostics,"Support","CopySummary","Copy summary","Version and connection info.",
+                "diagnostics copy clipboard version sync auto-pair integrations",Kind:Control.Action),
         };
     }
 }

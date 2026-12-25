@@ -101,10 +101,14 @@ public sealed partial class Plugin {
             }
         }
 
+        private string SyncState(Settings c) {
+            var state = !c.Enabled ? "Slappy is off" : !c.SyncEnabled ? "Offline" : plugin.SyncStatus;
+            return state == "Off" ? "Offline" : state;
+        }
+
         private void Overview(Settings c) {
             var now = ImGui.GetTime();
-            var state = !c.Enabled ? "Slappy is off" : !c.SyncEnabled ? "Offline" : plugin.SyncStatus;
-            if(state == "Off") state = "Offline";
+            var state = SyncState(c);
             var connected = state == "Connected";
             if(overviewState != state) {
                 stateSince = overviewState == null ? now - 1 : now;
@@ -194,13 +198,8 @@ public sealed partial class Plugin {
             if(ToolButton("GitHub",FontAwesomeIcon.CodeBranch,half,blue,true)) Dalamud.Utility.Util.OpenLink(Repository);
             if(!rail) ImGui.SameLine();
             if(ToolButton("Report an issue",FontAwesomeIcon.Bug,half,PageColour(Page.Grab),true)) Dalamud.Utility.Util.OpenLink(Repository+"/issues/new");
-            var copied = now < copiedUntil;
-            if(ToolButton(copied ? "Copied" : "Diagnostics",copied ? FontAwesomeIcon.Check : FontAwesomeIcon.Copy,width,
-                copied ? mint : SettingsWindow.Soft,rail,copied ? "Copied" : "Copy diagnostics: version, sync status, Auto-Pair and detected integrations")) {
-                UpdateOverview(c,connected);
-                ImGui.SetClipboardText(Diagnostics(state,c.AutoPair,integrations));
-                copiedUntil = now + 1.6;
-            }
+            if(ToolButton("Diagnostics",FontAwesomeIcon.Stethoscope,width,SettingsWindow.Soft,rail,null,active && page == Page.Diagnostics))
+                Navigate(Page.Diagnostics);
             if(ToolButton(SettingsWindow.BuildVersion,FontAwesomeIcon.InfoCircle,width,SettingsWindow.Soft,rail,VersionHint))
                 ImGui.SetClipboardText(SettingsWindow.BuildVersion);
         }

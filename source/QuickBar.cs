@@ -207,6 +207,7 @@ public sealed partial class Plugin {
         if(id == null) { quickPickWindow.OpenFor(slot); return; }
         if(QuickFind(id) is not { } action) { quickBarWindow.OpenFor(slot); return; }
         var now = action.Now();
+        Log.Act("Quick bar", $"{id}{(ImGui.GetIO().KeyShift && action.Stop != null ? " (stop)" : string.Empty)}, was {now.State}");
         try {
             if(ImGui.GetIO().KeyShift && action.Stop != null) { if(now.State is QuickState.On or QuickState.Waiting) action.Stop(); }
             else if(now.State != QuickState.Unavailable) action.Press();

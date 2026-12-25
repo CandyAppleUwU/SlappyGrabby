@@ -201,7 +201,7 @@ public sealed partial class Plugin {
         var balloon = asked.Balloon;   // (a balloon: asked as carrying is - Carry's tick, Carry's auto-deny)
         if(balloon ? config.AutoDenyCarry && !config.DefCarryOk : config.AutoDenyLeash && !config.DefLeashOk) {
             leashDenied[leashAsking] = DateTime.UtcNow.AddSeconds(15);
-            if(LoggingOn) Log.Warning($"[leash] {name}: denied (auto)");
+            Log.Event($"[leash] {name}: denied (auto)");
             leashAsking = string.Empty;
             return;
         }

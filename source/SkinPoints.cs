@@ -313,7 +313,7 @@ public sealed partial class Plugin {
             old.CheckedAt = now;
             signature = Signature(actor);
             if(!upgrade && signature == old.Signature) return;
-            if(signature != old.Signature && LoggingOn && actor == (SelfActor()?.Address ?? 0))
+            if(signature != old.Signature && actor == (SelfActor()?.Address ?? 0))
                 Log.Warning($"[skin] yours read again - what's worn changed:\n  was {old.Signature}\n  now {signature}");
             ghostHand |= old.IncludeGhostHand;
             // (only the ghost's hand to add: read beside the one in use, and put in its place once it's done - taken away
@@ -612,7 +612,7 @@ public sealed partial class Plugin {
             cloud.EveShaft = EveShaftWorn(found.GetValueOrDefault(ZoneKind.Penis), eveMeshes);
             cloud.BulgeBone = BulgeBoneWorn(cloud, found, out var bulgeWhy);
             kept.Add($"belly bulging by {(cloud.BulgeBone ? BulgeBoneName : "the spine")} ({bulgeWhy})");
-            if(LoggingOn) Log.Warning($"[skin] {kept[^1]}, Eve's shaft {cloud.EveShaft}");
+            Log.Event($"[skin] {kept[^1]}, Eve's shaft {cloud.EveShaft}");
             for(var side = 0; side < 2; side++) {
                 var visibleHand = ghostFound[side]
                     .Where(entry => handFound[side].TryGetValue(entry.Key, out var points) &&

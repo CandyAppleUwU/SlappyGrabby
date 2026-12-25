@@ -100,6 +100,7 @@ public sealed partial class Plugin {
         pair.UndressOk = value.Undress;
         pair.DpsOk = value.Dps;
         pair.TouchOk = value.Touch;
+        Log.Act("Pair", $"pair {pair.Uid} permissions: {value}");
     }
 
     private static void SetPermissions(AutoPairPref pref, PairChoices value) {
@@ -112,6 +113,7 @@ public sealed partial class Plugin {
         pref.UndressOk = value.Undress;
         pref.DpsOk = value.Dps;
         pref.TouchOk = value.Touch;
+        Log.Act("Pair", $"auto pair {pref.Name} permissions: {value}");
     }
 
     private void ApplyChoices(PairTarget target, SyncPair? pair, PairChoices value) {

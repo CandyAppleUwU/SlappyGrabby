@@ -441,7 +441,7 @@ public sealed partial class Plugin {
             // (a DPS near you that you're not in: theirs played here as they play it - not passed on, nobody here comes)
             else if(asker.Owner != 0 && !SequenceOn && !Client.IsGPosing && DpsSpeedGroup().Count == 0 && DpsChainOf(asker.Owner, withSelf: false).Count > 0
                     && !FarAway(asker.Owner, KissShownWithin * 2)) {
-                if(LoggingOn) Log.Warning($"[climax] {NameOf(asker.Owner)} pressed the heart near you - their sequence played here");
+                Log.Event($"[climax] {NameOf(asker.Owner)} pressed the heart near you - their sequence played here");
                 SequenceStart(asker.Owner);
             }
         var inDps = DpsSpeedGroup().Count > 0;
@@ -466,6 +466,7 @@ public sealed partial class Plugin {
         var caged = SelfActor() is { } caging && CageSquirtMode(caging.Address) != 0;
         if(caged && !inside) CageSquirtStart(0.3);   // (in a cage set to squirt: out of its hole instead of cum)
         Count(ref config.StatCame);
+        Log.Act("Climax", $"{LogName(SelfActor()?.Address ?? 0)} came{(inside ? " inside" : string.Empty)}");
         cumSource = 0;
         climaxInside = inside;
         climaxStartCount++;
@@ -494,6 +495,7 @@ public sealed partial class Plugin {
     /// <summary>Someone else coming: their throbs and shots shown here, out of their own tip (in a hole: throbs only).</summary>
     internal void OtherClimaxStart(nint actor, bool inside) {
         if(actor == 0 || SelfActor()?.Address == actor || DrawnLalafell(actor)) return;
+        Log.Act("Climax", $"{LogName(actor)} came{(inside ? " inside" : string.Empty)}");
         ActorFluidsOnClimax(actor);   // (an actor of yours: its liquids - FluidActors.cs)
         // (coming inside your pussy or anus: it's full - push out)
         if(inside && !Client.IsGPosing && SelfActor() is { } me) {   // (GPose: kept by actor - GposeHeart.cs)

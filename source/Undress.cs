@@ -125,6 +125,7 @@ public sealed partial class Plugin {
     /// layer on: to it first - and only once what's worn there is that layer's, on to the naked layer.</summary>
     private void TakeOff(int slot, string by) {
         if(!UndressSlotKnown(slot) || Objects.LocalPlayer is not { } self) return;
+        Log.Act("Undress", $"your {UndressName(slot)} taken off by {by}");
         ForgetOthersClothes();
         try {
             var index = (int)self.ObjectIndex;
@@ -210,7 +211,7 @@ public sealed partial class Plugin {
                 worn[UndressFacewear] = glassesId;
             return worn;
         } catch(Exception ex) {
-            if(LoggingOn) Log.Warning($"[undress] what's worn couldn't be read: {ex.Message}");
+            Log.Event($"[undress] what's worn couldn't be read: {ex.Message}");
             return null;
         }
     }
@@ -315,7 +316,7 @@ public sealed partial class Plugin {
         if(config.AutoDenyUndress && !config.DefUndressOk) {
             undressDenied[asking.Uid] = DateTime.UtcNow.AddSeconds(15);
             remote.UndressWanted = 0;
-            if(LoggingOn) Log.Warning($"[undress] {name}: denied (auto)");
+            Log.Event($"[undress] {name}: denied (auto)");
             undressAsking = null;
             return;
         }

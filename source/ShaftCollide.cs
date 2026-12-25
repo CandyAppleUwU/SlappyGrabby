@@ -87,7 +87,7 @@ public sealed partial class Plugin {
         for(var i = 0; i < near.Count; i++) {
             var wanted = collideShown;
             for(var o = 0; o < near.Count && !wanted; o++) wanted = o != i && shafted[o] && Vector3.Distance(near[o].At, near[i].At) < 2.4f;
-            try { CollideShapeOf(near[i].Who, wanted); } catch(Exception ex) { if(LoggingOn) Log.Warning($"[collide] {ex.Message}"); }
+            try { CollideShapeOf(near[i].Who, wanted); } catch(Exception ex) { Log.EventOnce($"[collide] {ex.Message}"); }
         }
         if(collideShapes.Count > list.Length) foreach(var key in collideShapes.Keys) if(Array.IndexOf(list, key) < 0) collideShapes.TryRemove(key, out _);
         if(collideShown) DrawCollideShapes();
@@ -271,7 +271,7 @@ public sealed partial class Plugin {
             }
             if(carried.Count > first) points.Add((first, carried.Count - first, Vector3.Normalize(c.Normal), mainAt, (cellKey.Item4 & 8) != 0 ? CollideBallFine : CollideBall));
         }
-        if(LoggingOn) Log.Warning($"[collide] a body's skin thinned out: {cloud.Vertices.Count} points to {points.Count}, on {used.Count} bones");
+        Log.Event($"[collide] a body's skin thinned out: {cloud.Vertices.Count} points to {points.Count}, on {used.Count} bones");
         return new CollideSkin { Bones = used.ToArray(), Points = points.ToArray(), Carried = carried.ToArray() };
     }
 

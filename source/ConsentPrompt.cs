@@ -57,6 +57,12 @@ public sealed partial class Plugin {
 
     // Apply a button press only when the original request is still eligible on the next update.
     private ConsentChoice ConsentPrompt(string id, RemotePlayer remote, string name, string message, int token = 0, Action? extra = null) {
+        var answer = ConsentPromptShown(id, remote, name, message, token, extra);
+        if(answer != ConsentChoice.Pending) Log.Act("Consent", $"{name} ({id}): {(answer == ConsentChoice.Once ? "accepted once" : answer == ConsentChoice.Always ? "accepted always" : "denied or closed")}");
+        return answer;
+    }
+
+    private ConsentChoice ConsentPromptShown(string id, RemotePlayer remote, string name, string message, int token, Action? extra) {
         var fight = id == "fight";
         ConsentSoundFor(id, remote, name, message);
         if(config.ConsentNotifications == Settings.ConsentDisplay.DalamudToast) {
@@ -97,6 +103,7 @@ public sealed partial class Plugin {
         var fresh = !consentHeard.TryGetValue(id, out var was) || was.Asked != asked || now - was.At > 1.0;
         consentHeard[id] = (asked, now);
         if(fresh) PlayConsentSound(config.ConsentSound);
+        if(fresh) Log.Act("Consent", $"asked ({id}): {name} {message}");
     }
 
     /// <summary>One of the game's chat sounds, <se.1> to <se.16> - 0: none.</summary>

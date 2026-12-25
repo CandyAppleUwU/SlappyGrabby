@@ -364,7 +364,7 @@ public sealed partial class Plugin {
                     ClitNote(from, (along * drag - SafeNormal(facing, Vector3.UnitZ) * (press * press * OralClitPress * along.Length())) * w);
                 // (inside NaN: a lick - MouthFace.cs)
                 if(topped && w > 0.5f) mouthStrokes.Enqueue((from, on, Math.Clamp(run.Set.LickSpeed / 100f, 0.2f, 1.5f), float.NaN));
-            } catch(Exception ex) { Log.Warning($"[oral] {ex.Message}"); }
+            } catch(Exception ex) { Log.EventOnce($"[oral] {ex.Message}"); }
         }
     }
 

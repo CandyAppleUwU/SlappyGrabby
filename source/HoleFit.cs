@@ -60,7 +60,7 @@ public sealed partial class Plugin {
                     holeFitLogged = now;
                     Log.Warning(FormattableString.Invariant($"[hole fit] {(key.Which == 0 ? "pussy" : "anus")}: shaft {f.Radius * 200:0.0} cm across, opening {half * 200:0.0} cm - opens x{f.Fit:0.00} of its setting"));
                 }
-            } catch(Exception ex) { if(LoggingOn) Log.Warning($"[hole fit] {ex.Message}"); }
+            } catch(Exception ex) { Log.EventOnce($"[hole fit] {ex.Message}"); }
         }
     }
 

@@ -774,7 +774,7 @@ public sealed partial class Plugin {
         var name = NameOf(remote.Owner);
         if(config.AutoDenyCarry && !config.DefCarryOk) {
             carryDenied[carryAsking] = DateTime.UtcNow.AddSeconds(20);
-            if(LoggingOn) Log.Warning($"[carry] {remote.Uid}: denied (auto)");
+            Log.Event($"[carry] {remote.Uid}: denied (auto)");
             carryAsking = string.Empty;
             return;
         }
@@ -1494,9 +1494,9 @@ public sealed partial class Plugin {
 
     private DateTime carryFailLogged;
     private void CarryPairFailed(nint carrier, nint carried, Exception ex) {
-        if(!LoggingOn || (DateTime.UtcNow - carryFailLogged).TotalSeconds < 10) return;
+        if((DateTime.UtcNow - carryFailLogged).TotalSeconds < 10) return;
         carryFailLogged = DateTime.UtcNow;
-        Log.Warning($"[carry] a pair skipped this frame ({ex.GetType().Name}: {ex.Message})");
+        Log.Event($"[carry] a pair skipped this frame ({ex.GetType().Name}: {ex.Message})");
     }
 
     private readonly HashSet<nint> carryAfterKissSeen = new();

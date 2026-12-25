@@ -45,11 +45,11 @@ public sealed partial class Plugin {
                 Compile();
                 foreach(var other in others) other.Join();
                 warmNote = FormattableString.Invariant($"{methods.Count} methods in {Stopwatch.GetElapsedTime(warmFrom).TotalMilliseconds:0} ms, on {others.Length + 1} other threads{(failed > 0 ? $" ({failed} left for later)" : "")}");
-                if(LoggingOn) Log.Warning($"[warm] {warmNote}");
+                Log.Event($"[warm] {warmNote}");
             } catch(Exception ex) { warmNote = $"stopped ({ex.Message})"; }
             finally { warmDone = true; }
             // (what comes with us - the drawing into the picture, the bodies' measuring: only that waits for it, on this one thread)
-            try { WarmLibraries(); } catch(Exception ex) { if(LoggingOn) Log.Warning($"[warm] the libraries left for later: {ex.Message}"); }
+            try { WarmLibraries(); } catch(Exception ex) { Log.Event($"[warm] the libraries left for later: {ex.Message}"); }
             finally { librariesDone = true; }
         });
     }
@@ -59,7 +59,7 @@ public sealed partial class Plugin {
     private void WarmTables() {
         if(warmStop) return;
         // (each on its own: one that can't be read yet is read when it's asked for, as before)
-        void One(Action read) { try { read(); } catch(Exception ex) { if(LoggingOn) Log.Warning($"[warm] a table left for later: {ex.Message}"); } }
+        void One(Action read) { try { read(); } catch(Exception ex) { Log.Event($"[warm] a table left for later: {ex.Message}"); } }
         One(() => TimelineKey(0));
         One(() => SweepTimelines());
         One(() => Faces());
@@ -70,7 +70,7 @@ public sealed partial class Plugin {
 
     /// <summary>What of the measuring is run on the game's own thread, with ours.</summary>
     private void WarmMeasuring(List<MethodBase> methods) {
-        try { methods.AddRange(WarmMethods(typeof(Ape.Game.LiveBody).Assembly)); } catch(Exception ex) { if(LoggingOn) Log.Warning($"[warm] the measuring left for later: {ex.Message}"); }
+        try { methods.AddRange(WarmMethods(typeof(Ape.Game.LiveBody).Assembly)); } catch(Exception ex) { Log.Event($"[warm] the measuring left for later: {ex.Message}"); }
     }
 
     /// <summary>The libraries' code compiled too.</summary>

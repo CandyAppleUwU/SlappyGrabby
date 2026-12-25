@@ -98,7 +98,7 @@ public sealed partial class Plugin {
             if(actor == 0 || !ObjectAlive(actor)) continue;
             // (and what Customize+ & co do is measured against the arms as held back - else that's taken for theirs, and undone)
             try { if(JointLimitsOne(actor) && Array.IndexOf(deltaActors, actor) >= 0) RecordPre(actor); }
-            catch(Exception ex) { if(LoggingOn) Log.Warning($"[limits] {ex.Message}"); }
+            catch(Exception ex) { Log.EventOnce($"[limits] {ex.Message}"); }
         }
     }
 

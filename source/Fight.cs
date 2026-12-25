@@ -184,6 +184,7 @@ public sealed partial class Plugin {
 
     private void FightStart() {
         fightOn = true;
+        Log.Act("Fight", "started");
         fightMe.In = true;
         fightMe.Hp = FightMaxHp;
         fightMe.Block = false;
@@ -199,6 +200,7 @@ public sealed partial class Plugin {
 
     private void FightEnd(string why) {
         if(!fightOn && fightLeaveAt < 0) return;
+        Log.Act("Fight", why.Length > 0 ? $"ended ({why})" : "ended");
         fightOn = false;
         fightMe.In = false;
         fightMe.Block = false;

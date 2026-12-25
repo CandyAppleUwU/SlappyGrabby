@@ -29,6 +29,7 @@ public sealed partial class Plugin {
         added.Side = Math.Clamp(side, 0, 1);
         added.Skin = KnownSkin(skin);
         poseLeashes.Add((holder, added));
+        Log.Act("GPose", $"{LogName(holder)} leashes {LogName(leashed)} ({added.Skin})");
         PoseLeashesChanged();
     }
 

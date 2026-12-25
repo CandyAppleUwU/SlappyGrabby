@@ -898,6 +898,7 @@ public sealed partial class Plugin {
     /// each its own part, one sound. Their slap sounds: a few a second at most, however many come.</summary>
     private void RemoteSlapHit(RemotePlayer remote, HandHold hold) {
         if(!ObjectAlive(hold.Actor)) return;
+        Log.Act("Slap", $"{LogName(hold.Slapper)} slapped {Whose(hold.Slapper, hold.Actor)} {ZoneLabel(hold.Zone)}");
         if(Objects.LocalPlayer is { } slapped && slapped.Address == hold.Actor) Count(ref config.StatSlapsTaken);
         ToyHitNote(ToyHit.Slap, hold.Slapper, hold.Actor, config.Strength * HandSlapBoost);   // (your toy: if it's you slapped)
         // (anywhere on the skin, or a part that isn't to be found just now: no part to jolt - but it's heard, where the hand is)
@@ -997,6 +998,7 @@ public sealed partial class Plugin {
 
     private void SlapBoth(Target t, Target both, double now, float boost = 1f) {
         Count(ref config.StatSlapsGiven);
+        Log.Act("Slap", $"{LogName(SelfActor()?.Address ?? 0)} slapped {Whose(SelfActor()?.Address ?? 0, t.Actor)} {ZoneLabel(t.Zone)} and {ZoneLabel(both.Zone)}");
         ToyHitNote(ToyHit.Slap, SelfActor()?.Address ?? 0, t.Actor, config.Strength * boost);
         foreach(var one in new[] { t, both }) {
             GrabRules.Slap(SpringFor(BodyFor(one.Actor), one.Zone), SlapInto(one), one.Outward, one.SpinAxis, one.Size, Strength * boost, random);
@@ -1008,6 +1010,7 @@ public sealed partial class Plugin {
     /// <summary>A slap: into the body from the camera's side (the cheek next to it feels it too, a bit).</summary>
     private void SlapOne(Target t, double now, float boost = 1f, int vertex = -1) {
         Count(ref config.StatSlapsGiven);
+        Log.Act("Slap", $"{LogName(SelfActor()?.Address ?? 0)} slapped {Whose(SelfActor()?.Address ?? 0, t.Actor)} {ZoneLabel(t.Zone)}");
         ToyHitNote(ToyHit.Slap, SelfActor()?.Address ?? 0, t.Actor, config.Strength * boost);
         var spring = SpringFor(BodyFor(t.Actor), t.Zone);
         var into = SlapInto(t);

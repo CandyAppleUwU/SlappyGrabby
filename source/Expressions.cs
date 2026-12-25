@@ -126,10 +126,10 @@ public sealed partial class Plugin {
                     // the pucker: off, wherever it's got to - every slot that shows it stopped, the face's own too; then
                     // the game's straight face put on over it for a moment (what takes an expression off, by hand)
                     var ids = seq->TimelineIds;
-                    if(LoggingOn) {
+                    {
                         var shown = new System.Text.StringBuilder();
                         for(var s = 0; s < ids.Length; s++) shown.Append(s == 0 ? string.Empty : ",").Append(ids[s]);
-                        Log.Warning($"[kiss] pucker off: face pose {hold.Id} (seen as {hold.Seen}), straight face {neutralFace}; slots {shown}");
+                        Log.Event($"[kiss] pucker off: face pose {hold.Id} (seen as {hold.Seen}), straight face {neutralFace}; slots {shown}");
                     }
                     for(var s = 0; s < ids.Length; s++) if(ids[s] != 0 && (ids[s] == hold.Id || ids[s] == hold.Seen)) seq->SetSlotTimeline((uint)s, 0);
                     seq->SetSlotTimeline(FaceSlot, 0);
