@@ -127,6 +127,7 @@ public sealed partial class Plugin {
         UpdateHandLock();
         UpdateUpDownMirror();
         UpdateHandButtons();
+        SlapsWaitingTick(now);
         DropUnusedNativeGhost();
         var group = CapturingKey == 0 && ComboDown(config.GroupKey);
         var grabOn = ComboDown(config.Key);
@@ -801,25 +802,19 @@ public sealed partial class Plugin {
         } else {
             // (a click on the tail you drag them by, with that hand's button: it lets go - TailDrag.cs)
             if(TailDragClicked(t, press.Button)) { press = null; return; }
-            // (your last one hasn't landed yet: not another on top of it - as soon as it touches)
-            if(SlapUnderWay(now)) { press = null; return; }
-            // a click: a slap - with your hand, if it reaches (the part jolts when the hand gets there), else at once
-            var pair = press.Pair;
-            var vertex = press.Vertex;
-            // (by hand: harder - a real swing behind it)
-            Action hit = pair is { } both ? () => SlapBoth(t, both, now) : () => SlapOne(t, now, vertex: vertex);
-            Action handHit = pair is { } both2 ? () => SlapBoth(t, both2, now, HandSlapBoost) : () => SlapOne(t, now, HandSlapBoost, vertex);
-            if(!(config.UseHands && config.HandSlaps && HandSlap(t, pair, press.Button, press.Vertex, handHit))) { slapNextAt = now + SlapGap; hit(); }
+            // (that hand's last one hasn't landed yet: not another on top of it - this one goes as soon as it touches, SlapQueue.cs)
+            if(SlapWaits(t, press.Pair, press.Button, press.Vertex, now)) { press = null; return; }
+            SlapNow(t, press.Pair, press.Button, press.Vertex, now);
         }
         press = null;
     }
 
     private int slapCounter;
-    private double slapNextAt;
+    private readonly double[] slapNextAt = new double[2];   // (by hand: left, right)
     private const double SlapGap = .28;                    // (without a hand to swing: no quicker than one would)
 
-    /// <summary>A slap of yours that hasn't touched yet.</summary>
-    private bool SlapUnderWay(double now) => now < slapNextAt || hands[0] is { Slap: true, SlapHit: false } || hands[1] is { Slap: true, SlapHit: false };
+    /// <summary>A slap with that hand that hasn't touched yet.</summary>
+    private bool SlapUnderWay(int side, double now) => now < slapNextAt[side] || hands[side] is { Slap: true, SlapHit: false };
 
     /// <summary>A slap cut short - that hand's wanted for something else: it lands now, never silently gone.</summary>
     private static void SlapLandsNow(HandHold? hold) {
