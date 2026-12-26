@@ -34,6 +34,7 @@ public sealed partial class Plugin {
             UiZoom = 1f;
             var size = ImGui.GetWindowSize();
             try {
+                plugin.DrawActorStrip(ImGui.GetContentRegionAvail().X);
                 if(plugin.settingsWindow.DrawDpsWindow(ImGui.GetContentRegionAvail().X)) plugin.Save();
             } finally {
                 UiZoom = was;

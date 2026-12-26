@@ -264,9 +264,6 @@ public sealed partial class Plugin {
         actors.Add(actor);
         ActorsChanged();
         actorSaid = string.Empty;
-        // (settings of its own from the start - a copy of yours: its sounds, its shaft, all of it go by them at once - and
-        // the DPS settings turned to it: what's changed there now is this actor's)
-        GposeEditActor(actor.Address);
         actorClicked = actor.Address;
         if(LoggingOn) Log.Warning($"[actor] made: slot {index}, object {copy->ObjectIndex}, kind {copy->ObjectKind}/{copy->SubKind}, targetable 0x{(byte)copy->TargetableStatus:X2}, {(ownLook ? $"its own (\"{actor.Name}\")" : "a clone of you")}");
         return actor;
@@ -277,13 +274,25 @@ public sealed partial class Plugin {
     /// telling what you're drawn with: a plain copy of you instead - that one does follow your look.)</summary>
     internal void SpawnActorClone() {
         if(LookOfYou() is not { } yours) {
-            if(ActorSpawn(false) is { } linked) { linked.Lift = LiftOfYou(); linked.Note = "A clone of you - it follows your look (Penumbra didn't say what you're drawn with)."; }
+            if(ActorSpawn(false) is { } linked) {
+                linked.Lift = LiftOfYou();
+                linked.Note = "A clone of you - it follows your look (Penumbra didn't say what you're drawn with).";
+                SelectSpawnedActor(linked.Address);
+            }
             return;
         }
         if(ActorSpawn(true) is not { } actor) return;
         actor.Lift = LiftOfYou();
         actor.Look = new ActorLook { FromYou = true, Stage = 1, Since = clock.Elapsed.TotalSeconds, Reading = Task.FromResult(yours) };
         ActorsChanged();
+        SelectSpawnedActor(actor.Address);
+    }
+
+    private void SelectSpawnedActor(nint address) {
+        GposeEditActor(address);
+        if(!Client.IsGPosing || !config.AutoTargetNewActors) return;
+        try { foreach(var obj in Objects) if(obj.Address == address) { Targets.GPoseTarget = obj; break; } }
+        catch(Exception ex) { Log.Warning($"[actors] auto-target: {ex.Message}"); }
     }
 
     /// <summary>How high you're drawn above where you stand right now (a heels plugin's offset for your shoes): a clone of
@@ -359,6 +368,7 @@ public sealed partial class Plugin {
         actor.Look = look;
         actor.Note = "Reading the file...";
         ActorsChanged();
+        SelectSpawnedActor(actor.Address);
     }
 
     /// <summary>A name of its own (and your home world) on an actor of ours: who it is to Penumbra, Glamourer and
@@ -407,6 +417,7 @@ public sealed partial class Plugin {
         if(ActorOfMine(who) is not { } actor) return;
         ActorHandsDrop(actor);
         gposeHands.Remove(actor.Address);
+        ClearGposeActorState(actor.Address);
         ActorLookDrop(actor);
         GlamourerForget(actor.Name);
         actors.Remove(actor);
@@ -416,7 +427,7 @@ public sealed partial class Plugin {
 
     /// <summary>(The plugin going) every actor gone, and what their looks took with them.</summary>
     private void ActorsRemoveAll() {
-        foreach(var actor in actors.ToArray()) { ActorLookDrop(actor); GlamourerForget(actor.Name); if(actor.Index != ushort.MaxValue) DeleteCloneIndex(actor.Index); }
+        foreach(var actor in actors.ToArray()) { ClearGposeActorState(actor.Address); ActorLookDrop(actor); GlamourerForget(actor.Name); if(actor.Index != ushort.MaxValue) DeleteCloneIndex(actor.Index); }
         actors.Clear();
         ActorsChanged();
     }
@@ -431,9 +442,9 @@ public sealed partial class Plugin {
         var changed = false;
         for(var i = actors.Count - 1; i >= 0; i--) {
             var a = actors[i];
-            if(com == null || (nint)com->GetObjectByIndex(a.Index) != a.Address) { ActorLookDrop(a); actors.RemoveAt(i); if(com != null) ForgetCloneIndex(a.Index); changed = true; continue; }
+            if(com == null || (nint)com->GetObjectByIndex(a.Index) != a.Address) { ClearGposeActorState(a.Address); ActorLookDrop(a); actors.RemoveAt(i); if(com != null) ForgetCloneIndex(a.Index); changed = true; continue; }
             var waits = UpdateActorLook(a);
-            if(a.Failed) { actorSaid = a.Note; ActorLookDrop(a); actors.RemoveAt(i); DeleteCloneIndex(a.Index); changed = true; continue; }
+            if(a.Failed) { actorSaid = a.Note; ClearGposeActorState(a.Address); ActorLookDrop(a); actors.RemoveAt(i); DeleteCloneIndex(a.Index); changed = true; continue; }
             var obj = (GameObjectStruct*)a.Address;
             var chara = (CharacterStruct*)a.Address;
             if(!a.Drawn && !waits) { obj->EnableDraw(); a.Drawn = true; }
@@ -810,7 +821,170 @@ public sealed partial class Plugin {
     private bool actorOffsetOpen, actorSceneOpen;
     private nint sceneGiver, sceneReceiver;
     private int sceneSpot;
+    private int sceneAction;
     private static readonly int[] SceneSpots = { 0, 2, 1, DpsTits, DpsLeftHand, DpsRightHand };
+
+    private string ActorPositionLabel(nint address) {
+        foreach(var obj in Objects) if(obj.Address == address) return $"{obj.Position.X:0.0}, {obj.Position.Y:0.0}, {obj.Position.Z:0.0}";
+        return "position unavailable";
+    }
+
+    private static bool InDpsPose(List<(nint Giver, nint Receiver, int Hole)> pose, nint address, bool giver) =>
+        pose.Any(p => (giver ? p.Giver : p.Receiver) == address);
+
+    /// <summary>The DPS window's actor strip: who is here, where, which presets, and the scene roles.</summary>
+    internal void DrawActorStrip(float width) {
+        var scale = Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+        var posing = Client.IsGPosing;
+        var me = Objects.LocalPlayer?.Address ?? 0;
+        var rows = new List<(nint Address, string Name)>();
+        if(posing) rows.AddRange(DpsPoseActors());
+        else {
+            if(me != 0) rows.Add((me, GposeActorName(me)));
+            foreach(var actor in actors) if(ObjectAlive(actor.Address) && !DrawnLalafell(actor.Address)) rows.Add((actor.Address, actor.Label));
+        }
+        if(!rows.Any(row => row.Address == sceneGiver)) sceneGiver = 0;
+        if(!rows.Any(row => row.Address == sceneReceiver)) sceneReceiver = 0;
+        if(rows.Count < 2 && sceneReceiver == sceneGiver) sceneReceiver = 0;
+        var pose = dpsPose;
+        var editing = posing ? gposeEditing : actorClicked;
+        var rowHeight = 36f * scale;
+        var pad = 6f * scale;
+        var addWidth = 88f * scale;
+        var addText = "+ Add actor";
+        var addSize = new Vector2(MathF.Max(addWidth, ImGui.CalcTextSize(addText).X + 24f * scale), ImGui.GetFrameHeight());
+
+        ImGui.TextColored(new Vector4(1f, 0.55f, 0.78f, 1f), "ACTORS");
+        ImGui.SameLine();
+        ImGui.TextDisabled("Select an actor to edit; assign scene roles below.");
+        ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), width - addSize.X));
+        ImGui.BeginDisabled(actors.Count >= ActorsMost);
+        if(SettingsWindow.ActionButton("##actorsstripaddbutton", null, addText, addSize, false, SettingsWindow.Coral, SettingsWindow.TileBg)) ImGui.OpenPopup("##actorsstripadd");
+        ImGui.EndDisabled();
+        if(PluginTip.BeginPopup("##actorsstripadd")) {
+            if(ImGui.Selectable("Clone of you")) SpawnActorClone();
+            if(ImGui.Selectable("From an MCDF file..."))
+                actorFiles.OpenFileDialog("Pick an MCDF file", "MCDF{.mcdf}", (ok, path) => { if(ok && !string.IsNullOrEmpty(path)) SpawnActorFromFile(path); });
+            PluginTip.EndPopup();
+        }
+        var actionWidth = 34f * scale;
+        var roleWidth = 90f * scale;
+        var nameWidth = 140f * scale;
+        var gap = 4f * scale;
+        var actionGap = 8f * scale;
+        var rightPadding = 8f * scale;
+        var tableWidth = width;
+        var presetWidth = MathF.Max(54f * scale, (tableWidth - pad * 2 - nameWidth - roleWidth - actionWidth * 2 - gap * 3 - actionGap * 2 - rightPadding) / 2f);
+        var tableHeight = (rows.Count * rowHeight) + rowHeight/2;
+        if(ImGui.BeginChild("##actorsstrip", new Vector2(MathF.Min(width, tableWidth), tableHeight), false)) {
+            var headerAt = ImGui.GetCursorScreenPos();
+            var xDps = nameWidth + gap;
+            var xHoles = xDps + presetWidth + gap;
+            var xRole = xHoles + presetWidth + gap;
+            var xEdit = xRole + roleWidth + actionGap;
+            var xTarget = xEdit + actionWidth + actionGap;
+            void Header(string text, float x) { ImGui.SetCursorScreenPos(new Vector2(headerAt.X + x, headerAt.Y)); ImGui.TextDisabled(text); }
+            Header("Actor", pad);
+            Header("DPS", pad + xDps);
+            Header("Holes", pad + xHoles);
+            Header("Role", pad + xRole);
+            Header("Edit", pad + xEdit + 2f * scale);
+            Header("Target", pad + xTarget - 2f * scale);
+            ImGui.SetCursorScreenPos(new Vector2(headerAt.X, headerAt.Y + rowHeight/2));
+            foreach(var (address, name) in rows) {
+                var rowAt = ImGui.GetCursorScreenPos();
+                var rowSize = new Vector2(MathF.Min(width, tableWidth) - pad * 2 + pad, rowHeight - 3f * scale);
+                // (yours: "editing"/actorClicked use 0 as the sentinel for you, but your row's address isn't 0)
+                var selected = !posing && address == me ? editing == 0 : address == editing;
+                var draw = ImGui.GetWindowDrawList();
+                var accent = selected ? new Vector4(1f, 0.55f, 0.78f, 1f) : SettingsWindow.Violet;
+                draw.AddRectFilled(rowAt, rowAt + rowSize, ImGui.GetColorU32(SettingsWindow.TileBg/2), 8f * scale);
+                if(selected) draw.AddRect(rowAt, rowAt + rowSize, ImGui.GetColorU32(accent), 8f * scale, ImDrawFlags.None, 1.2f * scale);
+                var presetActor = !posing && address == me ? 0 : address;
+                var dps = DpsActivePresetName(presetActor);
+                var holes = HoleActivePresetName(presetActor);
+                ImGui.SetCursorScreenPos(rowAt + new Vector2(pad, 4f * scale));
+                if(ImGui.InvisibleButton($"##actorselect{address}", new Vector2(nameWidth, rowSize.Y - 6f * scale))) {
+                    if(posing) GposeEditActor(address);
+                    else if(address == me) { actorClicked = 0; GposeEditActor(0); }
+                    else { actorClicked = address; GposeEditActor(address); }
+                }
+                var nameColor = ImGui.IsItemHovered() || selected ? SettingsWindow.White : SettingsWindow.Soft;
+                draw.AddText(rowAt + new Vector2(pad, (rowSize.Y - ImGui.GetTextLineHeight()) / 2), ImGui.GetColorU32(nameColor), Clip(name, nameWidth));
+                ImGui.SetCursorScreenPos(rowAt + new Vector2(pad + xDps, 5f * scale));
+                SettingsWindow.Pill(Clip(dps.Length > 0 ? dps : "none", presetWidth), dps.Length > 0 ? SettingsWindow.White : SettingsWindow.Coral, dps.Length > 0 ? SettingsWindow.DpsPinkLit : null, 24f * scale);
+                ImGui.SetCursorScreenPos(rowAt + new Vector2(pad + xHoles, 5f * scale));
+                SettingsWindow.Pill(Clip(holes.Length > 0 ? holes : "none", presetWidth), SettingsWindow.Amber, holes.Length > 0 ? SettingsWindow.TileBg : null, 24f * scale);
+                var role = sceneGiver == address ? "Giver" : sceneReceiver == address ? "Receiver" : "None";
+                ImGui.SetCursorScreenPos(rowAt + new Vector2(pad + xRole, 5f * scale));
+                ImGui.SetNextItemWidth(roleWidth);
+                if(ImGui.BeginCombo($"##actorrole{address}", role)) {
+                    if(ImGui.Selectable("None", role == "None")) { if(sceneGiver == address) sceneGiver = 0; if(sceneReceiver == address) sceneReceiver = 0; }
+                    if(ImGui.Selectable("Giver", role == "Giver")) sceneGiver = address;
+                    if(ImGui.Selectable("Receiver", role == "Receiver")) sceneReceiver = address;
+                    ImGui.EndCombo();
+                }
+                ImGui.SetCursorScreenPos(rowAt + new Vector2(pad + xEdit, 5f * scale));
+                if(SettingsWindow.ActionButton($"##actoreditbutton{address}", Dalamud.Interface.FontAwesomeIcon.Edit, null, new Vector2(actionWidth, 24f * scale), selected, SettingsWindow.Violet, SettingsWindow.VioletLit)) {
+                    if(posing) GposeEditActor(address);
+                    else if(address == me) { actorClicked = 0; GposeEditActor(0); }
+                    else { actorClicked = address; GposeEditActor(address); }
+                }
+                if(ImGui.IsItemHovered()) PluginTip.Action("Edit this actor's settings", "LMB");
+                ImGui.SetCursorScreenPos(rowAt + new Vector2(pad + xTarget, 5f * scale));
+                if(SettingsWindow.ActionButton($"##actortargetbutton{address}", Dalamud.Interface.FontAwesomeIcon.Crosshairs, null, new Vector2(actionWidth, 24f * scale), false, SettingsWindow.Sky, SettingsWindow.TileBg)) {
+                    try {
+                        foreach(var obj in Objects) if(obj.Address == address) { if(posing) Targets.GPoseTarget = obj; else Targets.Target = obj; break; }
+                    } catch(Exception ex) { Log.Warning($"[actors] target: {ex.Message}"); }
+                }
+                if(ImGui.IsItemHovered()) PluginTip.Action(posing ? "Make this actor the GPose target" : "Target this actor", "LMB");
+                ImGui.SetCursorScreenPos(rowAt + new Vector2(0, rowHeight));
+            }
+            ImGui.EndChild();
+        }
+        //string NameOfScene(nint address) {
+        //    foreach(var row in rows) if(row.Address == address) return row.Name;
+        //    return "Choose actor";
+        //}
+        if(rows.Count > 0) {
+            //ImGui.TextDisabled($"Giver: {NameOfScene(sceneGiver)}    Receiver: {NameOfScene(sceneReceiver)}");
+            //ImGui.SameLine();
+            sceneAction = Math.Clamp(sceneAction, 0, OptionsWindow.PoseActions.Length - 1);
+            var action = OptionsWindow.PoseActions[sceneAction];
+            ImGui.SetNextItemWidth(MathF.Min(120f * scale, width * 0.3f));
+            if (ImGui.BeginCombo("##actorsstripaction", action.Label)) {
+                for(var i = 0; i < OptionsWindow.PoseActions.Length; i++) {
+                    var candidate = OptionsWindow.PoseActions[i];
+                    if(i > 0 && candidate.Type >= 2 && OptionsWindow.PoseActions[i - 1].Type < 2) { ImGui.Separator(); ImGui.TextDisabled("Other"); }
+                    if(ImGui.Selectable($"{candidate.Label}##actorsstripaction{i}", i == sceneAction)) sceneAction = i;
+                }
+                ImGui.EndCombo();
+            }
+            ImGui.SameLine();
+            action = OptionsWindow.PoseActions[sceneAction];
+            var valid = sceneGiver != 0 && sceneReceiver != 0 && (sceneGiver != sceneReceiver || action.Type == 1);
+            ImGui.BeginDisabled(!valid);
+            if(ImGui.Button("Add to scene##actorsstrip")) {
+                if(!config.DpsOn) { config.DpsOn = true; Save(); }
+                switch(action.Type) {
+                    case 0: DpsPoseAdd(sceneGiver, sceneReceiver, action.Hole); break;
+                    case 1: DpsPoseAddHand(sceneGiver, sceneReceiver, action.Hole, action.Kind); break;
+                    case 2: SceneCarryAdd(sceneGiver, sceneReceiver); break;
+                    case 3: GposeHandHold(sceneGiver, sceneReceiver); break;
+                    case 4: GposeLeashAdd(sceneGiver, sceneReceiver, false); break;
+                    case 5: GposeLeashAdd(sceneGiver, sceneReceiver, true); break;
+                    case 6: DpsPoseAddRim(sceneGiver, sceneReceiver); break;
+                }
+            }
+            ImGui.EndDisabled();
+            ImGui.SameLine();
+            if(SettingsWindow.ActionButton("##actorsstripclear", null, "Clear", new Vector2(52f * scale, ImGui.GetFrameHeight()), false, SettingsWindow.Coral, SettingsWindow.TileBg)) dpsPose.Clear();
+            if(posing && rows.Count >= 2) {
+                settingsWindow.DpsSpeedSlider(width, "How fast every DPS posed here goes");
+            }
+        }
+        ImGui.Separator();
+    }
 
     /// <summary>(The DPS window) a second tab under the align nudge's - pink, a white person: the actors' drawer.</summary>
     internal unsafe void DrawActorDrawer(Vector2 windowAt, Vector2 windowSize) {
@@ -1037,7 +1211,7 @@ public sealed partial class Plugin {
                     // (GPose: every actor there - you among them, by name)
                     if(posing) { cast.AddRange(DpsPoseActors()); me = GposeSelfCopy()?.Address ?? 0; }
                     else {
-                        if(me != 0) cast.Add((me, "You"));
+                        if(me != 0) cast.Add((me, GposeActorName(me)));
                         foreach(var a in actors) cast.Add((a.Address, a.Label));
                     }
                     string CastName(nint who) { foreach(var (address, name) in cast) if(address == who) return name; return "..."; }
