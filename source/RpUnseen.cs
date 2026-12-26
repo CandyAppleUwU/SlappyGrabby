@@ -16,7 +16,7 @@ public sealed partial class Plugin {
     private void RpLookWho(HashSet<nint> owners) {
         // (further than hands are posed that hold nothing of these. Gone out of sight, they're back a little nearer)
         rpUnseenWas.Clear(); rpUnseenWas.UnionWith(rpUnseen); rpUnseen.Clear();
-        foreach(var who in owners) if(FarFromCamera(who, rpUnseenWas.Contains(who) ? RpHandsWithin * .94f : RpHandsWithin)) rpUnseen.Add(who);
+        foreach(var who in owners) if(ObjectAlive(who) && FarFromCamera(who, rpUnseenWas.Contains(who) ? RpHandsWithin * .94f : RpHandsWithin)) rpUnseen.Add(who);
     }
 
     /// <summary>A prop out of sight: its stand-in not shown.</summary>
