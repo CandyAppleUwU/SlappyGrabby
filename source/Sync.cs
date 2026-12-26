@@ -95,7 +95,16 @@ public sealed partial class Plugin {
         }
         // (the code is the character's: none logged in - not connected; another one - their own code and pairs)
         var character = LocalCharacterId();
-        if(character == 0) { if(sync != null) StopSync(); return; }
+        if(character == 0) {
+            // Keep the sync socket open across area loads only while a zone follow transition or rejoin is active,
+            // so hints flush to the origin zone immediately without changing normal solo play.
+            if(Client.IsLoggedIn && !Conditions[Dalamud.Game.ClientState.Conditions.ConditionFlag.LoggingOut] && sync != null && syncFileFor != 0 && RoomFollowNeedsSyncDuringLoad()) {
+                UpdateRoomFollowLeader();
+                return;
+            }
+            if(sync != null) StopSync();
+            return;
+        }
         if(SwitchSyncCharacter(character) && sync != null) StopSync();
         if(character != syncFileFor) {
             // (its own file first: written only by the game this character's logged in on - with the game open twice,
@@ -131,6 +140,7 @@ public sealed partial class Plugin {
         RetryAutoHeld();
         RetryDirectHeld();
         UpdateRemotes();
+        UpdateRoomFollowLeader();
         SendHands();
         // where we are: now and then, and whenever it changes
         // (and again every 30 s unchanged: the server takes zone / character changes only so often - one it didn't take
@@ -330,6 +340,7 @@ public sealed partial class Plugin {
     private void ForgetPeer(string uid) {
         syncPeers.Remove(uid);
         directWaiting.Remove(uid);
+        roomFollowSeq.Forget(uid);
         DropRemote(uid);
     }
 
@@ -443,6 +454,7 @@ public sealed partial class Plugin {
                 }
                 case "state": {
                     var uid = Str(root, "from");
+                    ReceiveDoorHint(uid, root);
                     if(!TryGetAuthorizedOwner(uid, out var owner)) { DropRemote(uid); AutoHold(uid, text, true); DirectHold(uid, text); break; }
                     directWaiting.Remove(uid);   // (this one's newer than any held)
                     // (they told you who they are before you saw them: gone by only now that you do - written down as theirs,
@@ -547,7 +559,8 @@ public sealed partial class Plugin {
     private string HereMessage() {
         var me = Objects.LocalPlayer;
         var ident = me == null ? string.Empty : CharacterIdent(me.Name.TextValue, me.HomeWorld.RowId);
-        var zone = me == null ? string.Empty : $"{me.CurrentWorld.RowId}:{Client.TerritoryType}";
+        var territory = RoomFollowHereTerritory() ?? Client.TerritoryType;
+        var zone = me == null ? string.Empty : $"{me.CurrentWorld.RowId}:{territory}";
         return "{\"t\":\"here\",\"ident\":\"" + ident + "\",\"zone\":\"" + zone + "\"}";
     }
 
@@ -575,6 +588,8 @@ public sealed partial class Plugin {
         if(ImGui.IsItemHovered()) PluginTip.Text("When a pair holding your hand walks off, your game follows them (/follow).");
         if(UiToggle("Walk with a pair who leads me by the hand (instead of /follow)", ref config.WalkWithPair)) changed = true;
         if(ImGui.IsItemHovered()) PluginTip.Text("A pair leading you by the hand: your character walks beside them, through the game's own movement input.");
+        if(UiToggle("Follow a pair through doors, zone lines, wards & aetherytes", ref config.FollowThroughDoors)) changed = true;
+        if(ImGui.IsItemHovered()) PluginTip.Text("When a pair leading you uses a door, zone line, free ferry/exit NPC, ward entrance, or free Aethernet shard, walk there, navigate the menu, and resume holding hands, leash, carry, or tail drag.");
         if(UiToggle("Slow-walk while holding hands", ref config.WalkWhenHolding)) changed = true;
         if(ImGui.IsItemHovered()) PluginTip.Text("Holding someone's hand: your walk toggle goes on (back as it was once you let go).");
         var width = 200 * UiScale;

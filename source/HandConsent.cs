@@ -216,7 +216,7 @@ public sealed partial class Plugin {
             var theirsOnMine = HoldsMyHandOnly(remote, self.Address);   // (a hand - their leash on you is asked about on its own: LeashConsent.cs)
             if(theirsOnMine || IHoldHandOf(remote.Owner)) handsJoinedAt[remote.Uid] = now;
             // (accepted once: over once the hands have been apart a couple of seconds)
-            if(handsOnce.Contains(remote.Uid) && handsJoinedAt.TryGetValue(remote.Uid, out var joined) && (now - joined).TotalSeconds > 2)
+            if(handsOnce.Contains(remote.Uid) && !RoomFollowKeepsConsent(remote.Uid) && handsJoinedAt.TryGetValue(remote.Uid, out var joined) && (now - joined).TotalSeconds > 2)
                 handsOnce.Remove(remote.Uid);
             if(!(theirsOnMine || remote.AsksHands) || IAcceptHands(remote.Uid)) continue;   // (asked and not said yes yet: the prompt)
             if(handsDenied.TryGetValue(remote.Uid, out var until) && until > now) continue;

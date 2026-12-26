@@ -732,15 +732,13 @@ public sealed partial class Plugin {
     private void DropRemote(string uid) {
         if(!remotes.Remove(uid, out var remote)) return;
         KeepOnce(uid, remote);
-        handsOnce.Remove(uid);
+        if(!RoomFollowKeepsConsent(uid)) {
+            ClearOnceConsent(uid);
+            handsJoinedAt.Remove(uid);
+            leashOnAt.Remove(uid);
+            balloonOnAt.Remove(uid);
+        }
         keptSyncSeen.Remove(uid);   // (gone and back between two sends - a reconnect, a new body: new to you all the same - CumKeepSync.cs)
-        handsJoinedAt.Remove(uid);
-        leashOnce.Remove(uid);
-        leashOnAt.Remove(uid);
-        balloonOnce.Remove(uid);
-        balloonOnAt.Remove(uid);
-        carryOnce.Remove(uid);
-        tailDragOnce.Remove(uid);
         kissOnce.Remove(uid);
         dpsOnce.Remove(uid);
         undressOnce.Remove(uid);

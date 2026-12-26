@@ -153,7 +153,7 @@ public sealed partial class Plugin {
 
     /// <summary>Every hand lets go, nobody led, no walking with anyone - and pairs are told (their hands on you let go,
     /// and their hold hands key, if it's on, goes off).</summary>
-    private void LetGoOfEverything(string why) {
+    private void LetGoOfEverything(string why, bool resetRoomFollow = false) {
         LeansLetGo();
         if(handLock) Unlock();
         AnimStop();        // (a partner animation - and the DPS it brought - AnimSync.cs)
@@ -162,6 +162,8 @@ public sealed partial class Plugin {
         CancelLineUp(false);
         CarryStopAll();
         TailDragStop(string.Empty);   // (dragging someone by the tail: over - TailDrag.cs)
+        if(resetRoomFollow) ResetRoomFollow();
+        else CancelRoomFollow(why, clearRejoin: true);
         foreach(var h in hands) if(h != null) h.Releasing = true;
         parkedHands[0] = parkedHands[1] = null;
         handLock = false;

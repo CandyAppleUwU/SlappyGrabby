@@ -163,6 +163,7 @@ public sealed class Settings : IPluginConfiguration {
     public bool ClickMoveTest = false;          // test: Shift + left-click the ground to walk there
     public bool VanillaFollow = false;          // led by the hand / on a leash: your game's own /follow does the walking (not the plugin's)
     public bool WalkWithPair = true;            // a pair leading you by the hand: your character walks with them (the game's movement input - instead of /follow)
+    public bool FollowThroughDoors = false;     // opt-in: when led by a pair through a housing door, walk to the door, enter the same room, and resume holding hands/leash/carry
     public float LeadTrail = 0.05f;             // leading by the hand: how far they walk behind your shoulder, more the quicker you go (0 = level beside you)
     public float LeadStart = 0.4f;              // leading by the hand: the trail / drag they start with as you set off (eased to the sliders over the catch up time)
     public float LeadSettle = 1f;                // leading by the hand: how long (seconds) after setting off the trail / drag takes to ease to the sliders
@@ -1688,7 +1689,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         Step("touch", UpdateTouchRefused);
         Step("hold hands key", UpdateHoldHandsKey);
         // (it failed: nothing of a moment ago goes on steering you / holding your keys)
-        Step("walk with pair", UpdateWalkWithPair, () => { walkTarget = null; walkFacing = float.NaN; leashedByPair = false; onPairLeash = false; carriedLocked = false; });
+        Step("walk with pair", UpdateWalkWithPair, () => { ResetRoomFollow(); walkTarget = null; walkFacing = float.NaN; leashedByPair = false; onPairLeash = false; carriedLocked = false; });
         Step("first person camera", TurnFirstPersonCamera);
         Step("watching pairs", UpdateWatchers);
         Step("target circle", UpdateTargetCircle);
@@ -1752,7 +1753,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         Try(() => CloseConsentToasts(true));
         Try(() => ResetCharacterEffects(true));
         Try(RestoreDpsSpeed);
-        Try(() => LetGoOfEverything("logged out"));
+        Try(() => LetGoOfEverything("logged out", resetRoomFollow: true));
         Try(StopToys);
         Try(HugRelease);
         Try(() => DpsStop(string.Empty));

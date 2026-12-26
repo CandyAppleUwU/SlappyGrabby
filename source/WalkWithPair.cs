@@ -443,6 +443,7 @@ public sealed partial class Plugin {
         SlapBackTick();
         GposeTick();
         LateHandsTick();
+        RoomFollowTick();
         {
             // (a leash in free mode: you're on it, but it doesn't move you or take your keys - a balloon always does)
             bool onLeash = false, onAnyLeash = false;
@@ -505,6 +506,7 @@ public sealed partial class Plugin {
         }
         if(UpdateClickMove()) { StuckJump(true); return; }
         if(UpdateGrabApproach()) return;
+        if(UpdateRoomFollowWalk()) return;
         if(!config.WalkWithPair || walkHook == null || Client.IsGPosing || SelfRiding() || Objects.LocalPlayer is not { } self) {
             var whyNot = !config.WalkWithPair ? "off in settings" : walkHook == null ? "no movement hook" : "gpose / riding / not logged in";
             if(followingPair) EndFollowing(whyNot, slowWalk);
@@ -1106,7 +1108,8 @@ public sealed partial class Plugin {
         // the hold hands key: the pair you're calling over - where to come to, beside you
         if(holdHandsWith != 0 && HoldHandsCallSpot(holdHandsWith) is { } callSpot && !text.ToString().Contains(IdentOf(holdHandsWith)))
             Tell(holdHandsWith, callSpot, false, false, true);
-        return text.Length == 0 ? string.Empty : ",\"l\":[" + text + "]";
+        var lead = text.Length == 0 ? string.Empty : ",\"l\":[" + text + "]";
+        return lead + RoomFollowState();
     }
 
     private readonly System.Collections.Generic.Dictionary<nint, string> leadWhyWas = new();

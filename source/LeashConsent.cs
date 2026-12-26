@@ -186,9 +186,9 @@ public sealed partial class Plugin {
                     open |= !IAcceptLeash(remote.Uid, w);
                 }
             // (accepted once: over once it's been off a couple of seconds)
-            if(leashOnce.Contains(remote.Uid) && (!leashOnAt.TryGetValue(remote.Uid, out var on) || (now - on).TotalSeconds > 2))
+            if(leashOnce.Contains(remote.Uid) && !RoomFollowKeepsConsent(remote.Uid) && (!leashOnAt.TryGetValue(remote.Uid, out var on) || (now - on).TotalSeconds > 2))
                 leashOnce.Remove(remote.Uid);
-            if(balloonOnce.Contains(remote.Uid) && (!balloonOnAt.TryGetValue(remote.Uid, out var up) || (now - up).TotalSeconds > 2))
+            if(balloonOnce.Contains(remote.Uid) && !RoomFollowKeepsConsent(remote.Uid) && (!balloonOnAt.TryGetValue(remote.Uid, out var up) || (now - up).TotalSeconds > 2))
                 balloonOnce.Remove(remote.Uid);
             if(!open || LeashCrossed(remote.Uid)) continue;
             if(leashDenied.TryGetValue(remote.Uid, out var until) && until > now) continue;

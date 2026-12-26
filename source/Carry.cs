@@ -627,8 +627,8 @@ public sealed partial class Plugin {
                 if(remote.Owner != 0 && DragsMyTail(remote, self.Address, false) && !TailDragAccepted(remote.Uid) &&
                    !(carryDenied.TryGetValue(remote.Uid, out var dragDeniedUntil) && dragDeniedUntil > DateTime.UtcNow)) { asking = remote.Uid; askingByTail = true; break; }
         // (whoever stopped asking: their "yes" is used up)
-        if(carryOnce.Count > 0) carryOnce.RemoveWhere(uid => !OnceOn('c', uid, remotes.TryGetValue(uid, out var r) && r.Carry.Has(mine)));
-        if(tailDragOnce.Count > 0) tailDragOnce.RemoveWhere(uid => !OnceOn('t', uid, remotes.TryGetValue(uid, out var r) && DragsMyTail(r, self.Address, false)));
+        if(carryOnce.Count > 0) carryOnce.RemoveWhere(uid => !RoomFollowKeepsConsent(uid) && !OnceOn('c', uid, remotes.TryGetValue(uid, out var r) && r.Carry.Has(mine)));
+        if(tailDragOnce.Count > 0) tailDragOnce.RemoveWhere(uid => !RoomFollowKeepsConsent(uid) && !OnceOn('t', uid, remotes.TryGetValue(uid, out var r) && DragsMyTail(r, self.Address, false)));
         carriedByOwner = by;
         carriedSlot = bySlot;
         carryAsking = asking;
