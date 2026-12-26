@@ -167,6 +167,7 @@ public sealed partial class Plugin {
         var tip = pullRope[^1].At;
         var tipKnown = ObjectAlive(pullGiver) && PenisTipWorld(pullGiver, true, out tip, out _, bare: true);
         if(!tipKnown) { tip = pullRope[^1].At; if(!pullBroken) Break(now); }
+        if(!pullMessDone) ShotSoon(me);
         if(!pullMessDone && now - pullStart > 0.3) { pullMessDone = true; PullMess(me, mouth, outward, now); }
         if(dt > 0) {
             if(!pullBroken) {
