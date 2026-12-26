@@ -19,6 +19,7 @@ public sealed class Settings : IPluginConfiguration {
     public int Version { get; set; } = 51;
     public bool Enabled = true;
     public bool InGpose = true, InDuty = false;   // also works in GPose / in duties (never in combat)
+    public bool AutoTargetNewActors = true;       // GPose: make a newly spawned actor the camera target
     public int Key = (int)VirtualKey.MENU;      // hold this to grab / slap (Alt to start)
     public int GroupKey = (int)VirtualKey.CONTROL; // hold this instead to grab / slap both cheeks or both breasts at once
     public int HandLockKey = (int)VirtualKey.L;                     // press: your hands stay where they hold (again: let go). 0 = not set
@@ -277,6 +278,10 @@ public sealed class Settings : IPluginConfiguration {
     public int CageSquirtStyle;                 // ...as a stream (0) or a splash (1)
     public List<HolePreset>? HolePresets = new();   // hole presets: the three spots by name (HolePresets.cs)
     public List<DpsPreset>? DpsPresets = new();   // DPS presets, by name (DpsPresets.cs)   // a hand DPS (HandDps.cs): each hand's own strokes - left, right
+    public Dictionary<string, string> DpsPresetLastByActor = new();
+    public Dictionary<string, string> HolePresetLastByActor = new();
+    public string DpsPresetLast = string.Empty;
+    public string HolePresetLast = string.Empty;
     public bool AutoAlign = true;              // Give / Receive: lined up first (SimpleHeels) and the animations started over together - off: neither
     public bool FacesOn = true;                 // reactive faces in a DPS (Faces.cs)...
     public float FaceStrength = 1f;             // ...this strong (0 to 1.5)
@@ -1186,7 +1191,11 @@ public sealed partial class Plugin : IDalamudPlugin {
                 else if(arg.Equals("on", StringComparison.OrdinalIgnoreCase) || arg.Equals("off", StringComparison.OrdinalIgnoreCase) || arg.Equals("toggle", StringComparison.OrdinalIgnoreCase)) {
                     // (the whole plugin on or off - as the switch in its window)
                     var on = arg.Equals("toggle", StringComparison.OrdinalIgnoreCase) ? !config.Enabled : arg.Equals("on", StringComparison.OrdinalIgnoreCase);
-                    if(config.Enabled != on) { config.Enabled = on; Save(); }
+                    if(config.Enabled != on) {
+                        config.Enabled = on;
+                        if(on) ReloadPresetsAfterEnable();
+                        Save();
+                    }
                     Chat.Print($"[Slappy & Grabby] {(on ? "on" : "off - /slappy on to turn it back on")}");
                 }
                 else if(arg.Equals("climax", StringComparison.OrdinalIgnoreCase)) HeartToggle();

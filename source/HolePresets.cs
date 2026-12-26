@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -43,19 +44,48 @@ public sealed partial class Plugin {
     /// <summary>Whose spots Configure Holes shows: in GPose the actor picked (or you there) - else yours.</summary>
     internal nint HoleActor => gposeEditing != 0 && SceneMode ? gposeEditing : Client.IsGPosing ? SelfActor()?.Address ?? 0 : Objects.LocalPlayer?.Address ?? 0;
 
-    private string HolePresetActor() => gposeEditing != 0 && SceneMode ? GposeActorName(gposeEditing) : string.Empty;
+    private string HolePresetActor() => gposeEditing != 0 && SceneMode ? GposeActorPresetKey(gposeEditing) : SelfPresetKey();
 
-    private static bool HolePresetHasActor(HolePreset preset, string actor) => actor.Length == 0 ? preset.Actor.Length == 0 : preset.Actor == actor || preset.Actors.Contains(actor);
+    private bool ClearHolePresetLast(nint actor) {
+        var keys = new[] { GposeActorPresetKey(actor), GposeActorPresetLegacyKey(actor) }.Where(k => k.Length > 0).ToList();
+        var removed = false;
+        foreach(var key in mainConfig.HolePresetLastByActor.Keys.Where(k => keys.Any(a => string.Equals(a, k, StringComparison.OrdinalIgnoreCase))).ToList()) {
+            removed |= mainConfig.HolePresetLastByActor.Remove(key);
+        }
+        return removed;
+    }
+
+    private static bool HolePresetHasActor(HolePreset preset, string actor) {
+        if(actor.Length == 0) return preset.Actor.Length == 0;
+        var old = actor.StartsWith("MCDF:", System.StringComparison.Ordinal) ? actor[5..] : actor.StartsWith("Clone:", System.StringComparison.Ordinal) ? actor[6..] : string.Empty;
+        return string.Equals(preset.Actor, actor, StringComparison.OrdinalIgnoreCase) || preset.Actors.Any(a => string.Equals(a, actor, StringComparison.OrdinalIgnoreCase)) || old.Length > 0 && (string.Equals(preset.Actor, old, StringComparison.OrdinalIgnoreCase) || preset.Actors.Any(a => string.Equals(a, old, StringComparison.OrdinalIgnoreCase)));
+    }
 
     private void AssociateHolePreset(HolePreset preset) {
         var actor = HolePresetActor();
-        if(actor.Length > 0 && !HolePresetHasActor(preset, actor)) preset.Actors.Add(actor);
+        if(actor.Length == 0) return;
+        foreach(var other in (mainConfig.HolePresets ?? new List<HolePreset>()).Where(other => !ReferenceEquals(other, preset))) {
+            other.Actors.RemoveAll(a => HolePresetHasActor(new HolePreset { Actor = a }, actor));
+            if(HolePresetHasActor(new HolePreset { Actor = other.Actor }, actor)) other.Actor = string.Empty;
+        }
+        if(!HolePresetHasActor(preset, actor)) preset.Actors.Add(actor);
     }
 
     private static string HolePresetActors(HolePreset preset) {
         var actors = preset.Actors.ToList();
         if(preset.Actor.Length > 0 && !actors.Contains(preset.Actor)) actors.Insert(0, preset.Actor);
-        return string.Join(", ", actors);
+        return string.Join(", ", actors.Select(HolePresetActorLabel));
+    }
+
+    private static string HolePresetActorLabel(string actor) {
+        if(actor.StartsWith("MCDF:", System.StringComparison.Ordinal)) {
+            var file = actor[5..];
+            var slash = System.Math.Max(file.LastIndexOf('\\'), file.LastIndexOf('/'));
+            file = slash >= 0 ? file[(slash + 1)..] : file;
+            var dot = file.LastIndexOf('.');
+            return dot > 0 ? file[..dot] : file;
+        }
+        return actor.StartsWith("Clone:", System.StringComparison.Ordinal) ? actor[6..] : actor;
     }
 
     /// <summary>(Configure Holes, the GPose window) pick a preset to load the spots, save them as one, delete one.</summary>
@@ -88,7 +118,10 @@ public sealed partial class Plugin {
             ImGui.EndCombo();
         }
         ImGui.SameLine();
-        if(ImGui.Button("Save##holepresetsave")) { if(holePresetName.Length == 0) holePresetName = $"Holes {presets.Count + 1}"; ImGui.OpenPopup("##holepresetname"); }
+        if(ImGui.Button("Save##holepresetsave")) {
+            holePresetName = holePresetPicked >= 0 ? presets[holePresetPicked].Name : $"Holes {presets.Count + 1}";
+            ImGui.OpenPopup("##holepresetname");
+        }
         if(PluginTip.BeginPopup("##holepresetname")) {
             ImGui.TextUnformatted("Save these spots as:");
             ImGui.SetNextItemWidth(220 * scale);
@@ -107,6 +140,9 @@ public sealed partial class Plugin {
                 if(existing >= 0) presets[existing] = preset; else presets.Add(preset);
                 holePresetPicked = existing >= 0 ? existing : presets.Count - 1;
                 holeActivePresets[gposeEditing != 0 && SceneMode ? gposeEditing : 0] = preset.Name;
+                var actorKey = HolePresetActor();
+                if(actorKey.Length > 0) mainConfig.HolePresetLastByActor[actorKey] = preset.Name;
+                else mainConfig.HolePresetLast = preset.Name;
                 Save();
                 Say($"[Slappy & Grabby] hole preset \"{name}\" saved.");
                 ImGui.CloseCurrentPopup();
@@ -128,7 +164,9 @@ public sealed partial class Plugin {
                     if(holePresetPicked == holePresetDelete) holePresetPicked = -1;
                     else if(holePresetPicked > holePresetDelete) holePresetPicked--;
                     holePresetDelete = -1;
-                    holeActivePresets.Remove(gposeEditing != 0 && SceneMode ? gposeEditing : 0);
+                    foreach(var actor in holeActivePresets.Where(kv => kv.Value == gone).Select(kv => kv.Key).ToList()) holeActivePresets.Remove(actor);
+                    foreach(var actor in mainConfig.HolePresetLastByActor.Where(kv => kv.Value == gone).Select(kv => kv.Key).ToList()) mainConfig.HolePresetLastByActor.Remove(actor);
+                    if(mainConfig.HolePresetLast == gone) mainConfig.HolePresetLast = string.Empty;
                     Save();
                     Say($"[Slappy & Grabby] hole preset \"{gone}\" deleted.");
                     ImGui.CloseCurrentPopup();
@@ -144,19 +182,52 @@ public sealed partial class Plugin {
     private void HolePresetAutoLoad(nint actor) {
         if(actor == 0 || !SceneMode) return;
         mainConfig.HolePresets ??= new List<HolePreset>();
-        var actorName = GposeActorName(actor);
-        var preset = mainConfig.HolePresets.LastOrDefault(p => HolePresetHasActor(p, actorName));
-        if(preset != null) HolePresetLoad(preset, false);
+        var actorKey = GposeActorPresetKey(actor);
+        if(actorKey.Length == 0) return;
+        var last = mainConfig.HolePresetLastByActor.FirstOrDefault(kv => string.Equals(kv.Key, actorKey, StringComparison.OrdinalIgnoreCase)).Value ?? string.Empty;
+        var legacyKey = GposeActorPresetLegacyKey(actor);
+        if(last.Length == 0 && legacyKey.Length > 0)
+            last = mainConfig.HolePresetLastByActor.FirstOrDefault(kv => string.Equals(kv.Key, legacyKey, StringComparison.OrdinalIgnoreCase)).Value ?? string.Empty;
+        var preset = last.Length > 0 ? mainConfig.HolePresets.FirstOrDefault(p => p.Name == last && HolePresetHasActor(p, actorKey)) : null;
+        if(preset == null && legacyKey.Length > 0)
+            preset = last.Length > 0 ? mainConfig.HolePresets.FirstOrDefault(p => p.Name == last && HolePresetHasActor(p, legacyKey)) : null;
+        if(preset == null && legacyKey.Length > 0)
+            preset = mainConfig.HolePresets.LastOrDefault(p => HolePresetHasActor(p, legacyKey));
+        preset ??= mainConfig.HolePresets.LastOrDefault(p => HolePresetHasActor(p, actorKey));
+        if(preset != null) HolePresetLoad(preset, false, false);
     }
 
-    private void HolePresetLoad(HolePreset preset, bool announce = true) {
-        AssociateHolePreset(preset);
+    private void HolePresetAutoLoadLocal() {
+        if(SceneMode) return;
+        mainConfig.HolePresets ??= new List<HolePreset>();
+        var preset = mainConfig.HolePresetLast.Length > 0 ? mainConfig.HolePresets.FirstOrDefault(p => p.Name == mainConfig.HolePresetLast) : null;
+        if(preset != null) HolePresetLoad(preset, false, false);
+    }
+
+    /// <summary>Yours - the same preset identity GPose gives "yourself" by default, so a preset saved while posing as
+    /// yourself there is the one found again out here (and the other way round).</summary>
+    private void HolePresetAutoLoadSelf() {
+        mainConfig.HolePresets ??= new List<HolePreset>();
+        var actorKey = SelfPresetKey();
+        if(actorKey.Length == 0) { HolePresetAutoLoadLocal(); return; }
+        var last = mainConfig.HolePresetLastByActor.FirstOrDefault(kv => string.Equals(kv.Key, actorKey, StringComparison.OrdinalIgnoreCase)).Value ?? string.Empty;
+        var preset = last.Length > 0 ? mainConfig.HolePresets.FirstOrDefault(p => p.Name == last && HolePresetHasActor(p, actorKey)) : null;
+        preset ??= mainConfig.HolePresets.LastOrDefault(p => HolePresetHasActor(p, actorKey));
+        if(preset != null) { HolePresetLoad(preset, false, false); return; }
+        HolePresetAutoLoadLocal();
+    }
+
+    private void HolePresetLoad(HolePreset preset, bool announce = true, bool associate = true) {
+        if(associate) AssociateHolePreset(preset);
         var target = EditingSettings;
         target.DpsHoles = new DpsHole[3];
         for(var h = 0; h < 3; h++) target.DpsHoles[h] = preset.Holes is { Length: 3 } saved && saved[h] is { Set: true } one ? CopyHole(one) : DpsDefault(h);
         if(target != mainConfig && gposeEditing != 0) RebuildStyle(gposeEditing);
-        Save();
         holeActivePresets[gposeEditing != 0 && SceneMode ? gposeEditing : 0] = preset.Name;
+        var actorKey = HolePresetActor();
+        if(actorKey.Length > 0) mainConfig.HolePresetLastByActor[actorKey] = preset.Name;
+        else mainConfig.HolePresetLast = preset.Name;
+        Save();
         if(announce) Say($"[Slappy & Grabby] hole preset \"{preset.Name}\" loaded{(target != mainConfig ? $" for {GposeActorName(gposeEditing)}" : string.Empty)}.");
     }
 }

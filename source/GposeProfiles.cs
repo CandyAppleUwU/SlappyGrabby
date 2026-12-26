@@ -7,7 +7,7 @@ using Dalamud.Bindings.ImGui;
 
 namespace GrabbySlappy;
 
-// GPose: each actor there its own DPS settings - picked at the top of the DPS settings window ("Editing: You / ..."),
+// GPose: each actor's own DPS settings - picked at the top of the DPS settings window ("Editing: You / ..."),
 // each starting as a copy of yours. Shown on that actor as a pair's are: their settings put in the same form a pair's
 // plugin sends (StyleFor) - so everything that goes by a pair's settings goes by these. Forgotten when GPose ends; the
 // preset bar saves and loads them like your own (while that actor's picked).
@@ -15,6 +15,8 @@ public sealed partial class Plugin {
     private readonly System.Collections.Concurrent.ConcurrentDictionary<nint, Settings> gposeSettings = new();     // (each actor's own - edited in the window)
     private readonly System.Collections.Concurrent.ConcurrentDictionary<nint, RemotePlayer> gposeStyles = new();   // (...the same, as a pair's would come)
     internal nint gposeEditing;                                             // (the actor whose settings the window shows - 0: yours)
+    private long gposeEditingMissingSince;
+    private bool selfPresetSynced;   // (yours: synced to your own preset identity once - not clobbered by every re-pick)
     private bool gposeProfilesWas;
     private string? gposeMineBefore;   // (your DPS settings as they were going into GPose - back to them coming out)
     // (what's GPose's only: the DPS window's settings - a preset's - and the climax UI's, the tip's)
@@ -73,6 +75,31 @@ public sealed partial class Plugin {
     /// been given settings of its own (they go by those).</summary>
     private bool MineFor(nint actor) => actor != 0 && SelfActor()?.Address == actor && !(Client.IsGPosing && gposeStyles.ContainsKey(actor));
 
+    internal string GposeActorPresetKey(nint actor) {
+        if(ActorOfMine(actor) is { } own) {
+            if(own.Look?.FromYou == false)
+                return $"MCDF:{own.Look.File}";
+            // The displayed name is not an identity: it can be the same as an MCDF actor,
+            // and its numbered suffix can change when the actor list is rebuilt. An actor
+            // with its own look has a unique game name; linked clones are only stable for
+            // this actor instance, so use its address rather than mixing them by label.
+            return own.Name.Length > 0 ? $"Clone:{own.Name}" : $"CloneAddress:{actor:X}";
+        }
+        return GposeActorName(actor);
+    }
+
+    internal string GposeActorPresetLegacyKey(nint actor) {
+        if(ActorOfMine(actor) is { } own) {
+            if(own.Look?.FromYou == false) return own.Name;
+            if(own.Look?.FromYou == true) return $"Clone:{GposeActorName(actor)}";
+        }
+        return string.Empty;
+    }
+
+    /// <summary>Your own preset identity - your character's name, whether that's your GPose copy or your plain self out
+    /// here: the same one GPose gives "yourself" by default, so a preset tied to it is the same preset either way.</summary>
+    private string SelfPresetKey() => SelfActor() is { } self ? GposeActorName(self.Address) : string.Empty;
+
     /// <summary>(GPose) An actor's name as the DPS lists show it - one with none: "Actor 206".</summary>
     internal string GposeActorName(nint actor) {
         foreach(var (address, name) in DpsPoseActors()) if(address == actor) return name;
@@ -90,14 +117,20 @@ public sealed partial class Plugin {
         var picked = Targets.GPoseTarget is Dalamud.Game.ClientState.Objects.Types.ICharacter t && t.ObjectIndex >= 200 ? t.Address : 0;
         if(picked == gposeTargetSeen) return;
         gposeTargetSeen = picked;
-        // (yourself there: your own settings - "You"; given some of its own there (over IPC): those - they're what it goes by)
-        var ownThere = gposeSettings.TryGetValue(picked, out var own) && !ReferenceEquals(own, mainConfig);
-        GposeEditActor(picked != 0 && picked == (GposeSelfCopy()?.Address ?? 0) && !ownThere ? 0 : picked);
+        // (yourself there: the actual GPose copy of your character; given some of its own there (over IPC): those - they're what it goes by)
+        GposeEditActor(picked != 0 ? picked : GposeSelfCopy()?.Address ?? 0);
     }
 
     internal void GposeEditActor(nint actor) {
-        if(actor == 0) { gposeEditing = 0; return; }   // (every actor picked has its own - the one you pose as too)
+        if(actor == 0) {
+            gposeEditing = 0;   // (every actor picked has its own - the one you pose as too)
+            // (yourself: the same preset identity in and out of GPose - synced once, not on every pick, so it
+            // doesn't clobber changes you haven't saved as a preset)
+            if(!selfPresetSynced) { selfPresetSynced = true; DpsPresetAutoLoadSelf(); HolePresetAutoLoadSelf(); }
+            return;
+        }
         gposeEditing = actor;
+        gposeEditingMissingSince = 0;
         if(!gposeSettings.ContainsKey(actor)) {
             gposeSettings[actor] = CopyOfMySettings();
             RebuildStyle(actor);
@@ -110,9 +143,31 @@ public sealed partial class Plugin {
         holeActivePresets.Remove(actor);
     }
 
+    private void ClearGposeActorState(nint actor) {
+        gposeSettings.TryRemove(actor, out _);
+        gposeStyles.TryRemove(actor, out _);
+        ClearGposePresetState(actor);
+        if(ClearDpsPresetLast(actor) | ClearHolePresetLast(actor)) Save();
+        if(gposeEditing == actor) { gposeEditing = 0; gposeEditingMissingSince = 0; }
+    }
+
     private void LoadGposeActorPresets(nint actor) {
         DpsPresetAutoLoad(actor);
         HolePresetAutoLoad(actor);
+    }
+
+    internal void ReloadPresetsAfterEnable() {
+        if(SceneMode) {
+            var was = gposeEditing;
+            // Re-enable must also restore actors whose profile was not initialized before
+            // the toggle (notably an MCDF actor that was loaded but never selected).
+            foreach(var (actor, _) in DpsPoseActors()) if(ObjectAlive(actor)) GposeEditActor(actor);
+            gposeEditing = was;
+        } else {
+            selfPresetSynced = true;
+            DpsPresetAutoLoadSelf();
+            HolePresetAutoLoadSelf();
+        }
     }
 
     /// <summary>/slappy test gpose: whose DPS settings are whose, said in chat - each actor, the one being edited, a few
@@ -142,7 +197,14 @@ public sealed partial class Plugin {
     private void UpdateGposeProfiles() {
         var posing = Client.IsGPosing;
         if(!posing) {
-            if(gposeProfilesWas) { CleanUpCum(); gposeFilled.Clear(); fillDrips.Clear(); }   // (out of GPose: the fluid there gone - it's not where it was)
+            if(gposeProfilesWas) {
+                CleanUpCum(); gposeFilled.Clear(); fillDrips.Clear();   // (out of GPose: the fluid there gone - it's not where it was)
+                // The editing target was GPose's target-following; out here, picking an actor of your own (Actors.cs) takes over.
+                gposeEditing = 0;
+                gposeEditingMissingSince = 0;
+                gposeTargetSeen = -1;
+                selfPresetSynced = false;   // (yours: re-sync to whatever preset your name last loaded, in GPose or out)
+            }
             // (an actor of your own out here keeps its own settings while it's there - Actors.cs; GPose's go with GPose)
             // (...an actor of yours keeps its own through GPose and out again - the rest are forgotten)
             if(!gposeSettings.IsEmpty)
@@ -153,14 +215,19 @@ public sealed partial class Plugin {
             if(!gposePairs.IsEmpty) gposePairs.Clear();
             // (out of GPose: yours as they were before it)
             if(gposeMineBefore != null) { GposeMineRestore(mainConfig); gposeMineBefore = null; Save(); }
+            // (yours: synced once - freshly out of GPose, or the plugin's first frame here - not on every frame after)
+            if(!selfPresetSynced && gposeEditing == 0) GposeEditActor(0);
             gposeProfilesWas = false;
             return;
         }
         if(!gposeProfilesWas) { gposeMineBefore = GposeMineSnapshot(); CleanUpCum(); gposeFilled.Clear(); fillDrips.Clear(); }   // (into GPose: yours kept as they are - and the fluid lying about gone: its stand-ins showed up there as nameless actors)
         gposeProfilesWas = true;
         if(!gposeSettings.IsEmpty)
-            foreach(var gone in gposeSettings.Keys.Where(a => !ObjectAlive(a)).ToList()) { gposeSettings.TryRemove(gone, out _); gposeStyles.TryRemove(gone, out _); ClearGposePresetState(gone); if(gposeEditing == gone) gposeEditing = 0; }
-        if(gposeEditing != 0 && !ObjectAlive(gposeEditing)) gposeEditing = 0;
+            foreach(var gone in gposeSettings.Keys.Where(a => ActorOfMine(a) == null && !ObjectAlive(a)).ToList()) { gposeSettings.TryRemove(gone, out _); gposeStyles.TryRemove(gone, out _); ClearGposePresetState(gone); if(gposeEditing == gone) gposeEditing = 0; }
+        if(gposeEditing != 0 && !ObjectAlive(gposeEditing)) {
+            if(gposeEditingMissingSince == 0) gposeEditingMissingSince = Environment.TickCount64;
+            else if(Environment.TickCount64 - gposeEditingMissingSince >= 2000) { gposeEditing = 0; gposeEditingMissingSince = 0; }
+        } else gposeEditingMissingSince = 0;
         GposePairsFind();
     }
 
@@ -267,7 +334,11 @@ public sealed partial class Plugin {
         var me = SelfActor()?.Address ?? 0;
         var actors = DpsPoseActors();
         string NameHere(nint who) { foreach(var (address, name) in actors) if(address == who) return name; return NameOf(who); }
-        if(gposeEditing != 0 && !actors.Any(a => a.Address == gposeEditing)) gposeEditing = 0;
+        if(gposeEditing == 0 && GposeSelfCopy() is { } selfCopy) GposeEditActor(selfCopy.Address);
+        if(gposeEditing != 0 && !actors.Any(a => a.Address == gposeEditing)) {
+            if(gposeEditingMissingSince == 0) gposeEditingMissingSince = Environment.TickCount64;
+            else if(Environment.TickCount64 - gposeEditingMissingSince >= 2000) { gposeEditing = 0; gposeEditingMissingSince = 0; }
+        } else gposeEditingMissingSince = 0;
         // (an actor's, not yours: said so, in the actors' pink)
         var theirs = gposeEditing != 0;
         var pink = new System.Numerics.Vector4(1f, 0.45f, 0.75f, 1f);
@@ -275,10 +346,9 @@ public sealed partial class Plugin {
         ImGui.SameLine();
         ImGui.SetNextItemWidth(220 * scale);
         if(theirs) { ImGui.PushStyleColor(ImGuiCol.FrameBg, new System.Numerics.Vector4(0.55f, 0.18f, 0.38f, 0.75f)); ImGui.PushStyleColor(ImGuiCol.FrameBgHovered, new System.Numerics.Vector4(0.7f, 0.25f, 0.5f, 0.85f)); }
-        var open = ImGui.BeginCombo("##gposeediting", gposeEditing == 0 ? "You" : NameHere(gposeEditing) + (gposeSettings.ContainsKey(gposeEditing) ? "" : " (yours)"));
+        var open = ImGui.BeginCombo("##gposeediting", gposeEditing == 0 ? NameHere(me) : NameHere(gposeEditing) + (gposeSettings.ContainsKey(gposeEditing) ? "" : " (yours)"));
         if(theirs) ImGui.PopStyleColor(2);
         if(open) {
-            if(ImGui.Selectable("You", gposeEditing == 0)) gposeEditing = 0;
             foreach(var (address, name) in actors) {
                 var dps = DpsActivePresetName(address);
                 var holes = HoleActivePresetName(address);

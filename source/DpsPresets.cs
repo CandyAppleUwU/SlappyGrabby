@@ -27,28 +27,32 @@ public sealed class DpsPresetPair {
 // DPS presets (the DPS window, above its dropdowns): every DPS setting saved under a name - and in GPose who's posed into
 // whom - loaded again (in GPose: the pairs found again by name among the actors there), or deleted (asked first).
 public sealed partial class Plugin {
-    // (what a preset holds: every DPS setting - the DPS window's, its dropdowns', your spots, your hands' strokes, dangling;
-    // not where things were picked on a body (the penis's tip, the liquids' spots), nor how far sounds are heard)
+    // (what a preset holds: every persistent setting exposed in the DPS window, including picked spots and local sound settings)
     private static readonly string[] DpsPresetFields = {
-        "AutoAlign", "PlapOn", "PlapBoost", "PlapSound", "RoomEcho", "JiggleOn", "JiggleStrength", "JigglePartStyle", "ReactOn", "ReactStrength",
+        "AutoAlign", "PlapOn", "PlapBoost", "PlapSound", "PlapFar", "RoomEcho", "JiggleOn", "JiggleStrength", "JigglePartStyle", "ReactOn", "ReactStrength", "IHavePenis", "IHavePussy", "HolesFit",
         "BellyDepthFrom", "BellyDepthTo", "MouthOpens", "MouthJaw", "ThroatOn", "ThroatStrength", "ThroatDepthFrom", "ThroatDepthTo",
         "BjSucks", "BjGags", "BjVolume", "BjGagVolume", "BjSuckSound", "BjGagSound", "ButtholeOpens", "ButtholeStrength", "PussyOpens", "PussyStrength", "PussyGapes", "ButtholeGapes", "BellyFills", "PenisSoftens", "PenisRests", "PenisPhysicsOn", "BallPhysics", "BallDroop", "BallDroopMost", "BallLower", "PenisStaysHard", "PenisSoftAfterCums", "BallsShrink", "PenisSwingUp", "PenisSwingDown", "PenisSwingSides", "PenisSoftOut", "PenisSoftUp",
         "TitsMove", "TitsBob", "TitsDepth", "TitsMirror", "TitsCrouch", "OralBob", "OralBobSpeed", "OralBobFrom", "OralBobTo", "OralLick", "OralLickSpeed", "OralLickLength", "OralLickGap", "OralRimGap", "OralTongue", "OralLickVolume",
         "FacesOn", "FaceStrength", "FaceStyle", "FaceTongue", "FaceTongueLift", "FaceTongueSide", "FaceGiverStyle", "FaceGiverTongue", "FaceDrool", "FaceLipRest", "FaceTongueRest",
-        "MoanOn", "MoanVoice", "MoanVoiceMale", "MoanGender", "MoanVolume", "MoanRate",
+        "MoanOn", "MoanVoice", "MoanVoiceMale", "MoanGender", "MoanVolume", "MoanRate", "MoanFar", "MouthFar",
         "KnotOn", "KnotAtCm", "KnotGiveCm", "DangleParts", "DangleNoLeft", "DangleNoRight", "DangleStrength", "DangleStyle", "HandStrokes", "DpsHoles",
-        "CumColor", "CumGlow", "CumThickness", "CumRopeThickMin", "CumRopeThickMax", "CumDistanceMin", "CumDistanceMax", "CumEyeClose", "CumDroplets", "CumSplats", "CumAmount", "CumSpread", "DpsSpeed",
-        // (sounds: on and how loud - how far they're heard is yours alone, not in it)
-        "SndStrokeOn", "SndStrokeVolume", "SndFingerOn", "SndFingerVolume", "SndTitsOn", "SndTitsVolume", "SndSquelchOn", "SndSquelchVolume",
-        "SndThrobOn", "SndThrobVolume", "SndHeartOn", "SndHeartVolume",
-        // (climax, liquids - not the spots picked on a body: those are the body's)
+        "CumOn", "CumColor", "CumGlow", "CumThickness", "CumRopeThickMin", "CumRopeThickMax", "CumDistanceMin", "CumDistanceMax", "CumEyeClose", "CumDroplets", "CumSplats", "CumAmount", "CumSpread", "CumShowTip", "DpsSpeed",
+        // (sounds: on, how loud, and how far they're heard)
+        "SndStrokeOn", "SndStrokeVolume", "SndStrokeFar", "SndFingerOn", "SndFingerVolume", "SndFingerFar", "SndTitsOn", "SndTitsVolume", "SndTitsFar", "SndSquelchOn", "SndSquelchVolume", "SndSquelchFar",
+        "SndThrobOn", "SndThrobVolume", "SndThrobFar", "SndHeartOn", "SndHeartVolume",
+        // (climax, liquids, and their picked body locations)
         "ClimaxUi", "HeartScale", "HeartOpacity",
-        "SquirtOnClimax", "LactateOnClimax", "MilkDrips", "PussyDrips", "MilkDripsDps", "MilkThickness", "SquirtThickness",
+        "HeartHideWithUi", "SquirtOnClimax", "LactateOnClimax", "MilkDrips", "PussyDrips", "MilkDripsDps", "MilkThickness", "SquirtThickness", "MilkSpot", "MilkSpotSet", "SquirtSpot", "SquirtSpotSet",
         "SquirtAim", "MilkAim", "SquirtAimSide", "MilkAimSide", "SquirtPower", "MilkPower",
-        // (penis, dangling, Grab Tits, the test toy)
-        "PenisPermaSoft", "PermaDangle", "GrabTitsMode", "GrabTitsSpeed", "DpsToySpeed", "DpsToySize",
+        // (picked penis tip, dangling, Grab Tits, the test toy and its offsets)
+        "PenisTip", "PenisTipSet", "PenisTipF", "PenisTipSetF", "DripTipAlong", "DripTipUp", "DripTipSide", "CumTipAlong", "CumTipUp", "CumTipSide", "CumTipPitch", "CumTipYaw",
+        "CumTipAlongF", "CumTipUpF", "CumTipSideF", "CumTipPitchF", "CumTipYawF", "PenisPermaSoft", "PermaDangle", "GrabTitsMode", "GrabTitsSpeed", "DpsToyHole", "DpsToySpeed", "DpsToySize", "DpsPropOffsets",
         // (cages: squirting in them - which cages are on is kept apart, "CagesOn")
         "CageSquirt", "CageSquirtStyle",
+    };
+    private static readonly HashSet<string> DpsPresetGlobalFields = new(StringComparer.Ordinal) {
+        "CumOn", "HeartHideWithUi", "HolesFit", "DpsSpeed", "PlapFar", "MoanFar", "MouthFar",
+        "SndStrokeFar", "SndFingerFar", "SndTitsFar", "SndSquelchFar", "SndThrobFar",
     };
     private static readonly JsonSerializerOptions DpsPresetJson = new() { IncludeFields = true };
 
@@ -59,19 +63,48 @@ public sealed partial class Plugin {
 
     private readonly Dictionary<nint, string> dpsActivePresets = new();
 
-    private string DpsPresetActor() => gposeEditing != 0 && SceneMode ? GposeActorName(gposeEditing) : string.Empty;
+    private string DpsPresetActor() => gposeEditing != 0 && SceneMode ? GposeActorPresetKey(gposeEditing) : SelfPresetKey();
 
-    private static bool DpsPresetHasActor(DpsPreset preset, string actor) => actor.Length == 0 ? preset.Actor.Length == 0 : preset.Actor == actor || preset.Actors.Contains(actor);
+    private bool ClearDpsPresetLast(nint actor) {
+        var keys = new[] { GposeActorPresetKey(actor), GposeActorPresetLegacyKey(actor) }.Where(k => k.Length > 0).ToList();
+        var removed = false;
+        foreach(var key in mainConfig.DpsPresetLastByActor.Keys.Where(k => keys.Any(a => string.Equals(a, k, StringComparison.OrdinalIgnoreCase))).ToList()) {
+            removed |= mainConfig.DpsPresetLastByActor.Remove(key);
+        }
+        return removed;
+    }
+
+    private static bool DpsPresetHasActor(DpsPreset preset, string actor) {
+        if(actor.Length == 0) return preset.Actor.Length == 0;
+        var old = actor.StartsWith("MCDF:", StringComparison.Ordinal) ? actor[5..] : actor.StartsWith("Clone:", StringComparison.Ordinal) ? actor[6..] : string.Empty;
+        return string.Equals(preset.Actor, actor, StringComparison.OrdinalIgnoreCase) || preset.Actors.Any(a => string.Equals(a, actor, StringComparison.OrdinalIgnoreCase)) || old.Length > 0 && (string.Equals(preset.Actor, old, StringComparison.OrdinalIgnoreCase) || preset.Actors.Any(a => string.Equals(a, old, StringComparison.OrdinalIgnoreCase)));
+    }
 
     private void AssociateDpsPreset(DpsPreset preset) {
         var actor = DpsPresetActor();
-        if(actor.Length > 0 && !DpsPresetHasActor(preset, actor)) preset.Actors.Add(actor);
+        if(actor.Length == 0) return;
+        foreach(var other in (mainConfig.DpsPresets ?? new List<DpsPreset>()).Where(other => !ReferenceEquals(other, preset))) {
+            other.Actors.RemoveAll(a => DpsPresetHasActor(new DpsPreset { Actor = a }, actor));
+            if(DpsPresetHasActor(new DpsPreset { Actor = other.Actor }, actor)) other.Actor = string.Empty;
+        }
+        if(!DpsPresetHasActor(preset, actor)) preset.Actors.Add(actor);
     }
 
     private static string DpsPresetActors(DpsPreset preset) {
         var actors = preset.Actors.ToList();
         if(preset.Actor.Length > 0 && !actors.Contains(preset.Actor)) actors.Insert(0, preset.Actor);
-        return string.Join(", ", actors);
+        return string.Join(", ", actors.Select(DpsPresetActorLabel));
+    }
+
+    private static string DpsPresetActorLabel(string actor) {
+        if(actor.StartsWith("MCDF:", StringComparison.Ordinal)) {
+            var file = actor[5..];
+            var slash = Math.Max(file.LastIndexOf('\\'), file.LastIndexOf('/'));
+            file = slash >= 0 ? file[(slash + 1)..] : file;
+            var dot = file.LastIndexOf('.');
+            return dot > 0 ? file[..dot] : file;
+        }
+        return actor.StartsWith("Clone:", StringComparison.Ordinal) ? actor[6..] : actor;
     }
 
     internal string DpsActivePresetName(nint actor) => dpsActivePresets.TryGetValue(actor, out var name) ? name : string.Empty;
@@ -85,22 +118,53 @@ public sealed partial class Plugin {
     private void DpsPresetAutoLoad(nint actor) {
         if(actor == 0 || !SceneMode) return;
         mainConfig.DpsPresets ??= new List<DpsPreset>();
-        var actorName = GposeActorName(actor);
-        var preset = mainConfig.DpsPresets.LastOrDefault(p => DpsPresetHasActor(p, actorName));
-        if(preset != null) DpsPresetLoad(preset, false);
+        var actorKey = GposeActorPresetKey(actor);
+        if(actorKey.Length == 0) return;
+        var last = mainConfig.DpsPresetLastByActor.FirstOrDefault(kv => string.Equals(kv.Key, actorKey, StringComparison.OrdinalIgnoreCase)).Value ?? string.Empty;
+        var legacyKey = GposeActorPresetLegacyKey(actor);
+        if(last.Length == 0 && legacyKey.Length > 0)
+            last = mainConfig.DpsPresetLastByActor.FirstOrDefault(kv => string.Equals(kv.Key, legacyKey, StringComparison.OrdinalIgnoreCase)).Value ?? string.Empty;
+        var preset = last.Length > 0 ? mainConfig.DpsPresets.FirstOrDefault(p => p.Name == last && DpsPresetHasActor(p, actorKey)) : null;
+        if(preset == null && legacyKey.Length > 0)
+            preset = last.Length > 0 ? mainConfig.DpsPresets.FirstOrDefault(p => p.Name == last && DpsPresetHasActor(p, legacyKey)) : null;
+        if(preset == null && legacyKey.Length > 0)
+            preset = mainConfig.DpsPresets.LastOrDefault(p => DpsPresetHasActor(p, legacyKey));
+        preset ??= mainConfig.DpsPresets.LastOrDefault(p => DpsPresetHasActor(p, actorKey));
+        if(preset != null) DpsPresetLoad(preset, false, false, false);
+    }
+
+    private void DpsPresetAutoLoadLocal() {
+        if(SceneMode) return;
+        mainConfig.DpsPresets ??= new List<DpsPreset>();
+        var preset = mainConfig.DpsPresetLast.Length > 0 ? mainConfig.DpsPresets.FirstOrDefault(p => p.Name == mainConfig.DpsPresetLast) : null;
+        if(preset != null) DpsPresetLoad(preset, false, false, false);
+    }
+
+    /// <summary>Yours - the same preset identity GPose gives "yourself" by default, so a preset saved while posing as
+    /// yourself there is the one found again out here (and the other way round).</summary>
+    private void DpsPresetAutoLoadSelf() {
+        mainConfig.DpsPresets ??= new List<DpsPreset>();
+        var actorKey = SelfPresetKey();
+        if(actorKey.Length == 0) { DpsPresetAutoLoadLocal(); return; }
+        var last = mainConfig.DpsPresetLastByActor.FirstOrDefault(kv => string.Equals(kv.Key, actorKey, StringComparison.OrdinalIgnoreCase)).Value ?? string.Empty;
+        var preset = last.Length > 0 ? mainConfig.DpsPresets.FirstOrDefault(p => p.Name == last && DpsPresetHasActor(p, actorKey)) : null;
+        preset ??= mainConfig.DpsPresets.LastOrDefault(p => DpsPresetHasActor(p, actorKey));
+        if(preset != null) { DpsPresetLoad(preset, false, false, false); return; }
+        DpsPresetAutoLoadLocal();
     }
 
     private string DpsPresetSave() {
         var values = new Dictionary<string, object?>();
         foreach(var name in DpsPresetFields)
-            if(typeof(Settings).GetField(name, BindingFlags.Public | BindingFlags.Instance) is { } field) values[name] = field.GetValue(EditingSettings);
+            if(typeof(Settings).GetField(name, BindingFlags.Public | BindingFlags.Instance) is { } field)
+                values[name] = field.GetValue(DpsPresetGlobalFields.Contains(name) ? mainConfig : EditingSettings);
         // (the cages switched on: by their ids - the cages themselves stay in your settings)
         values["CagesOn"] = (EditingSettings.Cages ?? new List<CageSetup>()).Where(c => c.On).Select(c => c.Id).ToList();
         return JsonSerializer.Serialize(values, DpsPresetJson);
     }
 
-    private void DpsPresetLoad(DpsPreset preset, bool announce = true) {
-        AssociateDpsPreset(preset);
+    private void DpsPresetLoad(DpsPreset preset, bool announce = true, bool loadPairs = true, bool associate = true) {
+        if(associate) AssociateDpsPreset(preset);
         var target = EditingSettings;   // (GPose: the actor picked's own - else yours)
         try {
             using var doc = JsonDocument.Parse(preset.Settings);
@@ -108,10 +172,11 @@ public sealed partial class Plugin {
             // as it comes, not left as it was)
             foreach(var name in DpsPresetFields) {
                 if(typeof(Settings).GetField(name, BindingFlags.Public | BindingFlags.Instance) is not { } field) continue;
+                var fieldTarget = DpsPresetGlobalFields.Contains(name) ? mainConfig : target;
                 var read = false;
                 if(doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty(name, out var value))
-                    try { if(value.Deserialize(field.FieldType, DpsPresetJson) is { } got) { field.SetValue(target, got); read = true; } } catch(Exception) { }
-                if(!read) ResetPut(target, SettingsDefaults, name);
+                    try { if(value.Deserialize(field.FieldType, DpsPresetJson) is { } got) { field.SetValue(fieldTarget, got); read = true; } } catch(Exception) { }
+                if(!read) ResetPut(fieldTarget, SettingsDefaults, name);
             }
             // (the cages: on as the preset saved them - one saved before cages, or not in it: off)
             var cagesOn = new HashSet<string>();
@@ -121,9 +186,19 @@ public sealed partial class Plugin {
         } catch(Exception ex) { Log.Warning($"[dps presets] {preset.Name} couldn't be read: {ex.Message}"); }
         if(target != mainConfig && gposeEditing != 0) RebuildStyle(gposeEditing);
         // (in GPose: its pairs, found again by name among the actors here)
-        if(Client.IsGPosing && preset.Pairs.Count > 0) {
+        if(loadPairs && Client.IsGPosing && preset.Pairs.Count > 0) {
             var actors = DpsPoseActors();
-            nint Find(string name) { foreach(var (address, actorName) in actors) if(actorName == name) return address; return 0; }
+            nint Find(string name) {
+                if(name.Length == 0) return 0;
+                foreach(var (address, _) in actors)
+                    if(string.Equals(GposeActorPresetKey(address), name, StringComparison.OrdinalIgnoreCase)) return address;
+                foreach(var (address, _) in actors) {
+                    if(string.Equals(GposeActorName(address), name, StringComparison.OrdinalIgnoreCase)) return address;
+                    var legacy = GposeActorPresetLegacyKey(address);
+                    if(legacy.Length > 0 && string.Equals(legacy, name, StringComparison.OrdinalIgnoreCase)) return address;
+                }
+                return 0;
+            }
             dpsPose.Clear();
             dpsPoseKinds.Clear();
             var missing = 0;
@@ -136,6 +211,9 @@ public sealed partial class Plugin {
             }
             if(missing > 0) Say($"[Slappy & Grabby] preset \"{preset.Name}\": {missing} of its pairs aren't here (by name).");
         }
+        var actorKey = DpsPresetActor();
+        if(actorKey.Length > 0) mainConfig.DpsPresetLastByActor[actorKey] = preset.Name;
+        else mainConfig.DpsPresetLast = preset.Name;
         Save();
         dpsActivePresets[gposeEditing != 0 && SceneMode ? gposeEditing : 0] = preset.Name;
         if(announce) Say($"[Slappy & Grabby] DPS preset \"{preset.Name}\" loaded.");
@@ -153,12 +231,14 @@ public sealed partial class Plugin {
         AssociateDpsPreset(preset);
         if(Client.IsGPosing) {
             var actors = DpsPoseActors();
-            string NameHere(nint who) { foreach(var (address, actorName) in actors) if(address == who) return actorName; return NameOf(who); }
             foreach(var (giver, receiver, spot) in dpsPose)
-                preset.Pairs.Add(new DpsPresetPair { Giver = NameHere(giver), Receiver = NameHere(receiver), Spot = spot, Kind = dpsPoseKinds.GetValueOrDefault((giver, receiver, spot)) });
+                preset.Pairs.Add(new DpsPresetPair { Giver = GposeActorPresetKey(giver), Receiver = GposeActorPresetKey(receiver), Spot = spot, Kind = dpsPoseKinds.GetValueOrDefault((giver, receiver, spot)) });
         }
         if(existing >= 0) presets[existing] = preset; else presets.Add(preset);
         dpsPresetPicked = existing >= 0 ? existing : presets.Count - 1;
+        var actorKey = DpsPresetActor();
+        if(actorKey.Length > 0) mainConfig.DpsPresetLastByActor[actorKey] = preset.Name;
+        else mainConfig.DpsPresetLast = preset.Name;
         dpsActivePresets[gposeEditing != 0 && SceneMode ? gposeEditing : 0] = preset.Name;
         Save();
         Say($"[Slappy & Grabby] DPS preset \"{name}\" saved.");
@@ -171,7 +251,9 @@ public sealed partial class Plugin {
         if(dpsPresetPicked == at) dpsPresetPicked = -1;
         else if(dpsPresetPicked > at) dpsPresetPicked--;
         dpsPresetDelete = -1;   // (one being asked about: its place may be another's now)
-        dpsActivePresets.Remove(gposeEditing != 0 && SceneMode ? gposeEditing : 0);
+        foreach(var actor in dpsActivePresets.Where(kv => kv.Value == gone).Select(kv => kv.Key).ToList()) dpsActivePresets.Remove(actor);
+        foreach(var actor in mainConfig.DpsPresetLastByActor.Where(kv => kv.Value == gone).Select(kv => kv.Key).ToList()) mainConfig.DpsPresetLastByActor.Remove(actor);
+        if(mainConfig.DpsPresetLast == gone) mainConfig.DpsPresetLast = string.Empty;
         Save();
         Say($"[Slappy & Grabby] DPS preset \"{gone}\" deleted.");
     }
@@ -204,7 +286,10 @@ public sealed partial class Plugin {
             ImGui.EndCombo();
         }
         ImGui.SameLine();
-        if(ImGui.Button((big ? "SAVE" : "Save") + "##dpspresetsave")) { if(dpsPresetName.Length == 0) dpsPresetName = $"Preset {presets.Count + 1}"; ImGui.OpenPopup("##dpspresetname"); }
+        if(ImGui.Button((big ? "SAVE" : "Save") + "##dpspresetsave")) {
+            dpsPresetName = dpsPresetPicked >= 0 ? presets[dpsPresetPicked].Name : $"Preset {presets.Count + 1}";
+            ImGui.OpenPopup("##dpspresetname");
+        }
         if(PluginTip.BeginPopup("##dpspresetname")) {
             ImGui.TextUnformatted(Client.IsGPosing && dpsPose.Count > 0 ? "Save the DPS settings - and who's posed into whom here - as:" : "Save the DPS settings as:");
             ImGui.SetNextItemWidth(220 * scale);

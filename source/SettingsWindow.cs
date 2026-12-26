@@ -470,7 +470,11 @@ public sealed partial class Plugin {
             var draw = ImGui.GetWindowDrawList();
             var switchSize = new Vector2(44 * Scale, 20 * Scale);
             ImGui.SetCursorScreenPos(switchAt);
-            if(ImGui.InvisibleButton("##compacton", switchSize)) { config.Enabled = !config.Enabled; changed = true; }
+            if(ImGui.InvisibleButton("##compacton", switchSize)) {
+                config.Enabled = !config.Enabled;
+                if(config.Enabled) plugin.ReloadPresetsAfterEnable();
+                changed = true;
+            }
             Tip($"The whole plugin on or off.  (version {BuildVersion})");
             var on = config.Enabled;
             draw.AddRectFilled(switchAt, switchAt + switchSize, ImGui.GetColorU32(on ? ImGuiCol.CheckMark : ImGuiCol.FrameBg), switchSize.Y / 2);
@@ -803,7 +807,7 @@ public sealed partial class Plugin {
             var top = rowAt.Y + (rowHeight - height) / 2;
             {
                 ImGui.SetCursorScreenPos(new Vector2(rowAt.X + ActionLead, top));
-                if(ActionTile("heartcompact", FontAwesomeIcon.Heart, null, new Vector2(height), plugin.heartForced, DpsPink, DpsPinkLit))
+                if(ActionTile("heartcompact", FontAwesomeIcon.Heart, null, new Vector2(height), plugin.heartForced, DpsPink, DpsPinkLit, coloured: true))
                     plugin.HeartToggle();
                 if(ImGui.IsItemHovered()) PluginTip.Action(plugin.heartForced ? "Hide heart controls" : "Show heart controls");
                 changed |= CompactRoleSwitch(new Vector2(rowAt.X + ActionLead + 38 * Scale, top), height, ref config.CompactBottom);
@@ -1613,7 +1617,7 @@ public sealed partial class Plugin {
         internal static readonly Vector4 DpsPinkLit = new(0.72f, 0.28f, 0.52f, 1f);
 
         /// <summary>The DPS window's insides, at the width it has (DpsWindows.cs sizes and scales it).</summary>
-        internal bool DrawDpsWindow(float width) => DpsWindowBody(width);
+        internal bool DrawDpsWindow(float width) => plugin.DrawDpsSettingsFor(_ => DpsWindowBody(width));
 
         /// <summary>A section's name: small capitals, muted - and where its right end is, for what goes there.</summary>
         private static void DpsSectionLabel(string text) {
@@ -2149,8 +2153,6 @@ public sealed partial class Plugin {
                 }
                 ImGui.SetCursorScreenPos(new Vector2(left, barAt.Y + barHeight + 4 * Scale));
                 if(!open) return changed;   // (folded: just its name)
-                // (GPose, or an actor of yours about: whose settings these are - yours, or an actor's own - above the presets)
-                plugin.DrawGposeProfilePicker(Scale);
                 // (one row: the presets and Save on the left - the test toy and your spots' setup on the right; the toy lit while
                 // it's out - its settings then a dropdown of their own, first among the rest)
                 {
