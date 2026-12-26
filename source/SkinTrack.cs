@@ -10,8 +10,8 @@ namespace GrabbySlappy;
 // Following the real mesh, exactly, in the same frame:
 //  - where every skin point is right now: its bones as posed this frame (springs, the hand's bend...), times what
 //    Customize+ & co did to each bone after us (measured last frame: the bone as we left it vs as it's drawn);
-//  - the penis: every skin point knows how far along the shaft it is (from the rest pose), so the cross-section at
-//    the hand is simply the points that far along - their middle, direction and thickness, as they are now;
+//  - the penis: every skin point knows how far along the shaft it is (from the rest pose); rings of them along it are
+//    measured once and moved with their bones (ShaftFit.cs) - the cross-section at the hand, as it is now;
 //  - breasts / butt: the hand sticks to the skin points it landed on (they move, it moves with them - no jumping);
 //  - the palm: its skin's depth below the palm bones is measured once from your hand's mesh.
 public sealed partial class Plugin {
@@ -438,60 +438,6 @@ public sealed partial class Plugin {
         return found;
     }
 
-    // ---------------------------------------------------------------- the penis's cross-section at the hand
-
-    /// <summary>The shaft where the hand is, from the skin points that far along it (as drawn now, its character's
-    /// model space): the middle, which way it runs, and how thick it is there.</summary>
-    private unsafe bool PenisRing(HandHold hold, SkinCloud cloud, out Vector3 centre, out Vector3 axis, out float radius) {
-        centre = axis = default; radius = 0;
-        var chain = hold.ChainIndex;
-        if(chain < 0 || chain >= cloud.ChainLength.Length || cloud.ChainLength[chain] <= 0) return false;
-        var pose = Pose(hold.Actor, out _);
-        if(pose == null) return false;
-        var body = BodyFor(hold.Actor);
-        // each point counts by how near it is to that spot along the shaft (fading out over the band) - so sliding along
-        // it, points fade in and out instead of popping: no jumps
-        var band = 0.02f / cloud.ChainLength[chain];
-        var row = RowOf(cloud);
-        var points = chain < row.Shaft.Length ? row.Shaft[chain] : Array.Empty<(int Point, float T)>();
-        bool Ring(float t, out Vector3 middle, List<(Vector3 At, float Weight)>? keep) {
-            middle = Vector3.Zero;
-            var total = 0f;
-            var n = 0;
-            foreach(var (i, along) in points) {
-                var near = 1 - MathF.Abs(along - t) / band;
-                if(near <= 0) continue;
-                if(!RowAt(body, pose, cloud, row, i, out var at)) continue;
-                var w = near * near;
-                middle += at * w;
-                total += w;
-                keep?.Add((at, w));
-                n++;
-            }
-            if(n < 6 || total <= 0) return false;
-            middle /= total;
-            return true;
-        }
-        ringScratch.Clear();
-        var t0 = hold.GripT;
-        if(!Ring(t0, out centre, ringScratch)) return false;
-        // its direction: from a bit before to a bit after (the shaft can be bent)
-        var (back, ahead) = (Math.Max(t0 - 0.08f, 0.02f), t0 + 0.08f);
-        if(Ring(back, out var behind, null) && Ring(ahead, out var before, null) && Vector3.DistanceSquared(behind, before) > 1e-8f)
-            axis = Vector3.Normalize(before - behind);
-        else if(Ring(back, out behind, null) && Vector3.DistanceSquared(behind, centre) > 1e-8f) axis = Vector3.Normalize(centre - behind);
-        else return false;
-        float sum = 0, weights = 0;
-        foreach(var (p, w) in ringScratch) {
-            var off = p - centre;
-            sum += (off - axis * Vector3.Dot(off, axis)).Length() * w;
-            weights += w;
-        }
-        radius = sum / weights;
-        return radius > 0.002f;
-    }
-
-    private readonly List<(Vector3 At, float Weight)> ringScratch = new();
     private const float LocalReach = 0.06f;   // the skin round a point that tells its outside
 
     // ---------------------------------------------------------------- breasts / butt: stuck to the skin it landed on

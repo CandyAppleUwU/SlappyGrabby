@@ -18,6 +18,7 @@ public sealed partial class Plugin {
         public float LogWidth = float.NaN;
         public bool Far;           // (a bar: the thumb past round it; a cup: flat)
         public float FarMix;       // (0 to 1 toward that, eased)
+        public float Want = float.NaN;   // (the width it's easing to, in its log)
     }
     private readonly Dictionary<(nint Actor, int Side), GripState> gripStates = new();
     private Dictionary<(nint Skeleton, int Bone), (Vector3 Dir, Vector3 Pad)> gripBoneLocal = new();
@@ -158,6 +159,7 @@ public sealed partial class Plugin {
         if(!gripStates.TryGetValue((actor, side), out var st)) gripStates[(actor, side)] = st = new GripState();
         if(gripStates.Count > 64) { gripStates.Clear(); gripStates[(actor, side)] = st; }
         var want = MathF.Log(width);
+        st.Want = want;
         st.LogWidth = !float.IsFinite(st.LogWidth) || dt <= 0f ? want : st.LogWidth + (want - st.LogWidth) * Math.Clamp(dt * 8f, 0f, 1f);
         var w = MathF.Exp(st.LogWidth);
         // (the jump: a bar's thumb from round it to along it - a cup's whole hand from hooked to flat; picked with a margin,

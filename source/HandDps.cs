@@ -15,6 +15,12 @@ namespace GrabbySlappy;
 public sealed partial class Plugin {
     // (each hand stroking: whose hands - yours, or in GPose anyone's - and which; whose shaft, the hold, how far into its stroke)
     private readonly Dictionary<(nint On, int Side), (nint From, HandHold Hold)> handDps = new();
+    // (a hand DPS's hold is its own: the mouse neither takes that hand nor lets it go - taken or let go, the DPS took it
+    // back the next frame from scratch, and the hand jumped half a turn)
+    private bool DpsHolds(HandHold? hold) {
+        if(hold != null) foreach(var (_, going) in handDps) if(going.Hold == hold) return true;
+        return false;
+    }
     private readonly Dictionary<(nint On, int Side), double> handDpsPhase = new();
     // (since when a hand's hold has been the wrong way for the body - fingering a shaft, stroking a pussy)
     private readonly Dictionary<(nint On, int Side), double> handDpsWrongSince = new();
@@ -367,7 +373,7 @@ public sealed partial class Plugin {
                 if(soloHold) { phase = heldAt; handDpsPhase[key] = phase; }
                 // (fingering: how deep - 0 just in .. 1 as deep as it goes)
                 var gripWanted = going.Hold.Finger ? FingerStroke(phase) : StrokeUnderLips(from, going.Hold, StrokeGripAt(going.Hold, phase, stroke.Amount, two, side));
-                if(patting) gripWanted = PatGrip;
+                if(patting) gripWanted = PatGrip * Math.Clamp(going.Hold.ShaftBare, 0.05f, 1f);
                 going.Hold.GripT = climaxHold || soloHold ? going.Hold.GripT + (gripWanted - going.Hold.GripT) * MathF.Min(1f, dt * 10f) : gripWanted;
                 going.Hold.StrokeSpeed = speedNow;
                 // (patting: how hard - sent as the stroke's amount, so a pair's screen pats as hard)
@@ -385,10 +391,9 @@ public sealed partial class Plugin {
                     going.Hold.FingerHigh = Math.Clamp(stroke.PatForward, -0.05f, 0.05f);
                     going.Hold.PatTurn = new Vector3(Math.Clamp(stroke.PatTurn, -90f, 90f), Math.Clamp(stroke.PatTilt, -60f, 60f), Math.Clamp(stroke.PatRoll, -90f, 90f));
                 }
-                // (stroking only: where it's gripped from, the thumb's end, how thick it's taken - none of it fingering)
+                // (stroking only: where it's gripped from, the thumb's end - none of it fingering)
                 if(going.Hold.Finger) continue;
                 going.Hold.GripFrom = Math.Clamp(stroke.From, 0, 2);
-                going.Hold.StrokeThick = Math.Clamp(stroke.Thick, -0.02f, 0.04f);
                 going.Hold.ThumbToBase = stroke.Thumb == 1;
             }
         }
@@ -410,7 +415,7 @@ public sealed partial class Plugin {
                 h.StrokePhase += dt * h.StrokeSpeed / 60.0 * Math.PI * 2 + fix;
                 h.StrokePhase -= Math.Floor(h.StrokePhase / (Math.PI * 2)) * Math.PI * 2;
                 var two = remote.Hands[1 - side] is { Stroking: true, Finger: false, Releasing: false } o && o.Actor == h.Actor;
-                h.GripT = h.Finger ? FingerStroke(h.StrokePhase) : h.Pat ? PatGrip : StrokeUnderLips(h.Actor, h, StrokeGripAt(h, h.StrokePhase, h.StrokeAmount, two, side));
+                h.GripT = h.Finger ? FingerStroke(h.StrokePhase) : h.Pat ? PatGrip * Math.Clamp(h.ShaftBare, 0.05f, 1f) : StrokeUnderLips(h.Actor, h, StrokeGripAt(h, h.StrokePhase, h.StrokeAmount, two, side));
                 h.GripGoal = float.NaN;
             }
         // strokes - each one coming back down to the base end: the giver's moan, their face (whoever's hand it is)
@@ -478,7 +483,7 @@ public sealed partial class Plugin {
             if(hold.Finger) fingering.Add(key);
             if(hold.Finger && FingersInLately(hold)) fingersIn.Add(from);
             // (your toy: the hand down at the base - or the fingers deep - all the way in)
-            if(!hold.Finger) ToyStrokeNote(from, on, which, MathF.Max(1.08f - grip, 0f) * MathF.Max(hold.ShaftLength, 0.05f));
+            if(!hold.Finger) ToyStrokeNote(from, on, which, MathF.Max(1.08f * Math.Clamp(hold.ShaftBare, 0.05f, 1f) - grip, 0f) * MathF.Max(hold.ShaftLength, 0.05f));
             else if(FingersInLately(hold)) ToyStrokeNote(from, on, which, grip * 0.06f);
             if(handStrokeSeen.TryGetValue(key, out var last)) {
                 var movedAt = MathF.Abs(grip - last.Grip) > .0001f ? strokeTime : last.MovedAt;
@@ -568,11 +573,16 @@ public sealed partial class Plugin {
         var pose = Pose(actor, out _);
         if(pose == null || pose->ModelInSync == 0 || !Root(actor, out var rootAt, out var rootTurn, out var rootScale)) return false;
         var body = HandBody(actor);
+        var drawn = BodyFor(actor);
         for(var c = 0; c < chains.Length; c++) {
             if(chain >= 0 && c != chain) continue;
             var points = new List<Vector3>();
             foreach(var name in chains[c]) {
-                if(!Read(pose, BoneIndex(body, pose, name), out var p, out _)) break;
+                var index = BoneIndex(body, pose, name);
+                if(!Read(pose, index, out var p, out _)) break;
+                // (as drawn: Customize+ & co move and size the shaft after us - the bone as drawn last frame against as we
+                // left it. Without it the hand slid along the shaft's bones as animated, off a resized one)
+                p = Vector3.Transform(p, DeltaOf(drawn, index));
                 points.Add(rootAt + Vector3.Transform(p * rootScale, rootTurn));
             }
             if(ShaftCurveAt(points, grip, out at, out dir)) { used = c; return true; }
@@ -617,18 +627,23 @@ public sealed partial class Plugin {
         if(float.IsNaN(top)) return grip;
         var lowest = Math.Clamp(0.065f / length, GripMin + 0.03f, 0.6f);
         if(top <= lowest) return lowest;
-        return lowest + (grip - lowest) * (top - lowest) / (1.08f - lowest);
+        var strokeTop = 1.08f * Math.Clamp(hold.ShaftBare, 0.05f, 1f);   // (a shaft Customize+ made longer: the stroke ends short of its tip anyway)
+        if(top >= strokeTop) return grip;
+        return lowest + (grip - lowest) * (top - lowest) / MathF.Max(strokeTop - lowest, 1e-3f);
     }
 
     /// <summary>Where along the shaft a stroking hand is, that far into its stroke - the same sum on every screen.</summary>
     private static float StrokeGripAt(HandHold hold, double phase, float amount, bool two, int side) {
+        // (from the base, over the shaft's own length: one Customize+ made longer isn't stroked out to its far tip)
+        var bare = Math.Clamp(hold.ShaftBare, 0.05f, 1f);
+        var length = MathF.Max(hold.ShaftLength * bare, 0.05f);
         // (never down against the body: the hand's middle half a hand and a bit from the base)
-        var lowest = Math.Clamp(0.065f / MathF.Max(hold.ShaftLength, 0.05f), GripMin + 0.03f, 0.6f);
+        var lowest = Math.Clamp(0.065f / length, GripMin + 0.03f, 0.6f);
         // (both hands on the one shaft: the left one's strokes stop a hand's width short of the bottom, the right's a
         // hand's width short of the top - each its own speed and length, never on top of each other)
-        var handWidth = Math.Clamp(0.09f / MathF.Max(hold.ShaftLength, 0.05f), 0.12f, 0.45f);
-        if(two && side == 1) return MathF.Max(lowest, HandStrokeGrip(phase, lowest + handWidth, amount) - handWidth);
-        return HandStrokeGrip(phase, two ? MathF.Min(lowest + handWidth, 0.9f) : lowest, amount);
+        var handWidth = Math.Clamp(0.09f / length, 0.12f, 0.45f);
+        if(two && side == 1) return bare * MathF.Max(lowest, HandStrokeGrip(phase, lowest + handWidth, amount) - handWidth);
+        return bare * HandStrokeGrip(phase, two ? MathF.Min(lowest + handWidth, 0.9f) : lowest, amount);
     }
 
 
@@ -739,11 +754,6 @@ public sealed partial class Plugin {
             ImGui.SetNextItemWidth(width);
             if(ImGui.SliderFloat("Up / down", ref up, -10f, 10f, "%.1f cm")) { set.Up = up / 100f; changed = true; }
             changed |= ResetIconOf(set, HandStrokeDefault, "Up");
-            var thick = set.Thick * 100f;
-            ImGui.SetNextItemWidth(width);
-            if(ImGui.SliderFloat("Thickness", ref thick, -2f, 4f, "%+.1f cm")) { set.Thick = thick / 100f; changed = true; }
-            if(ImGui.IsItemHovered()) PluginTip.Text("Stroking only.");
-            changed |= ResetIconOf(set, HandStrokeDefault, "Thick");
             ImGui.TreePop();
             }
             // a flaccid penis: patted from above instead - its own speed and how hard

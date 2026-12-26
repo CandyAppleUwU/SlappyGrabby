@@ -6,14 +6,14 @@ namespace GrabbySlappy;
 
 // Hand DPS edit mode (the DPS window's Hands: Edit): a handle on each of your hands that's stroking, tapping or fingering.
 // Drag it with the left button: the hand moved - the same offsets the sliders set (they're still there, for the last bit),
-// so pairs see it as before. Stroking: across and along the shaft's sides, the wheel its thickness. Fingering: her left,
+// so pairs see it as before. Stroking: across and along the shaft's sides. Fingering: her left,
 // up her, her front. Tapping: their left, up, in front - the right button held and dragged turns it (Shift: rolls).
 // Ctrl held: the other hand's set the same, mirrored.
 public sealed partial class Plugin {
     internal bool handDpsEditOn;
     // (how far a hand DPS's hand can be moved and turned - by its handle, its sliders, or a pair's sent: a lot further than
     // it was (10 cm, 5 for fingering, a quarter turn) - an older version still holds a pair's to its own)
-    internal const float HandEditReach = 0.3f, HandEditTurn = 180f, HandEditThick = 0.1f;
+    internal const float HandEditReach = 0.3f, HandEditTurn = 180f;
     private int handGizmoDrag = -1;
     private bool handGizmoTurning;
     private bool handEditDirty;
@@ -64,7 +64,7 @@ public sealed partial class Plugin {
                 if(hovered || held) {
                     signGizmoBusy = true;
                     PluginTip.Text(mode switch {
-                        0 => "Drag: move round the shaft  -  wheel: thicker / thinner  -  Ctrl: the other hand mirrored",
+                        0 => "Drag: move round the shaft  -  Ctrl: the other hand mirrored",
                         1 => "Drag: move the fingers  -  wheel: nearer / further  -  Ctrl: the other hand mirrored",
                         _ => "Left drag: move  -  right drag: turn (Shift: roll)  -  wheel: nearer / further  -  Ctrl: the other hand mirrored"
                     });
@@ -76,9 +76,8 @@ public sealed partial class Plugin {
                     } else if(ScreenMove(world, io.MouseDelta, out var move)) MoveHandEdit(set, mode, move, a, b, c);
                     if(io.KeyCtrl) MirrorHandEdit(set, HandStrokeOf(1 - side), mode);
                     handEditDirty = true;
-                } else if(hovered && io.MouseWheel != 0) {
-                    if(mode == 0) set.Thick = Math.Clamp(set.Thick + io.MouseWheel * 0.002f, -0.02f, HandEditThick);
-                    else if(CameraPosition(out var camera) && (world - camera).LengthSquared() > 1e-6f)
+                } else if(hovered && io.MouseWheel != 0 && mode != 0) {
+                    if(CameraPosition(out var camera) && (world - camera).LengthSquared() > 1e-6f)
                         MoveHandEdit(set, mode, Vector3.Normalize(world - camera) * (io.MouseWheel * 0.005f), a, b, c);
                     if(io.KeyCtrl) MirrorHandEdit(set, HandStrokeOf(1 - side), mode);
                     handEditDirty = true;
@@ -227,7 +226,7 @@ public sealed partial class Plugin {
     private static void MirrorHandEdit(HandStroke from, HandStroke to, int mode) {
         switch(mode) {
             case 0:
-                to.Left = -from.Left; to.Up = from.Up; to.Thick = from.Thick;
+                to.Left = -from.Left; to.Up = from.Up;
                 break;
             case 1:
                 to.FingerLeft = -from.FingerLeft; to.FingerHigh = from.FingerHigh; to.FingerForward = from.FingerForward;

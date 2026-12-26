@@ -14,6 +14,74 @@ namespace GrabbySlappy;
 public sealed partial class Plugin {
     private const float JointLimitRoom = 15f;   // (degrees past the measured range still allowed)
 
+    // The fingers and thumb as the hands leave them: each joint inside the range the game's own animations give it (LooseLimits,
+    // the table the loose fingers hang by too), knuckle before the joint after it. Past it the thumb read as broken: on a thin
+    // shaft its base rolled round its own length twice as far as any animation turns it, weapon grips included.
+    private static readonly string[][] DigitJointNames = { DigitJointsOf("l"), DigitJointsOf("r") };
+    private static string[] DigitJointsOf(string s) {
+        var names = new List<string>();
+        foreach(var d in new[] { "oya", "hito", "naka", "kusu", "ko" }) { names.Add($"j_{d}_a_{s}"); names.Add($"j_{d}_b_{s}"); }
+        return names.ToArray();
+    }
+    // A joint's turn off its rest pose against its parent as the ranges were measured: about its rest X / Y / Z, degrees
+    private static Vector3 RangeDegrees(Quaternion off) {
+        if(off.W < 0) off = Quaternion.Negate(off);
+        var angle = 2f * MathF.Acos(Math.Clamp(off.W, -1f, 1f));
+        var sin = MathF.Sqrt(MathF.Max(1f - off.W * off.W, 0f));
+        return sin > 1e-6f ? new Vector3(off.X, off.Y, off.Z) / sin * angle * (180f / MathF.PI) : Vector3.Zero;
+    }
+
+    // A measured range with 5 degrees spare - none on an axis it never turns about: a hinge stays one
+    private static (Vector3 Lo, Vector3 Hi) RangeSpare((Vector3 Min, Vector3 Max) limit) {
+        static float Spare(float edge, bool low, float other) => MathF.Abs(edge) < 0.5f && MathF.Abs(other) < 0.5f ? 0f : low ? edge - 5f : edge + 5f;
+        return (new(Spare(limit.Min.X, true, limit.Max.X), Spare(limit.Min.Y, true, limit.Max.Y), Spare(limit.Min.Z, true, limit.Max.Z)),
+                new(Spare(limit.Max.X, false, limit.Min.X), Spare(limit.Max.Y, false, limit.Min.Y), Spare(limit.Max.Z, false, limit.Min.Z)));
+    }
+
+    // A digit joint as posed now, held to its range: what a turn of it (model space, round its own pivot) comes to once kept
+    // inside it - a search for where a digit touches then goes by the digit as it'll be drawn
+    private readonly struct JointRoom {
+        public readonly bool Known;
+        private readonly Quaternion turn, upRest, back;
+        private readonly Vector3 lo, hi;
+        public JointRoom(Quaternion turn, Quaternion upTurn, Quaternion rest, (Vector3 Min, Vector3 Max) limit) {
+            Known = true;
+            this.turn = turn;
+            upRest = Quaternion.Normalize(upTurn * rest);
+            back = Quaternion.Inverse(upRest);
+            (lo, hi) = RangeSpare(limit);
+        }
+        public Quaternion Kept(Quaternion extra) {
+            if(!Known) return extra;
+            var vec = RangeDegrees(Quaternion.Normalize(back * extra * turn));
+            var kept = Vector3.Clamp(vec, lo, hi);
+            if(!float.IsFinite(vec.X + vec.Y + vec.Z) || Vector3.DistanceSquared(kept, vec) < 0.01f) return extra;
+            var angle = kept.Length() * MathF.PI / 180f;
+            var keptOff = angle > 1e-6f ? Quaternion.CreateFromAxisAngle(Vector3.Normalize(kept), angle) : Quaternion.Identity;
+            return Quaternion.Normalize(upRest * keptOff * Quaternion.Inverse(turn));
+        }
+    }
+
+    private static unsafe JointRoom RoomOf(Body body, hkaPose* pose, string name) {
+        if(pose->Skeleton == null || !LooseLimits.TryGetValue(name, out var limit)) return default;
+        var b = BoneIndex(body, pose, name);
+        if(b < 0 || b >= pose->Skeleton->ReferencePose.Length || b >= pose->Skeleton->ParentIndices.Length) return default;
+        int parent = pose->Skeleton->ParentIndices[b];
+        if(!Read(pose, b, out _, out var turn) || !Read(pose, parent, out _, out var upTurn)) return default;
+        var r = pose->Skeleton->ReferencePose[b].Rotation;
+        return new JointRoom(Quaternion.Normalize(turn), Quaternion.Normalize(upTurn), Quaternion.Normalize(new Quaternion(r.X, r.Y, r.Z, r.W)), limit);
+    }
+
+    private static unsafe void DigitsInRange(Body body, hkaPose* pose, int side, HashSet<int> touched) {
+        if(pose->Skeleton == null) return;
+        var count = Math.Min(Math.Min(pose->Skeleton->Bones.Length, pose->ModelPose.Length), pose->Skeleton->ReferencePose.Length);
+        foreach(var name in DigitJointNames[side]) {
+            var b = BoneIndex(body, pose, name);
+            if(b < 0 || b >= count || !LooseLimits.TryGetValue(name, out var limit) || !Read(pose, b, out var at, out _)) continue;
+            LimitJoint(body, pose, b, count, at, limit, touched);
+        }
+    }
+
     // (measured - twist round the bone's own X: min, max; the bend left over about Y and Z: min, max)
     private static readonly (string Bone, float TwistMin, float TwistMax, Vector2 BendMin, Vector2 BendMax)[] JointLimitTable = {
         ("j_sako_l", -4.7f, 8.3f, new(-32.3f, -10.8f), new(26f, 47.2f)),

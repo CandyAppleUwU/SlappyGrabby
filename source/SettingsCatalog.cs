@@ -190,7 +190,7 @@ public sealed partial class Plugin {
                 "Uses SimpleHeels and restarts the animations together."),
             Toggle(Page.DPS,"Behavior","DpsAutoOpen","Open DPS automatically","Show the DPS window when an interaction starts.", "window",c=>ref c.DpsAutoOpen),
             new(Page.DPS,"Setup","Setup","DPS configurations","Adjust positions and test alignment.","presets gpose give receive poses group spots",Kind:Control.Editor),
-            Detail(0,"Hands","stroke finger tapping motion speed offset thumb grip thickness left right"),
+            Detail(0,"Hands","stroke finger tapping motion speed offset thumb grip left right"),
             Detail(3,"Jiggle","physics reactions strength"),
             Detail(4,"Bulge","belly depth"),
             Detail(5,"Blowjob","oral jaw mouth throat"),
