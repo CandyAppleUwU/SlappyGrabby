@@ -1509,6 +1509,10 @@ public sealed partial class Plugin {
         // at your waist or moving in front of the spot: the hand hopped onto it and back. That one counts once the hand has
         // been on it, and where it gets onto it over the skin: down from the shoulder - or that hand lies on you, and it slides into it)
         var stroking = press is { Grabbing: true, Touch.Releasing: false };
+        // (nor, to a click, the arm holding on while the other hand's button goes, or one that's slapping: what's behind it is
+        // slapped, not your own hand - SlapQueue.cs)
+        var skipArms = (press is { Grabbing: true, Hands: true } armsPress && pickHand >= 0 && pickHand != SlapSide(armsPress.Button) ? 1 << SlapSide(armsPress.Button) : 0) |
+            (hands[0] is { Slap: true } ? 1 : 0) | (hands[1] is { Slap: true } ? 2 : 0);
         var slidesFree = stroking && SlidesFree(press!.Target.Actor);
         int strokedArm = -1, armAhead = -1, armHeld = -1;
         Vector3 heldFrom = default;   // (...from where the hand is now, model space, and how far)
@@ -1598,8 +1602,8 @@ public sealed partial class Plugin {
                 if(!ownBody && point.ArmEnd) continue;   // (someone else's hands: PickHands)
                 // (an arm of yours that lies on a table, a wall: that's what's taken hold of there, not the arm - SurfaceHands.cs)
                 if(ownBody && resting != 0 && ArmOrHandSide(point.PartBone) is var rests and >= 0 && (resting >> rests & 1) != 0) continue;
-                if(ownBody && (pickHand >= 0 || stroking) && ArmOrHandSide(point.PartBone) is var limb and >= 0 &&
-                    (limb == pickHand || (stroking && limb != strokedArm && !(limb == armAhead && Vector3.Distance(point.Rest, armFrom) < armReach) &&
+                if(ownBody && (pickHand >= 0 || stroking || skipArms != 0) && ArmOrHandSide(point.PartBone) is var limb and >= 0 &&
+                    (limb == pickHand || (skipArms >> limb & 1) != 0 || (stroking && limb != strokedArm && !(limb == armAhead && Vector3.Distance(point.Rest, armFrom) < armReach) &&
                      !(limb == armHeld && Vector3.Distance(model, heldFrom) < heldReach)))) continue;
                 // (nor their ears or tail to a hand sliding over the rest of them: it goes on under one, instead of stopping there)
                 if(slidesFree && who == press!.Target.Actor && partKind is ZoneKind.Ears or ZoneKind.Tail) continue;
