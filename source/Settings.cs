@@ -18,6 +18,7 @@ public sealed class Settings : IPluginConfiguration {
     public List<string>? Migrated;               // (what was done once to these by a newer version, by name: Migrations.cs)
     public bool Enabled = true;
     public bool InGpose = true, InDuty = false;   // also works in GPose / in duties (never in combat)
+    public bool AutoTargetNewActors = true;       // GPose: make a newly spawned clone or MCDF actor the camera target
     public int Key = (int)VirtualKey.MENU;      // hold this to grab / slap (Alt to start)
     public int GroupKey = (int)VirtualKey.CONTROL; // hold this instead to grab / slap both cheeks or both breasts at once
     public int HandLockKey = (int)VirtualKey.L;                     // press: your hands stay where they hold (again: let go). 0 = not set

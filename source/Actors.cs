@@ -67,7 +67,7 @@ internal sealed class ActorOne {
 // panel's Scene: who gives, who receives, where - as GPose's list). Each can have DPS settings and holes of its own
 // (picked above the presets), be put into your animation (Set Anim), have you targeted (its head follows you), and be
 // moved a little from where it stands, crouched (Actor Offset - gone again once it's led anywhere).
-internal sealed class Actors(List<ActorOne> actorList, Scene scene, ActorSettings actorSettings, TestCopy copyForTests, OwnObjects ownObjects,
+internal sealed class Actors(List<ActorOne> actorList, Settings config, Scene scene, ActorSettings actorSettings, TestCopy copyForTests, OwnObjects ownObjects,
     Companions companions, Holds holds, Leading leading, Leashes leashes, Carrying carrying, LedAnimation ledAnimation, LineUps lineUps,
     ActorAnimations actorAnimations, ActorLooks actorLooks, ActorPresets presets, ActorNameCollections nameCollections, Action sparringStillThere, Func<Grabbing> grabbing, Func<nint> puppet,
     Action<Acting, Lips> updateInteraction) {
@@ -284,6 +284,9 @@ internal sealed class Actors(List<ActorOne> actorList, Scene scene, ActorSetting
         // the DPS settings turned to it: what's changed there now is this actor's)
         actorSettings.Edit(actor.Address);
         actorClicked = actor.Address;
+        // (GPose: freshly spawned, so there's nothing yet to lose by making it the camera target - a setting, not forced)
+        if(Client.IsGPosing && config.AutoTargetNewActors)
+            try { foreach(var obj in Objects) if(obj.Address == actor.Address) { Targets.GPoseTarget = obj; break; } } catch(Exception) { }
         Log.Event("actor", $"made: slot {own.Index}, object {copy->ObjectIndex}, kind {copy->ObjectKind}/{copy->SubKind}, targetable 0x{(byte)copy->TargetableStatus:X2}, {(ownLook ? $"its own (\"{actor.Name}\")" : "a clone of you")}");
         return actor;
     }

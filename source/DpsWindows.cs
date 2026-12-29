@@ -44,7 +44,8 @@ internal sealed class DpsProfiles(ActorSettings actorSettings, DpsActors dpsActo
                 ImGui.TextDisabled(holePresetName(address) ?? "-");
                 ImGui.TableNextColumn();
                 if(address != 0) {
-                    if(ImGui.SmallButton($"##gposetargetbtn{address}")) dpsActors.DpsPoseTarget(address);
+                    if(Look.ActionButton($"##gposetargetbtn{address}", Dalamud.Interface.FontAwesomeIcon.Crosshairs, null, new Vector2(targetWidth, ImGui.GetFrameHeight()), false, Look.Sky, Look.TileBg))
+                        dpsActors.DpsPoseTarget(address);
                     if(ImGui.IsItemHovered()) PluginTip.Action("Make this actor the GPose target", "LMB");
                 }
             }
