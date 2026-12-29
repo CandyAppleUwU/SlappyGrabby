@@ -352,35 +352,13 @@ internal sealed partial class Arms(ArmNeeds needs, SkinNow skinNow) {
         }
     }
 
-    /// <summary>Your upper body turned and leant to where an arm can hold someone: how far it is, and where it's going.</summary>
-    private sealed class ArmTrunk {
-        public TrunkLean From, To, Now;
-        public float Share = 1;
-        private TrunkLean pace, began;   // degrees a second it goes at, and set out at
+    /// <summary>Your upper body turned and leant to where an arm can hold someone, and the lean that's looked for.</summary>
+    private sealed class ArmTrunk : TrunkWay {
         public bool On;      // it may: the setting, no kiss, nobody carried, a hand on someone
-        public bool Look;    // once there, the arms not found before are looked for again
         public Task<(TrunkLean Lean, ArmReach? Tips)?>? Looking;   // (none for the palm: how the fingertips get there)
         public CancellationTokenSource? Stop;
         public ArmHand? For; // whose hand it's looked for (for what: its Leant)
         public int Frame;
-        public bool Returning => To == default && Now != default;
-
-        public void Go(TrunkLean to, bool look) {
-            if(!look && To == to) return;
-            (began, From, To, Share, Look) = (Share < 1 ? pace : default, Now, to, 0, look);
-        }
-
-        /// <summary>On toward where it's going.</summary>
-        public TrunkLean Step(float dt) {
-            if(Share >= 1 || dt <= 0) return Now;
-            dt = MathF.Min(dt, 0.1f);
-            var takes = MathF.Max((To - From).Size, 10) / ArmTrunkSpeed;
-            Share = MathF.Min(1, Share + dt / takes);
-            // (sent elsewhere on its way: on from the speed it has)
-            var next = Share >= 1 ? To : From + (To - From) * SmoothStep(Share) + began * (takes * Share * (1 - Share) * (1 - Share));
-            pace = (next - Now) * (1 / dt);
-            return Now = next;
-        }
 
         public void GiveUp() {
             Stop?.Cancel();
@@ -409,7 +387,7 @@ internal sealed partial class Arms(ArmNeeds needs, SkinNow skinNow) {
     private const float ArmAstrayFor = 0.5f;   // ...a hand whose arm was lost goes on to where that was, while another is looked for: not back at once, and there again a moment later
     private const float ArmHangTime = 0.25f;   // ...and for its fingers to go over from the animation, on to another arm before it was there
     private readonly ArmTrunk armTrunk = new();
-    private const float ArmTrunkSpeed = 60f, ArmTrunkEdge = 0.025f;   // degrees a second; how far (m) from where it's dragged to a hand is held back before you lean
+    private const float ArmTrunkEdge = 0.025f;   // how far (m) from where it's dragged to a hand is held back before you lean
     private const float ArmLeantFor = 0.05f; // m a spot may be from where it was when a lean was looked for: further off it's looked for again
     private const int ArmTrunkFor = 300;     // ms a lean for the palm is looked for at most, before one for the fingertips
     private const float ArmTipsFrom = 0.05f, ArmTipsBack = 0.03f;   // m the palm's held off its spot for it to reach out instead, and to lie down again
@@ -973,7 +951,7 @@ internal sealed partial class Arms(ArmNeeds needs, SkinNow skinNow) {
         var trunk = armTrunk;
         if(trunk.Frame < renderFrame - 2) {   // (a kiss, GPose: not posed here meanwhile)
             trunk.GiveUp();
-            (trunk.To, trunk.Now, trunk.Share, trunk.Look) = (default, default, 1, false);
+            trunk.Upright();
         }
         trunk.Frame = renderFrame;
         bool any = false, held = false;
@@ -1012,10 +990,7 @@ internal sealed partial class Arms(ArmNeeds needs, SkinNow skinNow) {
         }
         if(trunk.Share >= 1) return trunk.Now;
         trunk.Step(dt);
-        if(trunk.Share >= 1 && trunk.Look) {
-            trunk.Look = false;
-            foreach(var hand in armHands) if(hand is { State: ArmState.Refused }) hand.Anew();
-        }
+        if(trunk.LooksAgain()) foreach(var hand in armHands) if(hand is { State: ArmState.Refused }) hand.Anew();
         return trunk.Now;
     }
 

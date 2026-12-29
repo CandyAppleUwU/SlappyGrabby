@@ -487,6 +487,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `TailFits` | `TailFit.cs` | Computes and caches cross-sectional centerlines and skin radii along tails and ears so gripping hands wrap the fur. |
 | `Target` | `Target.cs` | A part's circle this frame. |
 | `TitsData` | `TitsData.cs` | Stores reference upper-body bone rotations and cleavage alignment offsets for breast-holding DPS poses. |
+| `TrunkWay` | `TrunkWay.cs` | An upper body on its way from one lean to another, softly and no faster than somebody would. |
 | `Unseen` | `Unseen.cs` | Who's too far from the camera, or off the screen, to be worth posing. |
 | `WornLooks` | `WornLooks.cs` | What everybody's drawn with. |
 

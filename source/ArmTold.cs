@@ -444,7 +444,7 @@ internal sealed partial class Arms {
     internal TrunkLean ToldLeanNow(HandSlots set, nint actor, TrunkLean told, bool on, float dt) {
         if(!toldPeople.TryGetValue(actor, out var person)) return default;
         var trunk = person.Trunk;
-        if(trunk.Frame < renderFrame - 2) (trunk.To, trunk.Now, trunk.Share) = (default, default, 1);
+        if(trunk.Frame < renderFrame - 2) trunk.Upright();
         trunk.Frame = renderFrame;
         on &= set[0] is { } l && !l.Releasing && GoesTold(l, actor) || set[1] is { } r && !r.Releasing && GoesTold(r, actor);
         trunk.Go(on ? told : default, false);
