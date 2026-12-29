@@ -501,7 +501,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         puddles = new Puddles(mainConfig, pairs.ByCode, keptFluid, fluidLooks, sweeps.SweptHere);
         plaps = new Plaps(whose, soundPlayer);
         voices = new Voices(whose, voiceTakes, soundPlayer, plaps, faces.Impact, faces.Heard);
-        dpsSounds = new DpsSounds(mainConfig, soundPlayer, new RecordedSounds(), who => shaftOpening!.PenisTipWorld(who, false, out var end, out _) ? end : null);
+        dpsSounds = new DpsSounds(actorSettings, soundPlayer, new RecordedSounds(), who => shaftOpening!.PenisTipWorld(who, false, out var end, out _) ? end : null);
         soundRows = new DpsSoundRows(mainConfig, voiceTakes, soundPlayer);
         overlay = new Overlay(picture, () => GhostPicture.Drawing(mainConfig, picture), () => GhostPicture.Previews(mainConfig), () => perf.Measuring, graphics);
         Ghosts = new GhostPicture(mainConfig, picture, overlay, () => frames!.Lists != null);
