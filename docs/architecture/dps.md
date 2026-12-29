@@ -251,7 +251,7 @@ This group simulates soft-tissue jiggle, whole-body impact recoil, belly swellin
 
 | Class | File | Owns |
 |---|---|---|
-| `Jiggles` | `source/Jiggle.cs`, `source/BellyBone.cs` | Spring-damper jiggle for breasts, butt, thighs, and belly (`nf_bulge_a` via `BellyByBone` or `j_sebo_a` scale), plus thrust impact detection (`Note`). |
+| `Jiggles` | `source/Jiggle.cs`, `source/BellyBone.cs` | Spring-damper jiggle for breasts, butt, thighs, and belly, plus thrust impact detection (`Note`). Depth and fill share the same belly bones. |
 | `Reactions` | `source/React.cs` | Pelvis, spine, neck, and head recoil springs (`ReactImpact`, `ReactOne`) and hung-skeleton carry (`MoveHungSkeletons`). |
 | `Bellies` | `source/BellyFill.cs` | Anal climax fill accumulation, slow drain, easing, and sync (`bf`). |
 | `JiggleSync` | `source/Jiggle.cs`, `source/React.cs` | Combined body-style wire sync (`jg`, `jgd`, `jgs`, `jgr`, `mo`, `ho`, `hg`, `bf`, `tj`). |
@@ -264,7 +264,9 @@ This group simulates soft-tissue jiggle, whole-body impact recoil, belly swellin
 
 **Lifetime.** Constructed in `Plugin.cs`. `Jiggles` keeps per-actor runs briefly after activity stops so springs settle smoothly, and clears thrust trackers when no strokes are active. `GrabTits` stops automatically when Touch consent is revoked, a hand leaves, or a participant passes out.
 
-**Guards and failure modes.** Off-screen or distant actors have pending jiggle shoves cleared so impulses do not pile up and snap when returning to view. `Jiggles.BulgeBoneWorn` verifies during skin load that worn clothes follow `nf_bulge_a` before using it. `MilkKey.ApplyMilkHands` requires `MilkOnFor` on the target and, for remote hands, `remote.Consent.DpsOkNow`.
+**Belly bones.** During skin load, `Jiggles.BulgeBonesWorn` checks the body, waist seam and clothing for each group in order. It prefers `nf_bulge_a` with its clothing copies (10% weight), then the weighted members of `ZoneDef.RueBelly` (`iv_fukubu_phys`, `iv_fukubu_phys_l`, `iv_fukubu_phys_r`, `ya_fukubu_phys`, 5% combined). The Rue touch toggle is independent. `BellyByBone` moves the chosen group in the direction of the hips and scales each bone along its own rest axes. If neither group works, `JiggleBellyOne` scales only `j_sebo_a`.
+
+**Guards and failure modes.** Off-screen or distant actors have pending jiggle shoves cleared so impulses do not pile up and snap when returning to view. `MilkKey.ApplyMilkHands` requires `MilkOnFor` on the target and, for remote hands, `remote.Consent.DpsOkNow`.
 
 **Test suites.** `DpsBend`, `Fluids`, `Skeleton`, `FrameSteps`.
 
