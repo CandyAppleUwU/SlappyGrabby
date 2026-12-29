@@ -16,8 +16,11 @@ internal static class SharpFonts {
     private static IUiBuilder? ui;
     private static ushort[] glyphs = [];
     private static readonly Dictionary<(int Step, bool Icon), (IFontHandle Handle, long Made, long Used)> made = new();
-    // (a size not drawn for a minute: let go, so a session of resizing doesn't pile them up)
+    // (a size not drawn for a minute: let go, so a session of resizing doesn't pile them up; on non-CJK clients a few
+    // recent ones stay so reopening a window or HUD doesn't rebuild the font atlas each time)
     private const long Unused = 60_000;
+    private const int KeepIdle = 12;
+    private static bool cjk;
     // (fonts asked for and not in yet: no more asked for till they are. A new ask throws away a build still going, so a
     // drag asking every few frames would get none till it stopped. One stuck this long doesn't hold the rest up)
     private static bool waiting;
@@ -41,6 +44,7 @@ internal static class SharpFonts {
         var lang = language.ToString();
         var han = language == ClientLanguage.Japanese || lang.StartsWith("Chinese", StringComparison.OrdinalIgnoreCase);
         var hangul = lang.Equals("Korean", StringComparison.OrdinalIgnoreCase);
+        cjk = han || hangul;
         var ranges = new List<ushort> { 0x20, 0x24F, 0x370, 0x4FF, 0x2000, 0x27BF, 0x3000, 0x30FF };
         if(hangul) ranges.AddRange(new ushort[] { 0x1100, 0x11FF, 0x3130, 0x318F, 0xAC00, 0xD7A3 });
         if(han) ranges.AddRange(new ushort[] { 0x3400, 0x4DBF, 0x4E00, 0x9FFF });
@@ -94,9 +98,28 @@ internal static class SharpFonts {
         var resized = size != madeFor;
         madeFor = size;
         waiting = false;
+        var idle = 0;
         foreach(var (key, entry) in made) {
-            if(resized || now - entry.Used > Unused) { entry.Handle.Dispose(); made.Remove(key); unlogged.Remove(entry.Handle); }
-            else if(!entry.Handle.Available && entry.Handle.LoadException == null && now - entry.Made < Patience) waiting = true;
+            if(resized || (cjk && now - entry.Used > Unused)) { entry.Handle.Dispose(); made.Remove(key); unlogged.Remove(entry.Handle); }
+            else {
+                if(now - entry.Used > Unused) idle++;
+                if(!entry.Handle.Available && entry.Handle.LoadException == null && now - entry.Made < Patience) waiting = true;
+            }
+        }
+        // (past the cap: drop the oldest idle one, never one used this frame or still locked)
+        while(idle > KeepIdle) {
+            (int Step, bool Icon) oldest = default;
+            var oldestUsed = long.MaxValue;
+            var found = false;
+            foreach(var (key, entry) in made) {
+                if(now - entry.Used <= Unused || inUse.ContainsKey(entry.Handle) || entry.Used >= oldestUsed) continue;
+                oldest = key;
+                oldestUsed = entry.Used;
+                found = true;
+            }
+            if(!found) break;
+            if(made.Remove(oldest, out var evicted)) { evicted.Handle.Dispose(); unlogged.Remove(evicted.Handle); }
+            idle--;
         }
     }
 
