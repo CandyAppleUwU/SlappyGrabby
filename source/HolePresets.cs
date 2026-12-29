@@ -13,12 +13,43 @@ public sealed class HolePreset {
 
 // Hole presets (Configure Holes, at its top): the three spots saved under a name, loaded again or deleted (asked first).
 // In GPose they load into the actor picked - its spots for GPose only - and can be saved from there too.
-internal sealed class HolePresets(ActorSettings actorSettings, DpsProfiles profiles, Func<nint, string> gposeActorName, Action save) {
+internal sealed class HolePresets(ActorSettings actorSettings, DpsProfiles profiles, Func<nint, string> gposeActorName, Func<nint, string> presetKey, Action save) {
     private Settings config => actorSettings.Yours();
     private string holePresetName = string.Empty;
     private int holePresetPicked = -1;
     private int holePresetDelete = -1;
     private bool holePresetDeleteAsk;
+
+    private static nint SelfAddress() => Client.IsGPosing ? SelfActor()?.Address ?? 0 : Objects.LocalPlayer?.Address ?? 0;
+
+    /// <summary>A stable identity for whoever's holes are being edited now - to remember, and find again, which hole
+    /// preset is theirs.</summary>
+    private string EditingKey() {
+        var editing = actorSettings.EditedActor;
+        return presetKey(editing != 0 && actorSettings.SceneMode ? editing : SelfAddress());
+    }
+
+    private void Remember(string name) {
+        var key = EditingKey();
+        if(key.Length == 0) return;
+        config.HolePresetLastByActor[key] = name;
+    }
+
+    /// <summary>The name of the hole preset last loaded or saved for that one - for the actor table.</summary>
+    internal string? LastName(nint actor) {
+        var key = presetKey(actor != 0 && actorSettings.SceneMode ? actor : SelfAddress());
+        return key.Length > 0 && config.HolePresetLastByActor.TryGetValue(key, out var name) ? name : null;
+    }
+
+    /// <summary>(An actor just started being edited, or yourself for the first time this GPose stretch) its
+    /// remembered hole preset, loaded again.</summary>
+    internal void AutoLoad(nint actor) {
+        config.HolePresets ??= new List<HolePreset>();
+        var key = presetKey(actor != 0 && actorSettings.SceneMode ? actor : SelfAddress());
+        if(key.Length == 0 || !config.HolePresetLastByActor.TryGetValue(key, out var name)) return;
+        var at = config.HolePresets.FindIndex(p => p.Name == name);
+        if(at >= 0) Apply(config.HolePresets, at, actorSettings.Of(actor));
+    }
 
     private void Apply(List<HolePreset> presets, int i, Settings target) {
         holePresetPicked = i;
@@ -35,6 +66,7 @@ internal sealed class HolePresets(ActorSettings actorSettings, DpsProfiles profi
         for(var h = 0; h < 3; h++) preset.Holes[h] = CopyHole(HoleIn(target, h));
         if(existing >= 0) presets[existing] = preset; else presets.Add(preset);
         holePresetPicked = existing >= 0 ? existing : presets.Count - 1;
+        Remember(name);
         save();
         Say($"[Slappy & Grabby] Hole preset \"{name}\" saved.");
     }
@@ -64,6 +96,7 @@ internal sealed class HolePresets(ActorSettings actorSettings, DpsProfiles profi
                 var deleteWidth = ImGui.CalcTextSize("Delete").X + ImGui.GetStyle().FramePadding.X * 2;
                 if(ImGui.Selectable(presets[i].Name, i == holePresetPicked, ImGuiSelectableFlags.None, new Vector2(ImGui.GetContentRegionAvail().X - deleteWidth - ImGui.GetStyle().ItemSpacing.X, 0))) {
                     Apply(presets, i, target);
+                    Remember(presets[i].Name);
                     changed = true;
                 }
                 ImGui.SameLine();

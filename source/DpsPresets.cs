@@ -143,6 +143,37 @@ internal sealed class DpsPresets(ActorSettings actorSettings, DpsProfiles profil
         dpsPresetName = preset.Name;
     }
 
+    private static nint SelfAddress() => Client.IsGPosing ? SelfActor()?.Address ?? 0 : Objects.LocalPlayer?.Address ?? 0;
+
+    /// <summary>A stable identity for whoever the DPS window is editing now (an actor, or yourself in and out of GPose
+    /// alike) - to remember, and find again, which DPS preset is theirs.</summary>
+    private string EditingKey() {
+        var editing = actorSettings.EditedActor;
+        return dpsActors.PresetKey(editing != 0 && actorSettings.SceneMode ? editing : SelfAddress());
+    }
+
+    private void Remember(string name) {
+        var key = EditingKey();
+        if(key.Length == 0) return;
+        config.DpsPresetLastByActor[key] = name;
+    }
+
+    /// <summary>The name of the DPS preset last loaded or saved for whoever's being edited now - for the actor table.</summary>
+    internal string? LastName(nint actor) {
+        var key = dpsActors.PresetKey(actor != 0 && actorSettings.SceneMode ? actor : SelfAddress());
+        return key.Length > 0 && config.DpsPresetLastByActor.TryGetValue(key, out var name) ? name : null;
+    }
+
+    /// <summary>(An actor just started being edited, or yourself for the first time this GPose stretch) its remembered
+    /// DPS preset, loaded again - the same preset identity in and out of GPose for yourself.</summary>
+    internal void AutoLoad(nint actor) {
+        config.DpsPresets ??= new List<DpsPreset>();
+        var key = dpsActors.PresetKey(actor != 0 && actorSettings.SceneMode ? actor : SelfAddress());
+        if(key.Length == 0 || !config.DpsPresetLastByActor.TryGetValue(key, out var name) || Find(name) is not (var at and >= 0) || config.DpsPresets[at] is not { } preset) return;
+        DpsPresetLoad(preset, actorSettings.Of(actor));
+        Pick(at, preset);
+    }
+
     // (IPC: into yours - not whoever's settings the window happens to show)
     internal bool Apply(string? name) {
         if(Find(name) is not (var at and >= 0) || config.DpsPresets?[at] is not { } preset) return false;
@@ -164,6 +195,7 @@ internal sealed class DpsPresets(ActorSettings actorSettings, DpsProfiles profil
         }
         if(existing >= 0) presets[existing] = preset; else presets.Add(preset);
         dpsPresetPicked = existing >= 0 ? existing : presets.Count - 1;
+        Remember(name);
         save();
         Say($"[Slappy & Grabby] DPS preset \"{name}\" saved.");
     }
@@ -201,6 +233,7 @@ internal sealed class DpsPresets(ActorSettings actorSettings, DpsProfiles profil
                 if(ImGui.Selectable(presets[i].Name, i == dpsPresetPicked, ImGuiSelectableFlags.None, new Vector2(ImGui.GetContentRegionAvail().X - deleteWidth - ImGui.GetStyle().ItemSpacing.X, 0))) {
                     Pick(i, presets[i]);
                     DpsPresetLoad(presets[i], actorSettings.Editing);
+                    Remember(presets[i].Name);
                     changed = true;
                 }
                 ImGui.SameLine();

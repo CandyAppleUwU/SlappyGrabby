@@ -10,11 +10,14 @@ namespace GrabbySlappy;
 // each starting as a copy of yours. Shown on that actor as a pair's are: their settings put in the same form a pair's
 // plugin sends (StyleOf) - so everything that goes by a pair's settings goes by these. Forgotten when GPose ends; the
 // preset bar saves and loads them like your own (while that actor's picked).
-internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pairs, Func<nint, bool, bool> rebuildStyle) {
+internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pairs, Func<nint, bool, bool> rebuildStyle, Action<nint> autoLoadPresets) {
     private readonly System.Collections.Concurrent.ConcurrentDictionary<nint, Settings> gposeSettings = ByAddress.Shared<Settings>();     // (each actor's own - edited in the window)
     private readonly System.Collections.Concurrent.ConcurrentDictionary<nint, RemotePlayer> gposeStyles = ByAddress.Shared<RemotePlayer>();   // (...the same, as a pair's would come)
     private nint gposeEditing;                                             // (the actor whose settings the window shows - 0: yours)
     private bool gposeProfilesWas;
+    // (yourself: the same preset identity in and out of GPose - synced once, not on every pick, so it doesn't clobber
+    // changes you haven't saved as a preset)
+    private bool selfPresetSynced;
     private string? gposeMineBefore;   // (your DPS settings as they were going into GPose - back to them coming out)
     // (what's GPose's only: the DPS window's settings - a preset's - and the climax UI's, the tip's)
     private static readonly string[] GposeOnlyFields = DpsPreset.DpsPresetFields.Concat(new[] {
@@ -117,9 +120,14 @@ internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pair
     /// <summary>(The GPose window) whose DPS settings it shows: the actor picked there, or 0 for yours.</summary>
     internal void Edit(nint actor) {
         gposeEditing = actor;
-        if(actor == 0 || gposeSettings.ContainsKey(actor)) return;
+        if(actor == 0) {
+            if(!selfPresetSynced) { selfPresetSynced = true; autoLoadPresets(0); }
+            return;
+        }
+        if(gposeSettings.ContainsKey(actor)) return;
         StartProfile(actor);
         rebuildStyle(actor, false);
+        autoLoadPresets(actor);
     }
 
     internal Settings StartProfile(nint actor) {
@@ -147,6 +155,7 @@ internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pair
         // (out of GPose: yours as they were before it)
         if(gposeMineBefore != null) { GposeMineRestore(mainConfig); gposeMineBefore = null; save(); }
         gposeProfilesWas = false;
+        selfPresetSynced = false;
     }
 
     internal void Update(bool posing) {
@@ -159,6 +168,8 @@ internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pair
                 foreach(var gone in gposeStyles.Keys.Where(a => !gposeSettings.ContainsKey(a)).ToList()) gposeStyles.TryRemove(gone, out _);
             if(gposeEditing != 0 && !scene.IsActor(gposeEditing)) gposeEditing = 0;
             if(!gposePairs.IsEmpty) gposePairs.Clear();
+            // (never been in GPose this session, or just left it: yourself gets its preset identity synced once)
+            if(!selfPresetSynced && gposeEditing == 0) Edit(0);
             return;
         }
         gposeProfilesWas = true;
