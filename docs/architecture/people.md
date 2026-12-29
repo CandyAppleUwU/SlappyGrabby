@@ -261,7 +261,7 @@ The face pipeline drives reactive DPS expressions, idle expressions (including c
 
 1. `Read` reads `pose->ModelPose`, undoing our prior write unless the game re-posed the bone and keeping Customize+ scales.
 2. `GameFace` measures brow/cheek/lip deviation from rest so yielding idle faces fade under game emotes.
-3. `TakeOff` strips the game expression toward rest while preserving gaze and `FaceKept` bones.
+3. `TakeOff` blends the game expression toward rest. `FaceBones.KeepFaceBone` preserves gaze, the face roots and the physics rotations of every `j_ex_earring_` link on the face skeleton.
 4. `Style` or `Steady` applies the `ExprStyle` (or combined upper + mouth idle styles) or arousal-blended steady face, followed by `Chew` for `Chew`/`Talk` looks.
 5. `Reactions`, `Sign`, and `Response` layer impact/climax flashes, sign/prop/tipsiness overlays, and audio-driven jaw/brow/lid responses (`FaceMotion.VoiceLevel`).
 6. `Glance`, `Tongue` (retargeting, tip lift/side turn, female Au Ra `AuRaMouthWiden`), `Blink`, and `Write` (including `DoubleTake` eye pop and selfie gaze lock) write `ModelPose`.
