@@ -1414,15 +1414,16 @@ internal sealed class DpsPosePage(Settings mainConfig, DpsActors dpsActors, Pose
     }
 
     private void DpsPoseBody(List<(nint Address, string Name)> actors) {
-        // (the room to the right of the rows: Stop all, then the climax heart, brought up and put away)
+        // (a row of its own, above the actors - not floated over them: Stop all, then the climax heart, brought up and put away)
         {
-            var back = ImGui.GetCursorPos();
+            var rowAt = ImGui.GetCursorPos();
             var stopSize = new Vector2(ImGui.CalcTextSize("Stop all").X + 20 * Scale, ImGui.GetFrameHeight());
             var heartSide = ImGui.GetFrameHeight() * 2 + ImGui.GetStyle().ItemSpacing.Y;
             var side = stopSize.X + ImGui.GetStyle().ItemSpacing.X + heartSide;
             var rightEdge = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
-            if(rightEdge - side > back.X + 220 * Scale) {
-                ImGui.SetCursorPos(new Vector2(rightEdge - side, back.Y));
+            var rowHeight = MathF.Max(stopSize.Y, heartSide);
+            if(rightEdge - side > rowAt.X + 220 * Scale) {
+                ImGui.SetCursorPos(new Vector2(rightEdge - side, rowAt.Y));
                 // (what's posed here - not what you have going with a pair out of GPose: that's kept, and goes on after)
                 if(Look.DpsPill("dpsposestop", "Stop all", stopSize, Look.Stop)) { posedDps.Clear(); testToy.Drop(); }
                 if(ImGui.IsItemHovered()) PluginTip.Text("Stop all posed interactions in GPose.");
@@ -1432,8 +1433,9 @@ internal sealed class DpsPosePage(Settings mainConfig, DpsActors dpsActors, Pose
                     null, new Vector2(heartSide), up, Look.Coral, PanelSelection);
                 if(pressed) hearts.HeartToggle();
                 if(ImGui.IsItemHovered()) PluginTip.Text(up ? "Hide climax heart" : "Show climax heart");
-                ImGui.SetCursorPos(back);
             }
+            // (the table that follows starts under this row, whether or not there was room for it)
+            ImGui.SetCursorPos(new Vector2(rowAt.X, rowAt.Y + rowHeight + ImGui.GetStyle().ItemSpacing.Y));
         }
         // (every actor here: its role picked from the row, not two separate dropdowns to search through)
         var roleWidth = 110 * Scale;
