@@ -954,7 +954,8 @@ public sealed partial class Plugin : IDalamudPlugin {
         windows.AddWindow(gposeWindow);
         holdHandsWindow = new HoldHandsWindow(holds, handInHand, holdPoses, leading, pairs, Save);
         windows.AddWindow(holdHandsWindow);
-        actorsPanel = new ActorsPanel(ownActors, crouching, dpsActors, posedDps, dpsActors.GposeActorName, handModes, new ActorPresetsWindow(actorPresets, ownActors));
+        var spawnMenu = new ActorSpawnMenu(ownActors, new ActorPresetsWindow(actorPresets, ownActors));
+        actorsPanel = new ActorsPanel(ownActors, crouching, dpsActors, posedDps, dpsActors.GposeActorName, handModes, spawnMenu);
         // (the commands need the window, the panel first needs them when drawn)
         var panel = new Lazy<DpsPanel>(() => new(mainConfig,
             new(mainConfig, scene, dps, pairs, dpsActors, posedDps, dpsCommands!, dpsRates, climaxes,

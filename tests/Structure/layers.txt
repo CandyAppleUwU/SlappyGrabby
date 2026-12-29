@@ -856,6 +856,7 @@
 4 Features, not yet:
 5 Edges:
   ActorPresetsWindow
+  ActorSpawnMenu
   ActorsPanel
   ArmSync
   BodyCommands

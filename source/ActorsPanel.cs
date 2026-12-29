@@ -3,14 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.ImGuiFileDialog;
 
 namespace GrabbySlappy;
 
 /// <summary>Slide-out drawer on the DPS window for spawning, targeting, offsetting, and posing local actors.</summary>
 internal sealed class ActorsPanel(Actors ownActors, Crouching crouching, DpsActors dpsActors, PosedDps posedDps,
-    Func<nint, string> gposeActorName, HandModes handModes, ActorPresetsWindow presetsWindow) {
-    private readonly FileDialogManager actorFiles = new();
+    Func<nint, string> gposeActorName, HandModes handModes, ActorSpawnMenu spawnMenu) {
     private bool actorDrawerOpen;
     private float actorDrawerShown;
     internal float Bottom { get; private set; }   // (the screen's Y its panel ends at - 0: put away; the GPose settings' panel goes under it)
@@ -25,8 +23,7 @@ internal sealed class ActorsPanel(Actors ownActors, Crouching crouching, DpsActo
 
     /// <summary>(The DPS window) a second tab under the align nudge's - pink, a white person: the actors' drawer.</summary>
     internal void Draw(Vector2 windowAt, Vector2 windowSize, bool alignShowing) {
-        actorFiles.Draw();
-        presetsWindow.Draw();
+        spawnMenu.DrawDialogs();
         var posing = Client.IsGPosing;
         var scale = Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
         var style = ImGui.GetStyle();
@@ -115,13 +112,10 @@ internal sealed class ActorsPanel(Actors ownActors, Crouching crouching, DpsActo
         // (Spawn actor: not made yet - what it's to be picked first)
         ImGui.SetCursorPosX(x);
         ImGui.BeginDisabled(ownActors.Full);
-        if(ImGui.Button("Spawn actor##actor", new Vector2(inner, 0))) { presetsWindow.ReadOfOthers(); ImGui.OpenPopup("##actorpick"); }
+        if(ImGui.Button("Spawn actor##actor", new Vector2(inner, 0))) { spawnMenu.Opening(); ImGui.OpenPopup("##actorpick"); }
         ImGui.EndDisabled();
         if(PluginTip.BeginPopup("##actorpick")) {
-            if(ImGui.Selectable("Clone of you")) ownActors.SpawnActorClone();
-            if(ImGui.Selectable("From MCDF file..."))
-                actorFiles.OpenFileDialog("Pick an MCDF file", "MCDF{.mcdf}", (ok, path) => { if(ok && !string.IsNullOrEmpty(path)) ownActors.SpawnActorFromFile(path); });
-            presetsWindow.DrawMenu();
+            spawnMenu.Draw();
             PluginTip.EndPopup();
         }
     }
