@@ -100,7 +100,7 @@ This group measures penis chains, simulates softness and ball physics, bends liv
 | `PenisModes` | `source/PenisMode.cs` | Erect, flaccid, or absent shaft detection and mode sync (`pm`). |
 | `PenisMeasure` | `source/PenisMeasure.cs` | Background model reading of shaft radius and visibility (`PenisShown`) via `Background`. |
 | `ShaftBones` | `source/ShaftBones.cs` | Erect/flaccid bone lists and per-skeleton chain lookup (`DpsChain`) cached on `Rig`. |
-| `Shafts` | `source/PenisSoft.cs`, `source/PenisSoftEve.cs`, `source/SoftLog.cs` | Arousal, softness/firming state, ball swing/droop, Eve-body shaft fitting, sync (`pb`, `pp`, `ps`, `pd`, `pst`), and `/slappy soft log`. |
+| `Shafts` | `source/PenisSoft.cs`, `source/PenisSoftEve.cs`, `source/SoftLog.cs` | Arousal, softness/firming state, ball swing/droop, Eve-body shaft fitting, sync (`pb`, `pp`, `ps`, `pd`, `pst`, `psb`), and `/slappy soft log`. |
 | `ShaftWear` | `source/PenisSoftEve.cs` | Cached per-actor flags for worn Eve shafts and belly bulge bones from `SkinCloud`. |
 | `SoftProfile`, `SoftSpacing` | `source/SoftSpacing.cs` | Customize+ shaft bone spacing readout and pre/post-draw offset transfer. |
 | `ShaftTips` | `source/TipSync.cs` | Per-shaft tip offsets (`tp`) and Customize+ tip-delta correction. |
@@ -118,6 +118,10 @@ This group measures penis chains, simulates softness and ball physics, bends liv
 | `HoleFits` | `source/HoleFit.cs` | Skin-based fit factors for hole opening. |
 
 **Data flow.** During `Bones`, `Shafts.ApplyPenisSoft` updates arousal from `Holds`, `Scene.Dps`, `Scene.Strokes`, and buzzing toys, then poses soft chains and balls. Next, `DpsBender.Apply` builds a `ShaftRoute` through `HoleSpots.World`, compresses segments past the interior stop, writes the shaft bones, and reports depth and thrust to `ShaftNotes`. `TestToy.Apply` runs the same bend on stand-in slot `2`. Later in `Bones`, `OpenHoles` scales hole bones, `Shafts.ShaftsLeft` records scales as left, and `Shafts.SoftSpacingTakeOff` removes spacing edits as the final `Bones` step. After the game draws, `Drawn` runs `SoftSpacingAsDrawn`, `RecordShaftsDrawn`, and `ShaftsAsDrawn` to capture Customize+ changes for the next frame.
+
+**Resting bend** appears under **Keep Customize+ spacing (experimental)** in the player's soft penis settings. At 0% (the default), the whole spacing adjustment runs before swing and leg clearance. At 100%, it runs afterwards, keeping the root offset in place and turning each shortened segment with its parent. Intermediate values split the adjustment between those steps. The later part can clip because clearance has already run. Only the share actually applied is cancelled before drawing.
+
+`PenisSoftBend` stays out of DPS presets. The sender includes a nonzero percentage (`psb`) only when spacing (`pst`) is active. The viewer measures the offsets locally. See [pair compatibility](pairs.md#other-versions).
 
 **Lifetime.** Constructed in `Plugin.cs`. `Shafts` keeps the local player's `SoftState` across zone changes while clearing other actors' states on territory change. `PenisMeasure` reads outfit models in the background and publishes finished measurements during `UiFirst` (`tidy skins`).
 
@@ -323,7 +327,7 @@ All eight frame step lists (`Tick`, `Bones`, `Drawn`, `UiFirst`, `UiTurnOff`, `U
 |---|---|---|---|
 | `dph`, `dps2`, `dp`, `dpm`, `dpa`, `dpn`, `dpk`, `dpw`, `dpt` | `DpsSync` | `source/DpsSync.cs` | Hole spots, start nudges, active links, anal flags, denials, accepts, waits, and occupied notices. |
 | `dsp`, `dsq`, `rk`, `rw` | `DpsSpeeds`, `DpsRates` | `source/DpsSpeed.cs`, `source/DpsRates.cs` | Shared group animation speed, speed requests, and hand/oral stroke rates. |
-| `pm`, `pb`, `pp`, `ps`, `pd`, `pst`, `tp`, `kn` | `PenisModes`, `Shafts`, `ShaftTips`, `Knots` | `source/PenisMode.cs`, `source/PenisSoft.cs`, `source/TipSync.cs`, `source/Knot.cs` | Penis mode, ball/penis physics, softness state and transfer, tip offsets, and knot parameters. |
+| `pm`, `pb`, `pp`, `ps`, `pd`, `pst`, `psb`, `tp`, `kn` | `PenisModes`, `Shafts`, `ShaftTips`, `Knots` | `source/PenisMode.cs`, `source/PenisSoft.cs`, `source/TipSync.cs`, `source/Knot.cs` | Penis mode, ball/penis physics, softness, spacing and resting bend, tip offsets, and knot parameters. |
 | `jg`, `jgd`, `jgs`, `jgr`, `mo`, `ho`, `hg`, `bf`, `tj` | `JiggleSync`, `Bellies` | `source/Jiggle.cs`, `source/React.cs`, `source/BellyFill.cs` | Jiggle strengths/styles, belly depth/fill, body recoil, mouth/oral/BJ audio, hole open/gape, and titjob tuning. |
 | `mn`, `pl` | `Voices`, `Plaps` | `source/Voices.cs`, `source/Plaps.cs` | Moan voice bank/volume/rate and plap sound family/boost/echo. |
 | `cx`, `cl`, `cla`, `cgr` (`cg`), `ssq`, `rc`, `cc` | `Climaxes`, `ClimaxHearts` | `source/Climax.cs`, `source/ReceiverClimax.cs`, `source/SoloClimax.cs`, `source/ClimaxHeart.cs` | Heart press, climax start/inside, aimed cum, group shots, solo sequence, receiver climax, and clean-up counter. |

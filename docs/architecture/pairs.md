@@ -125,6 +125,8 @@ Pairs rarely update on the same day, so every state must be readable by older pl
 
 Where a setting of a pair's isn't sent, `ActorSettings.SentNone` says so. The feature is then off for them. **Never put your own setting on them instead.**
 
+For example, [resting bend](dps.md) adds an optional percentage (`psb`) alongside the existing Customize+ spacing flag (`pst`). A viewer that only knows `pst` still applies the usual spacing. A newer viewer uses 0% when `psb` is missing or invalid, including after a shortened message. Turning spacing off or disconnecting clears the pair's previous percentage.
+
 The suite Contracts holds all this. `Wire.cs` runs one thing at a time and compares each state byte by byte with references made from builds of earlier versions, in `tests/Contracts/reference`. It also reads those builds' states and compares what is made of them. A wanted difference is a line with its reason in `differences.txt`. `Writers.cs` checks that every writer is heard in some case, that no word is written twice, and that every word has been decided on for `StateTrim`. `Arrive.cs` checks that refusals get through when there is too much to say. **Never write a reference from today's build**: it would then agree with whatever the build does.
 
 ## Consent
