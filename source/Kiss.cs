@@ -540,7 +540,7 @@ internal sealed class KissControls(Settings config, Keys keys, Scene scene, Hold
 
 // The kisses on screen, including the ones still easing out.
 internal sealed class Kissing(Settings config, Scene scene, Holds holds, Crouching crouching, Leaning leaning, Stances stances,
-    SkinNow skinNow, KissBones bones, Pairs pairs, StatCounts statCounts) {
+    SkinNow skinNow, KissBones bones, Pairs pairs, StatCounts statCounts, Func<nint, bool> animationHeld) {
     internal const float ShownWithin = 16f;   // (others' kisses: shown this far from the camera, m)
 
     // (the kisses' sounds: which lot - picked in the little window that's up while kissing's on; 0: none)
@@ -583,7 +583,7 @@ internal sealed class Kissing(Settings config, Scene scene, Holds holds, Crouchi
             // heard: once, as the lips come off (a kiss that landed)
             kissSound.TryGetValue(who, out var heard);
             if(kissSeen.Contains(who)) {
-                if(LoggingOn && !to.Told && to.Vertex == KissLipsVertex && kissWeight[who] >= 1f && KissLog(who, to.Target))
+                if(LoggingOn && !to.Told && to.Vertex == KissLipsVertex && spot != null && kissWeight[who] >= 1f && KissLog(who, to.Target))
                     kissLast[who] = to with { Told = true };
                 var held = clock.Elapsed.TotalSeconds;
                 if(spot != null && !heard.On && kissWeight[who] >= 0.9f) {
@@ -627,6 +627,13 @@ internal sealed class Kissing(Settings config, Scene scene, Holds holds, Crouchi
             // mouth to mouth: met most of the way over at theirs - they lean in the rest; each faces the other, both
             // heads tipped the same way round (their own right), so the noses pass
             if(!leaning.Mouth(kisser, out var mine) || !leaning.Mouth(target, out var theirs)) return null;
+            // Plappy already places both bodies and turns the faces. Close just the remaining gap, half each.
+            if(animationHeld(kisser) && animationHeld(target)) {
+                var kiss = new Lean((mine + theirs) * .5f, Vector3.Zero, w, tilt, NeckOnly: true);
+                if(!leaning.To(kisser, kiss)) return null;
+                leaning.To(target, kiss);
+                return kiss.At;
+            }
             var apart = mine - theirs;
             if(apart.LengthSquared() < 1e-8f || !float.IsFinite(apart.X)) return null;
             var tipped = new Vector2(12f, 0f);
@@ -802,14 +809,15 @@ internal sealed class Kissing(Settings config, Scene scene, Holds holds, Crouchi
 
     // (once both have leant as far as they go, even if they couldn't reach. The height may be worked out several times in one kiss.)
     private bool KissLog(nint kisser, nint target) {
-        if(!kissShares.TryGetValue(kisser, out var meeting) || meeting.Frame != renderFrame || meeting.Target != target) return false;
+        // A kiss over a paired animation has no standing meeting to report.
         if(!leaning.Mouth(kisser, out var mine) || !leaning.Mouth(target, out var theirs)) return false;
         OurText From(nint who) => new(bones.LipsClicked(who) != Vector3.Zero ? "clicked" : MeasuredAsk(who, false)?.Mouth != null ? "measured" :
             leaning.LipsNow(who) != null ? "lip bones" : "last or estimated");
         var gap = Vector3.Distance(mine, theirs) * 1000f;
-        var found = meeting.Found;
-        if(meeting.Ok) Log.Trace("kiss", $"lips shared ({From(kisser)}, {From(target)}), {gap:0.0} mm apart: met {found.Share:0.0} across at {found.Height:0.00}; slope {found.Slope * 180f / MathF.PI:0}; tiptoes {found.Rising}; legs {meeting.Legs}, {meeting.TheirLegs}");
-        else Log.Trace("kiss", $"lips not shared ({From(kisser)}, {From(target)}), {gap:0.0} mm apart");
+        if(kissShares.TryGetValue(kisser, out var meeting) && meeting.Frame == renderFrame && meeting.Target == target && meeting.Ok) {
+            var found = meeting.Found;
+            Log.Trace("kiss", $"lips shared ({From(kisser)}, {From(target)}), {gap:0.0} mm apart: met {found.Share:0.0} across at {found.Height:0.00}; slope {found.Slope * 180f / MathF.PI:0}; tiptoes {found.Rising}; legs {meeting.Legs}, {meeting.TheirLegs}");
+        } else Log.Trace("kiss", $"lips not shared ({From(kisser)}, {From(target)}), {gap:0.0} mm apart");
         return true;
     }
 }

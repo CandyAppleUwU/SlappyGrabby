@@ -295,6 +295,8 @@ Where two hands, a kiss and a stance want different things, each of them states 
 
 `Kissing` finds the two who kiss (`Lips`, `KissMeeting`). `Leaning` brings one mouth to a spot: it reads where the lips are, asks `KissLegs` for the legs when a lean is not enough, and bends the back with APE's members. `KissFrame.Apply` runs the whole step: kisses, a mouth's own DPS, crouch, legs, phones and the hands after the kiss.
 
+When `AnimationSync.AnimHeld` covers both actors, the animation already places them. `Kissing` skips the standing height search and asks each mouth to close half the remaining gap. `Lean.NeckOnly` leaves the legs and spine alone, including after a manual head tilt. APE's `BodyReach.Nod` turns the neck and head together for the remaining forward reach. The animation supplies the facing, so the kiss stays continuous as the lips cross. A gap beyond neck and head reach can remain.
+
 `Body.MouthTaken` says how much a lean has the mouth and the head this frame. A climax gives way by that much.
 
 A spot too far from the mouth, when the legs do not help, is not leant to at all: `Leaning.To` answers false.

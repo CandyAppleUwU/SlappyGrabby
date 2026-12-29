@@ -25,9 +25,10 @@ namespace GrabbySlappy;
 /// <param name="Fresh">...and it's eased in again from nothing: its reach for her eased in again from none.</param>
 /// <param name="Shared">The stance chosen together with the other mouth's.</param>
 /// <param name="Blend">How far the shared kiss has eased in, including when a later try succeeds.</param>
+/// <param name="NeckOnly">Only the neck and head may move when a paired animation places the bodies.</param>
 internal readonly record struct Lean(Vector3 At, Vector3 Facing, float W, Vector2 Tilt = default, float Amount = 1, bool Legs = false, bool Tiptoe = false,
     bool Lick = false, Vector3? LegsAt = null, bool Paced = false, Vector3 Stroke = default, Vector3 Nod = default, float Sway = 0, bool Fresh = false,
-    ReachState Shared = default, float Blend = 0f);
+    ReachState Shared = default, float Blend = 0f, bool NeckOnly = false);
 
 // Bringing a mouth to a spot: where somebody's lips are, and the back, the neck and the head bent till they're where they're wanted - a kiss, a
 // mouth's own DPS, two at a pair emote. The legs, where a lean isn't enough, are KissLegs.cs's.
@@ -209,7 +210,7 @@ internal sealed unsafe class Leaning(Crouching crouching, Scene scene, Leaning.P
         var lips = LipsOf(actor, pose, head, restHead, unit);
 
         // (what the game had - for whatever's been posed already this frame: before that)
-        var askLegs = (legs || crouching.Level(actor) > 0.001f) && !people.Carried(actor);
+        var askLegs = !lean.NeckOnly && (legs || crouching.Level(actor) > 0.001f) && !people.Carried(actor);
         before.Clear();
         for(var i = 0; i < count; i++) {
             var bone = BoneAt(pose, i, hkaPose.PropagateOrNot.DontPropagate);
@@ -267,7 +268,7 @@ internal sealed unsafe class Leaning(Crouching crouching, Scene scene, Leaning.P
             if(squat) hipsToGo *= lean.Blend;
         }
         // (what their hands hold: the back goes some of the way to it before the lips, which come last - they're the ones that must be there)
-        if(hasHead) {
+        if(hasHead && !lean.NeckOnly) {
             limbs.Bow(actor, body, pose, headWas, touched);
             Quaternion leftBowed = default, rightBowed = default;
             if(hasLeft) Read(pose, armLeft, out _, out leftBowed);
@@ -301,9 +302,16 @@ internal sealed unsafe class Leaning(Crouching crouching, Scene scene, Leaning.P
             Span<BackJoint> joints = stackalloc BackJoint[ApeReach.BackMoves];
             for(var j = 0; j < joints.Length; j++) joints[j] = new((j == 0 ? firstMost : KissMost[j]) * Degree * bend, Extra: AfterTurn * Degree * bend);
             joints[^1] = joints[^1] with { Extra = HeadRound * Degree };
+            if(lean.NeckOnly) {
+                joints[..3].Clear();   // no spine movement, even after a tilt
+                joints[^2] = joints[^2] with { Extra = 0 };   // save the last bit of reach for both joints together
+            }
             Bend(body, pose, unit, new(ReachPoint.HeadPoint, goal, lipsOff, -facing) {
                 Weight = Math.Clamp(w, 0f, 1f), Tilt = new Vector3(lean.Tilt.X * .35f, lean.Tilt.Y, lean.Tilt.X) * (w * Degree), Meet = lean.Blend, Bow = 0f
             }, joints);
+            // With the back fixed, turning the joints one at a time leaves the lips short along the face's forward axis.
+            if(lean.NeckOnly && Read(pose, head, out _, out var turn) && KissMouth(pose, head, restHead, lips, out var at, out _))
+                Nod(body, pose, unit, turn * Quaternion.Inverse(restHead), at, Vector3.Lerp(from, goal, w), AfterTurn * Degree * bend);
         }
         leanPhase.Dispose();
         leanPhase = time("lean: 4 rock, arms");
@@ -380,8 +388,13 @@ internal sealed unsafe class Leaning(Crouching crouching, Scene scene, Leaning.P
         // the lick: the neck and the head pitched about the head's own left-right, together - the lips slid up her or down by the nod and
         // nowhere else, as near as two turns get. The back holds as rocked under it
         if(nod == Vector3.Zero || !Read(pose, head, out _, out var headTurn) || !KissMouth(pose, head, restHead, lips, out var start, out _)) return;
-        now = StanceReach.Read(body, pose, ref model);
-        var axis = Vector3.Transform(Vector3.UnitX, headTurn * Quaternion.Inverse(restHead));
-        now.Put(moves[..ApeReach.Nod(now.Frame(MotionTransform.Identity, unit), start, start + nod * w, axis, KissLickNodMost * Degree, moves)], touched);
+        Nod(body, pose, unit, headTurn * Quaternion.Inverse(restHead), start, start + nod * w, KissLickNodMost * Degree);
+    }
+
+    private void Nod(Body body, hkaPose* pose, float unit, Quaternion facing, Vector3 from, Vector3 to, float most) {
+        var now = StanceReach.Read(body, pose, ref model);
+        Span<ReachMove> moves = stackalloc ReachMove[2];
+        var axis = Vector3.Transform(Vector3.UnitX, facing);
+        now.Put(moves[..ApeReach.Nod(now.Frame(MotionTransform.Identity, unit), from, to, axis, most, moves)], touched);
     }
 }
