@@ -735,7 +735,8 @@ public sealed partial class Plugin : IDalamudPlugin {
         handleGhost = new HandleGhost(config, mouseOwner, handleScreen, Ghosts, overlay, picture);
         drinkColour = new DrinkColour(props, () => clock.Elapsed.TotalSeconds, propModels.ModelOf, () => propPack.Folder);
         dpsActors = new DpsActors(ownActors.All, ownActors.Guests, standIns, ownActors.LabelOf, pairs);
-        dpsProfiles = new DpsProfiles(actorSettings, dpsActors, pairs, actor => actorStyles.RebuildStyle(actorSettings, actor));
+        dpsProfiles = new DpsProfiles(actorSettings, dpsActors, actor => actorStyles.RebuildStyle(actorSettings, actor),
+            actor => dpsPresets!.LastName(actor), actor => holePresets!.LastName(actor));
         dpsPresets = new DpsPresets(actorSettings, dpsProfiles, dpsActors, posedDps, pairs, Save);
         holePresets = new HolePresets(actorSettings, dpsProfiles, dpsActors.GposeActorName, dpsActors.PresetKey, Save);
         holeSeeThrough = new HoleSeeThrough(actorSettings);
