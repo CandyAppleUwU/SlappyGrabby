@@ -311,8 +311,10 @@ public sealed class Settings : IPluginConfiguration {
     public int CageSquirtStyle;                 // ...as a stream (0) or a splash (1)
     public List<HolePreset>? HolePresets = new();   // hole presets: the three spots by name (HolePresets.cs)
     public List<DpsPreset>? DpsPresets = new();   // DPS presets, by name (DpsPresets.cs)   // a hand DPS (HandDps.cs): each hand's own strokes - left, right
-    public Dictionary<string, string> DpsPresetLastByActor = new();   // a stable actor identity (DpsActors.PresetKey) - the DPS preset last loaded or saved for it
-    public Dictionary<string, string> HolePresetLastByActor = new();   // ...the hole preset last loaded or saved for it
+    public Dictionary<string, string> DpsPresetLastByActor = new();   // who someone is (PresetKeys.cs) - the DPS preset last loaded or saved for them
+    public Dictionary<string, string> HolePresetLastByActor = new();   // ...the hole preset last loaded or saved for them
+    public string DpsPresetLast = string.Empty;     // ...and yours, while there's no telling who you are
+    public string HolePresetLast = string.Empty;
     public bool AutoAlign = true;              // Give / Receive: lined up first (SimpleHeels) and the animations started over together - off: neither
     public bool FacesOn = true;                 // reactive faces in a DPS (Faces.cs)...
     public float FaceStrength = 1f;             // ...this strong (0 to 1.5)

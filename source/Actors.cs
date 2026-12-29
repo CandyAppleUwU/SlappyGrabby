@@ -164,6 +164,11 @@ internal sealed class Actors(List<ActorOne> actorList, Settings config, Scene sc
         }
         actorClicked = who;
         actorSettings.Edit(who);   // (...and the DPS settings its own)
+        Target(who);
+    }
+
+    /// <summary>(Out of GPose) made your target.</summary>
+    internal void Target(nint who) {
         try { foreach(var obj in Objects) if(obj.Address == who) { Targets.Target = obj; break; } } catch(Exception) { }
         // (not taken that way: put there as it is)
         try { ActorTargetStraight(who); } catch(Exception) { }
@@ -178,6 +183,12 @@ internal sealed class Actors(List<ActorOne> actorList, Settings config, Scene sc
         }
         try { foreach(var obj in Objects) if(obj.Address == who) { Targets.GPoseTarget = obj; break; } } catch(Exception) { }
         actorClicked = who;
+    }
+
+    /// <summary>(The actors' table) picked, its DPS settings shown - your target stays as it is. 0: yourself.</summary>
+    internal void Select(nint who) {
+        actorClicked = who;
+        actorSettings.Edit(who);
     }
 
     /// <summary>An actor made your target where the usual way didn't take it.</summary>
@@ -280,15 +291,18 @@ internal sealed class Actors(List<ActorOne> actorList, Settings config, Scene sc
         actors.Add(actor);
         ActorsChanged();
         actorSaid = string.Empty;
-        // (settings of its own from the start - a copy of yours: its sounds, its shaft, all of it go by them at once - and
-        // the DPS settings turned to it: what's changed there now is this actor's)
-        actorSettings.Edit(actor.Address);
-        actorClicked = actor.Address;
-        // (GPose: freshly spawned, so there's nothing yet to lose by making it the camera target - a setting, not forced)
-        if(Client.IsGPosing && config.AutoTargetNewActors)
-            try { foreach(var obj in Objects) if(obj.Address == actor.Address) { Targets.GPoseTarget = obj; break; } } catch(Exception) { }
         Log.Event("actor", $"made: slot {own.Index}, object {copy->ObjectIndex}, kind {copy->ObjectKind}/{copy->SubKind}, targetable 0x{(byte)copy->TargetableStatus:X2}, {(ownLook ? $"its own (\"{actor.Name}\")" : "a clone of you")}");
         return actor;
+    }
+
+    // (once it has its look: who it is - and so which presets are its - is known only then)
+    private void SelectSpawned(nint address) {
+        // (settings of its own from the start - a copy of yours: its sounds, its shaft, all of it go by them at once - and
+        // the DPS settings turned to it: what's changed there now is this actor's)
+        Select(address);
+        if(!Client.IsGPosing || !config.AutoTargetNewActors) return;
+        try { foreach(var obj in Objects) if(obj.Address == address) { Targets.GPoseTarget = obj; break; } }
+        catch(Exception ex) { Log.Warning($"[actors] auto-target: {ex}"); }
     }
 
     /// <summary>A clone of you: you as you are now, kept - a look of its own (your mods' files, what you wear, your body,
@@ -296,12 +310,13 @@ internal sealed class Actors(List<ActorOne> actorList, Settings config, Scene sc
     /// telling what you're drawn with: a plain copy of you instead - that one does follow your look.)</summary>
     internal void SpawnActorClone() {
         if(actorLooks.LookOfYou() is not { } yours) {
-            if(ActorSpawn(false) is { } linked) { linked.Lift = LiftOfYou(); linked.Note = "Clone follows your current appearance (couldn't read active mods from Penumbra)."; }
+            if(ActorSpawn(false) is { } linked) { linked.Lift = LiftOfYou(); linked.Note = "Clone follows your current appearance (couldn't read active mods from Penumbra)."; SelectSpawned(linked.Address); }
             return;
         }
         if(ActorSpawn(true) is not { } actor) return;
         actor.Lift = LiftOfYou();
         actorLooks.Put(actor, yours);
+        SelectSpawned(actor.Address);
     }
 
     /// <summary>How high you're drawn above where you stand right now (a heels plugin's offset for your shoes): a clone of
@@ -318,6 +333,7 @@ internal sealed class Actors(List<ActorOne> actorList, Settings config, Scene sc
         if(string.IsNullOrWhiteSpace(path) || !File.Exists(path)) { actorSaid = "File not found."; return; }
         if(ActorSpawn(true) is not { } actor) return;
         actorLooks.Put(actor, path);
+        SelectSpawned(actor.Address);
     }
 
     internal void SpawnActorPreset(ActorPreset preset) {
@@ -328,6 +344,7 @@ internal sealed class Actors(List<ActorOne> actorList, Settings config, Scene sc
         if(ActorSpawn(true, name) is not { } actor) return;
         var note = preset.Profile is { } profile && sizes.Length == 0 ? $"The profile \"{profile.Name}\" couldn't be read." : string.Empty;
         actorLooks.Put(actor, preset, sizes, note);
+        SelectSpawned(actor.Address);
     }
 
     /// <summary>A preset changed or deleted: the actors made from it go, the next is made anew.</summary>
@@ -358,6 +375,7 @@ internal sealed class Actors(List<ActorOne> actorList, Settings config, Scene sc
 
     // (the game can give the same address to the next actor, even when it took this one away itself)
     private void LetActorGo(ActorOne actor) {
+        actorSettings.Forget(actor.Address);   // (while it's still known who it was)
         ActorHandsDrop(actor);
         if(actorHandsLast == actor) { actorHandsShown = 0; actorHandsObject = null; actorHandsLast = null; }
         holds.ForgetOther(actor.Address);

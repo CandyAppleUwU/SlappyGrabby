@@ -43,6 +43,7 @@
   IdleFacePreset
   ILogGate
   Instead
+  IOwnedPreset
   IpcGates
   IpcObjects
   JsonNumbers
@@ -631,6 +632,8 @@
   PoseRecorder
   PourState
   PovHead
+  PresetKeys
+  PresetMemory
   Press
   Prop
   PropArms
@@ -857,6 +860,7 @@
 5 Edges:
   ActorPresetsWindow
   ActorSpawnMenu
+  ActorStrip
   ActorsPanel
   ArmSync
   BodyCommands

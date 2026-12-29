@@ -302,6 +302,7 @@ Local staging spawns client-side actors (clones or MCDF looks), runs per-actor D
 | Class | File | Role |
 |---|---|---|
 | `Actors`, `ActorOne`, `ActorsPanel` | `source/Actors.cs`, `source/ActorsPanel.cs` | Spawns client actors via `OwnObjects`, manages Actor Controls hand-swap, offsets (`LayActors`), target lock, and DPS Scene drawer. |
+| `ActorStrip`, `ActorSpawnMenu` | `source/ActorStrip.cs`, `source/ActorSpawnMenu.cs` | The table of actors at the top of the DPS window (edit, target, presets, scene roles), and the "new actor" menu it shares with the drawer. |
 | `GuestActors` | `source/GuestActors.cs` | Another plugin's client-side characters (Plappy's partners), told over IPC. They count as actors of your own in `Scene`, for DPS with you or each other outside GPose, but are never spawned, dressed, moved or deleted here. |
 | `ActorPreset`, `ActorPresets`, `ActorPresetsWindow`, `ActorNameCollections` | `source/ActorPreset.cs`, `source/ActorPresets.cs`, `source/ActorPresetsWindow.cs`, `source/ActorNameCollections.cs` | Looks saved by a player-shaped name (collection, design, profile, each optional), Plappy's and Instant Edit's read from their files; a preset's collection is assigned to its name in Penumbra, written down in the settings and taken back when its actor goes, at a zone change or logout, or at the next chance. |
 | `ActorLooks`, `McdfReader`, `McdfLook` | `source/ActorLooks.cs` | Loads MCDF files or local snapshots via `Background.Run`, applies Penumbra/Glamourer/Customize+ in 3 stages, and recovers on plugin restarts. |
@@ -328,6 +329,8 @@ Local staging spawns client-side actors (clones or MCDF looks), runs per-actor D
 Locking an actor into your animation (`ActorAnimations.Copy`) lends your loaded animation mods across `HumanCodes` race paths and listens on `Penumbra.GameObjectResourcePathResolved` (`OnPathResolved`, off-thread) to catch unmodded animation paths on demand.
 
 On GPose entry, `GposeSession.GposeEnter` enables hand lock, ends `TailDrag`, snapshots local DPS settings (`ActorSettings.Enter`), and transfers live hands, kisses, stances (`GposeSession.StanceMovesRun`, called inside `Bones` step `crouch before hands`), and DPS pairs (`GposeSceneTake`) onto the `ObjectIndex >= 200` GPose copies.
+
+Whose DPS settings are shown follows the GPose target (yourself: your GPose copy), or a row picked in `ActorStrip`. An actor of yours keeps its settings while it is drawn anew; the one being edited is let go only after two seconds gone. `ActorSettings.Forget` drops them when the actor is removed.
 
 While posing as another actor, `ActorSettings.GposeSelfMirror` mirrors your settings onto your GPose copy, and `GposeHandPoser.ApplyGposeHands` poses kept actor hands inside `Bones` step `hands` (refreshed in `UiOn` step `refresh hands`). Leaving GPose restores pre-GPose hands, kisses, settings, and own-actor scenes. `PoseExport.Frame` (`Bones` step `gpose export`) writes `.pose` files off-thread via `FilesAhead`, and `LineUps.Begin` freezes both animations in `Bones` step `lineup: bodies` while solving `/heels temp set` in `UiOn` step `lineup`.
 

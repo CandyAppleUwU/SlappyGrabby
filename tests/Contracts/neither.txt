@@ -110,3 +110,6 @@ RpFire RpFireLight RpFireSoft RpFireSets
 
 # Actor presets are looks for spawned actors, and the assignments to take back are Penumbra's state: neither is DPS settings.
 ActorPresets ActorAssignments
+
+# Which preset somebody had last is about who was there, and whether a new actor becomes the GPose target is a habit of yours.
+DpsPresetLast HolePresetLast DpsPresetLastByActor HolePresetLastByActor AutoTargetNewActors

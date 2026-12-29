@@ -294,7 +294,8 @@ internal sealed class ActorsPanel(Actors ownActors, Crouching crouching, DpsActo
         ImGui.End();
     }
 
-    private static string Clip(string text, float width) {
+    /// <summary>A name cut short where it would run well past its column (the actors' table cuts them the same).</summary>
+    internal static string Clip(string text, float width) {
         if(ImGui.CalcTextSize(text).X <= width * 2f) return text;
         while(text.Length > 8 && ImGui.CalcTextSize(text + "...").X > width * 2f) text = text[..^4];
         return text + "...";

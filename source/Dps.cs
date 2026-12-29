@@ -756,16 +756,6 @@ internal sealed class DpsActors(IReadOnlyList<ActorOne> actors, GuestActors gues
 
     /// <summary>Someone as the lists call them: an actor of yours by its panel's name; in GPose, an actor by its name there.</summary>
     internal string ShownNameOf(nint who) => actorLabelOf(who) ?? (Client.IsGPosing ? GposeActorName(who) : pairs.NameOf(who));
-
-    /// <summary>A stable identity for this one to keep a DPS/hole preset tied to - unlike a display name, doesn't
-    /// collide or change as the actor list or GPose scene changes. An actor of yours: by its own name (a preset's, or
-    /// one from the pink list) if it has one - that's the same actor every time it's made; else its address, good only
-    /// for this session. Anyone else (including yourself): their name, as the lists already give it.</summary>
-    internal string PresetKey(nint actor) {
-        if(actor == 0) return string.Empty;
-        foreach(var a in actors) if(a.Address == actor) return a.Name.Length > 0 ? $"Actor:{a.Name}" : $"ActorAddress:{actor:X}";
-        return GposeActorName(actor);
-    }
 }
 
 /// <summary>Handles DPS slash commands, starts and switches interactions, and stops active DPS sessions.</summary>

@@ -5,7 +5,6 @@ using System.Runtime.InteropServices;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Windowing;
-using static GrabbySlappy.GposeActions;
 using static GrabbySlappy.Look;
 
 namespace GrabbySlappy;
@@ -1391,123 +1390,29 @@ internal sealed class DpsSpotPage(ActorSettings actorSettings, DpsProfiles dpsPr
     }
 }
 
-/// <summary>Draws the GPose giver, receiver, and action picker for staging posed DPS and pair interactions.</summary>
-internal sealed class DpsPosePage(Settings mainConfig, DpsActors dpsActors, PosedDps posedDps, ClimaxHearts hearts,
-    TestToy testToy, Carrying carrying, Holds holds, Leashes leashes, Action save, Func<float, string, bool> speedSlider) {
-    // (GPose: who's picked as the giver / the receiver, and the spot)
-    private nint poseGiver, poseReceiver;
-    private int poseAction;
-
-    /// <summary>GPose: a row per actor, its role picked there - any number of givers on a receiver, a giver a receiver too.</summary>
+/// <summary>Where posing a scene is found in GPose - at the actors' table above - with the climax heart beside it.</summary>
+internal sealed class DpsPosePage(DpsActors dpsActors, PosedDps posedDps, ClimaxHearts hearts) {
+    /// <summary>(The DPS tab) a line saying where the scene's made.</summary>
     internal void DpsPose() {
         if(!Client.IsGPosing) { ImGui.TextDisabled("In GPose, choose who gives and who receives here."); return; }
-        var actors = dpsActors.DpsPoseActors();
-        // (a DPS brought in with someone who has no actor here is listed all the same)
-        if(actors.Count < 2 && posedDps.All.Count == 0) { ImGui.TextDisabled("Two characters are needed in GPose."); return; }
-        bool giverHere = false, receiverHere = false;
-        foreach(var (address, _) in actors) { if(address == poseGiver) giverHere = true; if(address == poseReceiver) receiverHere = true; }
-        if(!giverHere) poseGiver = 0;
-        if(!receiverHere) poseReceiver = 0;
+        var message = dpsActors.DpsPoseActors().Count < 2 && posedDps.All.Count == 0
+            ? "Add another actor above to create a scene."
+            : "Manage roles and scene entries in the actor table above.";
         // (as the rest of the DPS window: rounded, the tiles' colours)
         Look.DpsComboStyle(true);
-        try { DpsPoseBody(actors); } finally { Look.DpsComboStyle(false); }
-    }
-
-    private void DpsPoseBody(List<(nint Address, string Name)> actors) {
-        // (a row of its own, above the actors - not floated over them: Stop all, then the climax heart, brought up and put away)
-        {
-            var rowAt = ImGui.GetCursorPos();
-            var stopSize = new Vector2(ImGui.CalcTextSize("Stop all").X + 20 * Scale, ImGui.GetFrameHeight());
-            var heartSide = ImGui.GetFrameHeight() * 2 + ImGui.GetStyle().ItemSpacing.Y;
-            var side = stopSize.X + ImGui.GetStyle().ItemSpacing.X + heartSide;
-            var rightEdge = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
-            var rowHeight = MathF.Max(stopSize.Y, heartSide);
-            if(rightEdge - side > rowAt.X + 220 * Scale) {
-                ImGui.SetCursorPos(new Vector2(rightEdge - side, rowAt.Y));
-                // (what's posed here - not what you have going with a pair out of GPose: that's kept, and goes on after)
-                if(Look.DpsPill("dpsposestop", "Stop all", stopSize, Look.Stop)) { posedDps.Clear(); testToy.Drop(); }
-                if(ImGui.IsItemHovered()) PluginTip.Text("Stop all posed interactions in GPose.");
-                ImGui.SameLine();
+        try {
+            var row = ImGui.GetCursorPos();
+            var side = ImGui.GetFrameHeight();
+            var rightEdge = row.X + ImGui.GetContentRegionAvail().X;
+            if(rightEdge - side > row.X + ImGui.CalcTextSize(message).X + ImGui.GetStyle().ItemSpacing.X) {
+                ImGui.SetCursorPos(new Vector2(rightEdge - side, row.Y));
                 var up = hearts.HeartForced;
-                var pressed = Look.ActionButton("##dpsposeheart", Dalamud.Interface.FontAwesomeIcon.Heart,
-                    null, new Vector2(heartSide), up, Look.Coral, PanelSelection);
-                if(pressed) hearts.HeartToggle();
+                if(Look.ActionButton("##dpsposeheart", Dalamud.Interface.FontAwesomeIcon.Heart, null, new Vector2(side), up, Look.Coral, PanelSelection)) hearts.HeartToggle();
                 if(ImGui.IsItemHovered()) PluginTip.Text(up ? "Hide climax heart" : "Show climax heart");
+                ImGui.SetCursorPos(row);
             }
-            // (the table that follows starts under this row, whether or not there was room for it)
-            ImGui.SetCursorPos(new Vector2(rowAt.X, rowAt.Y + rowHeight + ImGui.GetStyle().ItemSpacing.Y));
-        }
-        // (every actor here: its role picked from the row, not two separate dropdowns to search through)
-        var roleWidth = 110 * Scale;
-        var eyeWidth = ImGui.GetFrameHeight();
-        if(ImGui.BeginTable("##dpsposeactors", 3, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.RowBg, new Vector2(ImGui.GetContentRegionAvail().X, 0))) {
-            ImGui.TableSetupColumn("Actor", ImGuiTableColumnFlags.WidthStretch);
-            ImGui.TableSetupColumn("Role", ImGuiTableColumnFlags.WidthFixed, roleWidth);
-            ImGui.TableSetupColumn("##dpsposeeye", ImGuiTableColumnFlags.WidthFixed, eyeWidth);
-            foreach(var (address, name) in actors) {
-                ImGui.TableNextRow();
-                ImGui.TableNextColumn();
-                ImGui.AlignTextToFramePadding();
-                ImGui.TextUnformatted(name);
-                ImGui.TableNextColumn();
-                var role = poseGiver == address ? "Giver" : poseReceiver == address ? "Receiver" : "None";
-                ImGui.SetNextItemWidth(roleWidth);
-                if(ImGui.BeginCombo($"##dpsposerole{address}", role)) {
-                    if(ImGui.Selectable("None##dpsposerolenone", role == "None")) { if(poseGiver == address) poseGiver = 0; if(poseReceiver == address) poseReceiver = 0; }
-                    if(ImGui.Selectable("Giver##dpsposerolegiver", role == "Giver")) poseGiver = address;
-                    if(ImGui.Selectable("Receiver##dpsposerolereceiver", role == "Receiver")) poseReceiver = address;
-                    ImGui.EndCombo();
-                }
-                ImGui.TableNextColumn();
-                bool look;
-                using(SharpFonts.Icon()) look = ImGui.Button($"{Dalamud.Interface.FontAwesomeExtensions.ToIconString(Dalamud.Interface.FontAwesomeIcon.Eye)}##dpsposeeye{address}");
-                if(look) dpsActors.DpsPoseTarget(address);
-                if(ImGui.IsItemHovered()) PluginTip.Text("Target them in GPose.");
-            }
-            ImGui.EndTable();
-        }
-        // (what the giver does with the receiver: a DPS - or one of the other things two of them do)
-        poseAction = Math.Clamp(poseAction, 0, PoseActions.Length - 1);
-        ImGui.SetNextItemWidth(190 * Scale);
-        if(ImGui.BeginCombo("Action##dpspose", PoseActions[poseAction].Label)) {
-            ImGui.TextDisabled("DPS");
-            for(var i = 0; i < PoseActions.Length; i++) {
-                if(i > 0 && PoseActions[i].Type is >= 2 and <= 5 && PoseActions[i - 1].Type is < 2 or 6) { ImGui.Separator(); ImGui.TextDisabled("Other"); }
-                if(ImGui.Selectable($"{PoseActions[i].Label}##poseaction{i}", i == poseAction)) poseAction = i;
-            }
-            ImGui.EndCombo();
-        }
-        var action = PoseActions[poseAction];
-        var ok = poseGiver != 0 && poseReceiver != 0 && (poseGiver != poseReceiver || action.Type == 1);
-        if(!ok) ImGui.BeginDisabled();
-        if(ImGui.Button("Add##dpspose", new Vector2(90 * Scale, 0))) {
-            switch(action.Type) {
-                case 0: posedDps.Add(poseGiver, poseReceiver, action.Hole); break;                      // (the giver's, into the receiver's spot)
-                case 1: posedDps.DpsPoseAddHand(poseGiver, poseReceiver, action.Hole, action.Kind); break;      // (the giver's hand, on the receiver)
-                case 2: carrying.SceneCarryAdd(poseGiver, poseReceiver); break;
-                case 3: holds.GposeHandHold(poseGiver, poseReceiver); break;
-                case 4: leashes.GposeLeashAdd(poseGiver, poseReceiver, false); break;
-                case 5: leashes.GposeLeashAdd(poseGiver, poseReceiver, true); break;
-                case 6: posedDps.DpsPoseAddRim(poseGiver, poseReceiver); break;                                 // (the giver's mouth, on the receiver's anus)
-            }
-        }
-        if(!ok) ImGui.EndDisabled();
-        if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) PluginTip.Text("DPS: links the giver to the receiver's selected spot (or places the giver's hand on the receiver).\nOther: carry, hold hands, leash, or balloon the receiver.\nActive interactions appear in the rows at the top, where you can change poses or stop them.");
-        ImGui.SameLine();
-        if(ImGui.Button("Clear all##dpspose")) posedDps.Clear();
-        // (added with it on: the giver's put there - turned as the receiver faces, its shaft's bone on the spot's)
-        // (the switch, as out of GPose)
-        ImGui.SameLine();
-        {
-            var auto = mainConfig.AutoAlign;
-            var at = ImGui.GetCursorScreenPos();
-            var wide = ImGui.CalcTextSize("Align").X + 8 * Scale + 36 * Scale;
-            if(Look.DpsSwitch("dpsposeautoalign", "Align", ref auto, new Vector2(at.X + 6 * Scale + wide, at.Y + (ImGui.GetFrameHeight() - 18 * Scale) / 2))) { mainConfig.AutoAlign = auto; save(); }
-        }
-        if(ImGui.IsItemHovered()) PluginTip.Text("When adding a pussy or anus interaction, moves and turns the giver to line up with the receiver.\nYou can fine-tune the position with the align nudge.");
-        // (every DPS posed here at this speed - under Add, over the list)
-        speedSlider(ImGui.GetContentRegionAvail().X, "Playback speed for all posed DPS interactions");
-        // (each one going: in the rows at the top of the window - ended there)
+            ImGui.TextDisabled(message);
+        } finally { Look.DpsComboStyle(false); }
     }
 }
 

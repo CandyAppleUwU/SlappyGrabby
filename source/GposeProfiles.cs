@@ -10,13 +10,15 @@ namespace GrabbySlappy;
 // each starting as a copy of yours. Shown on that actor as a pair's are: their settings put in the same form a pair's
 // plugin sends (StyleOf) - so everything that goes by a pair's settings goes by these. Forgotten when GPose ends; the
 // preset bar saves and loads them like your own (while that actor's picked).
-internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pairs, Func<nint, bool, bool> rebuildStyle, Action<nint> autoLoadPresets) {
+internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pairs, Func<nint, bool, bool> rebuildStyle, Action<nint> autoLoadPresets,
+    Action<nint> forgetPresets) {
     private readonly System.Collections.Concurrent.ConcurrentDictionary<nint, Settings> gposeSettings = ByAddress.Shared<Settings>();     // (each actor's own - edited in the window)
     private readonly System.Collections.Concurrent.ConcurrentDictionary<nint, RemotePlayer> gposeStyles = ByAddress.Shared<RemotePlayer>();   // (...the same, as a pair's would come)
     private nint gposeEditing;                                             // (the actor whose settings the window shows - 0: yours)
     private bool gposeProfilesWas;
+    private long editingGoneSince;                                         // (the edited one not there, since when - 0: there)
     // (yourself: the same preset identity in and out of GPose - synced once, not on every pick, so it doesn't clobber
-    // changes you haven't saved as a preset)
+    // changes you haven't saved as a preset. Again once you're back: the plugin turned on again, logged in again)
     private bool selfPresetSynced;
     private string? gposeMineBefore;   // (your DPS settings as they were going into GPose - back to them coming out)
     // (what's GPose's only: the DPS window's settings - a preset's - and the climax UI's, the tip's)
@@ -112,16 +114,17 @@ internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pair
         var picked = Targets.GPoseTarget is Dalamud.Game.ClientState.Objects.Types.ICharacter t && t.ObjectIndex >= 200 ? t.Address : 0;
         if(picked == gposeTargetSeen) return;
         gposeTargetSeen = picked;
-        // (yourself there: your own settings - "You"; given some of its own there (over IPC): those - they're what it goes by)
-        var ownThere = gposeSettings.TryGetValue(picked, out var own) && !ReferenceEquals(own, mainConfig);
-        Edit(picked != 0 && picked == (GposeSelfCopy()?.Address ?? 0) && !ownThere ? 0 : picked);
+        // (yourself there is an actor like any other - the GPose copy of your character, under your name; none targeted: that one)
+        Edit(picked != 0 ? picked : GposeSelfCopy()?.Address ?? 0);
     }
 
     /// <summary>(The GPose window) whose DPS settings it shows: the actor picked there, or 0 for yours.</summary>
     internal void Edit(nint actor) {
         gposeEditing = actor;
+        editingGoneSince = 0;
         if(actor == 0) {
-            if(!selfPresetSynced) { selfPresetSynced = true; autoLoadPresets(0); }
+            // (not before there's a character: loaded at the title screen, yours would be missed)
+            if(!selfPresetSynced && mainConfig.Enabled && Client.IsLoggedIn && SelfActor() != null) { selfPresetSynced = true; autoLoadPresets(0); }
             return;
         }
         if(gposeSettings.ContainsKey(actor)) return;
@@ -141,6 +144,15 @@ internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pair
         if(gposeEditing == actor) gposeEditing = 0;
     }
 
+    /// <summary>(An actor of yours removed) its settings gone with it, and what it's remembered by: the game can give its
+    /// address to the next one.</summary>
+    internal void Forget(nint actor) {
+        forgetPresets(actor);
+        gposeSettings.TryRemove(actor, out _);
+        gposeStyles.TryRemove(actor, out _);
+        StopEditing(actor);
+    }
+
     /// <summary>The settings the DPS window shows now: the GPose actor picked's own - else yours.</summary>
     internal Settings Editing => gposeEditing != 0 && SceneMode && gposeSettings.TryGetValue(gposeEditing, out var own) ? own : mainConfig;
 
@@ -156,9 +168,11 @@ internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pair
         if(gposeMineBefore != null) { GposeMineRestore(mainConfig); gposeMineBefore = null; save(); }
         gposeProfilesWas = false;
         selfPresetSynced = false;
+        (gposeEditing, gposeTargetSeen, editingGoneSince) = (0, -1, 0);   // (whose settings are shown followed GPose's target)
     }
 
     internal void Update(bool posing) {
+        if(!mainConfig.Enabled || !Client.IsLoggedIn) selfPresetSynced = false;
         if(!posing) {
             // (an actor of your own out here keeps its own settings while it's there - Actors.cs; GPose's go with GPose)
             // (...an actor of yours keeps its own through GPose and out again - the rest are forgotten)
@@ -173,9 +187,17 @@ internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pair
             return;
         }
         gposeProfilesWas = true;
+        // (an actor of yours keeps its own while it's drawn anew; anyone else gone: theirs go at once)
         if(!gposeSettings.IsEmpty)
-            foreach(var gone in gposeSettings.Keys.Where(a => !Presence.Has(a)).ToList()) { gposeSettings.TryRemove(gone, out _); gposeStyles.TryRemove(gone, out _); StopEditing(gone); }
-        if(gposeEditing != 0 && !Presence.Has(gposeEditing)) gposeEditing = 0;
+            foreach(var gone in gposeSettings.Keys.Where(a => !scene.IsActor(a) && !Presence.Has(a)).ToList()) { gposeSettings.TryRemove(gone, out _); gposeStyles.TryRemove(gone, out _); StopEditing(gone); }
+        DropEditedIfGone();
+    }
+
+    // (the one being edited, gone: kept two seconds - being drawn anew takes it away for a moment)
+    private void DropEditedIfGone() {
+        if(gposeEditing == 0 || Presence.Has(gposeEditing)) { editingGoneSince = 0; return; }
+        if(editingGoneSince == 0) editingGoneSince = Environment.TickCount64;
+        else if(Environment.TickCount64 - editingGoneSince >= 2000) (gposeEditing, editingGoneSince) = (0, 0);
     }
 
     // (GPose: a pair's actor there - their copy - goes by that pair's settings, as they sent them; till it's given

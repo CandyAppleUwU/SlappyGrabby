@@ -68,12 +68,13 @@ This group resolves hole positions on bodies, aligns partners, coordinates share
 | `MeasuredSpots` | `source/MeasuredSpots.cs` | Skin-measured opening and canal fallbacks for spots left at defaults. |
 | `SpotShifts` | `source/SpotShifts.cs` | Offset between rest-measured spots and live posed bones for alignment. |
 | `HolePreset`, `HolePresets` | `source/HolePresets.cs` | Saved three-spot hole sets and their picker UI. |
+| `PresetKeys`, `PresetMemory`, `IOwnedPreset` | `source/PresetKeys.cs`, `source/PresetMemory.cs` | Whom a DPS or hole preset is tied to, which one each actor has on, and which each had last. |
 | `DpsPick` | `source/DpsPick.cs` | Interactive mouse picking of hole entry points on `SkinCloud` vertices. |
 | `DpsSpeeds` | `source/DpsSpeed.cs` | Shared group animation speed sync (`dsp`, `dsq`) and playback rate restore. |
 | `DpsRates` | `source/DpsRates.cs` | Hand and oral stroke rate overrides and sync (`rk`, `rw`). |
 | `LineUps` | `source/LineUp.cs` | Pre-DPS partner world alignment through SimpleHeels offsets and animation restart sync. |
 | `SceneAligns` | `source/SceneAlign.cs` | Direct actor placement and alignment for GPose and local actors. |
-| `DpsProfiles`, `DpsWindow`, `DpsConfigWindow`, `HoleSeeThrough` | `source/DpsWindows.cs` | GPose/actor profile switcher, main DPS window, Configure Holes window, and character fade while configuring. |
+| `DpsProfiles`, `DpsWindow`, `DpsConfigWindow`, `HoleSeeThrough` | `source/DpsWindows.cs` | Configure Holes' "Editing" list, main DPS window, Configure Holes window, and character fade while configuring. |
 | `DpsPanel`, `DpsButtons` | `source/DpsPanel.cs` | Right-now controls, depth marks, and DPS action buttons. |
 | `DpsDropdowns`, `DpsPages`, `OptionsWindow` | `source/OptionsWindow.cs`, `source/DpsSearch.cs` | Collapsible DPS setting sections, page routing, and DPS settings search (`DpsSearch.cs` is part of `OptionsWindow`). |
 | `DpsPresets`, `DpsPreset`, `DpsPresetPair` | `source/DpsPresets.cs` | Reflection-based serialization of `DpsPreset.DpsPresetFields`, active `CagesOn` IDs, and GPose pair links. |
@@ -81,7 +82,9 @@ This group resolves hole positions on bodies, aligns partners, coordinates share
 | `DpsDevWindow`, `DpsDevFluids` | `source/DpsDev.cs` | Developer test window for faces, drips, floods, strings, jets, and fluid aim sliders. |
 | `DpsRecording` | `source/DpsRecording.cs` | Frame-by-frame diagnostic recording for DPS bending. |
 
-**Data flow.** `HoleSpots.World` transforms a `DpsHole` from pelvis, chest, or head bone space into world coordinates for `DpsBender`, `Oral`, `ToyPosing`, and fluids. `DpsSpeeds` computes one group speed from synced `dsp`/`dsq` words during `UiOn` and restores the game's rate on `UiTurnOff`. `DpsPresets.Save` serializes `DpsPreset.DpsPresetFields` from `Settings`; loading restores each field (or its default via `DpsReset.ResetPut`) and matches GPose pairs by actor name.
+**Data flow.** `HoleSpots.World` transforms a `DpsHole` from pelvis, chest, or head bone space into world coordinates for `DpsBender`, `Oral`, `ToyPosing`, and fluids. `DpsSpeeds` computes one group speed from synced `dsp`/`dsq` words during `UiOn` and restores the game's rate on `UiTurnOff`. `DpsPresets.Save` serializes `DpsPreset.DpsPresetFields` from `Settings`; loading restores each field (or its default via `DpsReset.ResetPut`), and a preset picked by hand also finds its GPose pairs again, by identity (`PresetKeys`) or else by name.
+
+**Presets and actors.** Loading or saving a preset by hand ties it to whoever is being edited (`PresetMemory.Tie`): each is tied to one preset of each kind, and any number may share one. The preset lists follow whoever is being edited. When an actor is first edited, and yourself once your character is there, `ActorSettings` asks both kinds to load the one they had (`AutoLoad`: settings only, never pairs). Removing an actor forgets what it had last; the preset stays tied to its identity. IPC loads and saves tie nothing.
 
 **Lifetime.** Constructed in `Plugin.cs`. Each `Bones` frame, `LineUps.Render` and `SceneAligns.Render` measure unposed alignment before plugin bone writes. Each `UiOn` frame, `DpsPick`, `DpsSpeeds`, `DpsRates`, `LineUps.Update`, and `SceneAligns.Update` run.
 

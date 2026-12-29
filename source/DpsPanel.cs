@@ -147,7 +147,7 @@ internal sealed class DpsButtons(Settings config, DpsSession dps, DpsCommands dp
 /// <summary>Draws the DPS window body showing active interactions, give/receive role toggles, and settings sections.</summary>
 internal sealed class DpsPanel(Settings config, DpsPanel.Now now, DpsButtons buttons, KeyBindings bindings,
     DpsPick dpsPick, TestToy testToy, DpsRates dpsRates, DpsCommands dpsCommands, ClimaxHearts hearts,
-    Toybox toybox, Window toyboxWindow, DpsPosePage dpsPosePage, LineUps lineUps, DpsProfiles dpsProfiles,
+    Toybox toybox, Window toyboxWindow, DpsPosePage dpsPosePage, LineUps lineUps,
     DpsPresets dpsPresets, Window dpsConfigWindow, OptionsWindow optionsWindow, Action save) {
     /// <summary>The heart's button: its buttons out (Cum, Clean up) - or away again. Lit while it's out.</summary>
     private bool HeartRound(string id, float size) {
@@ -636,8 +636,6 @@ internal sealed class DpsPanel(Settings config, DpsPanel.Now now, DpsButtons but
         }
         ImGui.SetCursorScreenPos(new Vector2(left, barAt.Y + barHeight + 4 * Scale));
         if(!open) return changed;   // (folded: just its name)
-        // (GPose, or an actor of yours about: whose settings these are - yours, or an actor's own - above the presets)
-        dpsProfiles.DrawGposeProfilePicker(Scale);
         // (one row: the presets and Save on the left - the test toy and your spots' setup on the right; the toy lit while
         // it's out - its settings then a dropdown of their own, first among the rest)
         {
