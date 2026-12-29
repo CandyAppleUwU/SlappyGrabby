@@ -575,6 +575,15 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `ShaftNotes` | `DpsBend.cs` | What a shaft in someone tells the rest: the jiggle and its sounds, the opening round it, the mouth. |
 | `TestToy` | `DpsProp.cs` | The DPS test prop: a pink toy of its own, on your screen only, to see how your spots take one while you set them up - no second player needed. |
 
+### Drip
+
+| Class | File | What it is for |
+|---|---|---|
+| `DripAnchor` | `DripAnchor.cs` | Keeps a hanging drip on the skin when the tip bone changes scale or rotation. |
+| `DripPool` | `DripPuddle.cs` | State and growth timers for one kept floor puddle fed by fluid drops from a hole. |
+| `Drips` | `DripTest.cs` | Hole drips: animates cum dripping from an opening into hanging drops and floor puddles on its own stand-in. |
+| `Puddles` | `DripPuddle.cs` | Grows, eases, cleans up, and syncs floor puddles formed by dripping fluids for you and your pairs. |
+
 ### Expression
 
 | Class | File | What it is for |
@@ -1094,8 +1103,6 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `DrawOffset` | `DrawOffset.cs` | Learns whether the game applies draw offsets in world or character-facing space and writes adjusted offsets. |
 | `DrawnDeltas` | `DrawnDeltas.cs` | What Customize+ and others did to whoever we posed, measured after they're drawn (UpdateDelta). |
 | `DrinkColour` | `DrinkColour.cs` and others | A drink's colour changed on the glass that's there, as it's poured into: its materials' table of colours made anew, the way Penumbra's material editor shows a change. |
-| `DripPool` | `DripPuddle.cs` | State and growth timers for one kept floor puddle fed by fluid drops from a hole. |
-| `Drips` | `DripTest.cs` | Hole drips: animates cum dripping from an opening into hanging drops and floor puddles on its own stand-in. |
 | `Drool` | `Drool.cs` and others | The existing model reserves slots 4 and 5 for Thin film. |
 | `DroolPicking` | `DroolPick.cs` | What the phone's lists ask of picking the spot a face drools from. |
 | `DuoRules` | `DuoRules.cs` | Packet parsing, clock synchronization, durations, tie-breaking, and outcomes for synced duo emotes. |
@@ -1183,7 +1190,6 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PoseRecorder` | `PoseRecord.cs` | One recording: made by the command, done with itself after 60 frames. |
 | `PovHead` | `PovHead.cs` | POV (General tab): in first person your own head - hair, face, hat and all - shrunk and moved down into the neck, on your screen only, so a first-person body view ... |
 | `Press` | `Press.cs` | Tracks an active mouse press for grabbing, sliding on skin, group mirroring, or approaching a target. |
-| `Puddles` | `DripPuddle.cs` | Grows, eases, cleans up, and syncs floor puddles formed by dripping fluids for you and your pairs. |
 | `RagAround` | `RagAround.cs` | The world a limp body or a loose prop falls on: the game's own collision, the triangles of it near a place. |
 | `RagWorld` | `RagWorld.cs` | What's round a limp body or a prop: the triangles of the world near it, sorted into squares, so each round bit only looks at a few. |
 | `Reactions` | `React.cs` | The whole body taking a DPS impact, along with the jiggle: the hips jolt the way they're pushed (round the point between the hip joints - the legs and feet stay where they are ... |

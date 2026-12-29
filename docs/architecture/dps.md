@@ -227,6 +227,7 @@ All liquids render on stand-in models via `PropModels` and `StandInLooks` ([prop
 | `Puddles`, `DripPool` | `source/DripPuddle.cs` | Growing floor puddles under dripping holes and sync (`pdl`). |
 | `PullOutRope` | `source/CumPullOut.cs` | Trailing strand formed when a shaft pulls out of a filled hole. |
 | `Strings`, `StringPhysics` | `source/StringDrip.cs` | Hanging Verlet strings from holes or shaft tips that snap into puddles. |
+| `DripAnchor` | `source/DripAnchor.cs` | Tracks the scale and rotation of the last bone for picked or measured drip origins. |
 | `Sweeps` | `source/SweepCum.cs` | Detects `/sweep` emotes to clear floor cum and puddles nearby. |
 | `SweptSpots` | `source/SweptSpots.cs` | Remembers recently swept floor locations so remote puddles do not reappear immediately. |
 | `FluidClean` | `source/FluidClean.cs` | Single cleanup entry point (`CleanFluids`) notifying every liquid owner. |
@@ -235,13 +236,17 @@ All liquids render on stand-in models via `PropModels` and `StandInLooks` ([prop
 | `Drool`, `DroolPicking` | `source/Drool.cs`, `source/DroolPick.cs` | Saliva film strand and drop simulation (slot `47`), face hooks, and picking bridge. |
 | `DroolMesh` | `source/DroolMesh.cs` | Lip and tongue triangle extraction and rest-to-live vertex rebinding. |
 
+**Tip drips.** The blue marker uses the final pose, while the hanging drip starts before Customize+ runs. Each active tip drip has a `DripAnchor`. It measures how the last bone's scale and rotation change between `Bones` and `Drawn`. On the next frame it applies that change to the offset from the joint to the picked or measured point. The existing tip correction handles translation.
+
+The first frame uses the current pose, as does a frame after a missing or invalid sample or a change of character, skeleton or bone. Each viewer measures the tip locally. The correction sends no pair data, so an older client can still show the gap.
+
 **Data flow.** A climax, hand milking (`MilkKey`), push-out button (`Flood.FloodStart`), pull-out (`PullOutRope`), or active face (`Drool.OnFace`) starts a simulation. During `Bones`, each liquid resolves world origins from `ShaftOpening`, `HoleSpots`, `FluidPick.FluidSpotNow`, or `DroolMesh.DroolVertex`, steps its physics, asks `PropModels.StandInFor` for its stand-in, and writes bone transforms via `PutShotBone` and `PutTubeBone`. Settled hits move from `Shots` into `KeptFluid` (`KeptStore`) and sync to pairs via `KeptFluidSync`; remote cleanups arrive through `ClimaxHearts.ReceiveCleanSync` (`cc`).
 
 **Lifetime.** Constructed in `Plugin.cs`. `FluidLooks` keeps local live slots ready and assigns or reclaims remote live slots as looks appear and finish. `FluidClean.CleanFluids` is called on Clean Up, pair cleanup, disable, and logout so no liquid outlives a reset.
 
 **Guards and failure modes.** `TouchRules.ShotRefusals` prevents shots from landing on pairs whose 18+ fluids are off for the shooter. Remote jets and drool are distance-culled, and `Drool` skips the local player in first person and resets active strands on teleports or redraws so strands never stretch across the scene. `Strings.MakeRoom` caps active string stand-ins, keeping local and nearest actors.
 
-**Test suites.** `Fluids`, `FrameSteps`, `StopAll`, `Contracts`.
+**Test suites.** `Fluids`, `ShaftsDrawn` (drip attachment), `FrameSteps`, `StopAll`, `Contracts`.
 
 ---
 
@@ -310,7 +315,7 @@ All eight frame step lists (`Tick`, `Bones`, `Drawn`, `UiFirst`, `UiTurnOff`, `U
 4. `dps: pose`, `dps prop`, `remote toys: pose`, and `toybox: pose` precede `belly` and `jiggle` because all four feed depth and impacts into `Jiggles.Note`.
 5. `jiggle` precedes `remote clamps` (`ToysOnBodies.PoseClamps`) so clamps sit on bounced nipples, and precedes `climax pose`, `mouth`, and `holes`.
 6. `faces`, `mouth`, and `holes` precede all liquid steps (`drip test` through `cum eyes`) so fluids emit from posed openings and faces.
-7. `fluid spots` (`Jets.FluidRecordPre`), `clamp spots`, `shafts as left`, and finally `soft spacing off` close `Bones` so every consumer sees the same bones before Customize+ runs; `Drawn` then reads back `soft spacing as drawn`, `shafts as drawn`, and `shaft lengths as drawn`.
+7. `fluid spots` (`Jets.FluidRecordPre`), `clamp spots`, `shafts as left`, and `soft spacing off` run late in `Bones` so every consumer sees the same bones before Customize+ runs. `Drawn` then reads back `soft spacing as drawn`, `shafts as drawn`, `shaft lengths as drawn`, and `drip tips as drawn`.
 8. `toys` (`ToysFrame.Update`) sits in `UiFirst` so the stop key still panics hardware when the plugin is turned off; `restore DPS speed` sits in `UiTurnOff`.
 
 ---
