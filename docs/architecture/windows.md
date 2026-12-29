@@ -65,6 +65,8 @@ The main window and the Quick Bar each have their own `MainTiles`, made by one m
 
 `RightNow` lists what is going on: hands, kisses, carrying, leashes, toys. Each row has a button that ends just that. `InteractionStop` is STOP ALL: it lets go of everything (`LetGoOfAll`, see [core.md](core.md)), ends permissions given for once, puts phone and props away, and lowers your sign.
 
+STOP ALL and `/slappy stop` also dismiss the kiss prompt. `Consents.StopIncomingKisses` refuses each pair currently kissing you until they let go or change targets. Their saved Kiss permission still applies to the next kiss.
+
 **Whatever goes on for longer has a row in `RightNow` and a line in `letGo`.** A player who can't see what holds them, or can't stop it, has no way out but turning the plugin off.
 
 ## The settings
