@@ -80,8 +80,7 @@ internal sealed partial class PropHandles(Settings config, Props props, PlacedPr
             propFaces.Heads.LookAt(me.Address, slid.P.PutAt, .25f);
             return;
         }
-        if(props.Games.Over() || ImGui.IsWindowHovered(ImGuiHoveredFlags.AnyWindow | ImGuiHoveredFlags.AllowWhenBlockedByPopup | ImGuiHoveredFlags.AllowWhenBlockedByActiveItem) || grabbing.GrabPressed && rpPressed == 0 || !GameGui.ScreenToWorld(mouse, out var seen, 30f)) { RpPlacedNone(); return; }
-        var way = SafeNormal(seen - camera, Vector3.UnitZ);
+        if(props.Games.Over() || ImGui.IsWindowHovered(ImGuiHoveredFlags.AnyWindow | ImGuiHoveredFlags.AllowWhenBlockedByPopup | ImGuiHoveredFlags.AllowWhenBlockedByActiveItem) || grabbing.GrabPressed && rpPressed == 0 || !LeanPicker.MouseRay(mouse, out _, out var way)) { RpPlacedNone(); return; }
         if(UnderMouse(rootAt, camera, way) is not { } here || RpBehindWall(camera, here.P.Grip.At)) { if(!ImGui.IsMouseDown(ImGuiMouseButton.Left)) RpPlacedNone(); return; }
         rpPlacedOn = here.P.Id;
         mouseOwner.BlockGrab();
