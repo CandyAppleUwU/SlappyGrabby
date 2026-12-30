@@ -1288,6 +1288,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PotBail` | `PotBail.cs` | A pot's bail: up while it's carried by it, over to the side once the pot's put down. |
 | `PovHead` | `PovHead.cs` | POV (General tab): in first person your own head - hair, face, hat and all - shrunk and moved down into the neck, on your screen only, so a first-person body view ... |
 | `PresetKeys` | `PresetKeys.cs` | Who a DPS or hole preset is tied to: an identity that stays the same however the lists name or number them. |
+| `PresetMemories` | `PresetMemories.cs` | What's remembered of presets: whom they're tied to, and a memory of them for each kind, DPS and holes. |
 | `PresetMemory` | `PresetMemory.cs` | One kind of preset (DPS or holes): whom each is tied to, which each one has on, and which each had last. |
 | `Press` | `Press.cs` | Tracks an active mouse press for grabbing, sliding on skin, group mirroring, or approaching a target. |
 | `RagAround` | `RagAround.cs` | The world a limp body or a loose prop falls on: the game's own collision, the triangles of it near a place. |

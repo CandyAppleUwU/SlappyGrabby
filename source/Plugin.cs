@@ -736,12 +736,10 @@ public sealed partial class Plugin : IDalamudPlugin {
         handleGhost = new HandleGhost(config, mouseOwner, handleScreen, Ghosts, overlay, picture);
         drinkColour = new DrinkColour(props, () => clock.Elapsed.TotalSeconds, propModels.ModelOf, propPack.FolderOf);
         dpsActors = new DpsActors(ownActors.All, ownActors.Guests, standIns, ownActors.LabelOf, pairs);
-        var presetKeys = new PresetKeys(actorSettings, ownActors.All, dpsActors);
-        var dpsMemory = new PresetMemory(mainConfig, actorSettings, presetKeys, false);
-        var holeMemory = new PresetMemory(mainConfig, actorSettings, presetKeys, true);
-        dpsProfiles = new DpsProfiles(actorSettings, dpsActors, actor => actorStyles.RebuildStyle(actorSettings, actor), dpsMemory, holeMemory);
-        dpsPresets = new DpsPresets(actorSettings, dpsProfiles, dpsActors, posedDps, presetKeys, dpsMemory, Save);
-        holePresets = new HolePresets(actorSettings, dpsProfiles, dpsActors.GposeActorName, holeMemory, Save);
+        var presetMemories = new PresetMemories(mainConfig, actorSettings, ownActors.All, dpsActors);
+        dpsProfiles = new DpsProfiles(actorSettings, dpsActors, actor => actorStyles.RebuildStyle(actorSettings, actor), presetMemories.Dps, presetMemories.Holes);
+        dpsPresets = new DpsPresets(actorSettings, dpsProfiles, dpsActors, posedDps, presetMemories.Keys, presetMemories.Dps, Save);
+        holePresets = new HolePresets(actorSettings, dpsProfiles, dpsActors.GposeActorName, presetMemories.Holes, Save);
         holeSeeThrough = new HoleSeeThrough(actorSettings);
         phonePoser = new PhonePoser(mainConfig, phone, phoneCamera, phoneShape, phoneBodies,
             scene, holds, handPoser, placedHands, leashArms, skinNow, propModels, crouching, kissing, stances, tits, oral, faces,
@@ -968,7 +966,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             dpsButtons.Value, bindings, dpsPick, testToy, dpsRates, dpsCommands!, hearts!, toybox, toyboxWindow!,
             dpsPosePage!, lineUps, dpsPresets, dpsConfigWindow!, optionsWindow, Save));
         var gposeLinks = new GposeLinks(mainConfig, posedDps, carrying, holds, holdPoses, leashes);
-        var actorStrip = new ActorStrip(mainConfig, actorSettings, ownActors, dpsActors, posedDps, gposeLinks, dpsMemory, holeMemory,
+        var actorStrip = new ActorStrip(mainConfig, actorSettings, ownActors, dpsActors, posedDps, gposeLinks, presetMemories.Dps, presetMemories.Holes,
             (width, tip) => dpsButtons.Value.DpsSpeedSlider(width, tip), spawnMenu, Save);
         dpsWindow = new DpsWindow(panel, actorSettings, lineUps, sceneAligns, scene, animationSync, Save, actorStrip, actorsPanel, gposeWindow.DrawGposeDrawer);
         windows.AddWindow(dpsWindow);
@@ -1022,8 +1020,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         windows.AddWindow(timelineWindow);
         dpsDevWindow = new DpsDevWindow(actorSettings, faces, expressionCapture, drips, flood, strings, jets, fluidPick, copyForTests, () => climaxes.ClimaxOn, Save);
         windows.AddWindow(dpsDevWindow);
-        dpsConfigWindow = new DpsConfigWindow(spotPage, actorSettings, dpsProfiles, holePresets,
-            holeSeeThrough, testToy, Save);
+        dpsConfigWindow = new DpsConfigWindow(spotPage, actorSettings, dpsProfiles, holePresets, holeSeeThrough, testToy, Save);
         toyboxWindow = new ToyboxWindow(mainConfig, Save, toybox, toyPosing, handleScreen, mouseOwner,
             handleGhost, grabbing, keys, bindings, remoteToyWindow);
         windows.AddWindow(toyboxWindow);

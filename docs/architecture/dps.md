@@ -68,7 +68,7 @@ This group resolves hole positions on bodies, aligns partners, coordinates share
 | `MeasuredSpots` | `source/MeasuredSpots.cs` | Skin-measured opening and canal fallbacks for spots left at defaults. |
 | `SpotShifts` | `source/SpotShifts.cs` | Offset between rest-measured spots and live posed bones for alignment. |
 | `HolePreset`, `HolePresets` | `source/HolePresets.cs` | Saved three-spot hole sets and their picker UI. |
-| `PresetKeys`, `PresetMemory`, `IOwnedPreset` | `source/PresetKeys.cs`, `source/PresetMemory.cs` | Whom a DPS or hole preset is tied to, which one each actor has on, and which each had last. |
+| `PresetMemories`, `PresetKeys`, `PresetMemory`, `IOwnedPreset` | `source/PresetMemories.cs`, `source/PresetKeys.cs`, `source/PresetMemory.cs` | Whom a DPS or hole preset is tied to, which one each actor has on, and which each had last. |
 | `DpsPick` | `source/DpsPick.cs` | Interactive mouse picking of hole entry points on `SkinCloud` vertices. |
 | `DpsSpeeds` | `source/DpsSpeed.cs` | Shared group animation speed sync (`dsp`, `dsq`) and playback rate restore. |
 | `DpsRates` | `source/DpsRates.cs` | Hand and oral stroke rate overrides and sync (`rk`, `rw`). |

@@ -794,6 +794,7 @@
   PourState
   PovHead
   PresetKeys
+  PresetMemories
   PresetMemory
   Press
   Prop
