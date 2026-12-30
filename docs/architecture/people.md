@@ -48,6 +48,26 @@ In `UiOn` step `tits hands`, `GrabTits` adopts two breast holds (or places both 
 
 **Test suites:** `HandSet`, `HandDps`, `ElbowDrag`, `HandleScreen`, `OverlayGate`, `FrameSteps`, `Contracts`.
 
+## Choking
+
+A hand that already rests on somebody's throat (`HandHold.OnThroat`: the skin it lies on is `TouchArea.Throat`) can squeeze it. The hand, its arm and its fingers are the ordinary hold on skin ([body.md](body.md)). Squeezing only closes the fingers a little further than where they touch.
+
+| Class | File | Role |
+|---|---|---|
+| `Chokes` | `source/Chokes.cs` | Who squeezes whom, how hard, whether it counts, and what's told of it (`"chk"`, `"chn"`, `"brt"`). |
+| `ChokeRules` | `source/ChokeRules.cs` | Whose hand may squeeze your throat, reached as `Consents.Choke`. |
+| `Breath` | `source/Breath.cs` | How much breath you've left, and how your screen and lids look for it. |
+| `ChokeSaid` | `source/ChokeSaid.cs` | What a pair says of theirs. |
+| `ChokeDial` | `source/ChokeDial.cs` | The dial at your hand, and your own one with the way out. |
+
+**Flow:** With the grab key held, the mouse wheel over a hand on a throat sets `LooseGrip.Squeeze` (`Grabbing.GrabWheel`). It goes to pairs with the hand, as `"sq"`. In `UiOn` step `chokes`, `Chokes.Update` decides for each hand whether it counts. On you, `ChokeRules.Accepted` does. On a pair, their word (`"chk"`) does, for your hands and for other pairs' hands alike. Until then the hand only rests there, on every screen. The hardest hand that counts takes from `Breath`. With none left `PassedOut` lets you go down, if passing out is on, for a shorter while than drink does.
+
+**Ending it:** A click on your dial (`Chokes.GetFree`) refuses every hand that squeezes, ticked or not. The let go key and STOP ALL take the hands off altogether. Somebody who has passed out isn't squeezed, and the holder's squeeze is back at nothing, so it doesn't go on by itself when they wake.
+
+**Failure modes and guards:** 18+ (`AdultOptions`): with those options hidden a question gets a no by itself and no squeeze of yours begins. Whoever is ticked stays allowed, and the way out stays on the screen. Lalafell never take part. No default for everybody exists, and no other permission covers it. In GPose no breath is lost. A pair on an older version sees the hand resting on the throat, and never says yes.
+
+**Test suites:** `Chokes`, `PassedOut`, `Contracts`, `AdultOptions`, `FrameSteps`, `StopAll`.
+
 ## Slaps
 
 Slaps turn quick grab-button clicks into wind-up and strike swings with spring impulses, flesh jiggles, rings, and slap audio, returning locked hands afterward.

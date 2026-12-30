@@ -728,7 +728,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `JoinedHands` | `Hands.cs` | How this hand meets the other person's, including the poses with an arm round them. |
 | `Leading` | `HandHolding.cs` and others | Coordinates leading pairs, NPCs, and actors by the hand, leash, or tail, including spacing, swaps, and walk packets. |
 | `LiveHands` | `Hands.cs` | "Grab with hands": your own character reaches out and grabs the part with a hand - the arm bends to put the palm just off the surface, facing it, and the fingers curl. |
-| `LooseGrip` | `Hands.cs` | What the hand keeps as it wraps around an ear, a tail or a lock of hair. |
+| `LooseGrip` | `Hands.cs` | What the hand keeps as it wraps around an ear, a tail, a lock of hair or a throat. |
 | `PartGrip` | `HandPoserAim.cs` | Where the palm goes, by what's held. |
 | `PlacedHand` | `HandPlaceArm.cs` | One hand moved off where it comes: how far it's got, and its arm. |
 | `PlacedHands` | `HandPlaceArm.cs` | A hand moved by its handle - a sign's, a toy's: the hand goes just where it's put and turned just as it's turned; the elbow, the collarbone and the upper body follow the guide. |
@@ -1174,6 +1174,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `BodyProjection` | `BodyView.cs` | APE's body, its measurements and the triangles to draw, farthest first. |
 | `BorrowedCamera` | `BorrowedCamera.cs` | The game's camera while one of the games turns it its own way, and what it was before: put back as it's done with. |
 | `BoxedGlass` | `BoxedGlass.cs` | A bottle that's a box with rounded corners up to its shoulders and round at its neck: its profile's radius is half its narrow side ... |
+| `Breath` | `Breath.cs` | How much breath is left in you while your throat's squeezed, and what that does to your screen. |
 | `Cages` | `Cages.cs` | Chastity cages: a gear piece picked for one (by body part, like the undress list), its hole and drip point set off the hips ... |
 | `CameraHold` | `CameraHold.cs` | The game's camera held at the phone's distance and with the phone's view, and what was before kept: put back as it's let go of. |
 | `CameraWay` | `CameraWay.cs` | Which way the camera looks (legacy movement goes by it), when the game's drawing camera can't be asked. |
@@ -1182,6 +1183,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `CardModel` | `CardModel.cs` | The bones of the card tables' models, and where each goes for what's on the table. |
 | `CarryPoser` | `CarryPoser.cs` | Fits carry hand contacts to skin and applies carrier, carried, and dangling limb poses each frame. |
 | `Carrying` | `Carry.cs` | Carrying a pair: /slappy carry (them targeted) picks them up - once they've said yes; the same again puts them down (or, carried: gets you down). |
+| `ChokeSaid` | `ChokeSaid.cs` | What a pair says of being choked: whose squeezing hand they take, whose they've just refused, how much breath they've left. |
 | `CommandKeys` | `CommandKeys.cs` | Keys that do what a command does. |
 | `Companions` | `Companions.cs` and others | NPCs and pairs walking in place of the real ones, on your screen. |
 | `Contact` | `Contact.cs` | The skin round one hand, as drawn now, in the hand's owner's model space: what its palm is laid on and its fingers close onto. |
@@ -1637,6 +1639,9 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `CageWindow` | `Cages.cs` | "Setup cages": gear pieces picked as cages - and each one's hole and drip point. |
 | `CharacterListWindow` | `IdleFace.cs` | Base two-column scrollable list window with fixed width and measured footer height for character pickers. |
 | `CharacterStatus` | `CharacterStatus.cs` | A status over your name, picked from a few (StatusLine.cs): the first line of your name plate, there for your pairs too - and theirs for you, as your settings say. |
+| `ChokeDial` | `ChokeDial.cs` | The dial of a choke: the ring is the breath that's left, the heart fills with how hard it's squeezed. |
+| `ChokeRules` | `ChokeRules.cs` | Whose hand may squeeze your throat: those you've ticked, and whoever you've said yes to for this once. |
+| `Chokes` | `Chokes.cs` | Hands that squeeze the throat they rest on: yours on others, pairs' on you, and what's told about it. |
 | `ClimaxHearts` | `ClimaxHeart.cs` and others | The climax heart: a big glass button with a heart in it - the heart grows as you hover it, beats while it's going. |
 | `CommandTable` | `CommandTable.cs` | The first match wins. |
 | `CommandWords` | `SupportSettings.cs` | What's told of a command: its first word, if it's one of ours. |

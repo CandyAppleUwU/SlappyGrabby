@@ -150,7 +150,8 @@ Rules:
 - **A yes to one thing isn't a yes to more.** A leash that needs the 18+ permission is asked about by itself, and a yes to one DPS spot is for that spot.
 - **For somebody who isn't your pair, only their own plugin's word counts.** `LeashTakenBy`, `TouchRefused` and `HairRefused` pass it on, so that what one refuses isn't seen by anyone else either.
 - **With the 18+ options hidden, DPS, undressing, toys, 18+ leashes and being carried upside down are refused**, not asked about (`DeclinesDps`, `DeclinesUndress`), since the question itself would show them. An 18+ leash or carry goes on without a question only where both its own tick and the 18+ one allow it.
-- While you are passed out, kisses and DPS are not accepted, whatever is ticked.
+- While you are passed out, kisses, DPS and choking are not accepted, whatever is ticked.
+- Choking (`ChokeRules`, reached as `consents.Choke`) has no default for everyone and is covered by no other yes. A refusal ends it at once even where it is ticked. With the 18+ options hidden the question is answered with a no (`DeclinesChoke`), and whoever is ticked stays allowed.
 - `KissControls.ReceiveKiss` checks each state for a change of target, including a missing `ks`. Moving the kiss on the same person keeps the answer. STOP ALL replaces the answer with a refusal (`kyn`) for every current kiss on you, including those allowed by a saved tick.
 - `EndOneTimePermissions` belongs to STOP ALL: every yes for once ends, ticks stay.
 - `ConsentsForget` ends everything on logout and when turned off.

@@ -60,7 +60,7 @@ Props and phone steps are wired into `Frame.cs`, `Unload.cs` and `StateTable.cs`
 | `UiOn` | `sign handles` | `ballGame.RpShoutsDrawn`, `propBench.RpCountDrawn`, `propHandles.Draw` | Draws score shouts, the draw counter and prop gizmos. |
 | `UiOn` | `prop bubbles` | `propBubbles.Draw` | Calls `propBubbles.Clear` on error. |
 | `UiOn` | `prop offers` | `propOffers.DrawRpOffers` | Draws the floating offer and feed prompts of pairs. |
-| `UiOn` | `passed out bubble` | `passedOutBubble.Draw` | Draws the recovery bubble while passed out. |
+| `UiOn` | `passed out bubble` | `PassedOutBubble.Draw` | Draws the recovery bubble while passed out. |
 | `UiOn` | `interaction` | `placeByGrab.Place` (through `ownActors`) | Left out while `PassedOut.Me` is true. |
 | `UiLast` | `phone screen` | `phoneToolbar.Draw` | Calls `phone.PutAway` on error. |
 
@@ -511,7 +511,7 @@ Alcohol, joints and bongs, and caffeine feed a local model of how you are. Its l
 
 | Stage | Behaviour |
 |---|---|
-| `Awake` | Fatigue builds while very drunk; a wave after waking is synced while it lasts. |
+| `Awake` | Fatigue builds while very drunk; a wave after waking is synced while it lasts. Out of breath (`Breath`, [people.md](people.md#choking)) goes straight on to `Going`, for a shorter while. |
 | `Going` | Everything registered in `PassedOut.End` is ended (props, phone, grabs, DPS), the room is checked (`RoundThem`), and the fall plays. |
 | `Out` | The fallen pose with breathing and twitches, movement keys blocked, screen dark and sound muffled. A pair's touches and slaps speed up the recovery. |
 | `Waking` | Begun by a click on the bubble, or at once on combat, duty, GPose or another plugin's animation with you in it; plays the rise. |
