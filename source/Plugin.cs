@@ -311,7 +311,6 @@ public sealed partial class Plugin : IDalamudPlugin {
     private readonly DpsActors dpsActors;
     private readonly DpsProfiles dpsProfiles;
     private readonly DpsPresets dpsPresets;
-    private readonly HolePresets holePresets;
     private readonly HoleSeeThrough holeSeeThrough;
     private readonly DpsWindow dpsWindow;
     private readonly Window dpsConfigWindow;
@@ -403,6 +402,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             () => handPoser!, FightRestBones);
         var leashLines = new List<LeashLine>();
         Func<nint, bool> localOne = who => ownActors!.IsLocal(who);
+        HolePresets? holePresets = null;   // (made further down: the settings load and forget them through it)
         actorSettings = new ActorSettings(mainConfig, scene, pairs, (actor, mirror) => actorStyles!.RebuildStyle(actorSettings!, actor, mirror),
             actor => { dpsPresets!.AutoLoad(actor); holePresets!.AutoLoad(actor); }, actor => { dpsPresets!.Forget(actor); holePresets!.Forget(actor); });
         names = new Names(pairs, actorSettings, who => copyForTests!.Is(who), () => ownActors!.Shown);
