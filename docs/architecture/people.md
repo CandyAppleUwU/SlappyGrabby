@@ -271,6 +271,7 @@ The face pipeline drives reactive DPS expressions, idle expressions (including c
 | `FaceReasons`, `FaceFacts` | `source/FaceFacts.cs` | Collects all per-frame face inputs (DPS roles, toy buzz, climaxes, voices, props, kissing, idle face, gaze) before `Faces.Step`. |
 | `Faces`, `FaceMood`, `FaceWrite` | `source/Faces.cs` | Manages per-actor moods, queues impacts/drives/voices, composes faces (`Wear`), and records post-render head shift (`Record`). |
 | `FaceWork`, `FaceMotion`, `FaceBones`, `FaceMath` | `source/FaceWork.cs`, `source/FaceDynamics.cs`, `source/FaceBones.cs`, `source/FaceMath.cs` | Ordered single-frame compositor, bone maps (including alternate Hrothgar jaw), and mouth fitting. |
+| `GameLids` | `source/GameLids.cs` | Turns the lids after eyes that were turned, by running the game's own driver for that face on a copy of the pose. |
 | `FacePoses`, `IdlePose`, `ExpressionStyles`, `MovingStyles`, `ExpressionPreviews`, `FaceDemo` | `source/FacePoses.cs`, `source/IdleFacePoses.cs`, `source/ExpressionStyles.cs`, `source/ExpressionPreviews.cs` | Static `FaceDelta[]` pose tables, reactive styles (`ExprStyle`), per-frame style animation, and dev style demo. |
 | `IdleExpressions`, `IdleFaces`, `IdleWearers`, `WornFace`, `IdleFaceWindow` | `source/IdleExpressions.cs`, `source/IdleFaces.cs`, `source/IdleWearers.cs`, `source/WornFace.cs`, `source/IdleFace.cs` | Idle look catalogue (`IdleLook`), combine/priority rules (`ChosenWorn`), wearer lookup, preset switching, and Face window. |
 | `FaceSaid` | `source/FaceSaid.cs` | Serializes and receives `"fm"`, `"fms"`, `"fmg"`, `"fmtg"`, `"fmtl"`, `"fmts"`, `"fmd"`, `"idf"`, `"idfe"`, `"idts"`, `"fmlp"`, `"fmtp"`. |
@@ -284,7 +285,7 @@ The face pipeline drives reactive DPS expressions, idle expressions (including c
 3. `TakeOff` blends the game expression toward rest. `FaceBones.KeepFaceBone` preserves gaze, the face roots and the physics rotations of every `j_ex_earring_` link on the face skeleton.
 4. `Style` or `Steady` applies the `ExprStyle` (or combined upper + mouth idle styles) or arousal-blended steady face, followed by `Chew` for `Chew`/`Talk` looks.
 5. `Reactions`, `Sign`, and `Response` layer impact/climax flashes, sign/prop/tipsiness overlays, and audio-driven jaw/brow/lid responses (`FaceMotion.VoiceLevel`).
-6. `Glance`, `Tongue` (retargeting, tip lift/side turn, female Au Ra `AuRaMouthWiden`), `Blink`, and `Write` (including `DoubleTake` eye pop and selfie gaze lock) write `ModelPose`.
+6. `Glance`, `Tongue` (retargeting, tip lift/side turn, female Au Ra `AuRaMouthWiden`), `Blink`, `LidsAfterEyes` (the lids where the eyes look, by `GameLids`), and `Write` (including `DoubleTake` eye pop and selfie gaze lock) write `ModelPose`.
 
 `WornFace` manages favorite switching and preserves the pre-phone expression via `KeepForPhone` and `PutBack`. `FacePoseExport.Keep` buffers local frames so the Face window's Export Pose slider can freeze and save a `.pose` file (`UiOn` step `face pose export`). In `Drawn` step `faces as drawn`, `Faces.Record` stores post-Customize+ `Drawn` poses and `DrawnShift` (used by `Drool`). Separately, `UiOn` step `held faces` runs `HeldFaces.Apply` on `TimelineSequencer` slot 2 for phone vanilla poses and kiss puckers, resetting pucker with a brief `Straight Face` pulse on release.
 
