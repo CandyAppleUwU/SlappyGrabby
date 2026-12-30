@@ -219,6 +219,8 @@ Say a feature `Glow` wants pairs to see its colour.
 | `Anim.…` | Animations started together with pairs | `AnimationSync` |
 | `Heart.…` | The climax heart | The hearts |
 
+`Heart.Splash` is an optional local event with two floats (cum strength, squirt strength). Each is 0 for absent or up to 1 for a pulse. Only actors held by Animation Sync contribute. The heart forwards both together during the UI step while adult UI is enabled, even with its own HUD hidden. These are display strengths. Without external fluids, normal climax timing can supply them even when world fluids are disabled. No actor identity or relay message is involved.
+
 - A gate called from another thread than the game's returns its safe answer and does nothing. Only gates added with `anyThread` answer there. They may read only what is safe on any thread.
 - An error in a gate never reaches the caller. It is logged, and the safe answer is given.
 - Characters are named by their index in the object table, never by address, because an address may be stale when it arrives.

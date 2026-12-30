@@ -1525,6 +1525,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `GposeStyles` | `GPose.cs` | Serializes a GPose or local actor's settings into a style snapshot so body physics and fluids match pair sync. |
 | `GposeWindow` | `GPose.cs` | /slappy gpose - the window (it opens on going into GPose). |
 | `HandTuning` | `TuningWindow.cs` | The Tuning window's test mode for "Grab with hands", and the hands' numbers. |
+| `HeartSplashes` | `HeartSplashes.cs` | Passes the held cast's liquid pulses to the other plugin's heart display, at most once per UI frame. |
 | `HiddenNamePlates` | `TargetCircle.cs` | Hides nameplates and target arrows on real characters while a local companion copy stands in for them. |
 | `HoldHandsWindow` | `HoldHandsWindow.cs` | Holding hands: a small window like the carry one - who, the ways of holding them (both hands one of them), where they stand (left / right, forward / back of you), and let go. |
 | `HolePresets` | `HolePresets.cs` | Hole presets (Configure Holes, at its top): the three spots saved under a name, loaded again or deleted (asked first). |

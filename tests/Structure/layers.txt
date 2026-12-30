@@ -1066,6 +1066,7 @@
   HandDpsEdit
   HandsSync
   HandTuning
+  HeartSplashes
   HiddenNamePlates
   HoldHandsWindow
   HolePresets

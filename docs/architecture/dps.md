@@ -186,6 +186,7 @@ This group runs giver, receiver, solo, and shared climaxes, draws the floating h
 | Class | File | Owns |
 |---|---|---|
 | `Climaxes` | `source/Climax.cs`, `source/ReceiverClimax.cs`, `source/SoloClimax.cs` | Giver throb schedules, receiver wave spasms, solo buildup, climax shaft posing, and sync (`cx`, `cl`, `cla`, `cgr`, `ssq`, `rc`). |
+| `HeartSplashes` | `source/HeartSplashes.cs` | Forwards shot and squirt strengths to the playback panel. For the held cast, internal or dry pulses give white drops and body-only waves a lighter clear spray. The panel never starts world fluids. |
 | `ClimaxTimes` | `source/ClimaxTimes.cs` | Shared timing constants and wave envelope math (`ReceiverWave`). |
 | `SharedClimax` | `source/SharedClimax.cs` | Tracks whose climax a shared sequence belongs to and manages the post-climax heart cooldown. |
 | `ClimaxHearts`, `HeartArt` | `source/ClimaxHeart.cs`, `source/HeartRequests.cs` | Floating heart HUD, embedded heart textures, clean-up sync (`cc`), IPC button queries (`Ask`, `QueuePress`), and partner heart requests (`HeartRequests.cs` is part of `ClimaxHearts`). |
