@@ -659,7 +659,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `FaceReasons` | `FaceFacts.cs` | What everybody's face goes by, found out in one place, once a frame. |
 | `FaceRecorder` | `FaceRecord.cs` | /slappy face record (dev): your face and body - and your target's, if you've one - as the game's animations move them, written down 20 times a second while it's on ... |
 | `FaceSaid` | `FaceSaid.cs` | What pairs are told of a face, and what's heard of theirs: a DPS's own and the idle one. |
-| `FaceWork` | `FaceWork.cs` | One face while it's put on, a part after the other: what the game has it doing, that taken off, the steady face or a style, the reactions, a sign's or a prop's, the response ... |
+| `FaceWork` | `FaceWork.cs` | One face while it's put on, a part after the other: what the game has it doing, that taken off, the steady face or a style, the reactions, a sign's or a prop's, a drink's lids ... |
 | `FaceWrite` | `Faces.cs` | Snapshot of last-written and post-Customize+ facial bones, head shift, and lip landmarks for one actor. |
 | `Faces` | `Faces.cs` | Everybody's face: which moods there are, a frame on each, and worn. |
 | `WornIdle` | `FaceFacts.cs` | The idle face somebody wears now: an expression picked, or only a sign's, a prop's or a drink's. |
