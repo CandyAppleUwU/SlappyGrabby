@@ -91,7 +91,10 @@ internal sealed unsafe partial class HandPoser(Settings config, Perf perf, Pairs
     /// kept for them, and - <paramref name="body"/> - the legs and the back taken to what they hold. (A mouth that has the legs: the back
     /// goes with its lean, <see cref="TurnUnderLips"/>.)</summary>
     internal unsafe void ReadyHandSet(nint actor, HandSlots hands, bool local, List<nint> followed, bool legs, bool body) {
-        if(!TakeSet(Pose(actor, out _), actor, hands, local, false, false, false, null, lastDt, out var set)) return;
+        // The mouth can let go after it has already put the legs where the wheel asked.
+        // In that case the arms start at those shoulders, even in the last ready pass.
+        var posed = BodyFor(actor).KissPosedFrame == renderFrame;
+        if(!TakeSet(Pose(actor, out _), actor, hands, local, posed, false, false, null, lastDt, out var set)) return;
         using var timing = perf.Time("set: ready");
         set.SlapTurns = -1;
         set.MetArm = arms.MetArm(actor, hands, set.Pose, local, false, false, out _);

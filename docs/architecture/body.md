@@ -315,7 +315,13 @@ Where two hands, a kiss and a stance want different things, each of them states 
 
 `Kissing` finds the two who kiss (`Lips`, `KissMeeting`). `Leaning` brings one mouth to a spot: it reads where the lips are, asks `KissLegs` for the legs when a lean is not enough, and bends the back with APE's members. `KissFrame.Apply` runs the whole step: kisses, a mouth's own DPS, crouch, legs, phones and the hands after the kiss.
 
+For a skin kiss, `Kissing` follows the selected vertex each frame and eases a change of spot. APE's `ContactMotion` shares the reach over the back, neck and head with the lip offset and tilt included. `Leaning` keeps that bend until the contact breaks. With the legs available, a single kiss can rise onto the toes or come down onto the knees. Without them, the two mouths meet at the lower lip height. If a hand on that partner already has the legs, the meeting uses the height the hips are going to and keeps the partner on their feet.
+
+`MouthHands` defers the arms while a mouth has the body. The face follows the lowered head before the hands turn the back. A hand that takes over late starts on the shoulders as posed this frame. Keep the final twist and throat scale in the record used to restore a paused pose. Otherwise the next stance can move a neck twice or leave the face behind.
+
 The hover preview runs before that lowering. `SkinMoves` lines up hair, ears and face with the last drawn head and the tail with the hips. It measures from the joint on the attached skeleton itself so a part already in place stays there. `LooseChains` uses the selected lock for both reach and grip without changing the live selection on hover. Once `MouthHands` marks the pose final, the grip reads the current bones.
+
+When `AnimationSync.AnimHeld` covers both actors, the animation already places them. `Kissing` skips the standing height search and asks each mouth to close half the remaining gap. `Lean.NeckOnly` leaves the legs and spine alone, including after a manual head tilt. APE's `BodyReach.Nod` turns the neck and head together for the remaining forward reach. The animation supplies the facing, so the kiss stays continuous as the lips cross. A gap beyond neck and head reach can remain.
 
 `Body.MouthTaken` says how much a lean has the mouth and the head this frame. A climax gives way by that much.
 
