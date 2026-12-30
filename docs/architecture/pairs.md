@@ -105,6 +105,7 @@ The readers' order has a meaning: consent, refusals and letting go come first, s
 What has been read is only kept. The steps of the frame put it into effect:
 
 - `HandsSync.Receive` and `LeashSync.Receive` read hands and leashes into `Wanted` and `WantedLeashes`.
+- Each hand sends its chosen grip through the existing side and thumb fields. The optional `fc` flag selects the front two-finger curl. Older pairs ignore it. A missing flag or a rear hold uses the captured motion.
 - `RemoteHands.Update` runs in the windows' part of each frame. It finds the characters meant, asks `Consents`, and gives the pair's hands real holds like your own. From there on, `Bones` treats everyone's hands alike ([body.md](body.md)).
 - The other features read their struct in the `RemotePlayer`.
 

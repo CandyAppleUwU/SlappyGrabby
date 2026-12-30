@@ -205,33 +205,26 @@ internal static class Program {
         Fresh();
         var sums = Headless.Kind("StrokeSums")!;
         var grip = sums.GetMethod("GripAt", Headless.Any)!;
-        var wire = sums.GetMethod("WireAmount", Headless.Any)!;
         var left = Hold(Left, "Penis");
         Dps(me, Left, left);
         Headless.Set(stroking, "ShaftLength", .186f);
         foreach(var (two, against) in new[] { (false, false), (true, false), (true, true) }) {
             Headless.Set(stroking, "StrokeAgainst", against);
             float At(float amount, double phase, int side) => (float)grip.Invoke(null, [stroking, phase, amount, two, side])!;
-            var full = (1.08f - .065f / .186f - (two ? .45f : 0)) * (against ? .5f : 1f);
+            var available = 1.08f - .065f / .186f - (two ? .45f : 0);
             var scaled = true;
-            var replay = true;
             foreach(var amount in new[] { .1f, .29f, .6f, .99f, 1f }) {
-                Headless.Set(stroking, "StrokeAmount", amount);
-                var sent = (float)wire.Invoke(null, [stroking, two])!;
+                var travel = MathF.Min(.98f * amount, available) * (against ? .5f : 1f);
                 foreach(var side in new[] { Left, Right }) {
                     var bottom = At(amount, 0, side);
-                    scaled &= MathF.Abs(At(amount, Math.PI, side) - bottom - full * amount) < 1e-5f;
-                    Headless.Set(stroking, "StrokeRunHere", true);
-                    replay &= MathF.Abs(At(sent, 0, side) - bottom) < 1e-5f;
-                    Headless.Set(stroking, "StrokeRunHere", false);
+                    scaled &= MathF.Abs(At(amount, Math.PI, side) - bottom - travel) < 1e-5f;
                 }
                 if(two) scaled &= At(amount, 0, Left) - At(amount, against ? Math.PI : 0, Right) >= .44999f;
             }
-            Check($"Amount uses the available travel, two {two}, against {against}", scaled);
-            Check($"full-length pair amounts reproduce the stroke, two {two}, against {against}", replay);
+            Check($"Amount uses full length up to clearance, two {two}, against {against}", scaled);
         }
 
-        // A 10% two-hand stroke here is much shorter than 10% of the full length.
+        // Send the amount once in full-length units. Each screen applies clearance locally.
         var take = Headless.Kind("HandHold")!.GetMethod("ForDps", Headless.Any)!;
         object Own(int side) {
             var hold = take.Invoke(null, [side, me.Address, Zone("Penis"), Headless.HandValue(left, "Part"), false, null, false])!;
@@ -241,16 +234,28 @@ internal static class Program {
             Headless.Set(hold, "StrokeSpeed", 60f);
             return hold;
         }
-        Hands(Own(0), Own(1));
-        var text = new System.Text.StringBuilder();
-        h.Call("handsSync.State", text);
-        using var packet = System.Text.Json.JsonDocument.Parse("{" + text.ToString(1, text.Length - 1) + "}");
-        var remote = Headless.New("RemotePlayer");
-        h.Call("handsSync.Receive", remote, packet.RootElement);
-        var grabs = Headless.Field(remote.GetType(), "Grabs")!.GetValue(remote)!;
-        var received = ((Array)Headless.Field(grabs.GetType(), "Wanted")!.GetValue(grabs)!).GetValue(0)!;
-        var actual = (float)Headless.Field(received.GetType(), "Amount")!.GetValue(received)! * .98f * .186f;
-        Check("short travel survives the pair writer and reader", MathF.Abs(actual - .005218f) < .0001f, actual);
+        object Receive() {
+            var text = new System.Text.StringBuilder();
+            h.Call("handsSync.State", text);
+            using var packet = System.Text.Json.JsonDocument.Parse("{" + text.ToString(1, text.Length - 1) + "}");
+            var remote = Headless.New("RemotePlayer");
+            h.Call("handsSync.Receive", remote, packet.RootElement);
+            var grabs = Headless.Field(remote.GetType(), "Grabs")!.GetValue(remote)!;
+            return ((Array)Headless.Field(grabs.GetType(), "Wanted")!.GetValue(grabs)!).GetValue(0)!;
+        }
+        var first = Own(0);
+        Hands(first, Own(1));
+        Check("two hands send the original Amount", Headless.HandValue(Receive(), "Amount") is .1f);
+        Headless.Set(first, "Finger", true);
+        var style = Headless.New("HandStroke");
+        foreach(var (curl, rear) in new[] { (false, false), (true, false), (true, true) }) {
+            h.Setting("HandFingerCurl", new[] { curl, false });
+            Headless.Set(first, "FingerWhich", rear ? 1 : 0);
+            h.Call("dpsHands.StrokeOffsets", first, style, false, h.Settings);
+            Check($"only an opted-in front curl reaches a pair, curl {curl}, rear {rear}",
+                Headless.HandValue(first, "StrokePose")?.ToString() == (curl && !rear ? "FingerCurl" : "Standard") &&
+                Equals(Headless.HandValue(Receive(), "FingerCurl"), curl && !rear));
+        }
         Hands(left, stroking);
 
         var settings = (Array)Headless.Field(Headless.SettingsType, "HandStrokes")!.GetValue(h.Settings)!;

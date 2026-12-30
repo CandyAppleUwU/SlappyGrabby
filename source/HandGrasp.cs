@@ -29,8 +29,8 @@ internal sealed unsafe partial class HandPoser : Arms.IGraspAim {
 // stroking hand round the measured shaft, fingers into the measured opening - the whole arm worked
 // out, out of both bodies. Behind Measured spots.
 //  - the shaft's place along it and the fingering's depth come from the stroke as before; the hand goes along with its choices;
-//  - a stroking hand's grip is chosen for its whole stroke. While there's none that stays out of the bodies the arm is left as animated, and
-//    looked for again; fingers refused go the plain way for the rest of the hold, as does either when what it needs isn't measured in time;
+//  - a stroking hand's grip is chosen for its whole stroke. Either hand goes plain for the rest of the hold if the
+//    grip is refused, lost for too long or what it needs isn't measured in time;
 //  - the shaft stands for itself as a tube: its own mesh is left out of the questions (BodyData.Shaft);
 //  - the pairs are told the choices (GraspTold), and make the hand again on their own measure of the shaft or the opening.
 internal sealed partial class Arms {
@@ -123,15 +123,12 @@ internal sealed partial class Arms {
                 } else if(state == ArmState.Lost || state == ArmState.Searching && lost > 0) {
                     // APE keeps the same arm through the search after a loss.
                     lost += Math.Clamp(dt, 0f, 0.1f);
-                } else if(state == ArmState.Refused && !hold.Finger) {
-                    // Home from here, and out again once there's a grip: APE goes on looking by itself.
-                    (hold.Arm.GraspTold, hold.Arm.GraspWaited, lost) = (ToldGrasp.Waiting, 0, 0);
-                } else if(state == ArmState.Searching && Shown && hold.Arm.GraspTold == ToldGrasp.Waiting && (hold.Finger || hold.Arm.GraspWaited <= GraspWait)) {
+                } else if(state == ArmState.Searching && Shown && hold.Arm.GraspTold == ToldGrasp.Waiting) {
                     // Give the new grip the usual wait, keeping the arm where it was, even halfway home.
                     hold.Arm.GraspWaited += Math.Clamp(dt, 0f, 0.1f);
                     dt = 0;
                 }
-                if(hold.Finger && (state == ArmState.Refused || lost > GraspLostFor || hold.Arm.GraspWaited > GraspWait)) {
+                if(state == ArmState.Refused || lost > GraspLostFor || hold.Arm.GraspWaited > GraspWait) {
                     GoPlain();
                     GraspNot(hold, side, state == ArmState.Refused ? "no arm holds it" : "its arm can't follow");
                     return GoingPlain ? ArmProgress.Moving : ArmProgress.Home;
@@ -160,7 +157,7 @@ internal sealed partial class Arms {
     internal const float FingerInWithin = 0.02f;
     private const int CurlFingers = 0b11;   // index and middle
     internal const float GraspRubDepth = 0.005f, GraspInDepth = 0.027f;   // m past the entry, her size: rubbing her, and in - the finger's own stroke, the hand stays
-    private const float GraspLostFor = 0.5f;                         // seconds held fingers that can't follow keep their last pose before they go the plain way (a stroking hand's APE counts itself)
+    private const float GraspLostFor = 0.5f;                         // seconds a lost grip can keep its last pose
 
     /// <summary>UI, after the hands have been chosen. The driver stays with the hand across holds.</summary>
     internal void PrepareGrasp(int side, HandHold? hold, bool enabled) {
@@ -212,9 +209,8 @@ internal sealed partial class Arms {
 
     /// <summary>
     /// A hand DPS of yours held by its grasp: the arm worked out and written, the way there and back round your body. While it's
-    /// looked for, or the bodies are made, the arm stays as animated (the hand comes in from there once it's held), as it does while
-    /// no grip on a shaft is good. False: the plain way poses it - fingers refused or lost, what's needed waited for too long (then for
-    /// the rest of the hold), or letting go of one never held.
+    /// looked for, or the bodies are made, the arm stays as animated. False: the plain way poses it after a refusal,
+    /// a lasting loss or a timeout, or when letting go of one never held.
     /// </summary>
     /// <param name="fit">How close round a shaft it goes (the PenisFit setting).</param>
     /// <param name="aim">Where the palm faces in your model, null to leave the choice to the arm.</param>
@@ -247,15 +243,15 @@ internal sealed partial class Arms {
         var progress = mine.Show(measured || back ? frame : default, metres, otherToCome, share, facing, opening.GetValueOrDefault(), depth, deepest, dt);
         if(hold.Arm.Grasp == false) return false;
         if(progress == ArmProgress.Home && !back && mine.State != ArmState.Held)
-            return GraspWaits(hold, side, pose, tree, blendFrom, dt, !ready ? "the bodies aren't prepared" : measured ? mine.State == ArmState.Refused ? "no arm holds it" : "still looking" :
-                hold.Finger ? "her opening isn't measured" : "the shaft isn't measured", measured ? !hold.Finger : !ready && ArmsComing);
+            return GraspWaits(hold, side, pose, tree, blendFrom, dt, !ready ? "the bodies aren't prepared" : measured ? "still looking" :
+                hold.Finger ? "her opening isn't measured" : "the shaft isn't measured", !ready && ArmsComing);
         if(mine.Shown) WriteArmBones(made, pose, tree, touched);
         return true;
     }
 
     /// <summary>
     /// Not held by its grasp yet: the arm left as animated, the hand not there (it comes in from the animation once held). Waited
-    /// for too long - the time a body's still being made or a grip looked for isn't counted - it goes the plain way. False: that, or it's being let go of.
+    /// for too long - the time a body's still being made isn't counted - it goes the plain way. False: that, or it's being let go of.
     /// </summary>
     private unsafe bool GraspWaits(HandHold hold, int side, hkaPose* pose, int[] tree, Dictionary<int, hkQsTransformf> blendFrom, float dt, string why, bool making) {
         if(hold.Releasing) return false;

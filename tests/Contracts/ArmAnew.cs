@@ -235,27 +235,26 @@ internal static class ArmAnew {
         h.Call("arms.PrepareGrasp", 1 - Side, hold, true);
         if(hands.GetValue(Side) != null || hands.GetValue(1 - Side) is not { } other || Of(other, "Shown") is not false) wrong.Add("the other hand took the arm too");
 
-        // No grip for a stroke: the arm stays in its animation, on both screens, until there is one.
+        // A refused stroke goes plain on both screens, even if a measured grip would fit later.
         (hold, hand, tube, show) = Take();
-        for(var i = 0; i < 180; i++) Draw(away: 1);
-        if(Of(hand, "State") is not ArmState.Refused || Headless.HandValue(hold, "Grasp") is false || Of(hand, "GoingPlain") is not false || !model.AsSpan().SequenceEqual(rest))
-            wrong.Add("a first refusal moved the arm");
-        if(Sent(hold, 0) != waiting) wrong.Add("a refusal didn't leave the pair waiting");
-        for(var i = 0; i < 240 && Draw() != ArmProgress.There; i++) { }
-        if(Headless.HandValue(hold, "Grasp") is not true) wrong.Add("a refused stroke never took hold once it could");
-        // Lost for good it goes home by itself, however long the frames, and out again.
+        for(var i = 0; i < 180 && Headless.HandValue(hold, "Grasp") is not false; i++) Draw(away: 1);
+        if(Of(hand, "State") is not ArmState.Refused || Headless.HandValue(hold, "Grasp") is not false || Of(hand, "GoingPlain") is not false || Sent(hold, -1) != null)
+            wrong.Add("a first refusal didn't give the stroke to the plain hand");
+        h.Call("arms.PrepareGrasp", Side, hold, true);
+        if(hands.GetValue(Side) != null || Headless.HandValue(hold, "GraspTold") != null) wrong.Add("a refused stroke restarted its search");
+        // Brief loss holds the last pose. Lasting loss blends from it into the plain hand.
         foreach(var dt in new[] { 1 / 60f, 1 / 12f }) {
             (hold, hand, tube, show) = Take();
             for(var i = 0; i < 240 && Draw() != ArmProgress.There; i++) { }
             model.CopyTo(last, 0);
             Draw(away: 1, dt: dt);
             if(Headless.HandValue(hold, "Grasp") is not true || !model.AsSpan().SequenceEqual(last)) wrong.Add("let go too soon");
-            var home = false;
-            for(var i = 0; i < 240 && !home; i++) home = Draw(away: 1, dt: dt) == ArmProgress.Home;
-            if(!home || Headless.HandValue(hold, "Grasp") is false || Of(hand, "GoingPlain") is not false || Headless.HandValue(hold, "GraspTold") != waiting || !model.AsSpan().SequenceEqual(rest))
-                wrong.Add($"a lost stroke didn't go home to wait, at {1 / dt:0} frames a second");
-            for(var i = 0; i < 240 && Draw() != ArmProgress.There; i++) { }
-            if(Of(hand, "State") is not ArmState.Held) wrong.Add("a lost stroke never took hold again");
+            Draw(dt: dt);
+            if(Of(hand, "State") is not ArmState.Held) wrong.Add("a brief loss dropped a valid stroke");
+            for(var i = 0; i < 120 && Headless.HandValue(hold, "Grasp") is not false; i++) Draw(away: 1, dt: dt);
+            if(Headless.HandValue(hold, "Grasp") is not false || Of(hand, "GoingPlain") is not true || Sent(hold, -1) != null)
+                wrong.Add($"a lost stroke didn't blend to plain at {1 / dt:0} frames a second");
+            h.Call("arms.PrepareGrasp", Side, null, true);
         }
         var hips = new Vector3(.16f, .17f, .11f);
         var outwards = Vector3.Normalize(new Vector3(0, -.3f, 1));

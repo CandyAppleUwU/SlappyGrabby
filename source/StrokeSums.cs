@@ -18,21 +18,17 @@ internal static class StrokeSums {
     private const float Full = .98f; // the full-length unit used by pairs
 
     private static float Range(float length, bool two, out float gap) {
-        // Leave room at the base and reserve a hand's width before applying the slider.
+        // Clearance limits how far a hand can go, without shortening smaller strokes.
         length = MathF.Max(length, .05f);
         var lowest = Math.Clamp(.065f / length, HandPoser.GripMin + .03f, .6f);
         gap = two ? Math.Clamp(.09f / length, .12f, .45f) : 0f;
         return Math.Clamp(Top - lowest - gap, 0f, Full);
     }
 
-    /// <summary>Pairs have always measured sa against the full length. Send the actual excursion in those units.</summary>
-    internal static float WireAmount(HandHold hold, bool two) =>
-        hold.Grip.StrokeAmount * Range(hold.Grip.ShaftLength, two, out _) / Full;
-
     /// <summary>Where along the shaft a stroking hand is, that far into its stroke.</summary>
     internal static float GripAt(HandHold hold, double phase, float amount, bool two, int side) {
         var range = Range(hold.Grip.ShaftLength, two, out var gap);
-        var travel = hold.Grip.StrokeRunHere ? MathF.Min(range, amount * Full) : range * Math.Clamp(amount, .1f, 1f);
+        var travel = MathF.Min(range, Math.Clamp(amount, .1f, 1f) * Full);
         // Against each other, split the available travel. The right phase is already half a cycle off.
         var against = two && hold.Grip.StrokeAgainst;
         if(against) travel *= .5f;

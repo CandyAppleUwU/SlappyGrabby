@@ -55,6 +55,7 @@ internal sealed class WantedHold {
     public int Side, Zone;
     public string To = string.Empty;
     public bool FingerAnal, Against;   // (fingering the butthole; their two hands stroking against each other)
+    internal bool FingerCurl { get; set; }
     public float Grip = float.NaN, Wheel, Elbow;
     public int GripFrom;
     public bool Stroking;
@@ -622,6 +623,7 @@ internal sealed class RemoteHands(Settings config, Scene scene, Pairs pairs, Pai
                 if(float.IsNaN(hold.Arm.ElbowGoal)) hold.Arm.ElbowTwist = w.Elbow;   // (a new hold: there at once; after, on its way - told 10 times a second)
                 hold.Arm.ElbowGoal = w.Elbow;
                 hold.Grip.GripFrom = w.GripFrom;
+                hold.Grip.StrokePose = w.FingerCurl ? StrokePose.FingerCurl : StrokePose.Standard;
                 hold.Grip.StrokeNudge = w.Nudge;
                 hold.Grip.FingerHigh = w.FingerHigh;
                 hold.Grip.PatTurn = w.PatTurn;

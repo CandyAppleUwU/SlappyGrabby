@@ -254,7 +254,8 @@ internal struct ShaftGrip {
 
     internal GripTurnHistory Turning;     // the penis grip: where round the shaft the hand is and which end its thumb's at - eased (APE)
     internal int TurningFrame;            // (...and the frame it last went on in)
-    internal bool AutoGrip { get; init; } // Local strokes let APE choose. A pair supplies its own thumb and may still request a side.
+    internal StrokePose StrokePose;
+    internal readonly bool AutoGrip => StrokePose == StrokePose.AutomaticGrip;
     internal int GripFrom;                 // 0 where the arm comes from, 1 over the top, 2 from underneath
     internal (GripSearch Kept, int Room)? Search;   // (...the last turn looked for, and for how many links of the bodies it has room)
     internal float GripTilt = float.NaN;   // (a pair's stroking hand: their own grip slant - the same on every screen; NaN: yours)
@@ -437,7 +438,7 @@ internal sealed class HandHold {
 
     internal static HandHold ForDps(int side, nint actor, int zone, HeldPart part, bool finger, DpsHole? hole, bool anal) => new() {
         Side = side, Actor = actor, Zone = zone, Part = part,
-        Finger = finger, Grip = new() { AutoGrip = !finger, FingerHole = hole, FingerWhich = anal ? 1 : 0 },
+        Finger = finger, Grip = new() { StrokePose = finger ? StrokePose.Standard : StrokePose.AutomaticGrip, FingerHole = hole, FingerWhich = anal ? 1 : 0 },
     };
 
     internal static HandHold ForTitjob(int side, nint actor, int zone, HeldPart part, float weight) => new() {

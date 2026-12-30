@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -28,7 +29,12 @@ internal sealed unsafe class PreviewContact : Replay {
         return $"preview to settled palm in mm, skin {skin}, cheek {cheek}, far cheek {far}, rounded cheek {rounded}";
     }
 
-    private static string Touch(string kind, int fps, float distance, bool blocked = false, bool paired = false, bool rounded = false) {
+    // dotnet run --project tests/Replay -- drag. At 60 fps the old 80 ms limit admits every fifth pick.
+    internal static void Drag() {
+        foreach(var every in new[] { 5, 1 }) Console.WriteLine(Touch("Skin", 60, .33f, every: every));
+    }
+
+    private static string Touch(string kind, int fps, float distance, bool blocked = false, bool paired = false, bool rounded = false, int every = 0) {
         var offset = new Vector3(0, 0, distance);
         var who = Headless.Someone("Testa Hand", 0, default);
         var on = Headless.Someone("Testb Hand", 1, offset);
@@ -106,6 +112,7 @@ internal sealed unsafe class PreviewContact : Replay {
         CheckContact("held", actual);
         float shift = Vector3.Distance(actual, preview) * 1000;
         if(!(shift <= 2)) throw new InvalidDataException($"{kind} palm moved {shift:F2} mm between preview and hold");
+        if(every > 0) return DragFrames();
         if(rounded) {
             var held = FingerTurns(mine.Pose);
             float error = previewFingers.Zip(held, (a, b) => 2 * MathF.Acos(Math.Min(1, Math.Abs(Quaternion.Dot(a, b)))) * 180 / MathF.PI).Max();
@@ -118,6 +125,58 @@ internal sealed unsafe class PreviewContact : Replay {
             return $"{shift:F2}, {detail}";
         }
         return shift.ToString("F2");
+
+        string DragFrames() {
+            var poser = h.Get("handPoser")!;
+            var apply = poser.GetType().GetMethods(Headless.Any).Single(m => m.Name == "ApplyHandSet" && m.GetParameters().Length == 7);
+            var followed = new List<nint>();
+            object[] pose = [who.Address, Headless.Fit(hands, Headless.Kind("HandSlots")!)!, true, followed, true, false, false];
+            var picker = h.Get("grabMesh")!;
+            var slide = picker.GetType().GetMethod("SlideTouch", Headless.Any)!;
+            var work = ((Array)Read(scene, "works")).GetValue(0)!;
+            var done = work.GetType().GetProperty("Rests")!.GetMethod!.CreateDelegate<Func<bool>>(work);
+            var foreground = new double[60 * fps];
+            var complete = new double[foreground.Length];
+            float low = actual.X, high = actual.X;
+            // Repeat an 8 cm sweep across triangle boundaries. Build the pick outside the timed section.
+            for(int i = -10 * fps; i < foreground.Length; i++) {
+                Frame();
+                var x = 2 * MathF.Sin(MathF.Tau * i / fps);
+                var column = (int)MathF.Floor(x);
+                var u = x - column;
+                var index = tri + 2 * column + (u > .6f ? 1 : 0);
+                var weights = u > .6f ? new Vector3(1 - u, .6f, u - .6f) : new Vector3(.4f, .6f - u, u);
+                int corner = surface.Mesh.Point[surface.Mesh.Tri[index * 3]];
+                object[] pick = [hold, surface.Cloud, corner, Activator.CreateInstance(hit.GetType(), surface.Mesh, index, weights, 1)!];
+                followed.Clear();
+                h["inBoneUpdate"] = true;
+                long start = Stopwatch.GetTimestamp();
+                if(i % every == 0) slide.Invoke(picker, pick);
+                apply.Invoke(poser, pose);
+                double front = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                // The game never waits. Here each sample includes one complete worker reply.
+                while(!done()) {
+                    if(Stopwatch.GetElapsedTime(start).TotalSeconds > 30) throw new TimeoutException("Drag worker");
+                    Thread.Yield();
+                }
+                double total = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                h["inBoneUpdate"] = false;
+                if(Headless.Field(work.GetType(), "Fault")!.GetValue(work) is Exception error) throw error;
+                if(!h.Errors.IsEmpty) throw new InvalidDataException(h.Errors.First());
+                if(i < 0) continue;
+                foreground[i] = front;
+                complete[i] = total;
+                var at = Palm(mine.Pose).X;
+                low = MathF.Min(low, at);
+                high = MathF.Max(high, at);
+            }
+            if(!(high - low > .04f) || Read(hold, "Away") is true) throw new InvalidDataException($"Hand didn't follow the drag ({low} to {high})");
+            static string Times(double[] ms) {
+                Array.Sort(ms);
+                return $"median {ms[ms.Length / 2]:F3}, p95 {ms[ms.Length * 95 / 100]:F3}, p99 {ms[ms.Length * 99 / 100]:F3}, max {ms[^1]:F3} ms";
+            }
+            return $"{foreground.Length} frames at {fps} fps, every {every}, palm span {(high - low) * 1000:F1} mm, foreground {Times(foreground)}, including worker {Times(complete)}";
+        }
 
         Quaternion[] FingerTurns(hkaPose* pose) {
             static Quaternion Turn(hkQsTransformf t) => new(t.Rotation.X, t.Rotation.Y, t.Rotation.Z, t.Rotation.W);

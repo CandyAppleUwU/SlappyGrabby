@@ -908,6 +908,7 @@
   StringPhysics
   Strings
   StrokeFollow
+  StrokePose
   StrokeSettings
   StrokeSums
   SupportSessions

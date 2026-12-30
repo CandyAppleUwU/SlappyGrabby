@@ -369,7 +369,7 @@ internal static unsafe class Program {
                 var hole = h.Call("DpsDefault", 0)!;
                 if(amount == 1 && !partner) Headless.Set(hole, "Mid", new Vector3(.012f, -.004f, .007f));
                 var hold = Hold(side, "Penis", ("Actor", target), ("Finger", true), ("Stroking", true), ("FingerHole", hole),
-                    ("StrokeAmount", amount), ("Weight", 1f), ("Test", true));
+                    ("StrokeAmount", amount), ("Weight", 1f), ("Test", true), ("StrokePose", "FingerCurl"));
                 var set = Array.CreateInstance(Headless.Kind("HandHold")!, 2);
                 set.SetValue(hold, side);
                 var suffix = side == 0 ? "_l" : "_r";
@@ -503,7 +503,7 @@ internal static unsafe class Program {
             Shaft(side, "Penis", dir, ("Test", true), ("Stroking", true), ("Weight", 1f), ("GripFrom", from),
                 ("ThumbToBase", flip), ("GripPointWorld", World(point)));
 
-        // Local strokes ignore old presets. With no measurement, let APE choose from the reach
+        // Automatic strokes keep the saved manual choices. With no measurement, let APE choose from the reach
         // and tell a pair the result. A new hand on the same axis reversed needs the opposite thumb.
         var take = Headless.Kind("HandHold")!.GetMethod("ForDps", Headless.Any)!;
         var offsets = Headless.Kind("HandDps")!.GetMethod("StrokeOffsets", Headless.Any)!;
@@ -515,7 +515,8 @@ internal static unsafe class Program {
             Headless.Set(held, "Stroking", true);
             Headless.Set(held, "Test", true);
             var old = Headless.New("HandStroke", ("From", 2), ("Thumb", sign > 0 ? 1 : 0), ("Thick", .005f));
-            offsets.Invoke(null, [held, old, false]);
+            var automatic = (bool[])Headless.HandValue(h.Settings, "HandAutoGrip")!;
+            offsets.Invoke(null, [held, old, false, h.Settings]);
             Pose(held, side);
             Check($"hand {side}, axis {sign}: automatic stroke ignores old choices and shares the fitted thumb",
                 Headless.HandValue(held, "GripFrom") is 0 && Turning(held).Thumb == sign &&
@@ -529,11 +530,23 @@ internal static unsafe class Program {
             var centre = Centre();
             Headless.Set(old, "Left", .02f);
             Headless.Set(old, "Up", -.015f);
-            offsets.Invoke(null, [held, old, false]);
+            offsets.Invoke(null, [held, old, false, h.Settings]);
             Pose(held, side);
             var shift = (Vector3)Headless.Field(solve.GetType(), "StrokeShift")!.GetValue(solve)!;
             Check($"hand {side}, axis {sign}: the fitted grip carries both offsets in metres",
                 MathF.Abs(shift.Length() - .025f) < 1e-5f && Vector3.Dot(Centre() - centre, shift) > .0004f, shift);
+            automatic[side] = false;
+            offsets.Invoke(null, [held, old, false, h.Settings]);
+            Pose(held, side);
+            Check($"hand {side}, axis {sign}: manual restores both saved choices",
+                Headless.HandValue(held, "GripFrom") is 2 && Turning(held).Thumb == -sign &&
+                Equals(Headless.HandValue(held, "ThumbToBase"), sign > 0), Turning(held).Thumb);
+            automatic[side] = true;
+            offsets.Invoke(null, [held, old, false, h.Settings]);
+            Pose(held, side);
+            Check($"hand {side}: switching back frees the grip without editing the preset",
+                Headless.HandValue(held, "GripFrom") is 0 && Turning(held).Thumb == sign &&
+                Headless.HandValue(old, "From") is 2 && Equals(Headless.HandValue(old, "Thumb"), sign > 0 ? 1 : 0));
         }
 
         // Actor Hands poses both as local, but only your hand gets a measured arm.
