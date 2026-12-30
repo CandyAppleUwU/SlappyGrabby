@@ -124,7 +124,8 @@ internal sealed unsafe class Figure {
     /// <param name="whole">Shins and eyes too, and seen: the ones who turn to a camera need them.</param>
     /// <param name="without">Bones a creature hasn't got: what hung on them hangs on the one below.</param>
     /// <param name="rig">The game's own bones and their axes (tests/ArmReach/rig.txt), whole fingers and the legs added: whose arms are placed by them.</param>
-    internal Figure(IPlayerCharacter who, Vector3 at, float size = 1, float yaw = 0, bool whole = false, string[]? without = null, string? rig = null) {
+    /// <param name="cheeks">Include the part bones needed for a named cheek grip to land on skin.</param>
+    internal Figure(IPlayerCharacter who, Vector3 at, float size = 1, float yaw = 0, bool whole = false, string[]? without = null, string? rig = null, bool cheeks = false) {
         Address = who.Address;
         var all = new List<(string Name, int On, Vector3 At, Quaternion Turn)>();
         void Add(string name, string on, Vector3 spot) {
@@ -138,6 +139,10 @@ internal sealed unsafe class Figure {
             Add(name, on, spot);
             if(!name.EndsWith("_l", StringComparison.Ordinal)) continue;
             Add(name[..^1] + "r", on.EndsWith("_l", StringComparison.Ordinal) ? on[..^1] + "r" : on, spot with { X = -spot.X });
+        }
+        if(cheeks) {
+            Add("iv_shiri_l", "j_kosi", new(.08f, .90f, -.06f));
+            Add("iv_shiri_r", "j_kosi", new(-.08f, .90f, -.06f));
         }
         names = all.Select(b => b.Name).ToArray();
         (var made, stands) = Make(all);

@@ -45,6 +45,9 @@ internal static class SettingsNames {
         foreach(var name in pose) Field(name);
         // (a non-default value and a spot, so ignoring the saved text can't pass)
         Headless.Set(defaults, "DpsSpeed", 1.25f);
+        var stroke = ((Array)settings.GetField("HandStrokes")!.GetValue(defaults)!).GetValue(0)!;
+        Headless.Set(stroke, "From", 2);
+        Headless.Set(stroke, "Thumb", 1);
         h.Call("HoleIn", defaults, 0);
         var savedText = (string)h.Call("dpsPresets.DpsPresetSave|DpsPresetSave", defaults)!;
         using var doc = JsonDocument.Parse(savedText);
@@ -62,6 +65,12 @@ internal static class SettingsNames {
 
         var (arrows, hand) = Arrows(source);
         Keep("Arrows", arrows.Order(StringComparer.Ordinal));
+        // Retired controls still belong to the saved hand contract. Read those names from the preset itself.
+        var savedHand = doc.RootElement.GetProperty("HandStrokes")[0];
+        if(savedHand.GetProperty("From").GetInt32() != 2 || savedHand.GetProperty("Thumb").GetInt32() != 1)
+            wrong.Add("the legacy hand choices were lost");
+        if(!(bool)h.Call("DpsSectionIsDefault", 0, loaded, loaded)!) wrong.Add("retired grip choices mark Hands as modified");
+        hand.AddRange(savedHand.EnumerateObject().Where(p => p.Name is "From" or "Thumb").Select(p => p.Name));
         Keep("Hand", hand.Order(StringComparer.Ordinal));
         foreach(var spec in arrows) Field(spec);
         foreach(var name in hand)

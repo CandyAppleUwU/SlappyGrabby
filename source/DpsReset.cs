@@ -191,7 +191,10 @@ internal static class DpsReset {
             if(spec.StartsWith("M:")) { if(mine != null && !ResetIsDefault(mine, SettingsDefaults, spec[2..])) return false; continue; }
             if(spec == nameof(Settings.HandStrokes)) {
                 foreach(var stroke in of.HandStrokes ?? Array.Empty<HandStroke>())
-                    if(stroke != null) foreach(var f in typeof(HandStroke).GetFields()) if(!Equals(f.GetValue(stroke), f.GetValue(new HandStroke()))) return false;
+                    if(stroke != null) foreach(var f in typeof(HandStroke).GetFields()) {
+                        if(f.Name is nameof(HandStroke.From) or nameof(HandStroke.Thumb)) continue;
+                        if(!Equals(f.GetValue(stroke), f.GetValue(HandStrokeDefault))) return false;
+                    }
                 continue;
             }
             if(!ResetIsDefault(of, SettingsDefaults, spec)) return false;

@@ -39,7 +39,9 @@ internal sealed class HandsSync(Settings config, Holds holds, TestToy testToy, L
                 if(hold.Stroking) {
                     text.Append(",\"st\":1,\"gl\":").Append(F(Math.Clamp(config.PenisGripTilt, 0f, 60f)));
                     // (the stroke itself - its speed, its length, where in it the hand is: each screen runs it from these)
-                    text.Append(",\"sp\":").Append(F(MathF.Round(hold.Grip.StrokeSpeed))).Append(",\"sa\":").Append(F(MathF.Round(hold.Grip.StrokeAmount * 100) / 100))
+                    var two = hands[1 - hold.Side] is { Stroking: true, Finger: false, Releasing: false } other && other.Actor == hold.Actor;
+                    var amount = hold.Grip.AutoGrip && !hold.Pat ? StrokeSums.WireAmount(hold, two) : hold.Grip.StrokeAmount;
+                    text.Append(",\"sp\":").Append(F(MathF.Round(hold.Grip.StrokeSpeed))).Append(",\"sa\":").Append(F(MathF.Round(amount * 1000) / 1000))
                         .Append(",\"ph\":").Append(F(MathF.Round((float)(hold.Grip.StrokePhase - Math.Floor(hold.Grip.StrokePhase / (Math.PI * 2)) * Math.PI * 2) * 20) / 20));
                     if(hold.Grip.StrokeAgainst) text.Append(",\"vs\":1");   // (your two hands against each other)
                     if(hold.Finger) text.Append(",\"fg\":1");
@@ -112,7 +114,8 @@ internal sealed class HandsSync(Settings config, Holds holds, TestToy testToy, L
             var strokePhase = Num(h, "ph", float.NaN);
             if(w.Stroking && float.IsFinite(strokeSpeed) && float.IsFinite(strokePhase)) {
                 w.Speed = Math.Clamp(strokeSpeed, 10f, 240f);
-                w.Amount = Math.Clamp(Num(h, "sa", 0.6f), 0.1f, 1f);
+                // A short two-hand stroke can travel less than 10% of the whole length.
+                w.Amount = Math.Clamp(Num(h, "sa", 0.6f), w.Finger ? .1f : 0f, 1f);
                 w.Phase = Math.Clamp(strokePhase, 0f, MathF.Tau);
             }
             var tilt = Num(h, "gl", float.NaN);

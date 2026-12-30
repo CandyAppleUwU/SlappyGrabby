@@ -335,6 +335,8 @@
   ShaftsDrawn
   ShaftWear
   Skeletons
+  SkinCandidate
+  SkinCandidates
   SkinCloud
   SkinKeeper
   SkinLibrary
@@ -1256,6 +1258,8 @@ plain data, read once from a file or a model and then only asked:
   McdfLook
   PoseFile
   PropRig
+  SkinCandidate
+  SkinCandidates
   SkinVertex
   ZoneDef
 plain data, what is known of a skeleton, a body or a skin (docs/ARCHITECTURE.md, rule 11):

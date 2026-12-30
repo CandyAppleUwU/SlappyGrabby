@@ -34,7 +34,7 @@ internal sealed class StateIn(StateIn.Part[] parts) {
 internal static class ArmSync {
     internal static void Write(StringBuilder text, HandHold hold) {
         // (a click the measured arm may take: said before it's settled, or theirs would start with a plain one)
-        if((hold.Arm.NewArm == null && ZoneDef.All[hold.Zone].Kind == ZoneKind.Skin ? ToldArm.None : hold.Arm.Told) is { } arm) {
+        if((hold.Arm.Told ?? (hold.Arm.NewArm == null && hold.LiesOnSkin ? ToldArm.None : null)) is { } arm) {
             text.Append(",\"na\":"); arm.Write(text);
             if(hold.Arm.Meet != default) text.Append(",\"nm\":[").Append(F(hold.Arm.Meet.X)).Append(',').Append(F(hold.Arm.Meet.Y)).Append(',').Append(F(hold.Arm.Meet.Z)).Append(']');   // (your other arm come to meet it: ArmMeet.cs)
         }

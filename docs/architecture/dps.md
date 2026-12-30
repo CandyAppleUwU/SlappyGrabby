@@ -146,11 +146,15 @@ This group drives stroking and fingering hand motions, idle resting hands during
 
 **Data flow.** During `UiOn`, `HandDps.UpdateHandDps` creates and updates `HandHold` grips in `Holds` ([people.md](people.md)), publishes `Scene.Strokes`, and feeds `OwnToys.ToyStrokeNote`. `Oral.UpdateOral` publishes `Scene.Mouths`. During `Bones`, `Oral.Apply` runs inside `kiss: pose` before `DpsBender.Apply` so the shaft bends to the moved mouth; `OpenMouths.Apply` runs in `mouth` after faces. `Jiggles.Note` invokes `MouthSounds.Stroke` on mouth stroke reversals, which plays audio via `Sounds` and notifies `Faces.Impact` and `Voices.Impact`.
 
+**Hand strokes.** Amount scales the travel available after base clearance and room for the second hand. Against each other splits that travel in half. Linked hands edit the left speed in either tab, and the left amount when on the same target. Other settings stay per hand. Pairs still receive travel in full-length units. APE keeps a sliding grip on the approaching side when possible. The plain and measured fits use the same lateral shift after locating the ring. The measured search weighs the chosen elbow swing and sends the fitted pose for replay.
+
+**Hand contact.** Both the local and paired grasps use APE's sliding tube. The outer fingers keep their wrap over the ends and the last bends stay while the pressure still fits. The table grip keeps its width through small measurement changes and offers the last curl to the contact test. The arm and the hand as a whole still follow the stroke.
+
 **Lifetime.** Constructed in `Plugin.cs`. Each frame `Oral`, `StrokeFollow`, `OpenMouths`, and `TongueRig` step in `Bones`, while `HandDps`, `RestingHands`, `MouthSounds`, and `HandDpsEdit` step in `UiOn`. Ending a link releases its hand holds through `HandHold.LetGo`.
 
 **Guards and failure modes.** `Oral` defers when `Kissing.InPose` owns the actor or the target is out of kneeling reach. `OpenMouths` and `TongueRig` guard against missing facial bones and Lalafell actors. `MouthSounds` skips `Tally` and giver moans when the penetrating shaft is a stand-in (`ToyPosing.IsStandIn`).
 
-**Test suites.** `HandDps`, `DpsBend`, `Sound`, `Skeleton`.
+**Test suites.** `HandDps`, `DpsBend`, `Replay`, `Leaning`, `KissHands`, `Sound`, `Skeleton`.
 
 ---
 

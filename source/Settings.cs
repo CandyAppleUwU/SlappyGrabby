@@ -159,6 +159,7 @@ public sealed class Settings : IPluginConfiguration {
     public float EarRadius = 0.01f;
     public float PenisFit = 1f;
     public bool MoreArmExamples = true;         // the elbow: the worked-out example arms used too, where no posed one is near (hips, thighs, shoulders from the side...)
+    public bool ContactArms = false;           // (read by nothing any more: there is one arm solver)
     public bool SteadyElbows = false;           // a held arm's elbow kept where it was (turned with your upper body), not wherever the animation swings it
     public bool PenisAdaptiveGrip = true;      // the penis grip made for where the arm comes from (else the one grip from the animation)
     public float PenisGripTilt = 15f;           // (degrees) the hand slanted along the shaft, the thumb's way

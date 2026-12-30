@@ -407,10 +407,12 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 |---|---|---|
 | `HandPoint` | `SkinCloud.cs` | A point of the character's own hand skin: blended over the bones it's weighted to (at a knuckle it bends with both), each bone's share kept in that bone's own space (rest pose). |
 | `KeptSkin` | `SkinKeeper.cs` | What the keeper has to know of a skin (SkinCloud.cs): whose, of what, and whether it's read. |
+| `SkinCandidate` | `SkinCloud.cs` | One vertex that may become a point of the skin: nine in ten are thinned out, so it's no object of its own yet. |
+| `SkinCandidates` | `SkinCloud.cs` | All vertices of an outfit that may become points, by kind and mesh. |
 | `SkinCloud` | `SkinCloud.cs` and others | Holds a character's sampled skin vertices, bone rest transforms, spatial patches, hand meshes, and built collision surface. |
 | `SkinKeeper` | `SkinKeeper.cs` | Whose skin is there, and for how long: nobody else lets go of one. |
 | `SkinLibrary` | `SkinLibrary.cs` and others | Whose skin is there, and for how long: read from the models they're drawn with, kept as points and as a surface. |
-| `SkinMoves` | `SkinNow.cs` | What moves a body only as it's drawn, for whoever asks off the bone update. |
+| `SkinMoves` | `SkinNow.cs` | Where the skin and loose parts sit on a body that moves after the hands. |
 | `SkinNow` | `SkinNow.cs` | Where a skin is right now. |
 | `SkinPicker` | `SkinPoints.cs` and others | Picks body parts, skin vertices, and surface triangles under the mouse with depth occlusion against nearer skin. |
 | `SkinPoints` | `SkinPoints.cs` | The skin's points (SkinLibrary) as they are now: moved with their bones, drawn as dots to see whether they sit on the real skin, kept out of by the hands and picked by the mouse. |
