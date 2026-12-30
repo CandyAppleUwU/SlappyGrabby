@@ -313,7 +313,7 @@ public sealed class Settings : IPluginConfiguration {
     public List<DpsPreset>? DpsPresets = new();   // DPS presets, by name (DpsPresets.cs)   // a hand DPS (HandDps.cs): each hand's own strokes - left, right
     public Dictionary<string, string> DpsPresetLastByActor = new();   // who someone is (PresetKeys.cs) - the DPS preset last loaded or saved for them
     public Dictionary<string, string> HolePresetLastByActor = new();   // ...the hole preset last loaded or saved for them
-    public string DpsPresetLast = string.Empty;     // ...and yours, while there's no telling who you are
+    public string DpsPresetLast = string.Empty;     // ...and the one last put into your own saved settings
     public string HolePresetLast = string.Empty;
     public bool AutoAlign = true;              // Give / Receive: lined up first (SimpleHeels) and the animations started over together - off: neither
     public bool FacesOn = true;                 // reactive faces in a DPS (Faces.cs)...

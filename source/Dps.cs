@@ -73,8 +73,8 @@ internal sealed class DpsSide {
     public double AskedAt = -100;
 }
 
-// GPose: givers and receivers picked by hand (the DPS tab) - any number of givers on a receiver, a giver a
-// receiver too; each giver's one shaft goes to one place
+// GPose: givers and receivers picked by hand (the DPS window's actors' table) - any number of givers on a receiver,
+// a giver a receiver too; each giver's one shaft goes to one place
 internal sealed class PosedDps(HoleSpots holeSpots, ActorSettings settings, SceneAligns sceneAligns, AnimationSync animationSync,
     List<(nint Giver, nint Receiver, int Hole)> scenePoses, ExternalTiming timing, Action save) {
     private readonly List<(nint Giver, nint Receiver, int Hole)> dpsPose = scenePoses;

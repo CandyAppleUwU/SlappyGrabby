@@ -6,10 +6,10 @@ using Dalamud.Game.ClientState.Objects.Types;
 
 namespace GrabbySlappy;
 
-// GPose: each actor there its own DPS settings - picked at the top of the DPS settings window ("Editing: You / ..."),
-// each starting as a copy of yours. Shown on that actor as a pair's are: their settings put in the same form a pair's
-// plugin sends (StyleOf) - so everything that goes by a pair's settings goes by these. Forgotten when GPose ends; the
-// preset bar saves and loads them like your own (while that actor's picked).
+// GPose: each actor there its own DPS settings - yourself too, on your copy there - picked in the DPS window's actors'
+// table, by targeting them or in Configure Holes ("Editing"), each starting as a copy of yours. Shown on that actor as a
+// pair's are: their settings put in the same form a pair's plugin sends (StyleOf) - so everything that goes by a pair's
+// settings goes by these. Forgotten when GPose ends; the preset bar saves and loads them (while that actor's picked).
 internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pairs, Func<nint, bool, bool> rebuildStyle, Action<nint> autoLoadPresets,
     Action<nint> forgetPresets) {
     private readonly System.Collections.Concurrent.ConcurrentDictionary<nint, Settings> gposeSettings = ByAddress.Shared<Settings>();     // (each actor's own - edited in the window)
@@ -17,8 +17,8 @@ internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pair
     private nint gposeEditing;                                             // (the actor whose settings the window shows - 0: yours)
     private bool gposeProfilesWas;
     private long editingGoneSince;                                         // (the edited one not there, since when - 0: there)
-    // (yourself: the same preset identity in and out of GPose - synced once, not on every pick, so it doesn't clobber
-    // changes you haven't saved as a preset. Again once you're back: the plugin turned on again, logged in again)
+    // (yourself: which preset's on is said once there's a character - your saved settings are never loaded over. Again
+    // once you're back: the plugin turned on again, logged in again)
     private bool selfPresetSynced;
     private string? gposeMineBefore;   // (your DPS settings as they were going into GPose - back to them coming out)
     // (what's GPose's only: the DPS window's settings - a preset's - and the climax UI's, the tip's)
@@ -156,10 +156,12 @@ internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pair
     /// <summary>The settings the DPS window shows now: the GPose actor picked's own - else yours.</summary>
     internal Settings Editing => gposeEditing != 0 && SceneMode && gposeSettings.TryGetValue(gposeEditing, out var own) ? own : mainConfig;
 
-    /// <summary>The DPS settings shown now are an actor's own - not yours.</summary>
+    /// <summary>The DPS settings shown now are an actor's own - not your saved ones.</summary>
     internal bool EditingAnActor => gposeEditing != 0 && SceneMode && gposeSettings.ContainsKey(gposeEditing);
-    /// <summary>Your settings, for what's yours alone in the DPS settings: null while an actor's are shown.</summary>
-    internal Settings? MineToo => EditingAnActor ? null : mainConfig;
+    /// <summary>...and somebody else's: your copy in GPose has its own too, but it's you.</summary>
+    internal bool EditingAnother => EditingAnActor && gposeEditing != GposeSelfCopy()?.Address;
+    /// <summary>Your settings, for what's yours alone in the DPS settings: null while somebody else's are shown.</summary>
+    internal Settings? MineToo => EditingAnother ? null : mainConfig;
 
     internal void Enter() => gposeMineBefore = GposeMineSnapshot();
 

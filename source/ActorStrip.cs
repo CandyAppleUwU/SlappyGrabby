@@ -14,6 +14,7 @@ internal sealed class ActorStrip(Settings config, ActorSettings actorSettings, A
     private int sceneAction;
 
     private static nint Me() => Objects.LocalPlayer?.Address ?? 0;
+    private static bool GposeOnly(int type) => type is >= 2 and <= 5;   // (carried, hand in hand, leashed: nothing does them out of GPose)
     private static float RowHeight => 36f * Look.Scale;
 
     // (the columns, left to right: where each starts, from the table's left)
@@ -82,10 +83,11 @@ internal sealed class ActorStrip(Settings config, ActorSettings actorSettings, A
             Header("Edit", at.Edit + 2f * scale);
             Header("Target", at.Target - 2f * scale);
             ImGui.SetCursorScreenPos(new Vector2(top.X, top.Y + RowHeight / 2));
+            var hand = rows.Count > 1 && GposeActions.PoseActions[sceneAction].Type == 1;   // (with a hand, one can be both)
             foreach(var (address, name) in rows) {
                 var rowAt = ImGui.GetCursorScreenPos();
                 ImGui.PushID(address.ToString());
-                DrawRow(rowAt, new Vector2(width - pad, RowHeight - 3f * scale), at, address, name);
+                DrawRow(rowAt, new Vector2(width - pad, RowHeight - 3f * scale), at, address, name, hand);
                 ImGui.PopID();
                 ImGui.SetCursorScreenPos(rowAt + new Vector2(0, RowHeight));
             }
@@ -93,7 +95,7 @@ internal sealed class ActorStrip(Settings config, ActorSettings actorSettings, A
         ImGui.EndChild();
     }
 
-    private void DrawRow(Vector2 rowAt, Vector2 size, Columns at, nint address, string name) {
+    private void DrawRow(Vector2 rowAt, Vector2 size, Columns at, nint address, string name, bool mayBeBoth) {
         var scale = Look.Scale;
         var pad = 6f * scale;
         var posing = Client.IsGPosing;
@@ -123,7 +125,7 @@ internal sealed class ActorStrip(Settings config, ActorSettings actorSettings, A
         ImGui.PopID();
 
         ImGui.SetCursorScreenPos(rowAt + new Vector2(pad + at.RoleAt, 5f * scale));
-        DrawRole(address, at.Role);
+        DrawRole(address, at.Role, mayBeBoth);
 
         ImGui.SetCursorScreenPos(rowAt + new Vector2(pad + at.Edit, 5f * scale));
         if(Look.ActionButton("##actoreditbutton", FontAwesomeIcon.Edit, null, new Vector2(at.Action, 24f * scale), selected, Look.Violet, Look.VioletLit)) Edit(address, yours);
@@ -141,13 +143,14 @@ internal sealed class ActorStrip(Settings config, ActorSettings actorSettings, A
         else ownActors.Select(yours ? 0 : address);
     }
 
-    private void DrawRole(nint address, float width) {
-        var role = sceneGiver == address ? "Giver" : sceneReceiver == address ? "Receiver" : "None";
+    private void DrawRole(nint address, float width, bool mayBeBoth) {
+        var role = sceneGiver == address ? sceneReceiver == address ? "Both" : "Giver" : sceneReceiver == address ? "Receiver" : "None";
         ImGui.SetNextItemWidth(width);
         if(!ImGui.BeginCombo("##actorrole", role)) return;
         if(ImGui.Selectable("None", role == "None")) { if(sceneGiver == address) sceneGiver = 0; if(sceneReceiver == address) sceneReceiver = 0; }
-        if(ImGui.Selectable("Giver", role == "Giver")) sceneGiver = address;
-        if(ImGui.Selectable("Receiver", role == "Receiver")) sceneReceiver = address;
+        if(ImGui.Selectable("Giver", role == "Giver")) { sceneGiver = address; if(sceneReceiver == address) sceneReceiver = 0; }
+        if(ImGui.Selectable("Receiver", role == "Receiver")) { sceneReceiver = address; if(sceneGiver == address) sceneGiver = 0; }
+        if(mayBeBoth && ImGui.Selectable("Both", role == "Both")) sceneGiver = sceneReceiver = address;
         ImGui.EndCombo();
     }
 
@@ -156,10 +159,12 @@ internal sealed class ActorStrip(Settings config, ActorSettings actorSettings, A
         var scale = Look.Scale;
         var actions = GposeActions.PoseActions;
         sceneAction = Math.Clamp(sceneAction, 0, actions.Length - 1);
+        if(!Client.IsGPosing && GposeOnly(actions[sceneAction].Type)) sceneAction = 0;
         ImGui.SetNextItemWidth(MathF.Min(120f * scale, width * 0.3f));
         if(ImGui.BeginCombo("##actorsstripaction", actions[sceneAction].Label)) {
             for(var i = 0; i < actions.Length; i++) {
-                if(i > 0 && actions[i].Type >= 2 && actions[i - 1].Type < 2) { ImGui.Separator(); ImGui.TextDisabled("Other"); }
+                if(!Client.IsGPosing && GposeOnly(actions[i].Type)) continue;
+                if(i > 0 && GposeOnly(actions[i].Type) && actions[i - 1].Type is < 2 or 6) { ImGui.Separator(); ImGui.TextDisabled("Other"); }
                 if(ImGui.Selectable($"{actions[i].Label}##actorsstripaction{i}", i == sceneAction)) sceneAction = i;
             }
             ImGui.EndCombo();
@@ -168,7 +173,7 @@ internal sealed class ActorStrip(Settings config, ActorSettings actorSettings, A
         var valid = sceneGiver != 0 && sceneReceiver != 0 && (sceneGiver != sceneReceiver || actions[sceneAction].Type == 1);
         ImGui.BeginDisabled(!valid);
         if(ImGui.Button("Add to scene##actorsstrip")) {
-            if(!config.DpsOn) { config.DpsOn = true; save(); }
+            if(!config.DpsOn && actions[sceneAction].Type is 0 or 1 or 6) { config.DpsOn = true; save(); }   // (a DPS only)
             links.AddSceneLink(sceneGiver, sceneReceiver, sceneAction);
         }
         ImGui.EndDisabled();

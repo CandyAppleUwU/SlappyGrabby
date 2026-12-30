@@ -25,11 +25,13 @@ internal sealed class HolePresets(ActorSettings actorSettings, DpsProfiles profi
     private int holePresetDelete = -1;
     private bool holePresetDeleteAsk;
 
-    /// <summary>(Someone just started being edited, or yourself once the character is there) the one they had, loaded again.</summary>
+    /// <summary>(Someone just started being edited, or yourself once the character is there) the one they had: an actor's spots
+    /// loaded again - yours are as you saved them, only said which is on.</summary>
     internal void AutoLoad(nint actor) {
         config.HolePresets ??= new List<HolePreset>();
         if(memory.Remembered(config.HolePresets, actor) is not { } preset) return;
-        Put(preset, actorSettings.Of(actor));
+        if(actor != 0) Put(preset, actorSettings.Of(actor));
+        else { memory.Took(preset.Name); save(); }
     }
 
     internal void Forget(nint actor) { if(memory.Forget(actor)) save(); }

@@ -433,7 +433,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `DpsSpeeds` | `DpsSpeed.cs` | How fast every DPS on your screen goes, and each animation's own speed under it. |
 | `DpsSpots` | `Dps.cs` | Display names, hand constants, and settings accessors for the six DPS interaction spots. |
 | `GposeActions` | `Dps.cs` | GPose's "Action" list (the DPS window there): besides a shaft in a spot - a hand's stroke, a hand fingering her pussy or the butthole (which, said outright ... |
-| `PosedDps` | `Dps.cs` | GPose: givers and receivers picked by hand (the DPS tab) - any number of givers on a receiver, a giver a receiver too; each giver's one shaft goes to one place |
+| `PosedDps` | `Dps.cs` | GPose: givers and receivers picked by hand (the DPS window's actors' table) - any number of givers on a receiver, a giver a receiver too; each giver's one shaft goes to one place |
 | `PropShaft` | `DpsProp.cs` | The toy's shaft, for your hands to hold: the stand-in it's on, its joints and tip (world) and how thick. |
 | `RestingHands` | `DpsRestHands.cs` | Your free hands resting on the one you're in a DPS with (Settings.DpsRestHands): on their hips, thighs, butt or breasts as APE measured them ... |
 | `ShaftNotes` | `DpsBend.cs` | What a shaft in someone tells the rest: the jiggle and its sounds, the opening round it, the mouth. |
@@ -917,7 +917,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | Class | File | What it is for |
 |---|---|---|
 | `ActionWatch` | `ActionWatch.cs` | Who does what with whom, told when it begins and when it's over. |
-| `ActorSettings` | `GposeProfiles.cs` | GPose: each actor there its own DPS settings - picked at the top of the DPS settings window ("Editing: You / ..."), each starting as a copy of yours. |
+| `ActorSettings` | `GposeProfiles.cs` | GPose: each actor there its own DPS settings - yourself too, on your copy there - picked in the DPS window's actors' table, by targeting them or in Configure Holes ("Editing") ... |
 | `ArmsAhead` | `ArmsAhead.cs` | What the arms (Arms, ArmHold.cs) need before their frame: whose bodies to have ready, and the hands that will move later in it. |
 | `ArmsTaken` | `ArmsTaken.cs` | What else has hold of somebody's arms and back: what the arms (Arms, ArmHold.cs) don't know themselves and are told (ArmNeeds). |
 | `AutoPairs` | `AutoPair.cs` | Auto pairs: people around you that another sync plugin (Lightless, Snowcloak, PlayerSync / Mare) syncs you with - a direct pair or a syncshell, either ... |
@@ -1123,7 +1123,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `DpsPanel` | `DpsPanel.cs` | Draws the DPS window body showing active interactions, give/receive role toggles, and settings sections. |
 | `DpsPick` | `DpsPick.cs` | Clicking a spot on a body, and showing where it is and which way in. |
 | `DpsPresets` | `DpsPresets.cs` | DPS presets (the DPS window, above its dropdowns): every DPS setting saved under a name - and in GPose who's posed into whom - loaded again (in GPose ... |
-| `DpsProfiles` | `DpsWindows.cs` | Lets the DPS window switch between editing your own settings and an individual GPose or local actor's. |
+| `DpsProfiles` | `DpsWindows.cs` | Configure Holes' "Editing" list: whose DPS settings and spots are shown, yours or an actor's. |
 | `DpsReset` | `DpsReset.cs` | The DPS settings' reset buttons: a small reload arrow after a slider or a dropdown (that one back to as it comes), and Reset on each dropdown's bar (everything in it). |
 | `DpsSoundRows` | `DpsSoundRows.cs` | The DPS settings' Sounds: the rows of the DPS's own sounds and of your voice. |
 | `DpsSync` | `DpsSync.cs` | Which spots and links a pair sees, including what was refused and what's still being asked. |
@@ -1156,7 +1156,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 |---|---|---|
 | `DpsDropdowns` | `OptionsWindow.cs` | Draws collapsible DPS settings headers with active-state highlighting, search filtering, and section resets. |
 | `DpsPages` | `OptionsWindow.cs` | Renders the collapsible DPS configuration sections and tracks which ones are currently active. |
-| `DpsPosePage` | `OptionsWindow.cs` | Where posing a scene is found in GPose - at the actors' table above - with the climax heart beside it. |
+| `DpsPosePage` | `OptionsWindow.cs` | Where posing a scene is found in GPose - the DPS window's actors' table - with the climax heart beside it. |
 | `DpsShaftPage` | `OptionsWindow.cs` | Draws penis, ball physics, tip opening, and chastity cage settings in the DPS options. |
 | `DpsSpotPage` | `OptionsWindow.cs` | Draws pussy, anus, and oral hole offset sliders and test toy controls in the DPS options. |
 | `FaceRows` | `OptionsWindow.cs` | Draws the DPS facial expression toggles, style pickers, tongue angles, and drool spot pickers. |

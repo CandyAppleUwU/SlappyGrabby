@@ -80,7 +80,8 @@ public sealed class DpsPreset : IOwnedPreset {
 
 /// <summary>Serializable giver, receiver, spot, and action kind saved as part of a GPose DPS preset.</summary>
 public sealed class DpsPresetPair {
-    public string Giver = string.Empty, Receiver = string.Empty;
+    public string Giver = string.Empty, Receiver = string.Empty;   // (their names, as the lists had them)
+    public string GiverKey = string.Empty, ReceiverKey = string.Empty;   // (who they are, PresetKeys.cs - empty: not kept)
     public int Spot;
     public int Kind;   // (a hand: 1 fingering her pussy, 2 the butthole; a mouth: 2 a rimjob - 0, or saved before it was kept: neither)
 }
@@ -132,16 +133,18 @@ internal sealed class DpsPresets(ActorSettings actorSettings, DpsProfiles profil
         if(!Client.IsGPosing || preset.Pairs.Count == 0) return;
         var actors = dpsActors.DpsPoseActors();
         static bool Is(string a, string b) => b.Length > 0 && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
-        nint Find(string saved) {
-            foreach(var (address, _) in actors) if(Is(saved, keys.Of(address))) return address;
+        // (a save without who they are has only the name - or, from before the two were apart, that in the name's place)
+        nint Find(string key, string saved) {
+            var who = key.Length > 0 ? key : saved;
+            foreach(var (address, _) in actors) if(Is(who, keys.Of(address))) return address;
             foreach(var (address, name) in actors) if(Is(saved, name) || Is(saved, keys.Legacy(address))) return address;
             return 0;
         }
         posedDps.ClearWithKinds();
         var missing = 0;
         foreach(var pair in preset.Pairs) {
-            var giver = Find(pair.Giver);
-            var receiver = Find(pair.Receiver);
+            var giver = Find(pair.GiverKey, pair.Giver);
+            var receiver = Find(pair.ReceiverKey, pair.Receiver);
             if(giver == 0 || receiver == 0) { missing++; continue; }
             posedDps.AddFromPreset(giver, receiver, pair.Spot, pair.Kind);
         }
@@ -157,12 +160,12 @@ internal sealed class DpsPresets(ActorSettings actorSettings, DpsProfiles profil
 
     private int Find(string? name) => name == null || config.DpsPresets == null ? -1 : config.DpsPresets.FindIndex(p => p.Name == name.Trim());
 
-    /// <summary>(Someone just started being edited, or yourself once the character is there) the one they had, loaded again by
-    /// itself: its settings only - who's posed into whom stays as it is.</summary>
+    /// <summary>(Someone just started being edited, or yourself once the character is there) the one they had. An actor gets
+    /// its settings again - who's posed into whom stays as it is. Yours are as you saved them: only said which is on.</summary>
     internal void AutoLoad(nint actor) {
         config.DpsPresets ??= new List<DpsPreset>();
         if(memory.Remembered(config.DpsPresets, actor) is not { } preset) return;
-        DpsPresetLoad(preset, actorSettings.Of(actor));
+        if(actor != 0) DpsPresetLoad(preset, actorSettings.Of(actor));
         memory.Took(preset.Name);
         save();
     }
@@ -183,9 +186,11 @@ internal sealed class DpsPresets(ActorSettings actorSettings, DpsProfiles profil
         var existing = presets.FindIndex(p => p.Name == name);
         var preset = new DpsPreset { Name = name, Settings = DpsPresetSave(source) };
         if(existing >= 0) (preset.Actor, preset.Actors) = (presets[existing].Actor, new List<string>(presets[existing].Actors));
+        string Who(nint actor) { var key = keys.Of(actor); return PresetKeys.Passing(key) ? string.Empty : key; }
         if(Client.IsGPosing)
             foreach(var (giver, receiver, spot) in posedDps.All)
-                preset.Pairs.Add(new DpsPresetPair { Giver = keys.Of(giver), Receiver = keys.Of(receiver), Spot = spot, Kind = posedDps.KindOf((giver, receiver, spot)) });
+                preset.Pairs.Add(new DpsPresetPair { Giver = dpsActors.GposeActorName(giver), Receiver = dpsActors.GposeActorName(receiver),
+                    GiverKey = Who(giver), ReceiverKey = Who(receiver), Spot = spot, Kind = posedDps.KindOf((giver, receiver, spot)) });
         if(existing >= 0) presets[existing] = preset; else presets.Add(preset);
         return preset;
     }

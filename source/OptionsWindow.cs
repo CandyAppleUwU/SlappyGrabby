@@ -934,7 +934,7 @@ internal sealed class DpsPages(Settings mainConfig, ActorSettings actorSettings,
         var changed = false;
         // (the pussy's: counted as having one whatever's found on the body - and so no penis: "I have a penis" off)
         if(which == 0) {
-            if(UiToggle(actorSettings.EditingAnActor ? "Actor has a pussy##ihavepussy" : "I have a pussy##ihavepussy", ref config.IHavePussy)) {
+            if(UiToggle(actorSettings.EditingAnother ? "Actor has a pussy##ihavepussy" : "I have a pussy##ihavepussy", ref config.IHavePussy)) {
                 if(config.IHavePussy) config.IHavePenis = false;
                 changed = true;
             }
@@ -1054,7 +1054,7 @@ internal sealed class DpsShaftPage(Settings mainConfig, ActorSettings actorSetti
     /// <summary>The Penis dropdown - and at its bottom, the cages set up.</summary>
     internal bool PenisSettings(Settings config) {
         var changed = PenisSettingsBody(config);
-        if(!actorSettings.EditingAnActor && ImGui.TreeNode("Cage Setup##cagesetup")) {
+        if(!actorSettings.EditingAnother && ImGui.TreeNode("Cage Setup##cagesetup")) {
             if(SelfActor() is { } me && cages.CageOf(me.Address) is { } cage)
                 ImGui.TextDisabled($"Wearing cage: {(cage.Item != 0 && clothes.Name(cage.Item) is { } n ? n : "configured")} - shots and drips come from its hole.");
             changed |= UiToggle("Squirt in cages##cagesquirt", ref config.CageSquirt);
@@ -1077,7 +1077,7 @@ internal sealed class DpsShaftPage(Settings mainConfig, ActorSettings actorSetti
         var changed = false;
         // (the four toggles: two a row)
         var column = 190 * Scale;
-        if(UiToggle(actorSettings.EditingAnActor ? "Actor has a penis##ihavepenis" : "I have a penis##ihavepenis", ref config.IHavePenis)) {
+        if(UiToggle(actorSettings.EditingAnother ? "Actor has a penis##ihavepenis" : "I have a penis##ihavepenis", ref config.IHavePenis)) {
             if(config.IHavePenis) config.IHavePussy = false;   // (the two: one or the other)
             changed = true;
         }
@@ -1096,8 +1096,8 @@ internal sealed class DpsShaftPage(Settings mainConfig, ActorSettings actorSetti
         changed |= ResetIcon(config, nameof(Settings.PenisPhysicsOn));
         // (which one you wear - read off your body, looked at again now: only its opening shown)
         // (an actor's settings shown: its body's, not yours)
-        var theirs = actorSettings.EditingAnActor;
-        var whose = theirs ? dpsProfiles.HoleActor : SelfActor()?.Address ?? 0;
+        var theirs = actorSettings.EditingAnother;
+        var whose = actorSettings.EditingAnActor ? dpsProfiles.HoleActor : SelfActor()?.Address ?? 0;
         var mode = whose != 0 ? penisModes.PenisModeOf(whose) : PenisNone;
         if(whose != 0) RequestSkin(whose);
         ImGui.TextUnformatted(theirs
@@ -1390,14 +1390,14 @@ internal sealed class DpsSpotPage(ActorSettings actorSettings, DpsProfiles dpsPr
     }
 }
 
-/// <summary>Where posing a scene is found in GPose - at the actors' table above - with the climax heart beside it.</summary>
+/// <summary>Where posing a scene is found in GPose - the DPS window's actors' table - with the climax heart beside it.</summary>
 internal sealed class DpsPosePage(DpsActors dpsActors, PosedDps posedDps, ClimaxHearts hearts) {
     /// <summary>(The DPS tab) a line saying where the scene's made.</summary>
     internal void DpsPose() {
         if(!Client.IsGPosing) { ImGui.TextDisabled("In GPose, choose who gives and who receives here."); return; }
         var message = dpsActors.DpsPoseActors().Count < 2 && posedDps.All.Count == 0
-            ? "Add another actor above to create a scene."
-            : "Manage roles and scene entries in the actor table above.";
+            ? "Add another actor in the DPS window to create a scene."
+            : "Manage roles and scene entries in the DPS window's actor table.";
         // (as the rest of the DPS window: rounded, the tiles' colours)
         Look.DpsComboStyle(true);
         try {

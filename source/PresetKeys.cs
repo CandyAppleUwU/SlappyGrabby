@@ -47,6 +47,12 @@ internal sealed class PresetKeys(ActorSettings actorSettings, IReadOnlyList<Acto
         return key.StartsWith(Clone, StringComparison.Ordinal) ? key[Clone.Length..] : key;
     }
 
+    /// <summary>A clone's: the next clone takes its name (or its address) once it's gone.</summary>
+    internal static bool Reused(string key) => key.StartsWith(Clone, StringComparison.Ordinal) || Passing(key);
+
+    /// <summary>Only an address (a clone without a name): good while it's there, never written to your settings.</summary>
+    internal static bool Passing(string key) => key.StartsWith(CloneAddress, StringComparison.Ordinal);
+
     /// <summary>The same identity - as it's written now, or as one written without its kind.</summary>
     internal static bool Same(string saved, string key) {
         if(string.Equals(saved, key, StringComparison.OrdinalIgnoreCase)) return true;

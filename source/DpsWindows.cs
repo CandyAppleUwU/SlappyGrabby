@@ -5,7 +5,7 @@ using Dalamud.Interface.Windowing;
 
 namespace GrabbySlappy;
 
-/// <summary>Lets the DPS window switch between editing your own settings and an individual GPose or local actor's.</summary>
+/// <summary>Configure Holes' "Editing" list: whose DPS settings and spots are shown, yours or an actor's.</summary>
 internal sealed class DpsProfiles(ActorSettings actorSettings, DpsActors dpsActors, Action<nint> rebuildStyle,
     PresetMemory dpsPresets, PresetMemory holePresets) {
     /// <summary>Whose spots Configure Holes shows: in GPose the actor picked (or you there) - else yours.</summary>
@@ -20,10 +20,10 @@ internal sealed class DpsProfiles(ActorSettings actorSettings, DpsActors dpsActo
     internal void DrawGposeProfilePicker(float scale) {
         if(!actorSettings.SceneMode) return;
         var me = SelfActor()?.Address ?? 0;
-        if(actorSettings.EditedActor == 0 && actorSettings.GposeSelfCopy() is { } self) actorSettings.Edit(self.Address);
+        if(Client.IsGPosing && actorSettings.EditedActor == 0 && actorSettings.GposeSelfCopy() is { } self) actorSettings.Edit(self.Address);
         var editing = actorSettings.EditedActor;
         // (an actor's, not yours: said so, in the actors' pink)
-        var theirs = editing != 0;
+        var theirs = editing != 0 && editing != actorSettings.GposeSelfCopy()?.Address;
         if(theirs) ImGui.TextColored(new Vector4(1f, 0.45f, 0.75f, 1f), "Editing Actor:"); else ImGui.TextUnformatted("Editing:");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(220 * scale);
@@ -31,15 +31,18 @@ internal sealed class DpsProfiles(ActorSettings actorSettings, DpsActors dpsActo
             ImGui.PushStyleColor(ImGuiCol.FrameBg, new Vector4(0.55f, 0.18f, 0.38f, 0.75f));
             ImGui.PushStyleColor(ImGuiCol.FrameBgHovered, new Vector4(0.7f, 0.25f, 0.5f, 0.85f));
         }
-        var open = ImGui.BeginCombo("##gposeediting", theirs ? dpsActors.GposeActorName(editing) + (actorSettings.HasOwn(editing) ? "" : " (yours)") : dpsActors.GposeActorName(me));
+        var open = ImGui.BeginCombo("##gposeediting", editing != 0 ? dpsActors.GposeActorName(editing) + (actorSettings.HasOwn(editing) ? "" : " (yours)") : dpsActors.GposeActorName(me));
         if(theirs) ImGui.PopStyleColor(2);
         if(open) {
-            foreach(var (address, name) in dpsActors.DpsPoseActors()) {
-                var dps = dpsPresets.Active(address);
-                var holes = holePresets.Active(address);
-                var label = $"{name}{(actorSettings.HasOwn(address) ? " *" : "")}  [DPS: {(dps.Length > 0 ? dps : "none")}; Holes: {(holes.Length > 0 ? holes : "none")}]##gposeactor{address}";
-                if(ImGui.Selectable(label, editing == address)) actorSettings.Edit(address);
+            void Entry(nint who, string name) {
+                var dps = dpsPresets.Active(who);
+                var holes = holePresets.Active(who);
+                var label = $"{name}{(actorSettings.HasOwn(who) ? " *" : "")}  [DPS: {(dps.Length > 0 ? dps : "none")}; Holes: {(holes.Length > 0 ? holes : "none")}]##gposeactor{who}";
+                if(ImGui.Selectable(label, editing == who)) actorSettings.Edit(who);
             }
+            // (out of GPose you're not among them: yourself first, under your name)
+            if(!Client.IsGPosing) Entry(0, dpsActors.GposeActorName(me));
+            foreach(var (address, name) in dpsActors.DpsPoseActors()) Entry(address, name);
             ImGui.EndCombo();
         }
         if(ImGui.IsItemHovered()) PluginTip.Text(Client.IsGPosing ? "GPose only: yours and each actor's DPS settings - changes here are put back when GPose ends.\nSave them with the preset bar while they're picked."
