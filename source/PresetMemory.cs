@@ -60,10 +60,15 @@ internal sealed class PresetMemory(Settings config, ActorSettings actorSettings,
 
     /// <summary>It's on for whoever's edited now: shown as theirs, and theirs again next time.</summary>
     internal void Took(string name) {
-        active[Now] = (SettingsOf(Now) ?? actorSettings.Yours(), name);
+        if(Now == 0) TookMine(name); else active[Now] = (SettingsOf(Now) ?? actorSettings.Yours(), name);
         var key = keys.Edited();
         if(key.Length > 0 && !PresetKeys.Passing(key)) LastByActor[key] = name;
-        if(Now == 0) LastLocal = name;   // (what's in your own saved settings)
+    }
+
+    /// <summary>It's in your own saved settings, whomever the window shows: on for you - tied to no one.</summary>
+    internal void TookMine(string name) {
+        active[0] = (actorSettings.Yours(), name);
+        LastLocal = name;
     }
 
     /// <summary>The one they had (0: yourself): the last, else the latest tied to them - a clone, only the last.</summary>

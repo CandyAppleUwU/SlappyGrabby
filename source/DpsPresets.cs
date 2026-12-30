@@ -176,6 +176,7 @@ internal sealed class DpsPresets(ActorSettings actorSettings, DpsProfiles profil
     internal bool Apply(string? name) {
         if(Find(name) is not (var at and >= 0) || config.DpsPresets?[at] is not { } preset) return false;
         Load(preset, config);
+        memory.TookMine(preset.Name);
         save();
         return true;
     }

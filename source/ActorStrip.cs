@@ -9,6 +9,7 @@ namespace GrabbySlappy;
 /// <summary>The table of actors at the top of the DPS window: who's here, their presets, their parts in a scene, and whom to edit or target.</summary>
 internal sealed class ActorStrip(Settings config, ActorSettings actorSettings, Actors ownActors, DpsActors dpsActors, PosedDps posedDps,
     GposeLinks links, PresetMemory dpsPresets, PresetMemory holePresets, Func<float, string, bool> speedSlider, ActorSpawnMenu spawnMenu, Action save) {
+    private const int RowsShown = 8;   // (more than that: the table scrolls - a crowded GPose has dozens)
     private static readonly Vector4 Pink = new(1f, 0.55f, 0.78f, 1f);
     private nint sceneGiver, sceneReceiver;
     private int sceneAction;
@@ -33,6 +34,7 @@ internal sealed class ActorStrip(Settings config, ActorSettings actorSettings, A
 
     /// <summary>(The DPS window, over everything else in it)</summary>
     internal void Draw(float width) {
+        if(SelfLalafell) return;   // (a Lalafell: none of it at all - as the panel under it)
         var rows = Rows();
         if(!rows.Exists(row => row.Address == sceneGiver)) sceneGiver = 0;
         if(!rows.Exists(row => row.Address == sceneReceiver)) sceneReceiver = 0;
@@ -71,9 +73,11 @@ internal sealed class ActorStrip(Settings config, ActorSettings actorSettings, A
 
     private void DrawTable(float width, List<(nint Address, string Name)> rows) {
         var scale = Look.Scale;
-        var at = Layout(width);
+        var shown = Math.Min(rows.Count, RowsShown);
+        var inside = rows.Count > shown ? width - ImGui.GetStyle().ScrollbarSize : width;
+        var at = Layout(inside);
         var pad = 6f * scale;
-        if(ImGui.BeginChild("##actorsstrip", new Vector2(width, rows.Count * RowHeight + RowHeight / 2), false)) {
+        if(ImGui.BeginChild("##actorsstrip", new Vector2(width, shown * RowHeight + RowHeight / 2), false)) {
             var top = ImGui.GetCursorScreenPos();
             void Header(string text, float x) { ImGui.SetCursorScreenPos(new Vector2(top.X + pad + x, top.Y)); ImGui.TextDisabled(text); }
             Header("Actor", 0);
@@ -87,7 +91,7 @@ internal sealed class ActorStrip(Settings config, ActorSettings actorSettings, A
             foreach(var (address, name) in rows) {
                 var rowAt = ImGui.GetCursorScreenPos();
                 ImGui.PushID(address.ToString());
-                DrawRow(rowAt, new Vector2(width - pad, RowHeight - 3f * scale), at, address, name, hand);
+                DrawRow(rowAt, new Vector2(inside - pad, RowHeight - 3f * scale), at, address, name, hand);
                 ImGui.PopID();
                 ImGui.SetCursorScreenPos(rowAt + new Vector2(0, RowHeight));
             }
@@ -179,6 +183,18 @@ internal sealed class ActorStrip(Settings config, ActorSettings actorSettings, A
         ImGui.EndDisabled();
         ImGui.SameLine();
         if(Look.ActionButton("##actorsstripclear", null, "Clear", new Vector2(52f * scale, ImGui.GetFrameHeight()), false, Look.Coral, Look.TileBg)) posedDps.Clear();
+        if(Client.IsGPosing) DrawAlign();
         if(Client.IsGPosing && actors >= 2) speedSlider(width, "How fast every DPS posed here goes");
+    }
+
+    // (added with it on: the giver's moved onto the receiver's spot - out of GPose the panel has this switch)
+    private void DrawAlign() {
+        var scale = Look.Scale;
+        ImGui.SameLine();
+        var auto = posedDps.AutoAlign;
+        var at = ImGui.GetCursorScreenPos();
+        var wide = ImGui.CalcTextSize("Align").X + 8 * scale + 36 * scale;
+        if(Look.DpsSwitch("actorsstripalign", "Align", ref auto, new Vector2(at.X + 6 * scale + wide, at.Y + (ImGui.GetFrameHeight() - 18 * scale) / 2))) posedDps.SetAutoAlign(auto);
+        if(ImGui.IsItemHovered()) PluginTip.Text("When adding a pussy or anus interaction, moves and turns the giver to line up with the receiver.\nYou can fine-tune the position with the align nudge.");
     }
 }
