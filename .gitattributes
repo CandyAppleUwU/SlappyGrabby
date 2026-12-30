@@ -1,2 +1,7 @@
 # Text is stored with LF, whatever machine it was written on
 * text=auto
+# The props' files and pictures: as they are, to the byte (their hash is on the list)
+*.prop -text
+*.r8 -text
+# Run on Linux, whatever machine checked it out
+*.sh text eol=lf

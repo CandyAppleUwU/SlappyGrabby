@@ -57,7 +57,7 @@ internal static class Wire {
             (h["holdHandsDown|holdHandsKey.holdHandsDown"], h["holdHandsWith|holdHandsKey.holdHandsWith"]) = (true, Pal.Address);
             h["SyncPairs"] = new[] { Headless.New("SyncPair", ("Uid", PalUid), ("HandsOk", true)) };
             h.Put("syncPeers", PalUid, Headless.New("PeerInfo", ("Online", true), ("Ident", Ident(Pal)), ("Zone", "0:0")));
-            h["lastHere"] = "here";
+            h["lastHere|hereSaid.last"] = "here";
         });
         // (a pair asking for it all at once: taken, and turned away)
         yield return ("asked.yes", h => { Every(h, f => f.FieldType == typeof(bool), _ => true); Hear(h, PalUid, Asks); });
@@ -154,6 +154,15 @@ internal static class Wire {
             Headless.Set(h.Get("soloMine")!, "At", ((System.Diagnostics.Stopwatch)h.Get("clock")!).Elapsed.TotalSeconds);
         });
         yield return ("soft", h => (h["penisSoftSent"], h["penisHeldSoft"], h["penisHardCount"], h["PenisRests"]) = (2, 1, 3, true));
+        yield return ("soft.bend", h => {
+            const string profile = """{"Bones":{"iv_ochinko_c":{"Translation":{"X":-0.03,"Y":0,"Z":0}}}}""";
+            h["penisSoftSent"] = .8f;
+            h.Setting("PenisSoftTransfer", true);
+            h.Setting("PenisSoftBend", 65);
+            Headless.Plugins(new() { ["General"] = _ => (6, 0), ["Profile"] = args => args[0] is Guid ? (0, (string?)profile) : (0, (Guid?)new Guid(1, 0, 0, new byte[8])) });
+            try { h.Call("SoftProfileUpdate"); }
+            finally { Headless.Plugins(null); }
+        });
         yield return ("kept", h => (h["keptSyncMine|keptFluidSync.keptSyncMine"], h["keptSyncAsk|keptFluidSync.keptSyncAsk"]) = (Headless.New("KeptSyncOut", ("Version", 12), ("Race", 201), ("EyeLeft", 40), ("Pages", new[] { "AAEC" }), ("Looks", new[] { new[] { "invented" } })), 7));
         yield return ("cage", h => h["Cages"] = new[] { Headless.New("CageSetup", ("Id", "testcage"), ("Name", "Invented"), ("Pitch", 33f)) });
         yield return ("toys", h => {
@@ -208,9 +217,7 @@ internal static class Wire {
     /// <summary>Someone who wants you for everything.</summary>
     private static string Asks { get { var me = Ident(Me); return $"{{\"v\":1,\"h\":[],\"dp\":[\"{me}\",0,0],\"dpm\":[[\"{me}\",0,0]],\"cys\":[[\"{me}\",0,0]],\"ks\":[\"{me}\",5],\"rtr\":[\"{me}\",0,1,0.5,0.5,0.5,0.5,0]}}"; } }
 
-    public static void Ready(Headless h) {
-        for(var until = Environment.TickCount64 + 20_000; !(bool)h.Call("RpReady|propPack.Ready")! && Environment.TickCount64 < until;) System.Threading.Thread.Sleep(20);
-    }
+    public static void Ready(Headless h) => h.PropsKnown();
     public static void Props(Headless h, params (int Side, string Type)[] each) {
         foreach(var (side, type) in each) Equip(h, side, type);
         // (what they're called is made up anew each time)

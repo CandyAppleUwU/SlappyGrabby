@@ -36,7 +36,6 @@ public sealed partial class Plugin : IDalamudPlugin {
     private readonly Frames frames;
     private readonly Endings endings;
     private readonly FrameStart frameStart;
-    private readonly DrawnDeltas drawnDeltas = new();
     // Whether anything may be drawn in the game's picture, and what went wrong with it (OverlayGate.cs). And all that's drawn there (Overlay.cs).
     private readonly OverlayGate picture = new();
     private readonly Overlay overlay;
@@ -153,7 +152,6 @@ public sealed partial class Plugin : IDalamudPlugin {
     private readonly PropWaits propWaits = new();
     private readonly PropDoings propDoings;
     private readonly PropOwners propOwners;
-    private readonly PropMakers propMakers;
     private readonly PropSharing propSharing;
     private readonly FlameDrag flameDrag = new();
     private readonly PropOffers propOffers;
@@ -406,7 +404,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         actorSettings = new ActorSettings(mainConfig, scene, pairs, (actor, mirror) => actorStyles!.RebuildStyle(actorSettings!, actor, mirror),
             actor => { dpsPresets!.AutoLoad(actor); holePresets!.AutoLoad(actor); }, actor => { dpsPresets!.Forget(actor); holePresets!.Forget(actor); });
         names = new Names(pairs, actorSettings, who => copyForTests!.Is(who), () => ownActors!.Shown);
-        var participants = new Consents.Participants(pairs, pairRoster, devKey, names, localOne, remote => handAsking!.IAsk(remote), who => holdHandsKey!.LetGoOf(who));
+        var participants = new Consents.Participants(pairs, pairRoster, devKey, names, localOne, remote => handAsking!.IAsk(remote), who => holdHandsKey!.LetGoOf(who), new OnceAlong());
         consents = new Consents(mainConfig, pairs, pairRoster, pairList, participants,
             new(leashLines, line => leashes!.FreeFor(line), line => leashes!.TakeOff(line, quiet: true), () => walker!.Unlock()), Save);
         var carryPeople = new Carrying.CarryPeople(pairs, pairRoster, who => companions!.RealOf(who),
@@ -487,7 +485,10 @@ public sealed partial class Plugin : IDalamudPlugin {
             },
             Gone = who => leading!.ForgetLed(who),
         });
-        propPack = new PropPack(look => plainModels!.RpBakePaths(look), () => standInLooks!.BasePaths, name => standInLooks!.Resource(name));
+        // (their models come by themselves: PropFetch.cs)
+        var propShelf = new PropShelf(System.IO.Path.Combine(Interface.GetPluginConfigDirectory(), "rpprops"), PropPack.Beside, PropPack.ListBeside());
+        var propFetch = new PropFetch(propShelf, PropPack.Downloads(), PropPack.From(propShelf.List), () => mainConfig.FetchPropsAhead, static (said, ex) => Log.Warning(ex, $"[props] {said}"));
+        propPack = new PropPack(propShelf, propFetch, look => plainModels!.RpBakePaths(look), () => standInLooks!.BasePaths, name => standInLooks!.Resource(name));
         standInLooks = new StandInLooks(whose, filesAhead, propPack, () => clock.Elapsed.TotalSeconds);
         standIns = new StandIns(standInLooks, ownObjects, who => propsFrame!.Room.None(who), companions.Unparent, names.Who);
         var looks = new LooseLooks(mainConfig, filesAhead, propPack, standInLooks);
@@ -614,7 +615,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         ownToys = new OwnToys(() => config, Save, from => toyPosing!.ToyFrom(from));   // (before the jiggles: they tell it)
         var shaftWear = new ShaftWear();
         jiggles = new Jiggles(whose, new Reactions(whose, JiggleRandom), plaps, voices, tally, mouthSounds,
-            new(ownToys.ToyDepthNote, ownToys.ToyStrokeNote, ownToys.ToyHitNote), actor => toyPosing!.IsStandIn(actor), who => shaftWear.Of(who).BulgeBone, CarryLooseWithin);
+            new(ownToys.ToyDepthNote, ownToys.ToyStrokeNote, ownToys.ToyHitNote), actor => toyPosing!.IsStandIn(actor), who => shaftWear.Of(who).BulgeBones, CarryLooseWithin);
         placedHands = new PlacedHands(handFrame, NoteLowered);
         springs = new Springs(config, holds, placedHands, looseChains, (actor, zone) => grabbing!.MousePulls(actor, zone));
         grabCircles = new GrabCircles(config, companions, looseChains, holds, NearYou, who => pairRoster.IsPair(who) || devKey.StrangersTest || localOne(who), consents.HairRefused, () => grabbing!.PressedPart?.Actor ?? 0);
@@ -643,7 +644,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         dpsFingers = new DpsFingers(scene, testToy, penisModes, pairs);
         var dpsBody = new DpsSession.BodyOf(oral.LickOf, dpsFingers, penisModes);
         dps = new DpsSession(scene, companions, copyForTests, actorSettings, holeSpots, pairs, pairRoster, dpsBody,
-            new(consents.DpsAccepted, consents.DpsAcceptedFor, consents.DpsCanAsk, consents.EndDpsConsent), () => dpsWindow!.IsOpen = true);
+            new(consents.DpsAccepted, consents.DpsAcceptedFor, consents.DpsCanAsk, consents.EndDpsConsent), () => dpsWindow!.AutoOpen());
         dpsSync = new DpsSync(pairs, consents, dps);
         dpsRecording = new DpsRecording(scene);
         dpsBender = MakeDpsBender();
@@ -733,7 +734,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         surfaceLook = new SurfaceLook(overlay, picture, Ghosts.GhostHostReady, PropGhost.RpSpotUnder, standIns);
         handleScreen = new HandleScreen(phone.LensNow);
         handleGhost = new HandleGhost(config, mouseOwner, handleScreen, Ghosts, overlay, picture);
-        drinkColour = new DrinkColour(props, () => clock.Elapsed.TotalSeconds, propModels.ModelOf, () => propPack.Folder);
+        drinkColour = new DrinkColour(props, () => clock.Elapsed.TotalSeconds, propModels.ModelOf, propPack.FolderOf);
         dpsActors = new DpsActors(ownActors.All, ownActors.Guests, standIns, ownActors.LabelOf, pairs);
         var presetKeys = new PresetKeys(actorSettings, ownActors.All, dpsActors);
         var dpsMemory = new PresetMemory(mainConfig, actorSettings, presetKeys, false);
@@ -757,7 +758,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             Grabs = grabbedBreasts.BreastGrabs, GrabbedTitsNow = grabbedBreasts.GrabbedTitsNow, FingeredInWords = dpsFingers.FingeredInWords, HandFingers = dpsFingers.HandFingers,
             OralLickOf = oral.LickOf, ToyboxTaken = () => toyPosing!.Taken(), CageSquirtMode = cages.CageSquirtMode, CageOf = cages.CageOf, CageHole = cages.CageHole,
             DevOpen = () => dpsDevWindow!.IsOpen,
-            AddLegMeasures = stances.AddLegMeasures, MeasureLegs = stances.MeasureLegs, PreviewMeasures = handPreview.PreviewMeasures,
+            AddLegMeasures = all => { stances.AddLegMeasures(all); games!.Around.Rides.Bodies.Measured(all); }, MeasureLegs = who => stances.MeasureLegs(who) || games!.Around.Rides.Bodies.Measures(who), PreviewMeasures = handPreview.PreviewMeasures,
         });
         toysOnBodies = new ToysOnBodies(mainConfig, toyRemote, holeSpots, openHoles, leashPoints, leashes, penisModes, propModels, skinNow, jiggles, voices, soundPlayer, faces,
             (nint who, out List<Vector3> line, out float radius) => toyPosing!.ShaftLineWorld(who, out line, out radius), phone);
@@ -777,7 +778,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         climaxCapture = new ClimaxCapture(scene, copyForTests, faces, SelfActor);
         climaxes = new Climaxes(mainConfig, scene, copyForTests, holds, faces, toyPosing, penisModes, cages, shafts, shaftOpening,
             dpsSpeeds, dpsBender, dpsSounds, oral, openHoles, bellies, skinNow, shots, shotHits, cumAim, cumGroup, keptFluid, flood, drips, jets, strings, tits, grabbedBreasts, milkKey,
-            new(pairs, dpsFingers, statCounts, climaxCapture.ClearCaptureTargets, climaxCapture.CaptureThis, () => grabTits!.GrabTitsState()));
+            new(pairs, names, dpsFingers, statCounts, climaxCapture.ClearCaptureTargets, climaxCapture.CaptureThis, () => grabTits!.GrabTitsState()));
         dpsHands = new HandDps(actorSettings, scene, holds, handPoser, dps, dpsRates, dpsFingers, holeSpots, testToy, patHands, shafts, springs, climaxes,
             oral, openMouths, voices, tally, ownToys, names, pairs, handPlans, handGrips);
         toybox = new Toybox(() => config, Save, pairs, props, toyPosing, dpsFingers, penisModes, localOne, consents, keys);
@@ -801,6 +802,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             new(phone, holds, () => propsFrame!.KeepNone(), type => throwing!.RpSmokeOf(type), item => throwing!.RpTossIt(item),
                 item => throwing!.RpAimThrow(item), scene => throwing!.RpTossStep(scene), id => throwing!.FromSix(id),
                 (item, use, target, does) => propSharing!.RpUpToThem(item, use, target, does), dt => propSharing!.RpSharingStep(dt)));
+        propDoings.Dines(new Dining(propDoings, props, propWaits));
         slapBack = new SlapBack(holds, handModes, propDoings, consents.Touch.TouchRefused);
         restingHands = new RestingHands(mainConfig, scene, holds, hugging, propDoings, arms, skinNow, names, leans);
         propOwners = new PropOwners(consents, propKeys, props, propHands, propDoings, looseModels, pairs.ByCode, placedProps, pairs.NameOf);
@@ -811,9 +813,10 @@ public sealed partial class Plugin : IDalamudPlugin {
             pairs, consents, map);
         ballGame = new BallGame(mainConfig, props, propPack, propDoings, propOwners, propMessages, tipsiness, soundPlayer, tumbling, pairs, Save, map);
         throwing = new Throwing(mainConfig, props, propHands, propDoings, propWaits, propSharing, propMessages, propFaces, placedProps, propGhost,
-            mouseOwner, soundPlayer, tumbling, ballGame, wrecks, propPack, propEffects, companions, consents, participants, map);
+            mouseOwner, soundPlayer, tumbling, ballGame, new BallKeys(mainConfig, Save), wrecks, propPack, propEffects, companions, consents, participants, map);
+        var propMakers = new PropMakers(props, pairs);
         propWords = new PropWords(mainConfig, props, propPack, propHands, drinkColour, propOwners, propSharing, propMessages, pairs, pairRoster,
-            placedProps, tumbling, throwing, propMakers = new PropMakers(props, pairs));
+            placedProps, tumbling, throwing, propMakers);
         plainModels = new PlainModels(mainConfig, props, propPack, propModels, looseModels, ownObjects, standInLooks, propMessages, placedProps);
         // (a kiss, a mouth that's busy, someone being carried: the head's theirs. And whom a phone has turned to its lens)
         propsFrame = new PropsFrame(props, mainConfig, propModels, looseModels, propFaces, propEffects, drinkColour,
@@ -821,7 +824,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             new(heldThings, ballGame), new(props, propPack, drinkColour, who => propHands.RpTrack(who), side => toybox.HeldIn(side) >= 0, propDoings));
         propBench = new PropBench(mainConfig, props, propPack, propModels, looseModels, ownObjects, propsFrame, plainModels, SelfActor, devKey, Save,
             RpGroups.Select(g => (g.Tab.ToString(), g.Title, g.Props)), RpName, map.Hits, p => Tumbling.RpShape(p));
-        HearProps();
+        HearProps(propMakers);
         unsafe {
             passedOut = new PassedOut(mainConfig, tipsiness, pairs.ByCode, new(() => SelfActor()?.Address ?? 0, pairs, () => tipsiness.Off || InDuty || Client.IsGPosing || fight.Down || animationSync.AnimHeld(SelfActor()?.Address ?? 0)),
                 new(who => (Seated(who), standing!.Leant(who)), fight.FightSkeletonOf, kissBones.KissDone), [
@@ -880,10 +883,10 @@ public sealed partial class Plugin : IDalamudPlugin {
         leanHandles = new LeanHandles(config, leans, leanPicker, standing, propHands, mouseOwner, grabbing, handleGhost, legHandles, keys, () => UiScale, PluginTip.Show);
         leanFrame = new LeanFrame(config, leans, leanAgain, leanPicker, leanPoses, standing, propPack, props, propHands, mouseOwner, pairs.All);
         propOffers = new PropOffers(mainConfig, props, propDoings, propSharing, propHands, standing, tipsyScreen, flameDrag, mouseOwner.BlockGrab, Image);
-        var propMenus = new PropMenus(props, propDoings, propOwners);
+        var propMenus = new PropMenus(props, propDoings, propOwners, propMakers);
         propHandles = new PropHandles(config, props, placedProps, propGhost, propModels, propDoings, propOwners, propFaces, mouseOwner, surfaceLook, tipsyScreen,
             propHands, handleGhost, handleScreen, grabbing, propOffers, overlay, Save, leanView,
-            propMenus, ballGame, tumbling, throwing, propMakers);
+            propMenus, ballGame, tumbling, throwing);
         passedOutBubble = new PassedOutBubble(passedOut, mainConfig, Image);
 
         // ---- what was kept from last time
@@ -967,7 +970,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         var gposeLinks = new GposeLinks(mainConfig, posedDps, carrying, holds, holdPoses, leashes);
         var actorStrip = new ActorStrip(mainConfig, actorSettings, ownActors, dpsActors, posedDps, gposeLinks, dpsMemory, holeMemory,
             (width, tip) => dpsButtons.Value.DpsSpeedSlider(width, tip), spawnMenu, Save);
-        dpsWindow = new DpsWindow(panel, actorSettings, lineUps, sceneAligns, scene, Save, actorStrip, actorsPanel, gposeWindow.DrawGposeDrawer);
+        dpsWindow = new DpsWindow(panel, actorSettings, lineUps, sceneAligns, scene, animationSync, Save, actorStrip, actorsPanel, gposeWindow.DrawGposeDrawer);
         windows.AddWindow(dpsWindow);
         var playing = new Playing();
         timeline = new TimelineRecorder(scene, copyForTests, playing, dpsSpeeds, lineUps, openHoles, filesAhead);
@@ -1001,7 +1004,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         // ---- the heart, GPose, IPC and the smaller windows
         hearts = new ClimaxHearts(mainConfig, actorSettings, scene, climaxes, sequence, sharedClimax, shafts, shaftTips, shaftOpening, shaftTipPick,
             standIns, floorDebug, bodyView, dpsSpeeds, dpsCommands, names, penisModes, holeSpots, toyPosing, keptFluid, shots, drips, jets, flood, cumAim, cumGroup, grabTits,
-            ownActors, dpsFingers, statCounts, new(Save, setSpeed, bindings.HeartBindPopup));
+            ownActors, dpsFingers, statCounts, new(Save, setSpeed, bindings.HeartBindPopup, animationSync));
         dpsPosePage = new DpsPosePage(dpsActors, posedDps, hearts);
         gposeSession = new GposeSession(store, actorSettings, ownActors, ownObjects, standIns, companions, pairs, holds, holdPoses, carrying,
             kissControls.Mine, kissing, poseExport, dps, posedDps, animationSync, stances, standing, oral,
@@ -1082,15 +1085,30 @@ public sealed partial class Plugin : IDalamudPlugin {
             stateIn, stateOut, endpoint, remoteHands, pairEmotes, holds);
         onlineCount = new OnlineCount(serverLink);
 
-        // ---- what there is to play (GamesFrame.cs: where it comes in)
-        games = new GameHub(new(mainConfig, Save, props, propPack, propModels, propDoings, propWaits, propOwners, propKeys, placedProps, propHandles, propSharing, propHands, propFaces, propEffects, looseModels, grips,
+        // ---- through a door after whoever leads you
+        var tripSheets = new TripSheets();
+        var tripDoors = new TripDoors(tripSheets);
+        var tripTies = new TripTies(holds, handGrips, leashes, leashCommands, carrying, tailDrag);
+        var tripAgain = new TripAgain(pairs, leading, tripTies, participants.Along);
+        var tripFollow = new TripFollow(mainConfig, pairs, pairRoster, walker, following, tripDoors, new TripMenus(tripSheets), tripTies, tripAgain, participants.Along);
+        var tripLead = new TripLead(mainConfig, serverLink, pairs, leading, tripDoors, tripTies, tripAgain, () => tripFollow.Going);
+        serverLink.Also(() => tripLead.Going);
+        serverLink.Quick += tripFollow.Hears;
+        serverLink.Ahead += tripFollow.Hears;
+        following.Also(tripFollow.Goal);
+        var trips = new Trips(tripLead, tripFollow, tripAgain);
+        letGo.Add("going after somebody", trips.Forget);
+
+        // ---- what there is to play (GameHub.cs: where it comes in)
+        var propWishes = new PropWishes(propPack, propDoings, side => props.Held(props.Me, side)?.P.Id ?? 0);   // (picked before it was here)
+        games = new GameHub(new(mainConfig, Save, props, propPack, propWishes, propModels, propDoings, propWaits, propOwners, propKeys, placedProps, propHandles, propSharing, propHands, propFaces, propEffects, looseModels, grips,
             ballGame, pairs, pairRoster, pairSounds, serverLink, soundPlayer, sounds, phone, phoneCamera, phoneFlipCamera, walker, standing, leanView, tipsiness, crouching, kissBones, scene, leashes, fight, ledAnimation,
             overlay, Ghosts, quickBar, keys));
         games.Join();
-        povHead.InHead = games.InHead;
-        following.Seat = games.Walks;
-        idleWearers.AtTable = games.FaceFor;
-        passedOut.Stood = (stances.HeelsLiftModel, who => standing.SwayOf(who).Much > 0);
+        povHead.Also(games.InHead);
+        following.Also(games.Walks, games.Faces);
+        idleWearers.AtTables(games.FaceFor);
+        passedOut.Stands(stances.HeelsLiftModel, who => standing.SwayOf(who).Much > 0);
         games.AddWindows(windows);
         serverInfoBar = new ServerInfoBar(mainConfig, serverLink, pairRoster, new NearbyPairs(pairs), settingsWindow, optionsWindow);
         pairListView = new PairListView(mainConfig, pairRoster, pairList, autoPairs, pairSounds, serverLink, pairs.ByIdent, pairMenu,
@@ -1100,13 +1118,13 @@ public sealed partial class Plugin : IDalamudPlugin {
 
         // ---- the Quick Bar and the last windows
         honorificTitle = new HonorificTitle(mainConfig, pluginLinks.HonorificRuns, () => SelfLalafell);
-        windows.AddWindow(rpWindow = new PropsWindow(mainConfig, propPack, props, propDoings, heldThings, placedProps, propOffers, propMenus, toybox, tipsiness,
-            devKey, Save, phone, quickBar, ballGame, throwing, tumbling) { SparkHues = games.Fire.RpSparkHues });
-        propBubbles = new PropBubbles(mainConfig, props, propDoings, placedProps, propOffers, propSharing, rpWindow, propMenus, Save, throwing, phone, propMakers);
+        windows.AddWindow(rpWindow = new PropsWindow(mainConfig, propWishes, props, propDoings, heldThings, placedProps, propOffers, propMenus, toybox, tipsiness,
+            devKey, Save, phone, quickBar, ballGame, throwing, tumbling));
+        propBubbles = new PropBubbles(mainConfig, props, propDoings, placedProps, propOffers, propSharing, rpWindow, propMenus, Save, throwing, phone);
         quickTiles = MakeTiles();
         // (what can go on the Quick Bar, in the picker's order)
         quickCatalog.Add(new QuickTiles(mainConfig, quickTiles).Sources);
-        quickCatalog.Add(new QuickProps(mainConfig, propPack, props, propDoings, propWaits, holds, devKey, ballGame, placedProps).Source);
+        quickCatalog.Add(new QuickProps(mainConfig, propPack, propWishes, props, propDoings, propWaits, holds, devKey, ballGame, placedProps).Source);
         quickCatalog.Add(new QuickSigns(mainConfig, phone, phoneFaces, signSelection, pairEmotes, signs).Source);
         quickCatalog.Add(new QuickFaces(mainConfig, phone, phoneFaces, wornFace, heldFaces, Save).Source);
         quickCatalog.Add(new QuickDps(mainConfig, dps, lineUps, dpsCommands).Source);
@@ -1187,14 +1205,15 @@ public sealed partial class Plugin : IDalamudPlugin {
             looseChains.ForgetHairSet(who);
         };
         CrashNote.Start(Interface.GetPluginConfigDirectory(), typeof(Plugin).Assembly.GetName().Version?.ToString() ?? string.Empty, line => Log.Warning($"{new OurText(line)}"), SupportLog.Now?.File ?? string.Empty);   // (before the first hook)
-        if(CrashNote.Now?.ClosedDrawing == true) picture.TurnOff("the game closed while Slappy was drawing in it, or had just begun to.");
+        if(CrashNote.Now?.ClosedDrawing == true) picture.TurnOff(OverlayGate.Crashed);
         renderOrder.HookRender(clock.Elapsed.TotalSeconds);
         walker.StartHook();
         ipc.StartIpc();
         NamePlates.OnNamePlateUpdate += characterStatus.Write;   // (first: a hidden one shows none)
         hiddenNamePlates.Listen();
         targetCircle.Listen();
-        frames.Start(MakeFrameLists(slapsFelt));   // (last: from here on the frame runs)
+        var fetchBubble = new FetchBubble(mainConfig, propWishes, Save, () => phone.IsOut);
+        frames.Start(MakeFrameLists(slapsFelt, new DrawnDeltas(), () => { propPack.Keep(); propWishes.Step(); fetchBubble.Draw(); }, trips));   // (last: from here on the frame runs)
     }
 
     // ---- where somebody's spot is (HoleSpots.cs)
@@ -1235,7 +1254,7 @@ public sealed partial class Plugin : IDalamudPlugin {
     }
 
     /// <summary>Who keeps something by the prop, or by who has it.</summary>
-    private void HearProps() {
+    private void HearProps(PropMakers propMakers) {
         propDoings.Begun += propMessages.Began;
         propOwners.Passed += propMessages.Passed;
         propOwners.TakenElsewhere += propSharing.TakenElsewhere;
@@ -1255,6 +1274,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             plainModels.Forget(item.P.Id);
             propHands.RpForgetEdit(item.P.Id);
             placedProps.Forget(item.P.Id);
+            games.Pool.Place.PoolGone(item.P.Id);
         };
         props.Clearing += () => { throwing.RpTumbleStops(); wrecks.RpWrecksClear(); };
         props.Cleared += () => { plainModels.RpBakeClear(); propHands.RpArmsClear(); leans.Clear(); placedProps.StopPlacing(); propFaces.Clear(); propEffects.Clear(); };
@@ -1285,7 +1305,7 @@ public sealed partial class Plugin : IDalamudPlugin {
     }
 
     /// <summary>What's still to be paid after a card table: saved by this name too.</summary>
-    public sealed class CardOwe { public string Who = string.Empty, Uid = string.Empty, Name = string.Empty; public long Much, GilThen; public bool Mine, Sent, Apart, Theirs; public DateTime When; }   // (Mine: you owe it; only on your own computer. Apart: they weren't there as it was written down, and haven't heard of it yet; Theirs: it's what their plugin says)
+    public sealed class CardOwe { public string Who = string.Empty, Uid = string.Empty, Name = string.Empty, Table = string.Empty; public long Much, GilThen; public bool Mine, Sent, Apart, Theirs; public DateTime When; }   // (Table: which it's from, "board" for what's won at one; empty: written down before that was. Mine: you owe it; only on your own computer. Apart: they weren't there as it was written down, and haven't heard of it yet; Theirs: it's what their plugin says)
 
     /// <summary>What someone's mixed and kept: a name, how it looks, how strong.</summary>
     public sealed class RpKeptMix { public string Name = string.Empty; public Vector3 Colour; public float Strength, Wakes; }

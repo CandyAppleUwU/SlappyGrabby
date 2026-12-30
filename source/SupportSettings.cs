@@ -19,13 +19,13 @@ internal static class SupportSettings {
         RpEars RpFed RpLetIn RpBurnsFor RpTossStays RpTossSpent RpRealSmokes RpLollyAt RpPuffs HonorificOn HonorificUnder HonorificColourOn
         HonorificSupporter HonorificAlways HonorificSeconds HonorificGlowKind HonorificGradient HonorificMotion
         RpPoolEye RpPoolHides RpPoolWalks RpPoolLeft RpCardEye RpCardWalks RpBoardFlat RpRaceSeen RpRaceHead RpRaceSize RpRaceLift RpGameHidesHud RpFire RpFireLight RpFireSoft
-        RpBubbleScale RpBubbleOpacity RpIce RpLipAt RpSmoke RpHolds RpLife ShowPosePreview DrawInPicture MeshPick SurfaceSkin ArmRebuild MeasuredSpots
+        FetchPropsAhead FetchBubble RpBubbleScale RpBubbleOpacity RpIce RpLipAt RpSmoke RpHolds RpLife ShowPosePreview DrawInPicture MeshPick SurfaceSkin ArmRebuild MeasuredSpots
         DpsRestHands PickDistance UseHands GrabApproach GposePuppet GposeWindowOpens GrabObjects GrabTwist HairOff HandSlaps HandDistance FingerCurl
         ThumbCurl PalmTurn ElbowDrop ElbowOut ElbowDown ElbowBack ElbowTurn AvoidBody ElbowFlip FlipHeightButt FlipHeightBreasts FlipBlend LetGoPast
         FaceAwayAngle ThumbSpread ThumbLift ThumbTwist ThumbHinge ThumbBaseBend ThumbTipBend ArmClearance ElbowEase GrabSqueeze MoveCarriedBones
         ShoulderHelp PenisRadius TailRadius EarRadius PenisFit MoreArmExamples SteadyElbows PenisAdaptiveGrip PenisGripTilt PenisHandDistance
         SnapToSkin WrapFingers ThumbOpen FlipPalm HandDebug ClickTime CancelArmChanges NpcsThroughTeleports KeepNpcsInView LeadByHand ClickMoveTest
-        VanillaFollow WalkWithPair LeadTrail LeadStart LeadSettle PhoneEyesByGame DelayedFollowDrawn KeybindHuds KeybindNoWeapon OverrideGameKeybinds
+        VanillaFollow FollowThroughDoors WalkWithPair LeadTrail LeadStart LeadSettle PhoneEyesByGame DelayedFollowDrawn KeybindHuds KeybindNoWeapon OverrideGameKeybinds
         SlideKey LeftHandKey RightHandKey HideLockNote HideMirrorNote StatusNoteWays NotesLocked NoteX NoteY CarryKey LeashKey TailDragKey DangleStyle
         LipsOffsetSet PermaDangle DangleParts DangleNoLeft DangleNoRight DangleNpcs MilkKey ClimaxKey CumKey CumAimKey HeartHideWithUi HugKey
         CrouchKey LipKissKey KissKey KissToggle LipKissToggle GposeAutoOpen KissCrouch GrabCrouchOn KissSounds DelayedFollowSeconds DelayedFollowing
@@ -49,7 +49,7 @@ internal static class SupportSettings {
         SndStrokeVolume SndTitsVolume SndSquelchVolume SndThrobVolume SndHeartVolume LastWindowZoom PairListRows
         ThroatDepthFrom ThroatDepthTo ButtholeOpens ButtholeStrength PussyOpens PussyStrength PussyGapes ButtholeGapes BellyFills PenisRests
         PenisPermaSoft PenisBendMost PenisCollides HolesFit IHavePussy IHavePenis PenisPhysicsOn PenisStaysHard BallPhysics BallDroop BallDroopMost
-        BallLower PenisSoftAfterCums PenisSoftens PenisSwingUp PenisSwingDown PenisSoftOut PenisSoftUp PenisSoftTransfer PenisSwingSides BallsShrink
+        BallLower PenisSoftAfterCums PenisSoftens PenisSwingUp PenisSwingDown PenisSoftOut PenisSoftUp PenisSoftTransfer PenisSoftBend PenisSwingSides BallsShrink
         BjSuckSound BjGagSound BjSucks BjGags BjVolume BjGagVolume OralBob OralBobSpeed OralBobFrom OralBobTo TitsMirror TitsCrouch TitsMove TitsBob
         TitsDepth OralLick OralLickSpeed SquirtSpotSet MilkSpotSet SquirtOnClimax LactateOnClimax MilkDrips PussyDrips MilkDripsDps MilkThickness
         SquirtThickness SquirtAim MilkAim SquirtAimSide MilkAimSide SquirtPower MilkPower OralLickGap OralRimGap OralLickLength OralTongue

@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
@@ -97,7 +96,7 @@ internal static unsafe class Program {
 
     // ---- by name, wherever it is
 
-    private static object? Of(object on, string name) => (Headless.Field(on.GetType(), name) ?? throw new MissingFieldException(on.GetType().Name, name)).GetValue(on);
+    private static object? Of(object on, string name) => Headless.PairValue(on, name);
     /// <summary>A method of the plugin's, or of a part of it: "props.Equip". What isn't given is as it is by default.</summary>
     private static (object? Gave, object?[] With) Do(string name, params object?[] args) {
         var dot = name.LastIndexOf('.');
@@ -232,8 +231,7 @@ internal static unsafe class Program {
         palPose = Body.Pose;
         Body.Give(me, Stood);
         myPose = Body.Pose;
-        using(var zip = ZipFile.OpenRead(Path.Combine(Path.GetDirectoryName(Headless.Dll.Location)!, "GrabbySlappy.RpProps.zip"))) zip.GetEntry("catalog.json")!.ExtractToFile(Path.Combine(h.Folder, "catalog.json"), true);
-        Headless.Set(h.Its("propPack"), "rigs", Headless.Dll.GetType("SlappyProps.PropRig")!.GetMethod("Load", Headless.Any)!.Invoke(null, [Path.Combine(h.Folder, "catalog.json")]));
+        h.PropsKnown();
         pose = Step("propsFrame.Pose");
         ui = Step("propsFrame.Update");
         (hands, heads) = (Step("propHands.RecordRpHands"), Step("propHands.RecordRpHeads"));
@@ -643,7 +641,7 @@ internal static unsafe class Program {
         Rate("after a cap", -1, -1.05f, last: "cap");
         Rate("after a crown", -1, -1.05f, last: "crown");
         foreach(var (how, rate) in new[] { ("lid", 1.35f), ("cap", 1.25f), ("crown", 1.25f), ("tab", 1.6f) }) {
-            var cap = Activator.CreateInstance(Headless.Dll.GetType("SlappyProps.PropScene+CapHand")!)!;
+            var cap = Activator.CreateInstance(Headless.Dll.GetType("SlappyProps.SceneSays+CapHand")!)!;
             Headless.Set(cap, "Item", Id(item));
             Headless.Set(cap, "How", how);
             h.Put("props.scene.caps", key, cap);

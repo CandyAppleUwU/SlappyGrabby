@@ -34,8 +34,14 @@ internal sealed partial class Following(Settings config, Walker walker, Holds ho
     Leading leading, Leading.People people, Companions companions, Carrying carrying, Leashes leashes,
     Grabbing grabbing, Names names, Consents consents, LetGoOfAll letGo, StatCounts statCounts, Action saveStats) {
     private HandSlots hands => holds.ActingNow.Hands;
-    /// <summary>Where a game you're at wants you (Games.cs). Null: nowhere.</summary>
-    internal Func<Vector3?> Seat { get; set; } = static () => null;
+    /// <summary>Where a game you're at wants you (TableGame.cs). Null: nowhere.</summary>
+    private Func<Vector3?> seat = static () => null;
+    /// <summary>...and which way you're to look there. Not a number: as you walk.</summary>
+    private Func<float> seatFaces = static () => float.NaN;
+    internal void Also(Func<Vector3?> asked, Func<float> faces) => (seat, seatFaces) = (asked, faces);
+    /// <summary>...and where to after somebody who led you, gone through a door (TripFollow.cs).</summary>
+    private Func<Vector3?> after = static () => null;
+    internal void Also(Func<Vector3?> goes) => after = goes;
     internal bool Active => followingPair;
     internal nint Owner => followingPair ? followedOwner : 0;
 
@@ -47,6 +53,12 @@ internal sealed partial class Following(Settings config, Walker walker, Holds ho
     /// <summary>All there is just now that needs standard movement.</summary>
     internal StandardWhy StandardWhyNow(bool phoneUp, bool fighting) =>
         (Active ? StandardWhy.Following : 0) | (carrying.CarryingNow ? StandardWhy.Carrying : 0) | (phoneUp ? StandardWhy.Phone : 0) | (fighting ? StandardWhy.Fight : 0);
+
+    /// <summary>You walk with somebody, whoever leads, or we have you walk, turn or stay: the camera isn't to go after every bit of that (StillCamera.cs).
+    /// All the while hands are held: with each change of who leads it'd swing round.</summary>
+    // (not whoever Leading has: those others lead by the hand near you are in there as well, for your screen - the setting went to Never on people who
+    // did nothing at all. Nor a leash that moves nobody)
+    internal bool MovesTogether => Active || walker.HasYou || statHoldingHand || holdHandsKey.Down || carrying.CarryingNow || carrying.CarriedBy != 0 || leashes.Reaching != 0 && !leashes.ReachClipped;
 
     private bool VanillaFollowOn => config.VanillaFollow && people.DevKey.IsDev();
     private bool statOnLeash, statHoldingHand;
@@ -75,11 +87,19 @@ internal sealed partial class Following(Settings config, Walker walker, Holds ho
         }
         if(walker.UpdateClickMove(config.ClickMoveTest && people.DevKey.IsDev(), out var click, out var clickFace)) { Go(click, clickFace); walker.StuckJump(true); return; }
         if(UpdateGrabApproach(out var goal, out var grabFace)) { Go(goal, grabFace); return; }
+        if(after() is { } door) {
+            if(followingPair) Finish("gone ahead through a door");
+            pace = WalkPace.Run;
+            Go(door);
+            walker.StuckJump(false);
+            WalkWhy("after them through a door");
+            return;
+        }
         if(!config.WalkWithPair || !walker.IsOn || Client.IsGPosing || SelfRiding() || Objects.LocalPlayer is not { } self) {
             var whyNot = !config.WalkWithPair ? "off in settings" : !walker.IsOn ? "no movement hook" : "gpose / riding / not logged in";
             if(followingPair) Finish(whyNot);
             WalkWhy(whyNot);
-            if(walker.IsOn && !Client.IsGPosing && Seat() is { } place) { pace = WalkPace.Walk; Go(place); } else Go();
+            if(walker.IsOn && !Client.IsGPosing && seat() is { } place) { pace = WalkPace.Walk; Go(place, seatFaces()); } else Go();
             return;
         }
         PutTargetBack();
@@ -114,7 +134,7 @@ internal sealed partial class Following(Settings config, Walker walker, Holds ho
         }
         Finish(why);
         // (to your shot round a pool table, to your seat: by itself)
-        if(Seat() is { } seat) { pace = WalkPace.Walk; Go(seat); WalkWhy("to your place at a table"); return; }
+        if(seat() is { } there) { pace = WalkPace.Walk; Go(there, seatFaces()); WalkWhy("to your place at a table"); return; }
         Go();
         WalkWhy(why);
     }
@@ -165,6 +185,7 @@ internal sealed partial class Following(Settings config, Walker walker, Holds ho
         var walkedByThem = config.WalkWithPair && (notWalkedSince == default || (DateTime.UtcNow - notWalkedSince).TotalSeconds < 2);
         var carryLocked = carrying.CarriedBy != 0 && walkedByThem && config.Enabled && !Client.IsGPosing && !NoFollowHere;   // (carried: moved by the one carrying you, like on a leash - Carry.cs)
         if(onAnyLeash && !statOnLeash) statCounts.Count(ref config.StatTimesLeashed);
+        if(onAnyLeash != statOnLeash) Log.Act("leash", $"you're {(onAnyLeash ? "on a pair's leash (or balloon string)" : "off every pair's leash")}");
         statOnLeash = onAnyLeash;
         var leashLocked = onLeash && walkedByThem && config.Enabled && !Client.IsGPosing && !VanillaFollowOn && !NoFollowHere;
         var onTheirLeash = onLeash && config.Enabled && !Client.IsGPosing && !NoFollowHere;
@@ -236,7 +257,7 @@ internal sealed partial class Following(Settings config, Walker walker, Holds ho
         WalkWhy("walking with them");
         // ("Delayed random following": what they sent a moment ago - all of it - FollowNatural.cs)
         var late = FollowLateOn(leashed);
-        if(late) lead = LateLead(remote.Owner, lead);
+        if(late) lead = lateLead.Of(remote.Owner, lead);
         if(!followingPair || remote.Walk.ClaimAt > followingSince) followingSince = remote.Walk.ClaimAt == default ? DateTime.UtcNow : remote.Walk.ClaimAt;
         followingPair = true;
         followedOwner = remote.Owner;

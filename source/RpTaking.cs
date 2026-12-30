@@ -5,6 +5,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using static SlappyProps.PropTurns;
+using static SlappyProps.SceneFront;
+using static SlappyProps.SceneMath;
+using static SlappyProps.SceneSays;
 
 namespace SlappyProps;
 
@@ -48,7 +51,8 @@ public sealed partial class PropScene
     static Quaternion AsThere(float[] s,float side)
     {
         Vector3 way=Unit(new(s[3],s[4],s[5]),-Z),flat=Unit(new(s[6],s[7],s[8]),X),like=Vector3.Transform(-Y,InBag(side));var best=flat;
-        for(int i=0;i<4;i++,flat=Vector3.Cross(way,flat))if(Vector3.Dot(flat,like)>Vector3.Dot(best,like))best=flat;
+        // (a nugget has two flat sides, not four)
+        bool two=s.Length>9;for(int i=0;i<4;i++,flat=Vector3.Cross(way,flat))if((!two||(i&1)==0)&&Vector3.Dot(flat,like)>Vector3.Dot(best,like))best=flat;
         return Onto(Z,-Y,way,best);
     }
     static Vector3 WayOut(Prop p,Prop t){if(t.Rig.Kind=="bag"){var s=t.Rig.Slots[p.Slot%Math.Max(1,t.Rig.Slots.Length)];if(s.Length>8)return Unit(-new Vector3(s[3],s[4],s[5]),Z);}return Round(t)?SliceOut(t,p.Slot):OutOf(t).Way;}
@@ -214,7 +218,7 @@ public sealed partial class PropScene
     {
         var p=j.P;var t=j.T;if(t==null||!items.ContainsKey(t.Id))return "gone";
         if(t.Rig.Kind=="firework")return RunFuse(j,a,age);
-        const float come=.85f,leaves=3.10f,go=.85f;float near=There(age,come,leaves,go);
+        const float come=.85f,leaves=3.10f,go=.85f;float near=ThereAndBack(age,come,leaves,go);
         var spot=t.World(new Vector3(t.Rig.Coals)+Z*.004f);var from=a.Shoulder(p.Side.Value);var ahead=Unit(Flat(spot-from),Z);
         bool match=p.Rig.Kind=="match";float round=(age-come)*1.6f;
         var on=spot-ahead*(.014f*t.Size)+new Vector3(MathF.Cos(round),0,MathF.Sin(round))*(.009f*t.Size)+Y*(match?.003f:.006f);
@@ -261,7 +265,7 @@ public sealed partial class PropScene
     string RunStir(Job j,ActorPose a,float age)
     {
         var p=j.P;bool spoon=p.Rig.Kind=="spoon";var g=spoon?j.T:p;if(g==null||!items.ContainsKey(g.Id))return "gone";
-        const float come=.85f,leaves=3.35f,go=.80f;float near=There(age,come,leaves,go),inIt=Smooth((age-.75f)/.35f)*(1-Smooth((age-leaves+.30f)/.35f)),on=Ease((age-1.05f)/.25f)*(1-Ease((age-leaves+.35f)/.25f));
+        const float come=.85f,leaves=3.35f,go=.80f;float near=ThereAndBack(age,come,leaves,go),inIt=Smooth((age-.75f)/.35f)*(1-Smooth((age-leaves+.30f)/.35f)),on=Ease((age-1.05f)/.25f)*(1-Ease((age-leaves+.35f)/.25f));
         float dt=j.Was>0?Math.Clamp((float)(clock-j.Was),0,.1f):0;j.Was=clock;
         p.Turns+=dt*on*8.2f;float turn=p.Turns;
         if(on>.3f&&g.Fill>0&&g.Capacity>0){g.Inside.Stir(dt*1.7f);g.Liquid=g.Mixed=RpRecipes.Middle(g.Mix);if(age>1.5f&&g.Dress.Art!=Art.None)g.Dress=g.Dress with {Art=Art.None};}
@@ -305,7 +309,7 @@ public sealed partial class PropScene
     {
         // (it stands there: down onto it where it is, by whichever hand)
         var p=j.P;var hand=p.Side is {} its?Other(its):j.R.Into;var f=FrontOf(a,Other(hand));var m=TwoHands.Dress;
-        const float come=.75f,lets=1.15f,leaves=1.35f,go=.75f;float near=There(age,come,leaves,go);
+        const float come=.75f,lets=1.15f,leaves=1.35f,go=.75f;float near=ThereAndBack(age,come,leaves,go);
         if(p.Side!=null)Bring(p,p.Making?HeldUp(a,p):new(f.At(m.At),f.Turn(m.One)),f.Way(m.OneSide),near);else if(!p.Placed)return "gone";
         if(p.Placed){p.Wants=new(p.Owner,hand,p.World(new(p.Rig.Rim))+Y*(.075f*p.Size)-Flat(f.Way(new(0,0,.05f))));reaches.Add(p.Wants.Value);}
         // (down to its rim, open, up again. Taken off: the same)

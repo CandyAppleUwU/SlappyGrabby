@@ -39,7 +39,7 @@ internal sealed partial class PropWords(Settings config, Props props, PropPack p
         // (GPose: they're held by you as you stand there, not by the copy)
         var mine = me.Address;
         if(Client.IsGPosing && Objects.LocalPlayer is { } real && !props.All.Any(i => i.P.Owner == mine)) mine = real.Address;
-        if(!props.All.Any(i => i.P.Owner == mine && !i.Test && i.Caught == 0)) return string.Empty;   // (a table that's only held up for a moment isn't yours: CardStay.cs)
+        if(!props.All.Any(i => i.P.Owner == mine && !i.Test && i.Whose.Caught == 0)) return string.Empty;   // (a table that's only held up for a moment isn't yours: CardTablesStay.cs)
         if(without >= StateOut.Props) return ",\"rpk\":1";   // (said, so they stay as they were there)
         return RpTellAll(scene, mine);
     }
@@ -254,7 +254,7 @@ internal sealed partial class PropWords {
         if(said.Side < 0 && Vector3.Distance(said.At, theirsAt) > PlacedProps.RpPlacedFar + 4) return null;
         item = props.Games.KeptFor(remote, said) ?? props.Equip(remote.Owner, said.Side, said.Type, said.Fill, out _);
         if(item == null) return null;
-        item.BelongsTo(remote.Uid, said.Number);
+        item.Whose.Is(remote.Uid, said.Number);
         messages.HeardOf(item.P.Id).Arrived(said);
         item.P.Liquid = said.Liquid;
         if(item.P.Rig.Kind == "book") item.P.Fill = said.Fill;   // (where they've got to in it)
@@ -281,7 +281,7 @@ internal sealed partial class PropWords {
     private bool Move(PropScene scene, RpItem item, RemotePlayer remote, in RpSaid said, Vector3 theirsAt, in RpMoreSaid tells) {
         var p = item.P;
         // (put down: as big as they have it. Taken up again by somebody: as big as it is for them)
-        if(said.Side < 0 && tells.Size > 0 && MathF.Abs(p.Size - tells.Size) > .002f) { p.Size = tells.Size; if(p.Placed && p.Lies == null && p.PutAt != Vector3.Zero) scene.Put(p.Id, p.PutAt, p.PutYaw); }
+        if(said.Side < 0 && SizeTold(p, tells) is var size && size > 0 && MathF.Abs(p.Size - size) > .002f) { p.Size = size; if(p.Placed && p.Lies == null && p.PutAt != Vector3.Zero) scene.Put(p.Id, p.PutAt, p.PutYaw); }
         if(said.Side is 0 or 1 && p.Placed && p.PutAt != Vector3.Zero && tells.Gripped == null) item.Resize = true;
         if(said.Side < 0) {
             if(Vector3.Distance(said.At, theirsAt) > PlacedProps.RpPlacedFar + 4) return false;
@@ -342,7 +342,7 @@ internal sealed partial class PropWords {
             return;
         }
         var number = said.Number;
-        if(said.Doing < 0 && scene.Doing(p.Id) is { Action: Use.Talk or Use.Film or Use.Flick or Use.Eat or Use.Play or Use.Curl or Use.Press or Use.Fan or Use.Read or Use.Blow or Use.Dribble or Use.Juggle or Use.Wave or Use.HandOver or Use.Feed }
+        if(said.Doing < 0 && scene.Doing(p.Id) is { Action: Use.Talk or Use.Film or Use.Flick or Use.Eat or Use.Play or Use.Curl or Use.Press or Use.Fan or Use.Read or Use.Blow or Use.Dribble or Use.Juggle or Use.Wave or Use.Dine or Use.Scroll or Use.Call or Use.HandOver or Use.Feed }
             // (a lighter they're lighting one with now: left burning for that)
             && !remote.Props.RpProps.Exists(o => o.Doing == (int)Use.LightUp && o.Target == number)) scene.Stop(p.Owner, p.Id);
         else if(said.Doing == (int)Use.Feed) PropSharing.RpFedHears(scene, p.Id, tells, said.Held);

@@ -55,7 +55,7 @@ internal sealed class Props(PropPack pack, Settings config, Props.Others others)
     internal PropScene? Scene => scene;
     internal PropExchanges Exchanges { get; } = new();
     internal PropFlights Flights { get; } = new();
-    /// <summary>What's played at some of them (Games.cs).</summary>
+    /// <summary>What's played at some of them (TableGame.cs).</summary>
     internal GameList Games { get; } = new();
     internal Dictionary<long, RpItem>.ValueCollection All => items.Values;
     internal int Count => items.Count;
@@ -107,6 +107,8 @@ internal sealed class Props(PropPack pack, Settings config, Props.Others others)
         if(!pack.Ready()) { why = pack.Problem.Length > 0 ? "The props couldn't be loaded." : "Still loading."; return null; }
         if(LeftOut(who)) { why = "Something went wrong with the props. Try again in a moment."; return null; }
         if(!pack.Has(type) || test == 0 && CountOf(who) >= RpMost) { why = $"{RpMost} props at once at most."; return null; }
+        // (its files aren't here yet: before all the others now. A pair's is asked for again every frame, yours is by PropWishes)
+        if(!pack.Here(type)) { pack.Want(type, Me == who ? PropFetch.For.You : PropFetch.For.Someone); why = "Downloading it. One moment."; return null; }
         var scene = SceneNow();
         var mine = Me == who;
         if(!others.Hands().RpTrack(who)) { why = "Your character isn't ready."; return null; }
@@ -115,7 +117,7 @@ internal sealed class Props(PropPack pack, Settings config, Props.Others others)
         var slot = test != 0 ? test : FreeSlot(who);
         if(slot == 0) { why = "Too many props around."; return null; }
         try {
-            var size = pack.Rigs![type].Kind == "race" ? mine ? Math.Clamp(config.RpRaceSize, Races.RaceSmallest, Races.RaceBiggest) : 1 : PropScene.Fixture(pack.Rigs![type].Kind) ? 1 : others.Hands().RpSizeFor(who, side == 1 ? 1 : 0, pack.Rigs![type].Kind == "purse") * RpTypeSize(type);
+            var size = pack.Rigs![type].Kind == "race" ? mine ? Math.Clamp(config.RpRaceSize, RaceTrack.Smallest, RaceTrack.Biggest) : 1 : PropScene.Fixture(pack.Rigs![type].Kind) ? 1 : others.Hands().RpSizeFor(who, side == 1 ? 1 : 0, pack.Rigs![type].Kind == "purse") * RpTypeSize(type);
             var item = new RpItem { P = side is 0 or 1 ? scene.Equip(who, RpHand(side), type, fill, size) : scene.Arrive(who, type, fill, size), Slot = slot, Test = test != 0 };
             // (yours as you've last held one, or as they come; a pair's: as they say)
             if(mine && item.P.Rig.Zones.Length == 4) { scene.SetPose(who, item.P.Id, config.RpPoses?.GetValueOrDefault(type) ?? 0); if(config.RpDyes?.GetValueOrDefault(type) is { } dyes && PropDyes.RpDyesFit(dyes)) item.Dyes = dyes; }
@@ -207,10 +209,9 @@ internal sealed class RpItem {
     public required Prop P;
     public nint Slot;
     public string Look = string.Empty;
-    internal string From { get; private set; } = string.Empty;
-    internal int Theirs { get; private set; }          // (their number also gives the hand its own movement)
-    internal void BelongsTo(string uid, int number) => (From, Theirs) = (uid, number);
-    public string By = string.Empty;                   // (who put it there in the first place, whoever has it now: PropMakers.cs)
+    internal WhoseProp Whose { get; } = new();         // (whose it is, who put it there, whom it's minded for)
+    internal string From => Whose.From;
+    internal int Theirs => Whose.Theirs;
     public Rig? Rig;                                   // (the stand-in's skeleton: its bones, where they are at rest)
     public int[] Bones = Array.Empty<int>();
     public Part[] Rest = Array.Empty<Part>();
@@ -227,14 +228,8 @@ internal sealed class RpItem {
     public int Calm; public nint CalmModel; public Vector3 CalmAt; public FFXIVClientStructs.Havok.Common.Base.Math.QsTransform.hkQsTransformf[] CalmBones = [];   // (one of a lot: how long it's lain there as it is; what it was drawn with, where)
     public Part[] CalmParts = []; public AsIs CalmAs; public int CalmFor;   // (...and how it was as that began: RpCalm.cs)
     public Vector3 LevelUp; public float LevelFill = -1;   // (which way up its drink was last levelled for, how full)
-    public Vector3 StoodAt; public double StoodWhen = -99; public float StoodHigh;   // (a race track: how far over the floor)
-    public bool Locked;                                // (a hoop, a board, a pool table: stays where it is till it's unlocked. Yours: only you move it)
-    public string Minds = string.Empty; public double Caught;   // (a card table, a game on at it: minded for whoever put it up; since when it's nobody's: CardStay.cs)
-    /// <summary>Nobody's for a moment: whoever put it up has it again, or somebody else at it takes it over.</summary>
-    internal void Unminded() => (From, Caught) = ("~", RpClock);
-    /// <summary>Somebody's again, minded for whoever's said (nobody: their own).</summary>
-    internal void Handed(string whose) => (Caught, Minds) = (0, whose);
-    public Fireworks.FireLive? Fire;                   // (a firework, a sparkler, as it goes here: RpFireworks.cs)
+    internal bool Locked { get; private set; }         // (a hoop, a board, a pool table: stays where it is till it's unlocked. Yours: only you move it)
+    internal void Locks(bool on) => Locked = on;
     public bool Test;                                 // (one of a lot, only here: RpPropTest.cs)
     public EvenHand? Even;
     public string Dyes = string.Empty;
@@ -256,6 +251,9 @@ internal sealed class RpItem {
     public float There;                                // (there to be seen: from nothing as it's taken up, to nothing as it's put away)
     public float Idle = 1;                             // (not doing anything: turned as you've set it)
     public float Life = 1;                             // (a pair's: how much it moves by itself, as they've set it)
+    private bool sized;
+    /// <summary>(To pairs, now) whether its size is said: put down, anything's is. A table's, a track's only if it isn't as big as it's made - and from then on, else one that's back to that would stay as it was for them.</summary>
+    internal bool SizeSaid() { if(!P.Placed) return false; if(!PropScene.Fixture(P.Rig.Kind)) return true; sized |= P.Size != 1; return sized; }
     public bool Resize;                                // (its holder's another body: as big as that has it)
 
     /// <summary>All of how it is that its own moving parts don't tell.</summary>

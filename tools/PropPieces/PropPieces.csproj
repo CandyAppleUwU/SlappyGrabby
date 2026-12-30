@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<!-- Cuts the props' models into one file a prop, and writes the list the plugin comes with (source/PropList.cs). README.md here says when. -->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<LangVersion>latest</LangVersion>
+		<RootNamespace>SlappyProps</RootNamespace>
+	</PropertyGroup>
+	<ItemGroup>
+		<Compile Include="..\..\source\PackedProps.cs" Link="PackedProps.cs"/>
+		<Compile Include="..\..\source\PropPiece.cs" Link="PropPiece.cs"/>
+		<Compile Include="..\..\source\PropList.cs" Link="PropList.cs"/>
+	</ItemGroup>
+</Project>

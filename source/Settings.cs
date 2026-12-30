@@ -27,6 +27,7 @@ public sealed class Settings : IPluginConfiguration {
     public bool PerfLog;                        // (dev) the time each step takes, logged every few seconds
     public bool LegacyWasOn;                    // (legacy movement switched to standard while following - to put back)
     public List<ulong> LegacyWasOnOf = new();   // (...whose: each character's content id. Empty with it on: an older version's, it didn't say)
+    public Dictionary<ulong, uint> CameraFollowWas = new();   // ("Standard Type Camera Auto-adjustment" on Never while we move you - yours, to put back, by character)
     public bool LeadStrangersTest;             // (test, dev only) another player who isn't synced: led / leashed on your screen too, held and placed like a real pair
     public bool RealPairs = true;               // a pair walking with you: their real character held and placed by us (else a copy)
     public bool HoldHandsToggle;                // the hold hands key: pressed once on / once off (else held)
@@ -88,20 +89,28 @@ public sealed class Settings : IPluginConfiguration {
     public float RpBurnsFor = 6, RpTossStays = 6;  // (smokes that burn down: how long, in minutes; how long a tossed one lies there. RpTossing.cs)
     public bool RpTossSpent, RpRealSmokes;         // (...tossed by itself once it's burnt down; the ones out of a pack too)
     public bool RpShare = true;                   // (what you put down: your pairs may take it up)
-    public int RpPoolEye;                         // (pool: 1 along the cue, 2 from above, 3 on the plan; 0, never picked: from above. RpPoolPlay.cs)
-    public bool RpPoolHides = true;               // (whoever isn't in the game and walks into the table: not seen. PoolHide.cs)
+    public int RpPoolEye;                         // (pool: 1 along the cue, 2 from above, 3 on the plan; 0, never picked: from above. PoolTablesPlay.cs)
+    public bool RpPoolHides = true;               // (whoever isn't in the game and walks into the table: not seen. PoolTablesHide.cs)
     public bool RpPoolWalks = true, RpPoolLeft;   // (...round the table to your shot by itself; left-handed)
     public System.Numerics.Vector2 RpPoolAt = new(-1, -1);
     public bool RpCardHosted, RpWheelHosted, RpCardEye, RpCardAbove, RpCardWalks = true, RpCardPlayers = true;   // (card tables: you deal at poker; through your own eyes; to your seat by itself)
+    public float RpCardSize = 1, RpBoardSize = 1;   // (how big a card table or a wheel, a board of yours comes: 1 to 2, TableSizing.cs)
     public long RpCardMin = 1_000_000, RpCardMost, RpCardBig, RpCardBank;
+    public int RpCardSecs;                        // (how long a turn or the betting may take; 0: as long as that game usually gives, over 45: no limit)
+    public int RpCardPace, RpCardPlays; public List<string>? RpCardDares; public bool RpJackSurrender, RpJackInsure;   // (how fast it goes on: CardPace; for gil, for dares, for both; the dares, none yet: the usual ones; blackjack's rules that not every table has)
     public System.Numerics.Vector2 RpCardAt = new(-1, -1);
     public List<Plugin.CardOwe>? RpCardOwed;      // (what's still to be paid: only here)
+    public float RpCuffUp, RpCuffOut, RpCuffApart;      // (handcuffs: how high, how far out, how far apart the wrists are)
+    public int RpSitPose;                              // (which of the game's ways of sitting: at a table, on a chair of ours)
     public int RpBoardGame, RpBoardRules, RpBoardMinutes, RpBoardPlus; public long RpBoardStake; public bool RpBoardFlat = true, RpBoardEye, RpBoardAbove, RpBoardMustTake;   // (chess, checkers: which, by what rules, the clock, what for; the board on the screen, where)
+    public int RpGameKeyboard; // Minigame keys: 0 follows Windows, 1 QWERTY, 2 AZERTY.
     public int RpRaceLaps = 3, RpRacePace = 0, RpRaceKart = -1, RpRaceSeen; public bool RpRaceThings = true; public float RpRaceHead = 3.2f, RpRaceSize = .5f, RpRaceLift = .45f; public Dictionary<string, float>? RpRaceBests; public Dictionary<string, System.Numerics.Vector3>? RpGameViews; public bool RpGameHelp = true; public List<string>? RpKeysHidden; public int RpJackSplit, RpJackCharlie; public bool RpGameHidesHud = true;   // (the little race tracks)
     public bool RpFire = true, RpFireLight = true, RpFireSoft;   // (fireworks: drawn; lighting up what's round them; softer flashes)
     public Dictionary<string, int[]>? RpFireSets;   // (...how each kind was last set: which, its two colours, how high)
     public bool RpBubble = true;                  // (the little bubble for what you hold: PropBubble.cs)
     public bool RpLoose = true;                                  // (the props' models with no character to them: RpWeapon.cs)
+    public bool FetchPropsAhead = true, FetchBubble = true;      // (props' models: downloaded before anybody uses them, and a bubble that says so: PropFetch.cs)
+    public System.Numerics.Vector2 FetchBubbleAt = new(-1, -1);  // (...where it was left; -1: not moved yet)
     public float RpBubbleScale = 1, RpBubbleOpacity = 1;
     public System.Numerics.Vector2 RpBubbleAt = new(-1, -1);      // (...where it was left; -1: not placed yet)
     public bool RpIce = true;                     // (a glass taken out that comes with ice: with it)
@@ -182,6 +191,7 @@ public sealed class Settings : IPluginConfiguration {
     public bool LeadByHand = true;              // holding someone's hand and slow-walking: they walk along (on your screen)
     public bool ClickMoveTest = false;          // test: Shift + left-click the ground to walk there
     public bool VanillaFollow = false;          // led by the hand / on a leash: your game's own /follow does the walking (not the plugin's)
+    public bool FollowThroughDoors;            // (off) whoever leads you goes through a door, to another area, by a shard: you go after them. And leading somebody, they're told where you went
     public bool WalkWithPair = true;            // a pair leading you by the hand: your character walks with them (the game's movement input - instead of /follow)
     public float LeadTrail = 0.05f;             // leading by the hand: how far they walk behind your shoulder, more the quicker you go (0 = level beside you)
     public float LeadStart = 0.4f;              // leading by the hand: the trail / drag they start with as you set off (eased to the sliders over the catch up time)
@@ -451,6 +461,7 @@ public sealed class Settings : IPluginConfiguration {
     public float PenisSwingDown = 120f;         // ...how far down
     public float PenisSoftOut = 0f, PenisSoftUp = 0f;   // ...soft: moved out from the body (+) / in, and up (+) / down, cm
     public bool PenisSoftTransfer;              // ...soft: its bones as far apart as your Customize+ profile has them
+    public int PenisSoftBend;                  // how much of that spacing follows the resting bend, in percent
     public float PenisSwingSides = 35f;         // ...and how far to either side
     public bool BallsShrink = true;             // after coming: your balls draw in a while (3 minutes)
     public int BjSuckSound;                     // DPS mouth: which sucks (0: picked by the stroke)...

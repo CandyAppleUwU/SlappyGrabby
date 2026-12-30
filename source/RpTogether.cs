@@ -5,6 +5,9 @@ using System.Linq;
 using System.Numerics;
 using Ape.Posing;
 using static SlappyProps.PropTurns;
+using static SlappyProps.SceneFront;
+using static SlappyProps.SceneMath;
+using static SlappyProps.SceneSays;
 
 namespace SlappyProps;
 
@@ -25,7 +28,6 @@ public sealed partial class PropScene
     internal const string OutOfReach="out of reach";
     internal const float ShareFar=2.6f;                                // (m, between the two: further, and there's nothing to be held out to)
 
-    static float ArmOf(ActorPose a)=>a.Reach/1.14f;
     static Vector3 Mid(ActorPose a)=>(a.LeftShoulder+a.RightShoulder)/2;
     static Vector3 AheadOf(ActorPose a)=>Unit(Flat(Vector3.Transform(Z,a.Chest==default?a.Lips.Turn:a.Chest)),Z);
     static Vector3 Seen(Prop p,Vector3 socket)=>p.Seen is {} s?EffectCues.Socket(p.Rig,s.At,s.Turn,p.Size,socket):p.World(socket);
@@ -189,9 +191,9 @@ public sealed partial class PropScene
 
     // ---- a light for somebody else's: in their lips, or taken there out of their hand; lying in an ashtray
     /// <summary>What a flame lights.</summary>
-    internal static bool Catches(Prop p)=>!p.Lit&&p.Pack==null&&!p.Spent&&p.Rig.Kind switch{"smoke"=>p.Fly==null&&(p.Fill>.03f||p.Rig.Burns.Length==0),"match"=>p.Fill>.9f,"sparkler"=>p.Fill>SparkWhole,"hookah" or "firework"=>true,_=>false};
+    internal static bool Catches(Prop p)=>!p.Lit&&p.Pack==null&&!p.Spent&&p.Rig.Kind switch{"smoke"=>p.Fly==null&&(p.Fill>.03f||p.Rig.Burns.Length==0),"match"=>p.Fill>.9f,"sparkler"=>p.Fill>Sparks.Whole,"hookah" or "firework"=>true,_=>false};
     /// <summary>...and where: its burning end; a hookah's coals.</summary>
-    internal static Vector3 CatchAt(Prop p)=>Fused(p)?new Vector3(p.Rig.Coals)+Z*.004f:TipOf(p);
+    internal static Vector3 CatchAt(Prop p)=>Sparks.Fused(p)?new Vector3(p.Rig.Coals)+Z*.004f:TipOf(p);
     static bool HasFlame(Prop p)=>p.Rig.Kind=="lighter"||p.Rig.Kind=="match"&&p.Lit&&p.Fill>.18f;
 
     public bool LightFor(long actor,long id,long target,long whose=0,bool sure=false)

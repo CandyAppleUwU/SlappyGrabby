@@ -99,14 +99,14 @@ Holding hands joins two characters' arms in side-by-side or face-to-face poses a
 | `HoldHandsWindow` | `source/HoldHandsWindow.cs` | Controls pose selection, slot swap, and hand nudge. |
 | `Leading` | `source/LeadWalk.cs`, `source/LeadSwap.cs`, `source/HandHolding.cs`, `source/HoldHandsWindow.cs` | Places led NPCs/actors/copies inside `HeldPlayers.Placing()`, claims lead (`ClaimLead`), drives `LedAnimation`, writes `"hnd"`. |
 | `Following`, `LeadInfo` | `source/WalkWithPair.cs`, `source/FollowNatural.cs`, `source/LeadSwap.cs` | Reads leader telemetry, applies optional delayed following (`LateLead`), and emits `WalkOrder`. |
-| `Walker`, `StandardMovement` | `source/Walker.cs`, `source/WalkJumps.cs`, `source/StandardMovement.cs` | Hooks the game's movement-input function (`WalkDetour`), plans jumps (`PlanJump`), and switches Legacy/Standard movement. |
+| `Walker`, `StandardMovement`, `StillCamera`, `LentSetting` | `source/Walker.cs`, `source/WalkJumps.cs`, `source/StandardMovement.cs`, `source/StillCamera.cs`, `source/LentSetting.cs` | Hooks the game's movement-input function (`WalkDetour`), plans jumps (`PlanJump`), and switches Legacy/Standard movement and the game's camera auto-adjustment while we move you: both by `LentSetting`, which writes down whose it was and puts it back. |
 | `WalkSync` | `source/WalkWithPair.cs`, `source/LeadSwap.cs` | Writes and receives `"l"`, `"lc"`, `"me"`, and `"fwt"` using `Pairs`. |
 | `Companions`, `CopyLooks` | `source/Companions.cs`, `source/CopyLooks.cs` | Spawns client copies (`NpcClone`) when led targets leave range, links Penumbra looks, and hides original nameplates. |
 | `TailDrag`, `PairHolds` | `source/TailDrag.cs`, `source/LeadSwap.cs` | Grips a target's tail D-bone, uses Carry consent, and leads the victim walking backward. |
 
 **Flow:** Pressing the hold-hands key (`UiOn` step `hold hands key`) or grabbing a hand creates a hand-in-hand hold. When the local player moves, `Leading.ClaimLead` increments `"lc"` and `UiOn` step `lead` places led targets inside `using (heldPlayers.Placing())` so `HeldPlayers` hooks suppress server position/rotation overwrites. If a led NPC leaves its native range, `Companions` spawns a client copy through `OwnObjects`, links its Penumbra look (`CopyLooks`), and hides the original nameplate (`HiddenNamePlates`).
 
-When a synced pair leads instead, `Following` (`UiOn` steps `walk with pair`, `being led`, `late hands`) computes a `WalkOrder` (optionally delayed by `LateLead` in `source/FollowNatural.cs`) and passes it to `Walker`. `Walker.StartHook` hooks the game's movement-input function (`WalkDetour` via `walkHook` and `RmiWalkDelegate`), steers while yielding to fresh user input, plans ledge/gap jumps (`source/WalkJumps.cs`), and switches Legacy movement to Standard via `StandardMovement`.
+When a synced pair leads instead, `Following` (`UiOn` steps `walk with pair`, `being led`, `late hands`) computes a `WalkOrder` (optionally delayed by `LateLead` in `source/LateLead.cs`) and passes it to `Walker`. `Walker.StartHook` hooks the game's movement-input function (`WalkDetour` via `walkHook` and `RmiWalkDelegate`), steers while yielding to fresh user input, plans ledge/gap jumps (`source/WalkJumps.cs`), and switches Legacy movement to Standard via `StandardMovement`.
 
 `HoldPoses.Tick` updates pose state in `UiOn` step `hold pose`, and `HandPoser` applies it in `Bones` step `hands`. `TailDrag` (`UiOn` step `tail drag`) grips the tail D-bone, marks the hold with `TailDrag` (`"td"` in hand sync), and waits for Carry consent.
 
@@ -115,6 +115,26 @@ When a synced pair leads instead, `Following` (`UiOn` steps `walk with pair`, `b
 **Failure modes and guards:** `Walker` restores Legacy movement on turn-off, logout, unload, or error. `TailDrag` stops on GPose entry (`GposeSession.GposeEnter`) so the hand is not left stuck on a tail. Mutual leashing or leading deadlocks are rejected before attaching.
 
 **Test suites:** `Movement`, `Hooks` (`HeldInPlace`), `OwnObjects`, `PluginStarts`, `PassedOut`, `Gone`, `StopAll`, `Contracts`.
+
+## Through a door after somebody
+
+Off by default (`Settings.FollowThroughDoors`), and both of you need it on. Whoever leads you by the hand, a leash, a carry or the tail goes through a door, over a line, into a ward or by a shard: your character walks there, picks the same way in the game's menu, walks up to them on the other side, and whoever held on takes hold again.
+
+| Class | File | Role |
+|---|---|---|
+| `Trips` | `source/Trips.cs` | The steps of the frame: `Ahead` before the connection is looked after, `After` before the walking. |
+| `TripLead`, `TripTook` | `source/TripLead.cs`, `source/TripTook.cs` | While you lead somebody: which doors are near. Once you've come out, which one it was, told to those you led. |
+| `TripFollow` | `source/TripFollow.cs` | Hears it, checks it against your own game, walks, clicks once, waits for the loading. |
+| `TripMenus`, `TripTexts` | `source/TripMenus.cs`, `source/TripTexts.cs` | Answers the game's menus: only lines and questions known from the game's own tables, in its language. |
+| `TripDoors`, `TripSheets` | `source/TripDoors.cs`, `source/TripSheets.cs` | What there is around you and what the game's tables say of it. Ways that cost anything are left out. |
+| `TripAgain`, `TripTies` | `source/TripAgain.cs`, `source/TripTies.cs` | How the two of you were joined, and taking hold of each other again just so. |
+| `Trip`, `TripRules`, `TripWords` | `source/Trip.cs`, `source/TripRules.cs`, `source/TripWords.cs` | What a trip is, which there can be, and how one is told. |
+
+**Flow:** `TripLead.Going` keeps the connection open through the loading screen and has the server think you are where you were (`HereSaid`), because it passes messages on only within an area. The trip goes to each one led as one of the server's small messages and to nobody else, never in the state everybody gets. Then the server hears of the new area. `TripFollow.Goal` is what `Following` walks to.
+
+**Failure modes and guards:** Taken only from whoever led you within the last 35 seconds, from where they left, for a door your own game has near you. A step of yours, Escape, letting go of everything, a fight, a duty, crafting or GPose ends it. A menu that was open before is never touched. A menu without the line wanted is shut and you're told. A yes for this once goes along only for what the two of you were at, and never for anything 18+ (`OnceAlong`).
+
+**Test suites:** `Trips`, `Contracts`, `FrameSteps`, `StopAll`.
 
 ## Leashes, balloons, and stand-ins
 
@@ -261,7 +281,7 @@ The face pipeline drives reactive DPS expressions, idle expressions (including c
 
 1. `Read` reads `pose->ModelPose`, undoing our prior write unless the game re-posed the bone and keeping Customize+ scales.
 2. `GameFace` measures brow/cheek/lip deviation from rest so yielding idle faces fade under game emotes.
-3. `TakeOff` strips the game expression toward rest while preserving gaze and `FaceKept` bones.
+3. `TakeOff` blends the game expression toward rest. `FaceBones.KeepFaceBone` preserves gaze, the face roots and the physics rotations of every `j_ex_earring_` link on the face skeleton.
 4. `Style` or `Steady` applies the `ExprStyle` (or combined upper + mouth idle styles) or arousal-blended steady face, followed by `Chew` for `Chew`/`Talk` looks.
 5. `Reactions`, `Sign`, and `Response` layer impact/climax flashes, sign/prop/tipsiness overlays, and audio-driven jaw/brow/lid responses (`FaceMotion.VoiceLevel`).
 6. `Glance`, `Tongue` (retargeting, tip lift/side turn, female Au Ra `AuRaMouthWiden`), `Blink`, and `Write` (including `DoubleTake` eye pop and selfie gaze lock) write `ModelPose`.

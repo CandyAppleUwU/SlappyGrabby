@@ -7,7 +7,7 @@ Cages HolePresets DpsPresets
 
 # Points picked on a body and personal overrides stay with that body.
 LipsOffset LipsOffsetSet PenisTipSet PenisTipSetF PenisTip PenisTipF IHavePussy IHavePenis
-PenisSoftTransfer SquirtSpot MilkSpot SquirtSpotSet MilkSpotSet GrabTitsSpot GrabTitsSpotOff GrabTitsSpotSet
+PenisSoftTransfer PenisSoftBend SquirtSpot MilkSpot SquirtSpotSet MilkSpotSet GrabTitsSpot GrabTitsSpotOff GrabTitsSpotSet
 
 # The listener sets the sound mix and how far sounds carry.
 SfxAll SfxReverb SfxRoom SfxDamp SfxWidth SfxPreDelayMs SfxFarReverb SfxMuffle
@@ -47,6 +47,7 @@ RpKick RpPassOut RpSleepFor RpScreenOut RpTipsyBody RpTipsyWalk RpScreenDrunk
 RpScreenHigh RpScreen RpTab RpSections RpCaffeineBody RpScreenCaffeine RpCaffeineLooks RpScreenCalm
 RpEarsOn RpEarsAll RpEars RpMixes RpFed RpLetIn RpBurnsFor RpTossStays
 RpTossSpent RpRealSmokes RpShare RpBubble RpLoose RpBubbleScale RpBubbleOpacity RpBubbleAt
+FetchPropsAhead FetchBubble FetchBubbleAt
 RpIce RpLipAt RpLollyAt RpSmoke RpHolds RpPuffs RpLife PhoneEyesByGame
 PhoneMe PhoneSelfie PhoneBack PhoneRemote PhoneSeen SignPlaces SignEdits PreserveEmotion
 PreserveSign IdleFace IdleFaceStrength IdleFaceLinked IdleMouthStrength IdleFaceTongueSide IdleCheekStrength IdleFaceInEmotes
@@ -72,7 +73,7 @@ ToysRemoteStrength ToysWandTaken ToysWandGiven ToysWandStrength RemoteToys Remot
 RemoteToyShakeStrength
 
 # Movement, carrying, kissing and leash settings apply outside DPS.
-LegacyWasOn LegacyWasOnOf LeadStrangersTest HoldHandsToggle LeadByHand ClickMoveTest VanillaFollow WalkWithPair
+LegacyWasOn LegacyWasOnOf CameraFollowWas LeadStrangersTest HoldHandsToggle LeadByHand ClickMoveTest VanillaFollow FollowThroughDoors WalkWithPair
 LeadTrail LeadStart LeadSettle DelayedFollowDrawn KissToggle LipKissToggle KissCrouch KissSounds
 CarryNudges CarryTurns HoldNudges DelayedFollowSeconds DelayedFollowing LeashChainScale LeashClearance LeashClipForward
 LeashClipDown LeashSize LeashThickness LeashPull LeashSpotAngle LeashSpotDistance LeashFrontAngle LeashFrontDistance
@@ -104,9 +105,11 @@ GposeAutoOpen GrabCrouchOn
 
 # The games: how you like to sit, look and be shown them, what a table's opened with, who owes whom.
 RpPoolEye RpPoolHides RpPoolWalks RpPoolLeft RpPoolAt RpCardHosted RpWheelHosted RpCardEye RpCardWalks RpCardMin RpCardMost RpCardBig
-RpCardBank RpCardAt RpCardOwed RpBoardGame RpBoardRules RpBoardMinutes RpBoardPlus RpBoardStake RpBoardFlat RpBoardAbove RpCardAbove RpCardPlayers RpBoardEye RpBoardMustTake RpGameViews RpGameHelp RpKeysHidden RpJackSplit RpJackCharlie
+RpCardBank RpCardSecs RpCardPace RpCardPlays RpCardDares RpJackSurrender RpJackInsure RpCardSize RpBoardSize RpCardAt RpCardOwed RpBoardGame RpBoardRules RpBoardMinutes RpBoardPlus RpBoardStake RpBoardFlat RpBoardAbove RpCardAbove RpCardPlayers RpBoardEye RpBoardMustTake RpGameViews RpGameHelp RpKeysHidden RpJackSplit RpJackCharlie
+RpGameKeyboard
 RpRaceLaps RpRacePace RpRaceKart RpRaceSeen RpRaceThings RpRaceHead RpRaceSize RpRaceLift RpRaceBests RpGameHidesHud
 RpFire RpFireLight RpFireSoft RpFireSets
+RpCuffUp RpCuffOut RpCuffApart RpSitPose
 
 # Actor presets are looks for spawned actors, and the assignments to take back are Penumbra's state: neither is DPS settings.
 ActorPresets ActorAssignments

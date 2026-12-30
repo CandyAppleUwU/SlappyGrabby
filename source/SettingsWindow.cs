@@ -248,7 +248,7 @@ internal sealed class MainPanel(Settings config, KeyBindings bindings, MainTiles
             ImGui.Spacing();
         }
         // (the last game closed with us in it: what was running, till it's clicked or the plugin's loaded again)
-        if(CrashNote.Now is { Closed.Length: > 0 } crash) {
+        if(CrashNote.Now is { Closed.Length: > 0 } crash && !ghosts.OffAfterCrash) {
             ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(1f, 0.75f, 0.4f, 1f));
             ImGui.TextWrapped(crash.Closed);
             ImGui.PopStyleColor();
@@ -256,7 +256,7 @@ internal sealed class MainPanel(Settings config, KeyBindings bindings, MainTiles
             if(ImGui.IsItemClicked()) crash.Closed = string.Empty;
             ImGui.Spacing();
         }
-        ghosts.PictureOffNotice();
+        ghosts.PictureOffNotice(PluginTip.Text);
     }
 
     private bool UpdateZoom() {
@@ -454,7 +454,7 @@ internal sealed class MainPanel(Settings config, KeyBindings bindings, MainTiles
             interactionStop.StopAll("settings button");
             Say("[Slappy & Grabby] Stopped everything.");
         }
-        if(ImGui.IsItemHovered()) PluginTip.Show("Stop all", "End current interactions, including DPS, leashes and fights. /slappy stop", ("Stop all", "LMB"));
+        if(ImGui.IsItemHovered()) PluginTip.Show("Stop all", "End current interactions, including incoming kisses, DPS, leashes and fights. /slappy stop", ("Stop all", "LMB"));
         ImGui.SetCursorPosY(MathF.Max(rowsEnd, cardStartY + height + style.ItemSpacing.Y));
         EndCard(layout);
         return summary.Changed;
@@ -1096,6 +1096,7 @@ internal sealed class InteractionStop(Settings config, Consents consents, PropDo
     internal void StopAll(string why) {
         letGo(why);
         consents.EndOneTimePermissions();
+        consents.StopIncomingKisses();
         phone.PutAway();
         propDoings.PutPropsAway();
         // (your sign and your face too - unless they're set to be kept)

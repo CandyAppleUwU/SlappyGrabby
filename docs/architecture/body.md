@@ -68,7 +68,7 @@ The members below are the ones to ask. The last column names the classes that as
 | a swing that no joint is strained by, a hand kept in reach | `ArmPlacer.ComfortableSwing`, `ArmPlacer.EdgeSwing`, `ArmPlacer.Prefer`, `ArmPlacer.Adjust`, `ArmPlacer.KeepInReach` | `PhonePoser`, `LeanPoses`, `Arms`, `BoneShape` |
 | a goal brought to where the arm's reach ends | `ArmPlacer.Within` | `PlacedHands`, `Signs`, `PropHands`, `PropScene`, `ToyPosing`, `LeanPlans` |
 | a hand kept out of the trunk or out of the camera's sight | `ArmPlacer.Outside`, `ArmPlacer.OutsideView`, `ViewVolume`, `ArmHang`, `ArmViewHistory` | `PhonePoser`, `Arms` |
-| the elbow bent for a target, nothing else | `ArmPlacer.Bend`, `ArmPlacer.ReachPalm`, `ArmTurns`, `TwoBone.Toward`, `TwoBone.Between` | `Arms`, `CarryPoser`, `Tits`, `Fight`, `PropScene`, `LooseChains` |
+| the elbow bent for a target, nothing else | `ArmPlacer.Bend`, `ArmPlacer.ReachPalm`, `ArmTurns`, `TwoBone.Toward`, `TwoBone.Between` | `Arms`, `CarryPoser`, `Tits`, `Fight`, `PropScene`, `LooseChains`, `CardBodies`, `RaceSeat`, `Fireworks` (by `PlainMath.Bent`) |
 | a slap that lands and goes back | `ArmStrike`, `ArmPlacer.Strike`, `ArmPlacer.StrikeMoves` | `SlapSwing` |
 | a hand shown toward the camera | `ArmPlacer.Present`, `ArmPlacer.Presentation` | `Arms` |
 | an arm after a learned example, followed over frames | `ArmGuide`, `ArmGuideDriver`, `ArmGuideSearch`, `ArmGuideFit`, `ArmGuideWay`, `ArmGuide.Easiest`, `ArmGuide.Hold` | `HandPlace`, `PlacedHands`, `PropHands`, `LeanPlans` |
@@ -86,7 +86,7 @@ The members below are the ones to ask. The last column names the classes that as
 | a hand's turn taken round toward a way | `HandWay` | `HandPoser`, `PropScene`, `LeanHand` |
 | a grip round a handle or a bar | `ArmPlacer.Grip`, `ArmPlacer.GripFrame`, `GripArc`, `AxialSurface`, `ProfileSurface`, `RoundedBar` | `HandPoser`, `GripWork`, `ToyPosing`, `GrabRules` |
 | fingers laid across a palm | `ArmPlacer.FingersAcrossPalm` | `HandPoser` |
-| fingers shaped, curled, closed until they touch | `HandShapes`, `FingerBend`, `FingerLay`, `FingerMeasure`, `FingerSample.FromModel`, `FingerClosing`, `FingerConstraint`, `HandPatch`, `IPointGap` | `GripWork`, `HandPoser`, `ToyPosing`, `LeanHand`, `Contact` |
+| fingers shaped, curled, closed until they touch | `HandShapes`, `FingerBend`, `FingerLay`, `FingerMeasure`, `FingerSample.FromModel`, `FingerClosing`, `FingerConstraint`, `HandPatch`, `IPointGap` | `GripWork`, `HandPoser`, `ToyPosing`, `LeanHand`, `PoolBodies`, `Contact` |
 | an open hand lying on something flat | `FlatHand.On`, `SeenPoints` | `LeanFingers`, `LeanHand` |
 | a tube or an opening held by its shape | `ArmGrasp`, `ArmGrasp.Build`, `ArmGrasp.Ease`, `GraspTube`, `BodyData.Shaft`, `BodyData.ArmRegions` | `Arms` |
 | a palm seated on the skin round it | `HandSeat` | `SkinLanding`, `HandPoser`, `HoleFits`, `Contact` |
@@ -96,9 +96,9 @@ The members below are the ones to ask. The last column names the classes that as
 | What you want | What APE has for it | Who asks |
 |---|---|---|
 | the mouth or a hand brought to a spot by the whole body | `BodyReach.Solve`, `BodyReach.SolvePosture`, `BodyReach.Glide`, `ReachGlide`, `ReachBounds`, `ReachGoal`, `ReachRig.Prepare` | `Stances`, `LeanMath`, `StanceReach` |
-| squatting, kneeling, tiptoes, sitting on a height | `BodyReach.Squat`, `BodyReach.Kneel`, `BodyReach.Tiptoe`, `BodyReach.SitForHeight`, `BodyReach.SeatForHeight`, `KneelTarget`, `HipsLevel.Of` | `Stances`, `LeanMath`, `StandingBody` |
+| squatting, kneeling, tiptoes, sitting on a height | `BodyReach.Squat`, `BodyReach.Kneel`, `BodyReach.Tiptoe`, `BodyReach.GlideStance`, `BodyReach.SitForHeight`, `BodyReach.SeatForHeight`, `KneelTarget`, `HipsLevel.Of` | `Stances`, `LeanMath`, `StandingBody` |
 | hips moved with the feet kept | `BodyReach.PlaceHips`, `BodyReach.KeepStance`, `BodyReach.LiftHeel` | `Stances`, `PhonePoser`, `StandingBody`, `StanceReach` |
-| the back bent, turned, nodded, rocked | `BodyReach.BendBack`, `BodyReach.BendToward`, `BodyReach.TurnBack`, `BodyReach.TurnFor`, `BodyReach.PitchForReach` | `Leaning`, `StanceReach`, `HandPoser`, `LeashArms` |
+| the back bent, turned, nodded, rocked | `BodyReach.BendBack`, `BodyReach.BendToward`, `BodyReach.TurnBack`, `BodyReach.TurnFor`, `BodyReach.PitchForReach` | `Leaning`, `LeanMath`, `StanceReach`, `HandPoser`, `LeashArms` |
 | what of the pose is put back after a reach, hips let down again | `BodyReach.RestoreArms`, `BodyReach.RestoreHead`, `BodyReach.RestoreNeck`, `BodyReach.Settle` | `Leaning`, `Stances`, `StandingBody` |
 | a place to stand for a lean, a step taken there | `StandBody`, `BodyReach.StandFor`, `BodyReach.Step`, `BodyReach.HipsBetween` | `LeanMath`, `StandingBody` |
 | two mouths meeting, both bodies bending for it | `BodyReach.Meet`, `MeetingSearch`, `ReachStay` | `Kissing`, `Stances` |
@@ -263,7 +263,7 @@ A hand is rarely enough. What goes along:
 - **The head and torso.** `HandPoser.HandsTwist` turns the upper body toward what the hands hold to the side or behind, shared over three spine joints, eased per person. `HandPoser.KeepHeadOnTarget` gives the head back its aim (`HeadSolver.Keep`).
 - **The collarbones** move with the reach (`ArmPlacer.Follow`, `CollarRule`).
 - **The legs.** `Stances` keeps who stands how and `KissLegs` asks APE for the legs: a small step down, a squat, a kneel, a rise on the toes. `HandsLegs` and `LeanLegs` are the hands' and the lean's asks.
-- **Crouching.** `Crouching` keeps how far down each person is, from the key and the mouse wheel, and `CrouchFrame` poses it before and after hands and kisses.
+- **Crouching.** `Crouching` keeps how far down each person is, from the key and the mouse wheel, and `CrouchFrame` poses it before and after hands and kisses. The legs glide there with the hips, the knees and the feet all at once, and back up the same way (`BodyReach.GlideStance`). `Stances` says how far down and how fast.
 - **Standing bodies.** `StandingBody` handles standing for a reach and drunk swaying, before the hands (`StandingBody.PoseBeforeHands`) and late (`StandingBody.PoseLate`).
 
 **The feet stay where the animation has them.** A leg is bent to keep the foot, because a foot that slides over the floor is seen at once.
@@ -313,7 +313,7 @@ Several things want the head. Who has it, in order of the frame:
 4. **A prop** turns it to what it looks at, unless the phone or somebody else has it (`PropHeads.Tilt`, called with `busy` and `looks`). The neck and head take a share of the way, the eyes the rest.
 5. **Facing held** by a lock is written again just before drawing (`HeldPlayers.HoldHeldFacing`), because the game writes the facing too.
 
-In first person, `PovHead` shrinks your own head and moves it into the neck, on your screen only, so that the view shows the body.
+In first person, `PovHead` shrinks your own head and moves it into the neck, on your screen only, so that the view shows the body. Not in a cutscene, nor while the picture is taken from further off: the game's own camera stays in first person meanwhile.
 
 ## 8. Loose limbs, carried and fallen bodies, whole poses
 

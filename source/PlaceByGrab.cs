@@ -19,7 +19,7 @@ internal sealed class PlaceByGrab(Props props, PlacedProps placedProps, PropDoin
         if(item == null) return false;
         leanView.Look(Environment.TickCount64);
         var p = item.P;
-        var flat = surfaceLook.SpotFor(mouse, rootAt, p, false, out var spot, out var why);
+        var why = string.Empty; var flat = PropGhost.SeatUnder(mouse, p, out var spot) || surfaceLook.SpotFor(mouse, rootAt, p, false, out spot, out why);
         var near = Vector3.Distance(spot, rootAt) < PropScene.PutReach - .6f;
         if(!flat) { if(clicked >= 0) propDoings.Say(why); if(overlay.Has(OverlayLayer.Prop)) propGhost.Drop(); return clicked >= 0; }
         var toMe = rootAt - spot;
@@ -31,7 +31,7 @@ internal sealed class PlaceByGrab(Props props, PlacedProps placedProps, PropDoin
         if(clicked < 0) return true;
         if(!near) { propDoings.Say("Too far away. Step closer."); return true; }
         propDoings.Say(string.Empty);
-        propDoings.RpUpTo(spot, clicked, () => { if(!scene.Place(me.Address, p.Id, spot, yaw)) propDoings.Say(scene.Reason); });
+        propDoings.RpUpTo(spot, clicked, () => { if(!scene.Place(me.Address, p.Id, spot, yaw)) propDoings.Say(scene.Reason); }, scene.Moves.Dishes.PutWrist(me.Address, p, spot));
         return true;
     }
 }

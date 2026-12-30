@@ -6,6 +6,80 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 
 ## 1 Base
 
+### Board
+
+| Class | File | What it is for |
+|---|---|---|
+| `BoardEnd` | `BoardRules.cs` | How it ended. |
+| `BoardGame` | `BoardGame.cs` | A game of chess or checkers as everybody at the board knows it: who sits there, the moves so far, the clocks, how it ended. |
+| `BoardKeeper` | `BoardGame.cs` | Whoever put the board up runs its game: takes what the two at it would like, and allows what the rules do. |
+| `BoardKind` | `BoardRules.cs` | What's played on a board. |
+| `BoardMove` | `BoardRules.cs` | One move as it's seen: from where over what squares to where; what it takes; what it turns into; the rook that goes with a king. |
+| `BoardNoise` | `BoardScene.cs` | What's heard of a board. |
+| `BoardRules` | `BoardRules.cs` | A game on 64 squares, by its rules. |
+| `BoardScene` | `BoardScene.cs` | What's seen on a board: every piece where it stands, on its way in somebody's hand, or put aside. |
+| `BoardSeat` | `BoardGame.cs` | Chess or checkers between two: who sits there, what they play for, every move made. |
+| `BoardWish` | `BoardGame.cs` | What somebody at a board says to it, all of it every time: where they sit, what they'd like. |
+| `CheckMove` | `BoardRules.cs` | A move at checkers while they're being looked for: the squares it goes over, what it takes. |
+| `CheckSpot` | `BoardRules.cs` | A checkers position: whose turn it is, theirs, which of them are kings. |
+| `Checkers` | `BoardRules.cs` | Checkers, on the dark squares. |
+| `Chess` | `BoardRules.cs` | Chess, all of it: castling, en passant, a pawn at the far end, mate and stalemate; drawn after three times the same, fifty moves without a pawn or anything taken ... |
+| `ChessSpot` | `BoardRules.cs` | A chess position to work with fast: ten wide, twelve high, so what's off the board is found by looking. |
+
+### Card
+
+| Class | File | What it is for |
+|---|---|---|
+| `CardAct` | `CardGame.cs` | What somebody at a table did last. |
+| `CardBankKeeps` | `CardCare.cs` | What only whoever's bank it is knows of a round: with it they can go on where it stopped. |
+| `CardCare` | `CardCare.cs` | What's told with a table beside its game: who keeps it now, who would next, who's being waited for. |
+| `CardCurve` | `CardCurve.cs` | Poker cards nobody can look at: not the dealer, not whoever's plugin runs the table, not somebody who changed theirs. |
+| `CardDebt` | `CardGame.cs` | Somebody owes somebody. |
+| `CardDebts` | `CardGame.cs` | Who owes whom at a table. |
+| `CardFrame` | `CardFrame.cs` | A table's own axes, in the world: metres over its cloth, as they are at a table of the usual size. |
+| `CardGame` | `CardGame.cs` | A card table's game as everybody at it knows it: the places, the cards, the chips, whose turn it is. |
+| `CardHeard` | `CardKeeper.cs` | The table's line, taken apart again. |
+| `CardHolder` | `CardHolder.cs` | A player's side of one pack: works out what's theirs to do, and gives a key only where the game says that card's to be seen. |
+| `CardKeeper` | `CardKeeper.cs` | Whoever put the table up runs its game: what everybody wants, whether it's allowed, the time each has. |
+| `CardKind` | `CardGame.cs` | A card table's game as everybody sees it: who sits where, with how much, what's been bet, what lies open, whose turn it is, who owes whom. |
+| `CardLetters` | `CardLetters.cs` | The table's game as one line of letters, and read back: a pair's plugin takes it as it is, or leaves it. |
+| `CardLocks` | `CardLocks.cs` | What one player does for one hand's cards: their locks, their keys. |
+| `CardLosers` | `CardLosers.cs` | Whose the dare is once a round's been paid: whoever lost the most in it. |
+| `CardNoise` | `CardScene.cs` | What lies on a card table and how it gets there: each card on its way out of the deck, turned up, thrown away; the chips pushed out, into the middle, to whoever's won them. |
+| `CardPair` | `CardPair.cs` | A pair at a card table, as they say: where, how they sit and look, what they've heard from whom. |
+| `CardPaper` | `CardScene.cs` | A card on its way over a table. |
+| `CardPatience` | `CardPatience.cs` | How long a table waits for those sat at it: the time they've got, and whoever it's gone on without. |
+| `CardPile` | `CardScene.cs` | A pile of chips on its way over a table. |
+| `CardPlayer` | `CardPlayer.cs` | Yourself at a table: what you'd like to do, till it's been seen to, and your part of the cards. |
+| `CardPromise` | `CardPromise.cs` | What a round against the bank comes from: a number whose print's told before the bets, and everybody's part, asked for after them. |
+| `CardRules` | `CardRules.cs` | Cards: 0 to 51, the suits one after another (spades, hearts, diamonds, clubs), in each the ace first and the king last. |
+| `CardSaid` | `CardKeeper.cs` | What a player's plugin tells the table: how much gil they have on them, what they'd like to do - each till it's been seen to -, their part of the cards. |
+| `CardScene` | `CardScene.cs` | What's to be seen on a card table: every card and pile of chips where it is just now, on its way from where it was. |
+| `CardSeal` | `CardSeal.cs` | One pack for one hand of poker on its way round the table (CardLocks.cs), as whoever keeps the table has it - and what each player's plugin does for it. |
+| `CardSealSaid` | `CardHolder.cs` | What a player's plugin says about one pack. |
+| `CardSeat` | `CardGame.cs` | A place at a card table: who has it, their chips and cards, what they did last. |
+| `CardShoe` | `CardShoe.cs` | Blackjack's pack: the dealer says beforehand what it can't take back (a print of a number only they know), everybody adds something of their own ... |
+| `CardSide` | `CardCare.cs` | One plugin's side of a table: what it's heard of it last and from whom, whether it keeps it itself - and when it's to. |
+| `CardStage` | `CardGame.cs` | How far a hand has got. |
+| `CardTable` | `CardTable.cs` | A card table's measures, at its own axes: x along it, y across, its middle at 0; the dealer sits (or stands) at -y. |
+| `CardTerms` | `CardTerms.cs` | The terms you put a card table up with, as you've set them. |
+| `CardWait` | `CardCare.cs` | Somebody who's being waited for. |
+| `CardWant` | `CardKeeper.cs` | Whoever put the table up runs it: takes what everybody wants, sees that it's allowed, keeps the time, goes on with the hand. |
+| `CardWish` | `CardKeeper.cs` | What a player asks of whoever runs the table. |
+| `WheelPile` | `CardScene.cs` | A pile of chips on a roulette table: where it is, where it goes, how much it shows. |
+
+### Fire
+
+| Class | File | What it is for |
+|---|---|---|
+| `FireEmitter` | `FireShow.cs` | One burst or stream of sparks, as the card's told of it (Fire.hlsl's Burst, row by row). |
+| `FireLight` | `FireShow.cs` | ...its light on what's there. |
+| `FireLive` | `FireLive.cs` | One that's there, as it goes here. |
+| `FireSet` | `FireSet.cs` | How a firework's set: what it opens into (a battery: which show), its two colours (-1: a new one each time), how high (metres), its own number ... |
+| `FireShow` | `FireShow.cs` | What a firework does once it's lit, worked out from how it's set: every shot, its sparks, its light, what's heard. |
+| `FireSound` | `FireShow.cs` | Something to be heard: what, where, how loud (1: as made). |
+| `FireStyle` | `FireShow.cs` | What a firework does, from the moment its fuse is lit: which shot goes when, where to, what it opens into. |
+
 ### Log
 
 | Class | File | What it is for |
@@ -27,7 +101,20 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `OwnCharacters` | `OwnObjects.cs` | The characters we made: those there, and those let go of. |
 | `OwnIs` | `OwnObjects.cs` | Whether one of ours is still there: hidden and about to be taken away - or not there any more, for good. |
 | `OwnObjects` | `OwnObjectsGame.cs` | The one who makes what's ours in the world - characters, loose models, the phone's light - and takes it away again: nobody else calls the game for it. |
+| `OwnThreadJob` | `OwnThreadJob.cs` | One thing made on a thread of its own, taken by whoever asks once it's there: Aftertouch's LatestJob, but not in line behind what every other plugin has queued in the thread pool. |
 | `RetiredModels` | `OwnObjects.cs` | The loose models - and lights - let go of: hidden at once, destroyed once they've been hidden for a moment and aren't loading any more - and only those the world still has. |
+
+### Pool
+
+| Class | File | What it is for |
+|---|---|---|
+| `PoolBall` | `PoolTable.cs` | A ball: where, how fast, how it spins (z up). |
+| `PoolGame` | `PoolGame.cs` | A game on a table, all of it: who's playing, whose shot it is, where the balls lie, the score. |
+| `PoolNews` | `PoolGame.cs` | What just happened, to be read off the scoreboard. |
+| `PoolRun` | `PoolRun.cs` | One shot, from the hit till they all lie still: worked out once, in one go, off to the side - then only played back. |
+| `PoolSaid` | `PoolSaid.cs` | A pair at a pool table, as they say: where, and how they stand to the ball. |
+| `PoolShot` | `PoolTable.cs` | What the white one's hit with. |
+| `PoolTable` | `PoolTable.cs` | A pool table's measures, at size 1: a seven-foot one, as they stand in bars. |
 
 ### Presence
 
@@ -38,6 +125,48 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `Presence` | `Presence.cs` and others | Who is there right now: an address the game still has somebody at, in its own list or in the slots plugins' characters are made in, or a loose model of ours while it's drawn. |
 | `PresenceGame` | `PresenceGame.cs` | Wires game object tables and client slots into Presence and provides safe native actor address lookups. |
 | `PresenceNotes` | `Presence.cs` | What's to be known before anything's let go of because somebody's gone: is it ever said of one who's still there, and how often is somebody else at an address by then. |
+
+### Props
+
+| Class | File | What it is for |
+|---|---|---|
+| `PropDownload` | `PropDownload.cs` | One file from the internet: gone on with where it stopped, for as long as something still comes. |
+| `PropFetch` | `PropFetch.cs` | Which props' files are downloaded, and when: what's asked for first, the rest in the background, what went wrong again later. |
+| `PropList` | `PropList.cs` | Which props' files this version of the plugin wants. |
+| `PropListed` | `PropList.cs` | One prop's files, as this version wants them. |
+| `PropPiece` | `PropPiece.cs` | A name for one prop's files out of what's in them: the same files have the same one on every computer, however they were packed. |
+| `PropShelf` | `PropShelf.cs` | The props' files on this computer: which of those on the list are here, each in a folder called after what's in it. |
+| `PropSlots` | `PropSlots.cs` | Whose model is whose: a prop is drawn as its owner's "leashed" number so-and-so, each kind with numbers of its own. |
+| `RpOutShown` | `RpOutShown.cs` | Someone else passing out, as it's seen here. |
+
+### Race
+
+| Class | File | What it is for |
+|---|---|---|
+| `RaceAir` | `RaceCar.cs` | A kart off the ground. |
+| `RaceBone` | `RaceSeat.cs` | Where a bone is and how it's turned. |
+| `RaceCar` | `RaceCar.cs` | A little kart: how it drives. |
+| `RaceDid` | `RaceCar.cs` | What came of a step, for sounds and such. |
+| `RaceInput` | `RaceCar.cs` | What's done at the wheel: gas (below 0: brake, then backwards), the wheel (left is more than nothing), sliding. |
+| `RaceJump` | `RaceTrack.cs` | A ramp: up to S, that far left of the middle; Land: where across the road its landing's painted; Air: how long it throws you, seconds. |
+| `RaceKeeper` | `RaceKeeper.cs` | Runs the race, where the track's from: who sits in which kart, the lights, what lies on the road, the times. |
+| `RaceKnocks` | `RaceCar.cs` | What's hit a kart, and what keeps it from that. |
+| `RaceLaid` | `RaceWorld.cs` | Something on the road: soap where it was put, a cork on its way. |
+| `RaceLap` | `RaceCar.cs` | How far round a kart is. |
+| `RaceLetters` | `RaceLetters.cs` | The race's own letters: where each is on its sheet, how wide. |
+| `RaceOther` | `RaceCar.cs` | Another kart, as it's seen here: to be bumped into. |
+| `RacePad` | `RaceTrack.cs` | Driven over: a push. |
+| `RacePhase` | `RaceWorld.cs` | How far a race has got. |
+| `RaceSeat` | `RaceSeat.cs` | How somebody sits in a kart: worked out once for every kind of body, for nine ways the wheel's turned and one more with both arms up, then only read. |
+| `RaceSeen` | `RaceWorld.cs` | A kart at one moment, as it's told: thirteen letters. |
+| `RaceTank` | `RaceCar.cs` | What pushes a kart on. |
+| `RaceText` | `RaceWorld.cs` | Numbers as letters: 91 of them, none that would need care in a message. |
+| `RaceThing` | `RaceCar.cs` | What there is to pick up on the road. |
+| `RaceTold` | `RaceWorld.cs` | How a race stands, as whoever put the track up tells it: who sits in which kart, how many rounds, when it starts, how it came out. |
+| `RaceTrack` | `RaceTrack.cs` | One of the little race tracks: the middle of its road, all the way round (at its end), and what's where on it. |
+| `RaceTurn` | `RaceTrack.cs` | What moves beside the road. |
+| `RaceWish` | `RaceWorld.cs` | What somebody at a track asks of whoever runs it. |
+| `RaceWorld` | `RaceWorld.cs` | A race as it's seen on one screen: the karts, what's on the road. |
 
 ### Sync
 
@@ -52,6 +181,31 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `SyncEndpoint` | `SyncEndpoint.cs` | Validates and parses the sync relay WebSocket URL, deriving its HTTPS health endpoint and HTTP handler. |
 | `SyncPair` | `Sync.cs` | Someone you added by their sync code. |
 
+### Table
+
+| Class | File | What it is for |
+|---|---|---|
+| `CardPace` | `TableTerms.cs` | How quickly a table goes on between two hands. |
+| `TableExtras` | `TableExtras.cs` | What's told of a table beside its game and who keeps it: its terms, the last dare, who's insured. |
+| `TableSeats` | `TableSeats.cs` | Who sits at a card table or a board of ours: the game doesn't know them for sat. |
+| `TableTerms` | `TableTerms.cs` | What whoever puts a card table up decides for it: what for, how fast, by which of the rules that can be chosen. |
+| `TableTops` | `TableTops.cs` | The tops of the card tables that are out, for whatever's put down or thrown: none of them is the game's own. |
+
+### Trip
+
+| Class | File | What it is for |
+|---|---|---|
+| `Trip` | `Trip.cs` | The way somebody who leads you went: through which door, from where, to where. |
+| `TripDoor` | `Trip.cs` | What a trip begins at. |
+| `TripEnd` | `Trip.cs` | What a trip ends at. |
+| `TripKnown` | `TripKnown.cs` | What there is to be known of shards and people to tell which way somebody went: from the game (TripDoors), or made up (tests/Trips). |
+| `TripNear` | `Trip.cs` | A door, a shard, a line, somebody near you that leads elsewhere. |
+| `TripPlace` | `Trip.cs` | Where somebody is, as far as a door makes a difference. |
+| `TripRules` | `TripRules.cs` | Which trips there are: what leads where, whether somebody's there, whether what a pair says can be one at all. |
+| `TripTie` | `Trip.cs` | How two of you were joined as one went ahead. |
+| `TripTook` | `TripTook.cs` | Told by where you stood and where you've come out: which door you took. |
+| `TripWords` | `TripWords.cs` | A trip as it's told to the one who's led, and to nobody else: one of the server's small messages (letters, numbers, no quotes). |
+
 ### Others
 
 | Class | File | What it is for |
@@ -60,8 +214,10 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `ActorLink` | `ActorPreset.cs` | A collection, design or profile a preset uses: its id and the name it had when picked. |
 | `ActorPreset` | `ActorPreset.cs` | A look for a spawned actor, as saved. |
 | `AdultOptions` | `AdultOptions.cs` | 18+ options out of sight (Settings, Interface): your windows and menus don't offer them, and requests for DPS, undressing, toys ... |
+| `AroundSaid` | `AroundSaid.cs` | What a pair rides, sits on, has on a tray, turns on a grill, types at, has on. |
 | `AskedAhead` | `FilesAhead.cs` | What's asked for every frame till it's there, by name. |
 | `Background` | `Background.cs` | All that's worked on off the game's thread: begun here and nowhere else (tests/Structure), kept while it runs, what it throws said once a name. |
+| `BlackjackRules` | `BlackjackRules.cs` | What may be done at a blackjack table, and what a round pays. |
 | `BoneName` | `BoneName.cs` | A bone's name as the game keeps it, compared where it is: it's asked for every bone, every frame - nothing's made for it. |
 | `ByAddress` | `ByAddress.cs` | What's kept by somebody's address, dropped once they've gone: the game gives the address to somebody else, who'd have it from then on. |
 | `CageSetup` | `Cages.cs` | A gear piece set up as a chastity cage (the DPS window's Penis dropdown, "Setup cages"): worn, it counts as a flaccid penis, and the cum and the drips come out of its hole ... |
@@ -81,9 +237,11 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `FrameTime` | `FrameTime.cs` | The time everybody goes by, and chance. |
 | `GameHook` | `GameHooks.cs` | One hook of ours: made when it's first wanted, turned on and off, given back. |
 | `GameHooks` | `GameHooks.cs` | Our hooks on the game's functions: made here and nowhere else (tests/Structure). |
+| `GamesSide` | `GamesSide.cs` | A pair at one of the games, as they say (TableGame.cs). |
 | `GatedLog` | `GatedLog.cs` | Two logs. |
 | `HandSpares` | `LessGarbage.cs` | What posing a set of hands needs for a moment, one after another (yours, your pairs', the ghost's) - handed back emptied, used again. |
 | `HandStroke` | `OptionsWindow.cs` | One hand's strokes in a hand DPS (HandDps.cs). |
+| `HereSaid` | `HereSaid.cs` | What the server was last told of who and where you are, and when it's to be told again. |
 | `HolePreset` | `HolePresets.cs` | A saved set of spots (Configure Holes): pussy, butthole, mouth - as set up. |
 | `HonorificStat` | `HonorificTitle.cs` | One stat as an Honorific title (Settings.HonorificStats, by the stat): whether it's shown, and what it says then (none: as it comes). |
 | `HookOriginal` | `HookOriginal.cs` | The game's own function behind a hook of ours, for one another thread keeps calling. |
@@ -94,6 +252,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `JsonNumbers` | `JsonNumbers.cs` | A number a pair sent, read without throwing. |
 | `KeyList` | `KeyCombos.cs` | The number follows a binding between windows, even when they give it different names. |
 | `KissShape` | `KissLegs.cs` | The stance and the lean use the same heights and joint angles. |
+| `LeanHop` | `LeanHop.cs` | A small hop up onto what somebody needs to stand on, and one down again, their head round to what they're at. |
 | `Logging` | `Services.cs` | Global gated plugin logger and debug-logging flag shared across game and worker threads. |
 | `LookKeys` | `LookKeys.cs` | What a look's key says, and the names of the files every one of them has. |
 | `LooseModels` | `LooseModels.cs` | Which loose weapons there are, and whose: wanted, made, swapped, let go of. |
@@ -102,8 +261,10 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `Migrations` | `Migrations.cs` | Settings saved by an older version, brought up to now as the plugin starts. |
 | `ModPaths` | `ModPaths.cs` and others | What one draw's files stand for. |
 | `Newest` | `Newest.cs` | Things made once and had again by their key, the last so many: past that the one nobody's asked for the longest goes, never all of them. |
+| `OnceAlong` | `OnceAlong.cs` | A yes for this once goes along through a door: which one, with whom, to where, and till when. |
 | `OrderLooks` | `OrderLooks.cs` | When to look who runs before us on the game's render: a look goes through the whole way here, by name. |
-| `PackFolder` | `PackFolder.cs` | The props' pack, unpacked into a folder. |
+| `PackFolder` | `PackFolder.cs` | A pack unpacked into a folder. |
+| `PackedProps` | `PackedProps.cs` | The props' files in one piece: those of a sort one after another, so what's alike in them is only in there once. |
 | `PairAudioSettings` | `PairAudio.cs` | Stored only in the local plugin config, separately for each logged-in character. |
 | `PenumbraCalls` | `PenumbraCalls.cs` | Penumbra asked something, by its name for it. |
 | `Perf` | `Perf.cs` and others | Where the time goes, and where a slow frame came from. |
@@ -113,18 +274,20 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PlainMath` | `PlainMath.cs` | The maths everybody calls: numbers, directions and turns, nothing of the game's in it. |
 | `PluginInfo` | `PluginInfo.cs` | Build version string and community, support, and repository links for the plugin. |
 | `PluginStarts` | `PluginStarts.cs` | Another plugin started again - updated, reloaded: what we'd made in it is gone, and has to be made again. |
-| `PropSlots` | `PropSlots.cs` | Whose model is whose: a prop is drawn as its owner's "leashed" number so-and-so, each kind with numbers of its own. |
+| `PokerPots` | `PokerPots.cs` | The middle of a poker table: which pots there are, and whose they come to be. |
 | `QuickBarSettings` | `QuickBarData.cs` | The Quick Action Bar as it's kept (Settings.QuickBar). |
 | `ReadAgain` | `Retry.cs` | Read beside the frames the first time it's asked for, and kept. |
 | `RemoteToyGear` | `RemoteToy.cs` | One of your toys a pair's remote can buzz (Settings.RemoteToys - one per kind: vibrator, plug, penis ring, nipple clamps): Slappy's own model ... |
 | `RenderOrder` | `RenderOrder.cs` | Our place among the plugins on the game's render. |
 | `Retries` | `Retry.cs` | The same for several, each on its own. |
 | `Retry` | `Retry.cs` | Something that failed: left alone for a while, then tried again - twice as long after each time in a row, up to the longest, never for good. |
+| `RouletteRules` | `RouletteRules.cs` | What may be bet at a roulette table, and what a number pays. |
 | `ScreenProjection` | `ScreenProjection.cs` | use the same camera and viewport as Dalamud, sampled once for a batch of points |
 | `Services` | `Services.cs` | Dalamud makes one with Create\<T\> to fill the static properties. |
 | `Settings` | `Settings.cs` | Persisted plugin configuration holding feature toggles, keybinds, consent defaults, sync, RP props, and DPS settings. |
 | `SettingsStore` | `SettingsStore.cs` | Your settings, and when they're written: a second after the last change (ten after the first, if they go on changing), made into text on the game's thread, written off it. |
 | `Sided` | `BoneName.cs` | A bone's name with its side, made once: "j\_te\_" and "l". |
+| `Sights` | `Sights.cs` | Whether a model's drawn at all goes by a round the game keeps for each: where it is, how far it reaches. |
 | `SignPlace` | `HandSigns.cs` | Where a sign's held (the flex: Side - out along the upper arm, Up - up along the forearm, Dist - forward). |
 | `Spare` | `Spare.cs` | Lists, sets, maps and arrays lent for the length of a block, empty, and lent again after it: what's worked out every frame needs them for a moment only ... |
 | `SupportLog` | `SupportLog.cs` | What happened in the last sessions, always kept, for a bug report: a file for each time the plugin is loaded or a character logs in, the newest three. |
@@ -133,6 +296,8 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `Turns` | `LessGarbage.cs` | A few arrays taken in turn: what was given out the last few times is left as it is (last frame's is still read while this frame's is written), an older one is written over. |
 | `UndressPiece` | `Undress.cs` | What a piece of clothing turns into when it's taken off (nothing, unless picked) - and its dyes. |
 | `WarmList` | `WarmList.cs` | What there is to compile ahead (Warm.cs): ours, and a library's. |
+| `Wheel` | `Wheel.cs` | A roulette table's own: the numbers round its wheel, everything there's to bet on and where on the cloth that is, how the ball runs. |
+| `WheelBet` | `Wheel.cs` | A bet at roulette: on which of the wheel's spots, how much. |
 | `WhenLogging` | `GatedLog.cs` | Log gate that enables interpolated log formatting only when debug logging is turned on. |
 | `Whereabouts` | `Whereabouts.cs` | Where you are, as far as it says what may go on: a duty, a match, a cutscene, between two areas. |
 | `WrittenFiles` | `WrittenFiles.cs` | Files of ours that the game loads: each is there as it should be, or it isn't there. |
@@ -162,12 +327,15 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 
 | Class | File | What it is for |
 |---|---|---|
+| `BodyState` | `BodyState.cs` | What the game says somebody is doing with all of them: swimming, jumping, running fast, stood in high shoes. |
 | `CarryFit` | `Carry.cs` | Where the holding hands go, for one carry - worked out once by the one who carries (the spots found on the other's actual skin) and sent along, so nobody else has to ... |
 | `CarryPair` | `Carry.cs` | Published frame snapshot of one active carry between a carrier and carried actor for the bone poser. |
 | `DpsLink` | `DpsLinks.cs` | One DPS going: whose (From: the shaft's - or whoever's touched by that hand, licked by that mouth) into whose spot (On: the hand's, the mouth's owner). |
 | `DpsLinks` | `DpsLinks.cs` | Every DPS going, and what's asked of them. |
 | `ExternalTiming` | `ExternalTiming.cs` | A pair can be posed over IPC whether or not the other plugin times the whole scene. |
+| `HouseTables` | `HouseTables.cs` | The billiard tables among a house's furniture, by their place in the house's own list: where they stand, and whether they're drawn. |
 | `KissStance` | `KissLegs.cs` | How someone's legs are for kissing, kept from one kiss to the next: down on the knees, they stay down after a kiss (till they walk off) ... |
+| `Soft` | `RideMotion.cs` | A number that follows another softly: no jump in it, none in its speed either. |
 
 ## 3 Body
 
@@ -232,6 +400,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PictureView` | `PictureView.cs` | The camera a moment of smoke belongs to. |
 | `PourFrame` | `PictureFrames.cs` | A stream's pieces, its drops, where it lands. |
 | `ScreenMood` | `PictureFrames.cs` | Focus: metres to whoever's looked at. |
+| `SkyFrame` | `PictureFrames.cs` | Fireworks and sparklers: every burst and stream there is, the lights they cast (Fireworks, Fireworks.cs). |
 | `SmokeFrame` | `PictureFrames.cs` | Per-frame overlay payload carrying smoke, flame, spark, and bubble sprite puffs for depth-aware GPU rendering. |
 | `SmokePuff` | `PictureFrames.cs` | One puff: where (round the anchor), how big, how thick, its turn, which picture, its own number, how stretched, how light. |
 
@@ -294,6 +463,15 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `SoundReverb` | `SoundReverb.cs` | The reverb: what's sent in (mono), out in stereo. |
 | `SoundSend` | `SoundReverb.cs` | A sound's share going into the reverb: mono, as loud as it's sent. |
 
+### Trip
+
+| Class | File | What it is for |
+|---|---|---|
+| `TripDoors` | `TripDoors.cs` | The doors, shards, people and lines around you that lead elsewhere, and where you are. |
+| `TripMenus` | `TripMenus.cs` | The game's own menus on the way after somebody: the line, the ward, the shard or the room they took is picked, and nothing else is ever answered. |
+| `TripSheets` | `TripSheets.cs` | What the game's own tables say about ways elsewhere: which doors and people take you somewhere for nothing, which shards there are. |
+| `TripTexts` | `TripTexts.cs` | What the game's menus and questions on such ways say, in the language it's played in: only those are ever answered. |
+
 ### Others
 
 | Class | File | What it is for |
@@ -338,7 +516,10 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PosePart` | `HandleGhost.cs` | Limb joint type represented by an interactive pose handle: hand, elbow, foot, or knee. |
 | `PoseView` | `PoseView.cs` | A pose to read and to put bones on: one of the game's, or a copy of its bones that nothing else sees. |
 | `PosedBones` | `PosedBones.cs` | A bone posed over what the game has there, each frame anew: a mouth, a throat, a hole, the clit. |
+| `RestBones` | `WholeBody.cs` | A skeleton as it's made: each bone's name, what it hangs on, where it is at rest (its model's metres). |
 | `ShaftWear` | `PenisSoftEve.cs` | Caches per-character skin-read flags recording whether an actor wears Eve's shaft mesh or a bulge bone. |
+| `SitHand` | `SitPose.cs` | Where a hand rests while somebody sits: under its palm; which way its fingers lie, which way is up there; its elbow over that (on a rim), not hanging down behind. |
+| `SitPose` | `SitPose.cs` | Somebody on a seat: every bone of them. |
 | `SkinRaces` | `RaceDeformer.cs` | APE shapes the drawn skin. |
 | `SoftProfile` | `SoftSpacing.cs` | Your own Customize+ profile: how far it moves each of the shaft's bones. |
 | `SoftSpacing` | `SoftSpacing.cs` | The offsets on the shafts of this frame: put on, and taken off again before Customize+ adds its own. |
@@ -439,6 +620,15 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `ShaftNotes` | `DpsBend.cs` | What a shaft in someone tells the rest: the jiggle and its sounds, the opening round it, the mouth. |
 | `TestToy` | `DpsProp.cs` | The DPS test prop: a pink toy of its own, on your screen only, to see how your spots take one while you set them up - no second player needed. |
 
+### Drip
+
+| Class | File | What it is for |
+|---|---|---|
+| `DripAnchor` | `DripAnchor.cs` | Keeps a hanging drip on the skin when the tip bone changes scale or rotation. |
+| `DripPool` | `DripPuddle.cs` | State and growth timers for one kept floor puddle fed by fluid drops from a hole. |
+| `Drips` | `DripTest.cs` | Hole drips: animates cum dripping from an opening into hanging drops and floor puddles on its own stand-in. |
+| `Puddles` | `DripPuddle.cs` | Grows, eases, cleans up, and syncs floor puddles formed by dripping fluids for you and your pairs. |
+
 ### Expression
 
 | Class | File | What it is for |
@@ -483,6 +673,16 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `FightData` | `FightData.cs` | Precomputed bone lists, hip heights, and fall/death keyframe rotations for fight knockouts. |
 | `FightRules` | `Fight.cs` | The fight: a silly minigame between pairs. |
 | `FightSparring` | `FightSparring.cs` | The one of your own you fight: an actor, which takes your hits and does nothing back - beaten, it's out of the fight, lies there a moment and gets up - or (dev) your test copy ... |
+
+### Game
+
+| Class | File | What it is for |
+|---|---|---|
+| `GameKeyboard` | `GameKeyboard.cs` | Maps the movement and item keys of minigames to the selected keyboard layout. |
+| `GameList` | `GameList.cs` | Whom the props ask: every game there is. |
+| `GameRoom` | `GamePanels.cs` | Where a game's things may be on the screen: 16 to 9, in the middle of it, however wide it is. |
+| `GameScreen` | `GameScreen.cs` | The screen while a game's on: its middle, and the game's own bars out of the way. |
+| `IEveryGame` | `GameList.cs` | What's done for all the games at once. |
 
 ### Grab
 
@@ -539,6 +739,15 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `StrokeSettings` | `HandDps.cs` and others | Accesses per-hand stroke settings and defines edit bounds for hand DPS positioning and elbow roll. |
 | `ToyGlide` | `HandPlaceArm.cs` | A pair's toy between what they say of it (~10 times a second): played back a moment late, from each to the next in the time it took them - as their phone is (PhoneGlide.cs). |
 | `Tube` | `HandSolve.cs` | A shaft, an ear, a tail or a lock of hair as the hand round it takes it, in the hand's owner's model space. |
+
+### I
+
+| Class | File | What it is for |
+|---|---|---|
+| `IDining` | `IDining.cs` | What takes both hands, as those who only ask for it know it: Dining does it. |
+| `IPlayersStand` | `IPlayersStand.cs` | How whoever's at something of a game's stands for it: at a pool table, down at a fuse. |
+| `ISceneHands` | `ISceneHands.cs` | What a movement of its own asks of the prop scene: what a hand has, something brought somewhere, heard, looked at. |
+| `ISceneJob` | `ISceneJob.cs` | Something that is being done with a prop, as far as a movement of its own has to know: with what, since when, how far on it is. |
 
 ### Idle
 
@@ -647,6 +856,16 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PairSounds` | `PairAudio.cs` | Which of the pairs are heard: muted one by one, by their group or all of them, as this character has it. |
 | `Pairs` | `Pairs.cs` | Who around you is a pair, and whose a character is: by their sync code, by their character's hash, by where it is. |
 
+### Party
+
+| Class | File | What it is for |
+|---|---|---|
+| `PartyBalloons` | `PartyBalloons.cs` | A balloon on its string: it wants up, the air holds it back, the string goes as far as it goes. |
+| `PartyDyes` | `PartyDyes.cs` | What can be coloured on the party pack's things, and on the cups and cans there were: what each colour's for, some that go together. |
+| `PartyKinds` | `PartyKinds.cs` | What came with the party pack: how each is held, how it lies, what it sounds like put down. |
+| `PartyShapes` | `PartyShapes.cs` | What the party pack's things are as they fall: a ball, or a box as big as they are. |
+| `PartySounds` | `PartySounds.cs` | What the party props have to be heard: eaten with something, ladled, a phone snapped shut. |
+
 ### Penis
 
 | Class | File | What it is for |
@@ -690,11 +909,10 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `ActorPose` | `RpScene.cs` | Grip positions are palm contact targets before this layer runs. |
 | `Art` | `RpLook.cs` | The pattern poured on a coffee. |
 | `Assist` | `RpSmoking.cs` | Smoking: how a cigarette's held (easy, raised by the face, pinched - either way round, cupped to the mouth), hung from the lips with the hands free, and lit - in the lips ... |
-| `BallGame` | `RpBallGame.cs` and others | Runs hoop and dartboard RP mini-games, managing stand placement, aiming marks, scoring shouts, and dart rounds. |
+| `BallGame` | `RpBallGame.cs` and others | Runs hoop and dartboard RP mini-games, managing stand placement, aiming marks, catches, scoring shouts, and dart rounds. |
 | `BarSips` | `RpAtTheBar.cs` | Drives the bar-drinking sequence that rests a hand on a placed glass, lifts it to sip, and sets it back. |
 | `Bartending` | `RpAtTheBar.cs` and others | Pours recipe ingredients and top-ups from lent bottles into a glass and applies drink toppings. |
 | `BodyRoom` | `RpClear.cs` | How far someone's body comes out, height by height, off the middle of their shoulders and the way their chest faces: for a box, a pack of six to be held clear of it. |
-| `BoxedGlass` | `RpLevel.cs` | A bottle that's a box with rounded corners up to its shoulders and round at its neck: its profile's radius is half its narrow side ... |
 | `Cue` | `RpCues.cs` | The host owns AVFX playback. |
 | `DragRun` | `RpDrag.cs` | One as it's being done: when what happens, from the moment it's at the lips. |
 | `DragSaid` | `RpDrag.cs` | What's said of one, to do it and to tell pairs of it: how long it's drawn on in all (seconds; 0: not settled - held on to, or up to here), how many times over ... |
@@ -724,7 +942,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `Part` | `RpRig.cs` | Local translation, rotation, and scale transform for one bone or sub-part of an RP prop. |
 | `PassedOut` | `RpPassOut.cs` | Passed out: too many of them (RpSleepy.cs), or because they say so. |
 | `PhoneInHand` | `RpPhone.cs` | The phone in a hand that had a prop. |
-| `PlacedProps` | `RpPlaced.cs` | Tracks prop placement, sliding, distance timeouts, and rest expiry for props set down in the world. |
+| `PlacedBoxes` | `RpPlacedPick.cs` | The boxes there are this frame, and which of them the mouse is on: looked for anew only when they or the mouse have moved. |
 | `PlainLooks` | `RpBaking.cs` | Parses and formats baked static-model look keys for stationary RP props. |
 | `PlainModels` | `RpBaking.cs` | What's only standing there needs no bones: after a few seconds of nothing it's drawn with a plain model of itself, as it is just then (PropBaker.cs) - on one bone ... |
 | `Pose` | `RpScene.cs` | Position and rotation of a prop or body socket in the prop scene. |
@@ -750,7 +968,9 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PropHeads` | `RpHead.cs` | The head tipped back to drink - a little for a sip, more for the last of a glass - and to blow smoke up and out; down to a flame. |
 | `PropKeys` | `RpPlaced.cs` | Generates unique sync keys and a per-session host tie-breaker ID for shared RP props. |
 | `PropLife` | `RpMotion.cs` | The little there always is in an arm that holds something: it sways, it's behind when the body moves, it goes a little with what the animation does with it ... |
+| `PropMakers` | `PropMakers.cs` | Who put each prop there in the first place. |
 | `PropMessages` | `RpSync.cs` and others | Tracks per-prop sync history from paired players, deduplicating actions, drink mixes, and fill updates. |
+| `PropMist` | `PropMist.cs` | Steam off warm water: slow, wide veils of it over a hot tub, thicker where the water's stirred. |
 | `PropModels` | `RpWeapon.cs` | What a prop, a leash, a toy, a liquid is drawn with, by whose it is and what for: a loose weapon, or a stand-in where that can't be. |
 | `PropMotion` | `RpMotion.cs` | A prop's way from where it is held to the lips and back: how far along it is, and the arm for it, worked out by APE. |
 | `PropMouth` | `RpMotion.cs` | What of a prop goes to the lips: how far along its up from the held spot, and how far out from its middle there (a glass's rim). |
@@ -758,7 +978,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PropNames` | `RpBallHold.cs` and others | Provides display names, pose labels, tooltips, and dye palettes for RP props such as balls, vapes, and drinks. |
 | `PropOver` | `PropOver.cs` | A prop on its way from where it was - in a hand, between the lips - to where it is now. |
 | `PropOwners` | `RpMore.cs` and others | Arbitrates shared RP prop ownership across pairs by touch counters and adopts props on interaction. |
-| `PropPack` | `PropPack.cs` | The props' pack: unpacked and read, or why it couldn't be; what each kind is made of; the files a prop's look is drawn with. |
+| `PropPack` | `PropPack.cs` | What each kind of prop is made of, and the files its look is drawn with - as they come (PropFetch.cs). |
 | `PropPicture` | `PropEffects.cs` | The game's picture, for what's drawn in it. |
 | `PropPours` | `PropPours.cs` | A drink on its way down - poured, or out of a glass turned over: bits of it that fall by themselves (RpStream.cs), drawn see-through (PictureFrames.cs). |
 | `PropRig` | `RpRig.cs` | Static geometry, sockets, container profile, and animation metadata loaded for one RP prop type. |
@@ -775,6 +995,8 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PropTurns` | `PropTurns.cs` | How a thing is turned: stood up, or from two ways of its own to two others. |
 | `PropWait` | `PropDoings.cs` | One of each at a time. |
 | `PropWaits` | `PropDoings.cs` | Tracks pending two-prop or sequential actions waiting on model load, lighter lighting, or cigar cutting. |
+| `PropWishes` | `PropWishes.cs` | What you've picked before its files were here: taken once they are, if you still want it. |
+| `PropWorks` | `PropWorks.cs` | What a thing's doing just now, or has on it: a mouthful, a peel, where it's worked at. |
 | `Props` | `RpProps.cs` | RP props: drinks, smokes, flowers, a microphone, a camera... held, put down, poured, drunk from. |
 | `PropsDrawn` | `PropsDrawn.cs` | (The bone update) each prop put where it is: in the hand as that's ended up, or where it was put down - with what's in it, on it, hanging off it. |
 | `PropsFrame` | `PropsFrame.cs` | What goes on with the props in a frame, and in what order: in the UI's step who's gone, what's put away, whose have a model; in the bone update the heads, the arms ... |
@@ -832,7 +1054,6 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | Class | File | What it is for |
 |---|---|---|
 | `CarrySide` | `RemoteHands.cs` | Whom a pair carries, and whose carrying they take (Carry.cs). |
-| `RefusedBy` | `RemoteHands.cs` | Whose something somebody has turned off - "\*": everyone's but those allowed. |
 | `RemotePlayer` | `RemoteHands.cs` | Synced state container for one paired player, holding their actor link and per-feature sync sides. |
 | `RemoteToyModels` | `RemoteToyModels.cs` | The toy remote's own models (ToysOnBodies, RemoteToyProps.cs): their numbers, which stand-ins are theirs, how they look, and a stand-in's bones put in place. |
 | `RemoteToySide` | `RemoteToy.cs` | A pair's side of it, as they tell it. |
@@ -842,6 +1063,31 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `ToysOnBodies` | `RemoteToyProps.cs` | Poses remote toy stand-ins, shakes worn items, and drives flesh jiggle, moans, and facial reactions during bone updates. |
 | `WantedHold` | `RemoteHands.cs` | Sync, part 2: your hands go to your pairs, theirs come to you. |
 | `WantedLeash` | `RemoteHands.cs` | A pair's leash on someone, as they said ("mself": their own minion). |
+
+### Ride
+
+| Class | File | What it is for |
+|---|---|---|
+| `RideBones` | `RidePose.cs` | Which of somebody's bones a ride has to do with, and how long their limbs are. |
+| `RideJump` | `RideMotion.cs` | A jump on a ride, from the pop to the landing: how deep in the knees, how far the feet are drawn up, its nose, a kickflip. |
+| `RideKind` | `RideMotion.cs` | What there is to ride. |
+| `RideMotion` | `RideMotion.cs` | How somebody rides: how fast, how far over, where the pedals are, when they push off, a jump from the pop to the landing. |
+| `RideParts` | `RideParts.cs` | A ride's moving parts: its wheels, its fork, the pedals, what it leans on. |
+| `RidePose` | `RidePose.cs` | Whoever's on a ride: where each of their bones is. |
+| `RideShape` | `RidePose.cs` | What there is on a ride for hands, feet and the rest of somebody, off its model (PropRig): x ahead, y left, z up, metres as it's made. |
+
+### Scene
+
+| Class | File | What it is for |
+|---|---|---|
+| `SceneAligns` | `SceneAlign.cs` and others | Where the ones of a scene are put that can be moved here: lined up by their bones, and nudged from there. |
+| `SceneDishes` | `SceneDishes.cs` | What is done with a dish and what goes with it: eaten with a fork, a spoon, chopsticks, filled with a ladle, turned with a spatula. |
+| `SceneFront` | `SceneFront.cs` | Where something is before somebody: off the middle of their shoulders, the way their chest faces, x to a hand's own side. |
+| `SceneMath` | `SceneMath.cs` | The ways, turns and easings everything in the prop scene is told with. |
+| `SceneMoves` | `SceneMoves.cs` | The movements that have a class of their own: which of them something is, and what moves on it. |
+| `ScenePeels` | `ScenePeels.cs` | What is peeled before it is eaten (a banana): the other hand takes it by its stalk and pulls its strips down, two and two. |
+| `ScenePhones` | `ScenePhones.cs` | A phone in the hand: looked at, tapped, scrolled, held to the ear and talked into. |
+| `SceneSays` | `SceneSays.cs` | What the prop scene tells of each moment: what is heard, which hand is wanted where. |
 
 ### Shot
 
@@ -921,16 +1167,20 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `ArmsAhead` | `ArmsAhead.cs` | What the arms (Arms, ArmHold.cs) need before their frame: whose bodies to have ready, and the hands that will move later in it. |
 | `ArmsTaken` | `ArmsTaken.cs` | What else has hold of somebody's arms and back: what the arms (Arms, ArmHold.cs) don't know themselves and are told (ArmNeeds). |
 | `AutoPairs` | `AutoPair.cs` | Auto pairs: people around you that another sync plugin (Lightless, Snowcloak, PlayerSync / Mare) syncs you with - a direct pair or a syncshell, either ... |
+| `BallReturns` | `BallReturns.cs` | What comes back to whoever threw it: caught again, and ready for the next. |
 | `BallShapes` | `BallShapes.cs` | What the balls, the hoop, the darts and the board are like to throw and to throw at, how a ball gets to a hoop, a dart to a board, what that's worth. |
 | `Balloons` | `Balloon.cs` | Simulates and poses characters floating like balloons on a leash or drifting away when released. |
 | `Bellies` | `BellyFill.cs` | Come in your butthole: your belly swells with it - a bit more each time, up to full - and stays that way till you push it out (the heart's Push out) ... |
 | `BodyAims` | `BodyView.cs` | Reads and describes DPS hole aim targets and measured spot offsets for the body view overlay. |
 | `BodyProjection` | `BodyView.cs` | APE's body, its measurements and the triangles to draw, farthest first. |
+| `BorrowedCamera` | `BorrowedCamera.cs` | The game's camera while one of the games turns it its own way, and what it was before: put back as it's done with. |
+| `BoxedGlass` | `BoxedGlass.cs` | A bottle that's a box with rounded corners up to its shoulders and round at its neck: its profile's radius is half its narrow side ... |
 | `Cages` | `Cages.cs` | Chastity cages: a gear piece picked for one (by body part, like the undress list), its hole and drip point set off the hips ... |
 | `CameraHold` | `CameraHold.cs` | The game's camera held at the phone's distance and with the phone's view, and what was before kept: put back as it's let go of. |
 | `CameraWay` | `CameraWay.cs` | Which way the camera looks (legacy movement goes by it), when the game's drawing camera can't be asked. |
 | `CameraZoom` | `CameraZoom.cs` | The camera's zoom while the wheel is for something else: held still, or put back after a turn of the wheel. |
 | `CammyFreeCam` | `CammyFreeCam.cs` | Cammy's free cam takes your movement keys for the camera - holding hands you'd be stuck. |
+| `CardModel` | `CardModel.cs` | The bones of the card tables' models, and where each goes for what's on the table. |
 | `CarryPoser` | `CarryPoser.cs` | Fits carry hand contacts to skin and applies carrier, carried, and dangling limb poses each frame. |
 | `Carrying` | `Carry.cs` | Carrying a pair: /slappy carry (them targeted) picks them up - once they've said yes; the same again puts them down (or, carried: gets you down). |
 | `CommandKeys` | `CommandKeys.cs` | Keys that do what a command does. |
@@ -942,12 +1192,12 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `Crouching` | `Crouch.cs` | Crouching by hand: the crouch key held, the mouse wheel takes you down a notch at a time - squatting, then down on both knees, then sat back on the heels, then folded over ... |
 | `CumFloors` | `Surfaces.cs` | Used by name alone (Globals.cs). |
 | `Dangles` | `Dangle.cs` | Limp parts on yourself (/slappy dangle), picked part by part - arms, legs, torso, hips. |
+| `Dining` | `Dining.cs` | What takes both hands: eaten with a fork, ladled out of a pot, turned with a spatula. |
 | `Doings` | `Doings.cs` | Reports active plugin interactions each frame to the action watch so starts and ends are logged. |
 | `DrawOffset` | `DrawOffset.cs` | Learns whether the game applies draw offsets in world or character-facing space and writes adjusted offsets. |
 | `DrawnDeltas` | `DrawnDeltas.cs` | What Customize+ and others did to whoever we posed, measured after they're drawn (UpdateDelta). |
+| `DrinkArms` | `DrinkArms.cs` | The arm a drink is had with, by how far over it is. |
 | `DrinkColour` | `DrinkColour.cs` and others | A drink's colour changed on the glass that's there, as it's poured into: its materials' table of colours made anew, the way Penumbra's material editor shows a change. |
-| `DripPool` | `DripPuddle.cs` | State and growth timers for one kept floor puddle fed by fluid drops from a hole. |
-| `Drips` | `DripTest.cs` | Hole drips: animates cum dripping from an opening into hanging drops and floor puddles on its own stand-in. |
 | `Drool` | `Drool.cs` and others | The existing model reserves slots 4 and 5 for Thin film. |
 | `DroolPicking` | `DroolPick.cs` | What the phone's lists ask of picking the spot a face drools from. |
 | `DuoRules` | `DuoRules.cs` | Packet parsing, clock synchronization, durations, tie-breaking, and outcomes for synced duo emotes. |
@@ -955,6 +1205,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `ElbowPulls` | `ElbowPulls.cs` | An elbow, or a spot on the forearm, dragged with the mouse: round the line from the shoulder to the hand. |
 | `EmoteRecorder` | `EmoteRecord.cs` | /slappy emote record (dev): how far each of your bones turns in the game's own animations - emotes, dances, combat, sitting - noted while it's on ... |
 | `FacePick` | `WornFace.cs` | A line of the face lists: a saved one, or one of the expressions (0: none). |
+| `FireState` | `FireState.cs` | What a firework or a sparkler is set to do, and what it's at. |
 | `FloorDebug` | `FloorDebug.cs` | /slappy test floor: what you're standing on, as the cum sees it - drawn round you while it's on (again: off). |
 | `FloorWords` | `FloorProbe.cs` | What's under a character, as the game keeps it in the movement part of one (seen walking in and out of water): in shallow water 0x598 goes 7004 -\> 3C0D ... |
 | `FluidClean` | `FluidClean.cs` | Cleaning up: every liquid there is, each asked in turn. |
@@ -973,6 +1224,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `HairStrands` | `HairFall.cs` | A character's strands of hair, hung still by the game's own steps: 60 a second - gravity, springs, pulls and lengths, what it lies on, then each bone's swing limit. |
 | `HandleGhost` | `HandleGhost.cs` | A sign's or a toy's hand taken hold of by the hand itself: with its preview on, a ghost a little bigger than the hand, put right on it, lights up under the mouse ... |
 | `HeadWatch` | `HeadWatch.cs` | (Debug logging on) the head shaking while sucking or licking: the mouth's owner's head watched frame to frame, as we leave it. |
+| `HeldLoop` | `HeldLoop.cs` | One of the game's own loops somebody is held in for as long as something of ours has all of them, and let out of. had: the one that's ours already, 0 for none. |
 | `HeldPlayers` | `HeldPlayers.cs` | A pair walking with you - their real character, not a copy: the game's own moving and turning of them is held on your screen (what the server says is kept aside ... |
 | `HeldStandIns` | `HeldStandIns.cs` | The stand-ins somebody holds in this bone update: a leash, a phone and its stick. |
 | `HoldHandsKey` | `HoldHandsKey.cs` | The hold hands key: held (or on toggle: pressed once on, once off), you hold hands with your target (a pair, or an NPC) within 5 m - your target only. |
@@ -989,11 +1241,14 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `JitterWatch` | `JitterWatch.cs` | (Debug logging on) fingers shaking: each posed character's fingers, against their own hand, watched frame to frame as we leave them. |
 | `Keys` | `KeyCombos.cs` and others | Reads keybind combos, tracks fresh key presses, captures new bindings, and enforces job and HUD conditions. |
 | `Knots` | `Knot.cs` | A knot on the shaft (its owner's setting - sent to pairs): this far from the base. |
+| `LaidHand` | `LaidHand.cs` | Where a hand's to lie, and how: worked out by whoever has it there - a surface, a game. |
+| `LateLead` | `LateLead.cs` | What whoever's followed sent a moment ago, in place of what they send now ("Delayed random following": FollowNatural.cs). |
 | `LeadInfo` | `WalkWithPair.cs` | Target spot, velocity, facing, and movement state sent by a pair who is leading your character. |
 | `Lean` | `Leaning.cs` | A body to be leant till its mouth is on a spot: what's wanted of it this frame. |
 | `Leaning` | `Leaning.cs` | Bringing a mouth to a spot: where somebody's lips are, and the back, the neck and the head bent till they're where they're wanted - a kiss, a mouth's own DPS, two at a pair emote. |
 | `LegHandles` | `LegHandle.cs` | Your legs posed by hand, where you've stepped up to something (SurfaceBody.cs): a foot taken hold of as a sign's hand is, moved over the floor, lifted, turned ... |
 | `LegPose` | `LegHandle.cs` | A leg as it's been put: the foot off where it'd stand (the way they face; of a body that size, metres), turned out, toes down (degrees), the knee swung round (radians, outward). |
+| `LentSetting` | `LentSetting.cs` | One of the game's own settings, on something else while there's a reason, and put back once there's none. |
 | `LetGoOfAll` | `LetGoOfAll.cs` | Everything let go of at once: the let go key, /slappy stop, STOP ALL, turned off, logged out. |
 | `LineUps` | `LineUp.cs` | You put where the two meet, before a DPS: what's asked of SimpleHeels, both held still meanwhile, and your nudge on top. |
 | `LookMaterials` | `LookMaterials.cs` | What a look is made of: how each skin shines as it comes, its material (.mtrl) and the pictures of a liquid, byte by byte. |
@@ -1009,6 +1264,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `MouthSounds` | `MouthSounds.cs` | What a mouth does besides opening: sucking, gagging and licking are heard, counted, and felt by the two. |
 | `Names` | `Names.cs` | Who somebody is in the two logs. |
 | `NpcLook` | `CopyLooks.cs` | An NPC's look, as the game has it (enough to make it again anywhere). |
+| `OnWalls` | `OnWalls.cs` | What a hoop and a dart board are like on a wall: without their stand, as high as they've been put. |
 | `OpenHoles` | `HoleOpen.cs` | DPS into the butthole or the pussy: it opens round the shaft - as hand-made shapes of each have it (open part of the way round a usual one, all the way round a thick one) ... |
 | `OpenMouths` | `MouthFace.cs` | DPS into the mouth: the face goes with it - as a hand-made animation of it has it. |
 | `Oral` | `Oral.cs` | DPS into the mouth, the mouth's own part of it - as the one whose mouth it is has it set (their settings, sent to their pairs). |
@@ -1021,6 +1277,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PerfScene` | `PerfScene.cs` | What's going on while times are taken: what you're doing, and how much there is of everything. |
 | `PhotoKey` | `PhotoKey.cs` | Space held with the phone out: a photo. |
 | `PlaceByGrab` | `PlaceByGrab.cs` | The grab key, and a click where a prop's to stand. |
+| `PlacedProps` | `PlacedProps.cs` | Tracks prop placement, sliding, distance timeouts, and rest expiry for props set down in the world. |
 | `Plaps` | `Plaps.cs` | The sound of a DPS impact: one of a set of takes, at random each time, played at the opening - the one being entered's: their set, their loudness, or none if their tick's off ... |
 | `Playing` | `Playing.cs` | Inspects a character's currently playing ActionTimeline and Penumbra animation path and builds timeline groups. |
 | `PluginLinks` | `PluginLinks.cs` | The other plugins Slappy works with: whether each is here and running, opened from here - or found in the installer. |
@@ -1028,16 +1285,16 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PoseExport` | `GPose.cs` | The pose as it's drawn at the end of a frame (everything we did in it), every skeleton's bones by name in model space - as Brio's .pose files have them |
 | `PoseFile` | `PoseFile.cs` | A pose recording as it's kept in a file: some characters' bones, frame by frame, each frame before the hands are posed and as drawn. |
 | `PoseRecorder` | `PoseRecord.cs` | One recording: made by the command, done with itself after 60 frames. |
+| `PotBail` | `PotBail.cs` | A pot's bail: up while it's carried by it, over to the side once the pot's put down. |
 | `PovHead` | `PovHead.cs` | POV (General tab): in first person your own head - hair, face, hat and all - shrunk and moved down into the neck, on your screen only, so a first-person body view ... |
 | `PresetKeys` | `PresetKeys.cs` | Who a DPS or hole preset is tied to: an identity that stays the same however the lists name or number them. |
 | `PresetMemory` | `PresetMemory.cs` | One kind of preset (DPS or holes): whom each is tied to, which each one has on, and which each had last. |
 | `Press` | `Press.cs` | Tracks an active mouse press for grabbing, sliding on skin, group mirroring, or approaching a target. |
-| `Puddles` | `DripPuddle.cs` | Grows, eases, cleans up, and syncs floor puddles formed by dripping fluids for you and your pairs. |
 | `RagAround` | `RagAround.cs` | The world a limp body or a loose prop falls on: the game's own collision, the triangles of it near a place. |
 | `RagWorld` | `RagWorld.cs` | What's round a limp body or a prop: the triangles of the world near it, sorted into squares, so each round bit only looks at a few. |
 | `Reactions` | `React.cs` | The whole body taking a DPS impact, along with the jiggle: the hips jolt the way they're pushed (round the point between the hip joints - the legs and feet stay where they are ... |
 | `RecordedSounds` | `RecordedSounds.cs` | The DPS's own sounds as they were recorded: each one .ogg in the dll with all its takes one after another, and a list beside it saying where each starts and how long it is ... |
-| `SceneAligns` | `SceneAlign.cs` and others | Where the ones of a scene are put that can be moved here: lined up by their bones, and nudged from there. |
+| `RefusedBy` | `RefusedBy.cs` | Whose something somebody has turned off - "\*": everyone's but those allowed. |
 | `ShaftAfter` | `ShaftAfter.cs` | What's done to a shaft's joints after us - Customize+ and the like - learnt from how they're drawn against how we left them ... |
 | `SharedClimax` | `SharedClimax.cs` | The climax sequence of a DPS (TimelineSequence.cs) is played by everyone in it, as their animations go together - but it's the climax of whoever pressed their heart ... |
 | `Shatter` | `Shatter.cs` | Glass in pieces: its own model, cut up beforehand (bits.py), every piece on a bone of its own. |
@@ -1053,6 +1310,9 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `SoapBubbles` | `SoapBubbles.cs` | Soap bubbles: blown up on a wand's ring, let go of, carried off by the air, gone. |
 | `SoundFx` | `SoundFx.cs` | Room for the sounds: the clips are dry - the game's own sounds go through its engine and come out with a space around them. |
 | `Sounds` | `Sounds.cs` | Sounds: short clips built into the plugin (Sounds/\*.wav, embedded in the dll), mixed and played by the plugin itself (NAudio) - quieter with distance ... |
+| `SoupKitchen` | `SoupKitchen.cs` | A bowl of soup made as one is: a pot of it put down where you click, then ladled into the bowl till that's full. |
+| `Sparks` | `Sparks.cs` | How a sparkler and a firework burn down, and the arms that hold, wave and light them. |
+| `Splats` | `Splats.cs` | What bursts as it hits something: a tomato, all red; a snowball, in a puff. |
 | `SpotShifts` | `SpotShifts.cs` | How far somebody's spots, as measured on their body, are from where the bones that two are lined up by have them. |
 | `Springs` | `Bodies.cs` | The characters being touched: their springs, and writing them onto the bones every frame. |
 | `StandInLooks` | `StandInLooks.cs` | The looks stand-ins are drawn with - a leash's, a phone's, a toy's, a liquid's: their files, written off the game's thread, and what of them Penumbra has. |
@@ -1062,6 +1322,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `StandardWhy` | `StandardMovement.cs` | What the game's "standard" movement is needed for just now. |
 | `StatCounts` | `StatCounts.cs` | The statistics: counted into your settings, and written to a file of their own (CountsFile) now and then. |
 | `StatTitle` | `StatTitle.cs` | The title for Honorific, made of what you typed for a stat: {count} in it is its number. |
+| `StillCamera` | `StillCamera.cs` | The game's "Standard Type Camera Auto-adjustment" on Never while something of ours has you walk or turn, and yours back after. |
 | `StringPhysics` | `StringDrip.cs` | Provides Verlet integration and distance-constraint helpers for simulating hanging fluid strings. |
 | `Strings` | `StringDrip.cs` | The stringy drip (Cum settings: Stringy drip test): something thick hanging out of the hole - a bead at the opening that grows heavy, sags ... |
 | `StrokeFollow` | `StrokeFollow.cs` | Adjusts held shafts and gripping arms during climax leans so hands stay locked onto the moving shaft. |
@@ -1069,6 +1330,8 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `SupportSessions` | `Doings.cs` and others | Starts, rotates, and stops support log sessions and formats their version and settings headers. |
 | `Sweeps` | `SweepCum.cs` | Sweeping it up: whoever does the /sweep emote - you, a pair, an actor of yours - clears the cum lying on the floor within a metre of them (not what's on anyone's body). |
 | `SweptSpots` | `SweptSpots.cs` | Where the floor was swept a while ago (SweepCum.cs). |
+| `TableGame` | `TableGame.cs` | What the props ask of what's played at one of them. |
+| `TablePeople` | `TablePeople.cs` | Who's at the tables: what each is known by there and called, whether they're about, what you have on you. |
 | `TailDrag` | `TailDrag.cs` | Dragged along by the tail (/slappy tail on your target, the "Drag by Tail" tile, its key): a hand of yours takes their tail at a spot of its own - its D bone ... |
 | `Tally` | `Tally.cs` | What's counted of a DPS (the statistics): yours only, given and taken. |
 | `TestCopy` | `TestClone.cs` | Dev test: a copy of you, standing where you put it - an NPC on your screen only (nothing's sent anywhere), with your look and your mods (linked to you in Penumbra). |
@@ -1088,7 +1351,10 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `WatchPoses` | `SnapWatch.cs` | Callbacks reporting active kiss, leash, and phone pose state for SnapWatch jump diagnostics. |
 | `WeaponFollow` | `WeaponFollow.cs` | A weapon goes with the limb it's on: the game puts it on its bone (in the hand, on the back, at the hip) before we move that bone, so it was left hanging where the hand had been. |
 | `Wearables` | `OptionsWindow.cs` | Caches FFXIV equipment items by slot, facewear, smallclothes entries, and dye colors from Lumina sheets. |
+| `WholeBody` | `WholeBody.cs` | A whole body put as a pose has it, before the hands are seen to: what isn't a limb goes on moving as the game has it. |
+| `WhoseProp` | `WhoseProp.cs` | Whose a prop is: whose it's known to be here, who put it there in the first place, and whom it's minded for. |
 | `WornFace` | `WornFace.cs` | The face you wear, as it's set: one of your saved ones or of the expressions put on and taken off again, for the phone's lists, the quick bar and the Face window ... |
+| `Wrists` | `Wrists.cs` | Where somebody's wrists are as they're drawn, and which way their forearms come to them. |
 
 ## 5 Edges
 
@@ -1100,6 +1366,37 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `ActorSpawnMenu` | `ActorSpawnMenu.cs` | What a new actor can be made from, as a menu - and the window that picks its MCDF file. |
 | `ActorStrip` | `ActorStrip.cs` | The table of actors at the top of the DPS window: who's here, their presets, their parts in a scene, and whom to edit or target. |
 | `ActorsPanel` | `ActorsPanel.cs` | Slide-out drawer on the DPS window for spawning, targeting, offsetting, and posing local actors. |
+
+### Board
+
+| Class | File | What it is for |
+|---|---|---|
+| `BoardBodies` | `BoardBodies.cs` | Whoever sits at a board: how they sit, where their hands go for a piece. |
+| `BoardHud` | `BoardHud.cs` | What's over a board and round it: who plays, whose move it is, where a piece may go. |
+| `BoardMenuWindow` | `BoardMenuWindow.cs` | A board before it's played on: which game, by what rules, the clock, what for. |
+| `BoardProps` | `BoardProps.cs` | What the props ask of a chess or checkers board. |
+| `BoardTables` | `BoardTables.cs` | Chess and checkers: a board anywhere, two seats at it, what's told of the game. |
+
+### Card
+
+| Class | File | What it is for |
+|---|---|---|
+| `CardBodies` | `CardBodies.cs` | Whoever sits at a card table: how they sit and look, where their hands go. |
+| `CardBones` | `CardBones.cs` | What a card table shows with its bones: the cards and chips on it, and a chair as high as whoever sits there needs it. |
+| `CardButtons` | `CardButtons.cs` | What's clicked on at a table's edge: buttons, sliders, a card's face, the text on them. |
+| `CardCamera` | `CardCamera.cs` | The camera at a card table: through your own eyes, or straight down on it. |
+| `CardExtrasHud` | `CardExtrasHud.cs` | What's shown of a card table's terms while it's played: the dare somebody's got, whether you'd insure your bet, that they've changed. |
+| `CardHud` | `CardHud.cs` | What's on the screen of a card table: what's over it to click, the names, the strip along the bottom, what's owed. |
+| `CardMenuWindow` | `CardMenuWindow.cs` | A card table or a wheel: what it's opened with, and what's to be known before you sit down at one. |
+| `CardMoves` | `CardMoves.cs` | What you do when it's your turn at a card table: the bets, the cards you ask for, the dealer's buttons. |
+| `CardPanel` | `CardPanel.cs` | The panel beside a card table: who's in, what they've got, what your hand's worth. |
+| `CardProps` | `CardProps.cs` | What the props ask of a card table. |
+| `CardStay` | `CardStay.cs` | A card table goes on when somebody's gone from it: who takes it over, your seat kept for when you're back. |
+| `CardStayHud` | `CardStayHud.cs` | What's asked on the screen when somebody's gone from a card table, or you've come back to one. |
+| `CardTables` | `CardTables.cs` | The card tables: a place at one, the hand played, who owes whom. |
+| `CardWalk` | `CardWalk.cs` | Your way to your seat at a card table, and whether you've sat down there. |
+| `CardWheel` | `CardWheel.cs` | The roulette table on the screen: the cloth to bet on, what's laid, the last numbers. |
+| `CardWire` | `CardWire.cs` | What's told of the card tables, and what's heard from the others at them. |
 
 ### Dev
 
@@ -1127,8 +1424,21 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `DpsReset` | `DpsReset.cs` | The DPS settings' reset buttons: a small reload arrow after a slider or a dropdown (that one back to as it comes), and Reset on each dropdown's bar (everything in it). |
 | `DpsSoundRows` | `DpsSoundRows.cs` | The DPS settings' Sounds: the rows of the DPS's own sounds and of your voice. |
 | `DpsSync` | `DpsSync.cs` | Which spots and links a pair sees, including what was refused and what's still being asked. |
-| `DpsWindow` | `DpsWindows.cs` | The DPS window: up for both of you whenever a DPS starts (and on /slappy dps) - who with, the sound, the jiggle, the dangling limbs. |
+| `DpsWindow` | `DpsWindows.cs` | The DPS window opens on /slappy dps and can open automatically, but not while Plappy holds you. |
 | `HoleSeeThrough` | `DpsWindows.cs` | Configure Holes' see-through: the character whose spots are being set (you - in GPose, the actor picked) drawn faded, only here (the game's own fade of the model ... |
+
+### Game
+
+| Class | File | What it is for |
+|---|---|---|
+| `Game` | `Game.cs` | A game: what it's played at, and the rest of the plugin under short names. |
+| `GameHub` | `GameHub.cs` | All the games, for one another and for the rest of the plugin: what each step of the frame does for them, what the cameras, the walking and the bodies ask, what pairs are told. |
+| `GamePanels` | `GamePanels.cs` | Draws the games' panels, their texts, key badges and hints. |
+| `GameParts` | `Game.cs` | What the games ask of the rest of the plugin. |
+| `GameSpot` | `GamePanels.cs` | Something of a game's that's pulled about, whatever its size just now: kept by its middle. |
+| `GameView` | `GamePanels.cs` | A picture of the table on the screen: pulled about by itself, made bigger or smaller by its lower right corner, and it stays like that. stays: it isn't pulled about ... |
+| `GameWindowTools` | `GameWindowTools.cs` | Handles position resets and local zoom feedback for mini-game panels. |
+| `GamesWindow` | `GamesWindow.cs` | The Games window: everything there is to play, a picture of each, lit up while yours is out. |
 
 ### Hand
 
@@ -1187,6 +1497,22 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PhoneToolbar` | `PhoneToolbar.cs` and others | Draws the floating bottom toolbar for switching phone cameras, zoom, lighting, captions, framing, and group gaze. |
 | `PickList` | `PhonePick.cs` | The lists of hand signs and faces on the phone - yours, and those of the people around: a search, an icon by each, your saved faces first. |
 
+### Pool
+
+| Class | File | What it is for |
+|---|---|---|
+| `PoolAim` | `PoolAim.cs` | Your shot: where the cue points, how hard it's drawn back, the white ball put down by hand. |
+| `PoolBodies` | `PoolBodies.cs` | Whoever plays pool: how they lean over the table, where their hands go on the cue. |
+| `PoolCamera` | `PoolCamera.cs` | The camera while it's your shot: down along the cue, or from above. |
+| `PoolHide` | `PoolHide.cs` | Whoever's in the way of your shot, out of the picture for as long as that takes. |
+| `PoolHud` | `PoolHud.cs` | What's on the screen of a game of pool: the panel, the cue ball from above, the lines on the cloth. |
+| `PoolNear` | `PoolNear.cs` | The cue as it's aimed, told right away between those who are close to the table. |
+| `PoolPlace` | `PoolPlace.cs` | Where a pool table of yours stands, and how big it is there: on the floor, on something, or in the place of a house's own billiard table. |
+| `PoolProps` | `PoolProps.cs` | What the props ask of a pool table. |
+| `PoolStance` | `PoolStance.cs` | Where one stands for a shot, how the cue lies then, and the stroke. |
+| `PoolTables` | `PoolTables.cs` | The pool tables: who's at one, the shots, the balls as they roll. |
+| `PoolWalk` | `PoolWalk.cs` | Your way round a pool table, to where the next shot's played from. |
+
 ### Props
 
 | Class | File | What it is for |
@@ -1197,12 +1523,12 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PassedOutBubble` | `RpOutBubble.cs` | Passed out: a bubble in the middle of the screen, how much longer it is. |
 | `PropBubble` | `PropBubble.cs` | UI state, slot, animation timers, and fill color for one floating prop action bubble. |
 | `PropBubbles` | `PropBubble.cs` | A small bubble for each thing you hold, made as the climax heart is: its own picture in the glass. |
-| `PropHandles` | `RpGhost.cs` and others | Handles world-space mouse picking, placement previews, sliding, and context interactions for placed RP props. |
+| `PropHandles` | `PropHandles.cs` and others | Handles world-space mouse picking, placement previews, sliding, and context interactions for placed RP props. |
 | `PropMenus` | `RpMake.cs` | A drink made: picked by its name, into the hand in the right glass. |
 | `PropOffers` | `RpFeed.cs` and others | Draws hover prompts, bubble actions, and consent choices for props offered to or from nearby pairs. |
 | `PropWords` | `RpMore.cs` and others | Encodes and decodes extended RP prop state fields and applies received updates from paired players. |
-| `PropsWindow` | `RpBreaking.cs` and others | RP Props picker window for equipping drinks, snacks, smokes, and props into hands, lips, or worn slots. |
-| `Throwing` | `RpBallGame.cs` and others | Handles aiming, wind-up swings, hoop and dartboard targets, and throwing or passing RP props to pairs. |
+| `PropsWindow` | `RpTossing.cs` and others | The RP Props window: a hand, what goes in it, what to do with it. |
+| `Throwing` | `RpBallGame.cs` and others | Handles aiming, wind-up swings, hoop and dartboard targets, and throwing RP props. |
 
 ### Quick
 
@@ -1224,6 +1550,21 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `QuickState` | `QuickBarTypes.cs` | Live availability state of a Quick Bar action slot: idle, active, waiting, needs target, or unavailable. |
 | `QuickTiles` | `QuickBarCatalog.cs` | The main window's buttons: a group for each of its rows. |
 
+### Race
+
+| Class | File | What it is for |
+|---|---|---|
+| `RaceCamera` | `RaceCamera.cs` | The camera behind your kart, and what's seen of the track from there. |
+| `RaceHud` | `RaceHud.cs` | What's on the screen in a race: the places, the map, what you carry, the podium's words. |
+| `RaceKeys` | `RaceKeys.cs` | Your hands on the wheel: the keys and the walking that drive your kart. |
+| `RaceMenuWindow` | `RaceMenuWindow.cs` | A race before it starts, and how it came out. |
+| `RacePodium` | `RacePodium.cs` | What there is to see once a race is over: the podium, the sparks, who stands where. |
+| `RaceProps` | `RaceProps.cs` | What the props ask of a race track. |
+| `RaceRiders` | `RaceRiders.cs` | Whoever sits in a kart: as small as it takes them, and sat as one drives. |
+| `RaceSigns` | `RaceSigns.cs` | The big letters over a race: the countdown, your place, the finish. |
+| `RaceSounds` | `RaceSounds.cs` | What's heard of a race: the engines, the bumps, what's said to you. |
+| `Races` | `Races.cs` | The little race track: the karts, you in one of them, the race as it's told. |
+
 ### Remote
 
 | Class | File | What it is for |
@@ -1234,6 +1575,15 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `RemoteToyWindow` | `RemoteToyWindow.cs` | Window and phone-screen overlay for configuring wearable toys, answering remote invites, and controlling levels. |
 | `StateIn` | `RemoteHands.cs` | Each part of a pair's state is read on its own. |
 | `ToyRemoteSync` | `RemoteToy.cs` | Serializes your active remote toys, offsets, body shake strength, remote commands, and consent lists into sync JSON. |
+
+### Ride
+
+| Class | File | What it is for |
+|---|---|---|
+| `RideBodies` | `RideBodies.cs` | Whoever's riding, as they're drawn: all of them on their ride, the ride under them. |
+| `RideProps` | `RideProps.cs` | What the props ask of a bicycle, a skateboard, a scooter. |
+| `RideSounds` | `RideSounds.cs` | What a ride is heard of: rolling, a push with the foot, a jump, the landing, a bicycle's freewheel. |
+| `Rides` | `Rides.cs` | Who rides what: getting on, getting off, what pairs are told of it. |
 
 ### Settings
 
@@ -1265,6 +1615,16 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `SyncMessages` | `SyncMessages.cs` | What the sync server says, a message at a time, however many pieces it comes in. |
 | `SyncToolbar` | `SyncToolbar.cs` | Draws the Sync tab's toolbar tiles, pair entry, and search controls, plus dev walking-with-pairs and relay settings. |
 
+### Trip
+
+| Class | File | What it is for |
+|---|---|---|
+| `TripAgain` | `TripAgain.cs` | Two who were joined and went through a door one after the other: once both are there, whoever held on takes hold again. |
+| `TripFollow` | `TripFollow.cs` | Whoever leads you has gone through a door: you walk to it, go through it too, and up to them. |
+| `TripLead` | `TripLead.cs` | You lead somebody and go through a door: once you're there, they're told which one, and where to. |
+| `TripTies` | `TripTies.cs` | How you and somebody are joined - by the hand, a leash, a carry, the tail - and taking hold again just so on the other side of a door. |
+| `Trips` | `Trips.cs` | Through a door together: the one ahead says where to, the other comes after, and you hold on to each other again. |
+
 ### Zoom
 
 | Class | File | What it is for |
@@ -1278,6 +1638,10 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 
 | Class | File | What it is for |
 |---|---|---|
+| `Around` | `Around.cs` | What stands about that isn't a game, but takes more of somebody than a hand: to ride, to sit on, to cook at. |
+| `AroundHud` | `AroundHud.cs` | What there's to do about what has all of you, at the top of the screen for as long as it does: off a ride, up from a seat, out of handcuffs. |
+| `BallKeys` | `BallKeys.cs` | The little panel with the keys while a ball or a dart is aimed. |
+| `BalloonProps` | `PartyBalloons.cs` | What the props ask of a balloon on a string. |
 | `BodyCommands` | `BodyCommands.cs` | What's typed about your body: hard or soft, cum and what else runs, how full your belly is. |
 | `BodyView` | `BodyView.cs` | /slappy test body: a character's body as APE reads it, drawn over the game in colours (again, or its window closed: off) - to see that the surface sits on the drawn body ... |
 | `CageWindow` | `Cages.cs` | "Setup cages": gear pieces picked as cages - and each one's hole and drip point. |
@@ -1287,14 +1651,26 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `CommandTable` | `CommandTable.cs` | The first match wins. |
 | `CommandWords` | `SupportSettings.cs` | What's told of a command: its first word, if it's one of ours. |
 | `Consents` | `ConsentPrompt.cs` and others | Queues and displays pair permission prompts and stores once, always, or denied consent rules across interactions. |
+| `CuffProps` | `Cuffs.cs` | What the props ask of handcuffs. |
+| `Cuffs` | `Cuffs.cs` | Handcuffs, on your own wrists: before you or behind your back, where you've set them. |
 | `DangleWindow` | `Dangle.cs` | Window for toggling loose limbs, choosing the dangle physics style, and adjusting per-part limpness. |
 | `FaceCaptureWindow` | `FaceCapture.cs` | Dev window for cycling held face poses on your character and logging captured face deltas. |
+| `FetchBubble` | `FetchBubble.cs` | On the screen: the bubble that says props are being downloaded, with the one that's coming in it. |
+| `FetchMarks` | `FetchMarks.cs` | In a window: which props are still to come, and how far they are. |
 | `FightWindow` | `FightDraw.cs` | Draws the draggable fight action bar, knockout countdown overlay, overhead bars, and fight invite prompts. |
+| `FireMenuWindow` | `FireMenuWindow.cs` | A rocket or a battery: what it does, in which colours, how high. |
+| `FireProps` | `FireProps.cs` | What the props ask of a firework or a sparkler. |
+| `Fireworks` | `Fireworks.cs` | Fireworks and sparklers in the game: every spark drawn on the card (Aftertouch's FireRenderer), their light on what's round them, their smoke ... |
+| `FitWindow` | `FitWindow.cs` | As wide as the other windows, as high as what's in it. |
+| `Flames` | `Flames.cs` | Candles that burn: a small flame on each wick, never quite still, and the light round it. |
 | `FrameStart` | `FrameStart.cs` | What a frame of the windows begins with: the mouse, the screen, the keys. |
 | `GposeActors` | `GposeActors.cs` | Reads and updates per-actor DPS hole settings, measured offsets, and crouch levels for GPose and IPC scenes. |
 | `GposeStyles` | `GPose.cs` | Serializes a GPose or local actor's settings into a style snapshot so body physics and fluids match pair sync. |
 | `GposeWindow` | `GPose.cs` | /slappy gpose - the window (it opens on going into GPose). |
+| `GrillProps` | `Grills.cs` | What the props ask of a grill. |
+| `Grills` | `Grills.cs` | A grill: what lies on it, how done each side is, turned with a spatula. |
 | `HandTuning` | `TuningWindow.cs` | The Tuning window's test mode for "Grab with hands", and the hands' numbers. |
+| `HeartSplashes` | `HeartSplashes.cs` | Passes the held cast's liquid pulses to the other plugin's heart display, at most once per UI frame. |
 | `HiddenNamePlates` | `TargetCircle.cs` | Hides nameplates and target arrows on real characters while a local companion copy stands in for them. |
 | `HoldHandsWindow` | `HoldHandsWindow.cs` | Holding hands: a small window like the carry one - who, the ways of holding them (both hands one of them), where they stand (left / right, forward / back of you), and let go. |
 | `HolePresets` | `HolePresets.cs` | Hole presets (Configure Holes, at its top): the three spots saved under a name, loaded again or deleted (asked first). |
@@ -1310,19 +1686,27 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `KissControls` | `Kiss.cs` | Kissing: like a grab, with the mouth for a hand. |
 | `KnotRows` | `Knot.cs` | Draws the experimental knot toggle, position, and pop-in resistance sliders in the DPS window. |
 | `KnownCodes` | `KnownCodes.cs` and others | The code each character's known by (CodePins, Sync.cs), in a file of their own: some thousands of them, most of what the settings file was ... |
+| `LaptopProps` | `Laptops.cs` | What the props ask of a laptop. |
+| `Laptops` | `Laptops.cs` | A laptop: shut under an arm, open once it's put down. |
 | `Look` | `Look.cs` and others | Shared UI color palette, themed card backgrounds, icon text, and button widgets used across plugin windows. |
 | `NamedCommands` | `NamedCommands.cs` | A face or a sign by its name, or how it begins: /slappy face \[name\], /slappy sign \| emote \| pose \[name\]. |
 | `NearbyPairs` | `ServerInfoBar.cs` | Counts nearby paired characters and formats their names and sync codes for the server info bar tooltip. |
 | `NoteStyle` | `StatusNotes.cs` | The phone's aim note uses the same spacing and fonts. |
 | `OnlineCount` | `OnlineCount.cs` | How many are connected to the sync server now (its /health page) - asked every 30 s while a window showing it is open. |
+| `Owed` | `Owed.cs` | Who owes whom from the tables and how much, till it's paid: only on your own computer, nothing's moved by the plugin. |
+| `OwedWindow` | `OwedWindow.cs` | Who owes whom from the tables, and what's been settled. |
 | `PairList` | `AutoPair.cs` and others | Loads and saves per-character sync keys, direct pair lists, trusted codes, and auto-pair preferences. |
 | `PerfWindowView` | `PerfWindow.cs` | /slappy perf: the last few hundred frames as bars - ours in colour at the bottom, the rest grey, spikes in the colour of what they came from - and the last spikes said in words. |
 | `PluginTip` | `PluginTip.cs` | Keep the styling local to the tooltip, including tooltips opened from disabled controls. |
+| `SeatBodies` | `SeatBodies.cs` | Whoever's sat on a chair, in a tub, as they're drawn: on their place on it. |
+| `SeatProps` | `SeatProps.cs` | What the props ask of a chair, a hot tub. |
+| `Seats` | `Seats.cs` | What there is to sit on, a garden chair, a hot tub: who sits where on it, getting up, what pairs are told. |
 | `ServerInfoBar` | `ServerInfoBar.cs` | The game's server info bar (top right): how many pairs are near you - an X while sync isn't connected or the plugin's off. |
 | `ShaftTipPick` | `PenisTipPick.cs` | Handles interactive mouse picking of a character's shaft tip vertex and draws its preview marker while settings are open. |
 | `SharpFonts` | `SharpFonts.cs` | Sharp text at any window size. |
 | `SignsDevPage` | `SignsDev.cs` | The dev window's Signs tab. |
 | `SignsWindow` | `CharacterSigns.cs` | Two-column picker window for selecting hand signs, duo emotes, sides, animation, and keep-sign options. |
+| `SitPoses` | `SitPoses.cs` | The ways the game has of sitting on a chair or on the floor: which each of them sits by, at whatever of ours. |
 | `SlashCommands` | `Commands.cs` | What's typed after /slappy, and whom it goes to. |
 | `StatsWindow` | `StatsWindow.cs` | Your stats: counted on your own game only, never sent anywhere (but for your Honorific title, if you've one of them) - a card each, given and taken side by side. |
 | `StatusLine` | `StatusLine.cs` | The statuses there are, and one as the first line of a name plate's text: put before what's there, and taken off again. |
@@ -1330,6 +1714,8 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `StatusWindow` | `CharacterStatus.cs` | Popup window for picking or clearing the character status label shown over your nameplate to nearby pairs. |
 | `SupportSettings` | `SupportSettings.cs` | Which settings may be told in the support log and its export. |
 | `SwitchCommands` | `SwitchCommands.cs` | What's typed to turn the plugin, its log and the dev's tools on and off. |
+| `TableSizing` | `TableSizing.cs` | How big a card table, a wheel or a board of yours is: set in its menu, and the next one's as big. |
+| `TableStatus` | `TableStatus.cs` | Draws the expandable status strip for a seated card or roulette player. |
 | `TargetCircle` | `TargetCircle.cs` | Targeting a pair hidden behind their copy: the game's target circle / arrow off for the while (its own setting, as Simple Tweaks' "Hide Target Circle" does it) ... |
 | `TestCopyPage` | `TestCloneDev.cs` | The dev window's part on the test copy of you: made, put, moved, frozen, fought. |
 | `TimelineWindow` | `TimelineRec.cs` | Dev window for inspecting, scrubbing, recording, and pinning frames on the local or target character's animation timeline. |
@@ -1338,11 +1724,13 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `ToyPanel` | `ToyWindow.cs` | Shared ImGui slider, label, and reset-button helpers for uniform plugin control panels. |
 | `ToySettings` | `Toys.cs` | Draws the Settings window's Devices tab for Intiface Central connection, device routing, and panic-stop controls. |
 | `ToyboxWindow` | `ToyWindow.cs` | The Toys window: a hand and what's in it, the toys, then the picked one's look and how it moves - laid out as Signs and Face are. |
+| `Trays` | `Trays.cs` | What stands on a tray, a plate: each on its place, along with it wherever it's carried. |
 | `TuningRows` | `TuningWindow.cs` | Shared slider helper with Ctrl-click value entry tooltips for the physics tuning window. |
 | `TuningWindow` | `TuningWindow.cs` | Tuning: every number of every part, live. |
 | `UiTidy` | `UiTidy.cs` | Something threw half way through drawing: what it had open is shut, what it had pushed is taken back. |
 | `UndressControls` | `Undress.cs` | Handles the undress key, redress command, and synced undress requests and refusals between pairs. |
 | `WalkSync` | `LeadSwap.cs` and others | Serializes and parses follow-target and leading-walk state packets exchanged between paired players. |
+| `WareProps` | `Cuffs.cs` | What the props ask of a candle, a plate, a tray: what a click on one that stands there does. |
 
 ## 6 Plugin
 

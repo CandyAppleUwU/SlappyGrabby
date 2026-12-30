@@ -15,8 +15,8 @@ namespace GrabbySlappy;
 /// <param name="props">The props there are.</param>
 /// <param name="clock">Seconds.</param>
 /// <param name="modelOf">What a prop's drawn with now, by whose it is and its slot. 0: nothing yet.</param>
-/// <param name="folder">Where the props' files are.</param>
-internal sealed partial class DrinkColour(Props props, Func<double> clock, Func<nint, nint, nint> modelOf, Func<string> folder) {
+/// <param name="folderOf">Where a prop's files are.</param>
+internal sealed partial class DrinkColour(Props props, Func<double> clock, Func<nint, nint, nint> modelOf, Func<string, string> folderOf) {
     internal static readonly (string Name, Vector3 Colour)[] RpColours = {
         ("Water", new(.83f, .90f, .93f)), ("Whisky", new(.64f, .38f, .06f)), ("Beer", new(.91f, .66f, .13f)), ("Champagne", new(.93f, .82f, .50f)), ("Red wine", new(.29f, .04f, .09f)), ("Cola", new(.17f, .06f, .03f)),
         ("Orange", new(.98f, .56f, .08f)), ("Pineapple", new(.98f, .84f, .25f)), ("Lime", new(.62f, .82f, .20f)), ("Melon", new(.35f, .80f, .30f)), ("Absinthe", new(.55f, .85f, .45f)), ("Blue", new(.05f, .42f, .85f)),
@@ -51,7 +51,8 @@ internal sealed partial class DrinkColour(Props props, Func<double> clock, Func<
     /// <param name="arrived">Its model's just come: it isn't seen yet.</param>
     internal void Step(RpItem item, bool arrived = false) {
         var p = item.P;
-        var bag = p.Rig.Zones.Length == 4;
+        var zones = p.Rig.Zones.Length == 4;
+        var bag = zones && (p.Rig.Kind != "drink" || p.Rig.Can);   // (a cup has its own colours, and its drink's)
         if(!bag && (p.Rig.Kind != "drink" || p.Rig.Can) || !arrived && (!item.Shown || item.Hidden)) return;
         var model = modelOf((nint)p.Owner, item.Slot);
         if(!known.TryGetValue(p.Id, out var its)) {
@@ -69,8 +70,9 @@ internal sealed partial class DrinkColour(Props props, Func<double> clock, Func<
         }
         if(its.Retry.Rests(now) || now - its.At < .06) return;
         if(bag) { if(its.Dyes != item.Dyes) Dye(item, its, now); }
+        else if(zones && its.Dyes != item.Dyes) { its.Paint = null; Coloured(item, its, now); }
         else if(p.Rig.Strips != 0 || p.Rig.Tops.Length > 0) Layers(item, its, now);
-        else if(Vector3.Distance(RpShown(its.Tint), RpShown(p.Liquid)) >= .006f && Put(item, its, now, With(p.Rig, DrinkPaint.Plain(p.Liquid)))) its.Tint = p.Liquid;
+        else if(Vector3.Distance(RpShown(its.Tint), RpShown(p.Liquid)) >= .006f && Put(item, its, now, Both(item, DrinkPaint.Plain(p.Liquid)))) its.Tint = p.Liquid;
     }
 
     /// <summary>One with layers, or something on it: painted from what's in it, whenever that's come out another colour somewhere.</summary>
@@ -78,7 +80,21 @@ internal sealed partial class DrinkColour(Props props, Func<double> clock, Func<
         its.At = now;
         var paint = PaintOf(item);
         if(its.Paint is { } had && !paint.Off(had, .006f)) return;
-        if(Put(item, its, now, With(item.P.Rig, paint))) its.Paint = paint;
+        if(Put(item, its, now, Both(item, paint))) (its.Paint, its.Dyes) = (paint, item.Dyes);
+    }
+
+    /// <summary>A cup in another colour: that and what's in it.</summary>
+    private void Coloured(RpItem item, OnModel its, double now) {
+        var layers = item.P.Rig.Strips != 0 || item.P.Rig.Tops.Length > 0; var paint = layers ? PaintOf(item) : DrinkPaint.Plain(item.P.Liquid);
+        if(!Put(item, its, now, Both(item, paint))) return;
+        its.Dyes = item.Dyes; if(layers) its.Paint = paint; else its.Tint = item.P.Liquid;
+    }
+    /// <summary>What's in it, then the cup's own colours over that - if they're not as they come.</summary>
+    private static Action<byte[], bool> Both(RpItem item, DrinkPaint paint) {
+        var (rig, drink) = (item.P.Rig, With(item.P.Rig, paint));
+        if(rig.Zones.Length != 4 || item.Dyes.Length == 0) return drink;
+        var dyes = PropDyes.RpDyesOf(item);
+        return (table, solid) => { drink(table, solid); RpDyeTable(table, rig, dyes, solid); };
     }
 
     private void Dye(RpItem item, OnModel its, double now) {
@@ -178,7 +194,7 @@ internal sealed partial class DrinkColour(Props props, Func<double> clock, Func<
         var key = type + (solid ? "_b" : string.Empty);
         if(tables.TryGetValue(key, out var had)) return had;
         byte[]? table = null;
-        var file = Path.Combine(folder(), "assets", type, $"skin_rp_{key}.mtrl");
+        var file = Path.Combine(folderOf(type), "assets", type, $"skin_rp_{key}.mtrl");
         if(File.Exists(file)) {
             var data = File.ReadAllBytes(file);
             var at = 40 + BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(8));

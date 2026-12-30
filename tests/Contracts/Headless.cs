@@ -68,6 +68,25 @@ internal sealed class Headless {
 
     public static string Meta(string key) => typeof(Headless).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().First(a => a.Key == key).Value!;
 
+    /// <summary>What's known of each prop, as it comes with the plugin - and all of them taken as here: nothing's drawn, so nobody looks for their files.</summary>
+    public void PropsKnown() {
+        var pack = Its("propPack");
+        Set(pack, "rigs", Dll.GetType("SlappyProps.PropRig")!.GetMethod("Load", Any)!.Invoke(null, [Path.Combine(Path.GetDirectoryName(Dll.Location)!, "Props", "catalog.json")]));
+        var shelf = Field(pack.GetType(), "shelf")!.GetValue(pack)!;
+        Array.Fill((bool[])Field(shelf.GetType(), "here")!.GetValue(shelf)!, true);
+    }
+
+    /// <summary>Their files here as well, all of them: out of the pieces beside the Debug build, as they'd be downloaded.</summary>
+    public void PropsHere() {
+        var pack = Its("propPack");
+        object? Ask(object of, string name, params object?[] args) => of.GetType().GetMethod(name, Any)!.Invoke(of, args);
+        var fetch = Field(pack.GetType(), "fetch")!.GetValue(pack)!;
+        var shelf = Field(pack.GetType(), "shelf")!.GetValue(pack)!;
+        for(var until = Environment.TickCount64 + 120_000; Environment.TickCount64 < until; System.Threading.Thread.Sleep(10))
+            if((bool)Ask(pack, "Ready")! && Ask(fetch, "Tick", false) == null && !((bool[])Field(shelf.GetType(), "here")!.GetValue(shelf)!).Contains(false)) return;
+        throw new TimeoutException($"the props' pieces aren't beside the build (props/, tools/PropPieces): {Field(pack.GetType(), "problem")!.GetValue(pack)} {Ask(fetch, "Seen")}");
+    }
+
     /// <summary>Settings as Dalamud writes them.</summary>
     public static string TextOf(object settings) => Newtonsoft.Json.JsonConvert.SerializeObject(settings, Newtonsoft.Json.Formatting.Indented, new Newtonsoft.Json.JsonSerializerSettings {
         TypeNameAssemblyFormatHandling = Newtonsoft.Json.TypeNameAssemblyFormatHandling.Simple, TypeNameHandling = Newtonsoft.Json.TypeNameHandling.Objects });
@@ -150,7 +169,7 @@ internal sealed class Headless {
 
     public static FieldInfo? Field(Type type, string name) {
         for(var t = type; t != null; t = t.BaseType) if(t.GetField(name, Any | BindingFlags.DeclaredOnly) is { } field) return field;
-        return name.StartsWith('<') ? null : Field(type, $"<{name}>k__BackingField");   // (a property that keeps it itself)
+        return name.StartsWith('<') ? null : Field(type, $"<{name}>k__BackingField") ?? Field(type, $"<{name}>P");   // (a property that keeps it itself, what a class was made with)
     }
     /// <summary>Whose it is by now: Plugin's or a class taken out of it (source/Globals.cs).
     /// Null: nobody's.</summary>
@@ -403,7 +422,9 @@ internal sealed class Headless {
         type.GetFields(Any).Where(f => !f.IsStatic && f.FieldType.DeclaringType == type && f.FieldType.IsValueType);
 
     private static FieldInfo? PairPart(Type type, string name) =>
-        type.Name == "RemotePlayer" && Field(type, name) == null ? PairParts(type).FirstOrDefault(p => Field(p.FieldType, name) != null) : null;
+        type.Name == "RemotePlayer" && Field(type, name) == null ? PairParts(type).FirstOrDefault(p => Field(p.FieldType, name) != null)
+        // (whose a prop is has a class of its own: WhoseProp.cs)
+        : type.Name == "RpItem" && Field(type, name) == null && Field(type, "Whose") is { } whose && Field(whose.FieldType, name) != null ? whose : null;
 
     public static object? PairValue(object pair, string name) {
         var on = PairPart(pair.GetType(), name)?.GetValue(pair) ?? pair;
@@ -445,7 +466,7 @@ internal sealed class Headless {
     // ---- who's there
 
     /// <summary>A made-up player: where the game would have them there's nothing but zeros, and every call of theirs answers 0.</summary>
-    public static unsafe IPlayerCharacter Someone(string name, int index, Vector3 at) {
+    public static unsafe IPlayerCharacter Someone(string name, int index, Vector3 at, Func<Vector3>? where = null) {
         const int Size = 0x10000;
         var memory = (nint*)NativeMemory.AllocZeroed(Size * 2);   // (never freed: a handful, and the plugin may still look)
         for(var i = 0; i < Size / sizeof(nint); i++) memory[Size / sizeof(nint) + i] = Nothing;
@@ -453,7 +474,7 @@ internal sealed class Headless {
         var address = (nint)memory;
         return StandIn.Make<IPlayerCharacter>(new Dictionary<string, StandIn.Answer> {
             ["Address"] = (_, _) => address, ["ObjectIndex"] = (_, _) => (ushort)index, ["EntityId"] = (_, _) => (uint)(0x1000 + index),
-            ["ObjectKind"] = (_, _) => ObjectKind.Pc, ["Position"] = (_, _) => at,
+            ["ObjectKind"] = (_, _) => ObjectKind.Pc, ["Position"] = (_, _) => where?.Invoke() ?? at,
             ["Name"] = (_, _) => (Dalamud.Game.Text.SeStringHandling.SeString)name,
         });
     }

@@ -22,7 +22,7 @@ internal sealed class OverlayGate {
     private int troubles;
 
     /// <summary>What was drawn on its own and failed there: left out for a while, then tried again.</summary>
-    internal readonly Rest Looks = new(), Smoke = new(), Screen = new(), Sky = new();
+    internal readonly Rest Looks = new(), Smoke = new(), Screen = new(); internal Rest Sky { get; } = new();
 
     /// <summary>Why it's off till the next start. Null: it isn't.</summary>
     internal string? Off => off;
@@ -59,6 +59,10 @@ internal sealed class OverlayGate {
 
     internal void TurnOff(string why) => off = why;
 
+    /// <summary>The last game went down while we drew in it: off for this one, and on again the next time.</summary>
+    internal const string Crashed = "the game closed while Slappy was drawing in it, or had just begun to.";
+    internal bool AfterCrash => off == Crashed;
+
     internal void TryAgain() {
         (troubles, restsTill) = (0, 0);
         Interlocked.Exchange(ref problem, null);
@@ -73,8 +77,14 @@ internal sealed class OverlayGate {
     internal sealed class Rest {
         internal const long For = 30_000;   // (ms)
         private long till;
+        private int times;
+        /// <summary>How often it's failed.</summary>
+        internal int Times => Volatile.Read(ref times);
         internal bool On(long now) => now < Volatile.Read(ref till);
-        internal void Start(long now) => Volatile.Write(ref till, now + For);
+        internal void Start(long now) {
+            Volatile.Write(ref till, now + For);
+            Interlocked.Increment(ref times);
+        }
     }
 
     /// <summary>New drawing, not proven yet: a graphics driver may go down some frames after the call that did it. Marked (in the crash note) till

@@ -26,8 +26,9 @@ internal sealed partial class Walker(Settings mainConfig, Action save, Walker.In
     private readonly Retry walkRetry = new();   // (our part of it failed: left out for a while, your movement yours)
 
     internal delegate bool Has(ref float left, ref float forward, ref float turn, bool additive);
-    /// <summary>A game you're at that has your keys for now (Games.cs). False: they're for walking.</summary>
-    internal Has Takes { get; set; } = static (ref float _, ref float _, ref float _, bool _) => false;
+    /// <summary>A game you're at that has your keys for now (TableGame.cs). False: they're for walking.</summary>
+    private Has takes = static (ref float _, ref float _, ref float _, bool _) => false;
+    internal void Also(Has asked) => takes = asked;
 
     internal bool IsOn => walkHook.IsOn;
     internal void StopHook() => walkHook.Off();
@@ -43,6 +44,8 @@ internal sealed partial class Walker(Settings mainConfig, Action save, Walker.In
     internal bool Pressing => userInputWas || additiveWas;
     internal bool CarryLocked => carriedLocked;
     internal bool OnLeash => onPairLeash || leashedByPair;
+    /// <summary>It's us who have you walk or stay just now, not your keys.</summary>
+    internal bool HasYou => walkTarget != null || OnLeash || carriedLocked;
     internal void ResetArrival() => Arrived = false;
     private bool steerSaid, blockedSaid, userInputWas;
     private DateTime userInputFrom;
@@ -76,7 +79,7 @@ internal sealed partial class Walker(Settings mainConfig, Action save, Walker.In
         // (passed out: nobody walks, whatever it is they press)
         if(PassedOut.Me) { *sumLeft = 0; *sumForward = 0; *sumTurnLeft = 0; return; }
         // (in a kart it's what you drive; sat at a table you stay there)
-        if(Takes(ref *sumLeft, ref *sumForward, ref *sumTurnLeft, bAdditiveUnk != 0)) return;
+        if(takes(ref *sumLeft, ref *sumForward, ref *sumTurnLeft, bAdditiveUnk != 0)) return;
         if(walkRetry.Rests(clock.Elapsed.TotalSeconds)) return;
         try {
             var since = walkFollowingSince;
@@ -283,12 +286,28 @@ internal sealed partial class Walker(Settings mainConfig, Action save, Walker.In
 
     // ---- "legacy" movement: standard for the while (StandardMovement.cs)
     private StandardMovement? standardMovement;
-    private StandardMovement Movement => standardMovement ??= new(mainConfig, save, () => WorldSteady() ? LocalCharacterId() : 0,
+    private StandardMovement Movement => standardMovement ??= new(mainConfig, save, Mine,
         MoveMode, mode => GameConfig.UiControl.Set("MoveMode", mode), line => Log.Warning($"{new OurText(line)}"));
 
-    internal void StandardMovementTick(StandardWhy why) => Movement.Tick(clock.Elapsed.TotalSeconds, why);
-    internal void LegacyMovementOff() => Movement.Tick(clock.Elapsed.TotalSeconds, StandardWhy.None);
-    internal void LegacyMovementBack() => Movement.GiveBack();
+    // ---- ...and the camera not swinging round after you (StillCamera.cs)
+    private StillCamera? stillCamera;
+    private StillCamera Camera => stillCamera ??= new(mainConfig, save, Mine,
+        new(() => GameConfig.UiConfig.TryGet("PadMode", out bool pad) && pad, () => GameConfig.UiControl.TryGet(StillCamera.Name, out uint how) ? how : null, how => GameConfig.UiControl.Set(StillCamera.Name, how)));
+
+    /// <summary>On your way out: the game is about to save its settings, so yours go back first. Your character's still there.</summary>
+    private static bool Leaving => Conditions[Dalamud.Game.ClientState.Conditions.ConditionFlag.LoggingOut];
+    private static ulong Mine() => WorldSteady() || Leaving ? LocalCharacterId() : 0;
+
+    /// <param name="moved">You're moved, or walk with somebody: the camera keeps still for it.</param>
+    internal void GameSettingsTick(StandardWhy why, bool moved) {
+        if(Leaving) { GameSettingsBack(); return; }
+        Movement.Tick(clock.Elapsed.TotalSeconds, why);
+        Camera.Tick(clock.Elapsed.TotalSeconds, moved);
+    }
+    internal void GameSettingsOff() => GameSettingsTick(StandardWhy.None, false);
+    internal void GameSettingsBack() {
+        try { Movement.GiveBack(); } finally { Camera.GiveBack(); }
+    }
 
     private static uint? MoveMode() => GameConfig.UiControl.TryGet("MoveMode", out uint mode) ? mode : null;
 

@@ -8,6 +8,9 @@ source/LeashFiles/
 source/RpProps/
 source/Sounds/
 
+# The props' models: in a release of their own, not in git (tools/PropPieces/README.md)
+/props/
+
 # Notes and settings of your own
 docs/plans/
 .claude/worktrees/
