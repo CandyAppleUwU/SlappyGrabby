@@ -233,6 +233,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `FaceMath` | `FaceMath.cs` | A face against the one a shape was made on: how it's turned, how big it is, and whether its left and right are the other way round. |
 | `FilesAhead` | `FilesAhead.cs` | Files written (and read, hashed, looked for) off the game's thread, one lot after another: two never at the same one. |
 | `FirstRuns` | `FrameSteps.cs` | The first run of each of a frame's parts, spread over frames: what one sets up, reads and loads then would all land in one frame, and hold the game up. |
+| `FloorFade` | `FloorFade.cs` | Interpolates the visible footprint between one-second samples without changing the stored or sent size. |
 | `FrameSteps` | `FrameSteps.cs` | Parts of a frame, run one after another, each on its own: one that throws costs itself this frame, the ones after it run. |
 | `FrameTime` | `FrameTime.cs` | The time everybody goes by, and chance. |
 | `GameHook` | `GameHooks.cs` | One hook of ours: made when it's first wanted, turned on and off, given back. |
