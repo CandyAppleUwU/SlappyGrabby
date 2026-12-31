@@ -52,6 +52,7 @@ internal sealed class HolePresets(ActorSettings actorSettings, DpsProfiles profi
         if(existing >= 0) presets[existing] = preset; else presets.Add(preset);
         memory.Tie(presets, preset);
         memory.Took(name);
+        memory.Keep();
         save();
         Say($"[Slappy & Grabby] Hole preset \"{name}\" saved.");
     }
@@ -82,6 +83,7 @@ internal sealed class HolePresets(ActorSettings actorSettings, DpsProfiles profi
                 if(ImGui.Selectable($"{presets[i].Name}{(tied.Length > 0 ? $" ({tied})" : string.Empty)}", i == holePresetPicked, ImGuiSelectableFlags.None, new Vector2(ImGui.GetContentRegionAvail().X - deleteWidth - ImGui.GetStyle().ItemSpacing.X, 0))) {
                     memory.Tie(presets, presets[i]);
                     Put(presets[i], target);
+                    memory.Keep();
                     Say($"[Slappy & Grabby] Hole preset \"{presets[i].Name}\" loaded{(target != config ? $" for {gposeActorName(actorSettings.EditedActor)}" : string.Empty)}.");
                     changed = true;
                 }

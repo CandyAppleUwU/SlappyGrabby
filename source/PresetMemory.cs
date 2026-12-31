@@ -14,6 +14,8 @@ internal interface IOwnedPreset {
 internal sealed class PresetMemory(Settings config, ActorSettings actorSettings, PresetKeys keys, bool holes) {
     // (by actor - 0: yours, edited as yourself - with the settings it went into: those gone, it's not on any more)
     private readonly Dictionary<nint, (Settings Into, string Name)> active = ByAddress.Map<(Settings, string)>();
+    private (int Gpose, string Name) forNow;   // (yours, put in over IPC in GPose: on till that GPose is over)
+    private static readonly string[] HoleFields = [nameof(Settings.DpsHoles)];
 
     private Dictionary<string, string> LastByActor => holes ? config.HolePresetLastByActor : config.DpsPresetLastByActor;
     private string LastLocal {
@@ -25,7 +27,10 @@ internal sealed class PresetMemory(Settings config, ActorSettings actorSettings,
     private Settings? SettingsOf(nint actor) => actor == 0 ? actorSettings.Yours() : actorSettings.Own(actor);
 
     /// <summary>The one that's on for them - none once their settings are others (GPose over, another at that address).</summary>
-    internal string Active(nint actor) => active.TryGetValue(actor, out var on) && on.Into == SettingsOf(actor) ? on.Name : string.Empty;
+    internal string Active(nint actor) {
+        if(actor == 0 && actorSettings.HasSnapshot && forNow.Gpose == actorSettings.Gposes) return forNow.Name;
+        return active.TryGetValue(actor, out var on) && on.Into == SettingsOf(actor) ? on.Name : string.Empty;
+    }
 
     /// <summary>Which of these is on for whoever's edited now (-1: none).</summary>
     internal int Picked<T>(List<T> all) where T : class, IOwnedPreset {
@@ -65,10 +70,19 @@ internal sealed class PresetMemory(Settings config, ActorSettings actorSettings,
         if(key.Length > 0 && !PresetKeys.Passing(key)) LastByActor[key] = name;
     }
 
-    /// <summary>It's in your own saved settings, whomever the window shows: on for you - tied to no one.</summary>
-    internal void TookMine(string name) {
+    // (it's in your own saved settings: on for you - tied to no one)
+    private void TookMine(string name) {
         active[0] = (actorSettings.Yours(), name);
+        forNow = default;
         LastLocal = name;
+    }
+
+    /// <summary>(IPC, which loads in GPose only) on for you till that's over, as the settings are - nothing remembered.</summary>
+    internal void TookForNow(string name) => forNow = (actorSettings.Gposes, name);
+
+    /// <summary>(Picked or saved by hand) on yourself in GPose: not put back when it ends.</summary>
+    internal void Keep() {
+        if(Now == 0) actorSettings.Keep(holes ? HoleFields : DpsPreset.DpsPresetFields);
     }
 
     /// <summary>The one they had (0: yourself): the last, else the latest tied to them - a clone, only the last.</summary>
@@ -107,6 +121,7 @@ internal sealed class PresetMemory(Settings config, ActorSettings actorSettings,
     internal void Deleted(string name) {
         foreach(var actor in active.Where(kv => kv.Value.Name == name).Select(kv => kv.Key).ToList()) active.Remove(actor);
         foreach(var key in LastByActor.Where(kv => kv.Value == name).Select(kv => kv.Key).ToList()) LastByActor.Remove(key);
+        if(forNow.Name == name) forNow = default;
         if(LastLocal == name) LastLocal = string.Empty;
     }
 }

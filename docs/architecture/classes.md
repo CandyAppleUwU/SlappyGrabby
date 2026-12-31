@@ -1163,7 +1163,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | Class | File | What it is for |
 |---|---|---|
 | `ActionWatch` | `ActionWatch.cs` | Who does what with whom, told when it begins and when it's over. |
-| `ActorSettings` | `GposeProfiles.cs` | GPose: each actor there its own DPS settings - yourself too, on your copy there - picked in the DPS window's actors' table, by targeting them or in Configure Holes ("Editing") ... |
+| `ActorSettings` | `GposeProfiles.cs` | GPose: each actor there its own DPS settings - picked in the DPS window's actors' table, by targeting them or in Configure Holes ("Editing"), each starting as a copy of yours. |
 | `ArmsAhead` | `ArmsAhead.cs` | What the arms (Arms, ArmHold.cs) need before their frame: whose bodies to have ready, and the hands that will move later in it. |
 | `ArmsTaken` | `ArmsTaken.cs` | What else has hold of somebody's arms and back: what the arms (Arms, ArmHold.cs) don't know themselves and are told (ArmNeeds). |
 | `AutoPairs` | `AutoPair.cs` | Auto pairs: people around you that another sync plugin (Lightless, Snowcloak, PlayerSync / Mare) syncs you with - a direct pair or a syncshell, either ... |

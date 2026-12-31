@@ -29,8 +29,9 @@ internal sealed class PresetKeys(ActorSettings actorSettings, IReadOnlyList<Acto
         return string.Empty;
     }
 
-    /// <summary>Yours - your character's name, the same in GPose and out of it. Empty: there's no character.</summary>
-    internal string Self() => SelfActor() is { } self ? dpsActors.GposeActorName(self.Address) : string.Empty;
+    /// <summary>Yours - your character's name, the same in GPose and out of it, whoever you're posing as. Empty: there's
+    /// no character.</summary>
+    internal string Self() => Objects.LocalPlayer?.Name.TextValue ?? string.Empty;
 
     /// <summary>Whoever the DPS settings shown now are.</summary>
     internal string Edited() => actorSettings.EditedActor != 0 && actorSettings.SceneMode ? Of(actorSettings.EditedActor) : Self();

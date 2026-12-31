@@ -199,7 +199,7 @@ internal sealed class Actors(List<ActorOne> actorList, Settings config, Scene sc
     }
 
     internal void SetAnimation(ActorOne actor, bool copy) {
-        if(copy) actorAnimations.Copy(actor, YouNow()); else actorAnimations.Free(actor);
+        if(copy) actorAnimations.Copy(actor, actorSettings.You); else actorAnimations.Free(actor);
     }
 
     internal void TargetYou(ActorOne actor, bool on) => actor.TargetsYou = on;
@@ -392,13 +392,10 @@ internal sealed class Actors(List<ActorOne> actorList, Settings config, Scene sc
         ActorsChanged();
     }
 
-    /// <summary>You - in GPose the one you're in there: your own character as posed, not the one left outside.</summary>
-    private nint YouNow() => (Client.IsGPosing ? actorSettings.GposeSelfCopy()?.Address : Objects.LocalPlayer?.Address) ?? 0;
-
     /// <summary>(Every frame, UI) each actor: gone (a zone change, the game cleared it) - forgotten; its look from a file on
     /// its way; drawn once it's ready; you targeted or not; its offset gone while it's led; kept in its locked animation.</summary>
     internal unsafe void UpdateActors() {
-        actorAnimations.You(YouNow());   // (your animation mods, as they're loaded: remembered - Copy Anim)
+        actorAnimations.You(actorSettings.You);   // (your animation mods, as they're loaded: remembered - Copy Anim)
         if(actors.Count > 0 || nameCollections.Any) SeeToNames();
         actorLooks.OthersStarted(PluginStarts.Glamourer(), PluginStarts.Customize());
         if(actors.Count == 0) { actorAnimations.NobodyOut(); return; }

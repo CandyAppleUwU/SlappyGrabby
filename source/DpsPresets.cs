@@ -176,7 +176,7 @@ internal sealed class DpsPresets(ActorSettings actorSettings, DpsProfiles profil
     internal bool Apply(string? name) {
         if(Find(name) is not (var at and >= 0) || config.DpsPresets?[at] is not { } preset) return false;
         Load(preset, config);
-        memory.TookMine(preset.Name);
+        memory.TookForNow(preset.Name);
         save();
         return true;
     }
@@ -241,6 +241,7 @@ internal sealed class DpsPresets(ActorSettings actorSettings, DpsProfiles profil
                     memory.Tie(presets, presets[i]);
                     Load(presets[i], actorSettings.Editing);
                     memory.Took(presets[i].Name);
+                    memory.Keep();
                     save();
                     changed = true;
                 }
@@ -267,6 +268,7 @@ internal sealed class DpsPresets(ActorSettings actorSettings, DpsProfiles profil
             if((ImGui.Button(existing >= 0 ? "Overwrite" : "Save") || enter) && name.Length > 0) {
                 memory.Tie(presets, Store(name, actorSettings.Editing));
                 memory.Took(name);
+                memory.Keep();
                 Saved(name);
                 ImGui.CloseCurrentPopup();
             }

@@ -103,36 +103,35 @@ internal sealed class ActorStrip(Settings config, ActorSettings actorSettings, A
         var scale = Look.Scale;
         var pad = 6f * scale;
         var posing = Client.IsGPosing;
-        var yours = !posing && address == Me();   // (out of GPose, yours are edited as 0 - your row's address isn't)
-        var selected = yours ? actorSettings.EditedActor == 0 : address == actorSettings.EditedActor;
+        var its = actorSettings.EditedAs(address);   // (yours are edited as 0 - your row's address isn't)
+        var selected = its == actorSettings.EditedActor;
         var draw = ImGui.GetWindowDrawList();
         draw.AddRectFilled(rowAt, rowAt + size, ImGui.GetColorU32(Look.TileBg / 2), 8f * scale);
         if(selected) draw.AddRect(rowAt, rowAt + size, ImGui.GetColorU32(Pink), 8f * scale, ImDrawFlags.None, 1.2f * scale);
 
         // (the whole row picks them - what's on it takes its own clicks first)
         ImGui.SetCursorScreenPos(rowAt);
-        if(ImGui.InvisibleButton("##actorselect", size)) Edit(address, yours);
+        if(ImGui.InvisibleButton("##actorselect", size)) Edit(its);
         ImGui.SetItemAllowOverlap();
         var colour = ImGui.IsItemHovered() || selected ? Look.White : Look.Soft;
         draw.AddText(rowAt + new Vector2(pad, (size.Y - ImGui.GetTextLineHeight()) / 2), ImGui.GetColorU32(colour), ActorsPanel.Clip(name, at.Name));
 
-        var its = yours ? 0 : address;
         var dps = dpsPresets.Active(its);
         var holes = holePresets.Active(its);
         ImGui.SetCursorScreenPos(rowAt + new Vector2(pad + at.Dps, 5f * scale));
         ImGui.PushID("dps");
-        if(Look.Pill(ActorsPanel.Clip(dps.Length > 0 ? dps : "none", at.Preset), dps.Length > 0 ? Look.White : Look.Coral, dps.Length > 0 ? Look.DpsPinkLit : null, 24f * scale)) Edit(address, yours);
+        if(Look.Pill(ActorsPanel.Clip(dps.Length > 0 ? dps : "none", at.Preset), dps.Length > 0 ? Look.White : Look.Coral, dps.Length > 0 ? Look.DpsPinkLit : null, 24f * scale)) Edit(its);
         ImGui.PopID();
         ImGui.SetCursorScreenPos(rowAt + new Vector2(pad + at.Holes, 5f * scale));
         ImGui.PushID("holes");
-        if(Look.Pill(ActorsPanel.Clip(holes.Length > 0 ? holes : "none", at.Preset), Look.Amber, holes.Length > 0 ? Look.TileBg : null, 24f * scale)) Edit(address, yours);
+        if(Look.Pill(ActorsPanel.Clip(holes.Length > 0 ? holes : "none", at.Preset), Look.Amber, holes.Length > 0 ? Look.TileBg : null, 24f * scale)) Edit(its);
         ImGui.PopID();
 
         ImGui.SetCursorScreenPos(rowAt + new Vector2(pad + at.RoleAt, 5f * scale));
         DrawRole(address, at.Role, mayBeBoth);
 
         ImGui.SetCursorScreenPos(rowAt + new Vector2(pad + at.Edit, 5f * scale));
-        if(Look.ActionButton("##actoreditbutton", FontAwesomeIcon.Edit, null, new Vector2(at.Action, 24f * scale), selected, Look.Violet, Look.VioletLit)) Edit(address, yours);
+        if(Look.ActionButton("##actoreditbutton", FontAwesomeIcon.Edit, null, new Vector2(at.Action, 24f * scale), selected, Look.Violet, Look.VioletLit)) Edit(its);
         if(ImGui.IsItemHovered()) PluginTip.Action("Edit this actor's settings", "LMB");
         ImGui.SetCursorScreenPos(rowAt + new Vector2(pad + at.Target, 5f * scale));
         if(Look.ActionButton("##actortargetbutton", FontAwesomeIcon.Crosshairs, null, new Vector2(at.Action, 24f * scale), false, Look.Sky, Look.TileBg)) {
@@ -142,9 +141,9 @@ internal sealed class ActorStrip(Settings config, ActorSettings actorSettings, A
     }
 
     // (their settings shown - your target stays as it is)
-    private void Edit(nint address, bool yours) {
-        if(Client.IsGPosing) actorSettings.Edit(address);
-        else ownActors.Select(yours ? 0 : address);
+    private void Edit(nint its) {
+        if(Client.IsGPosing) actorSettings.Edit(its);
+        else ownActors.Select(its);
     }
 
     private void DrawRole(nint address, float width, bool mayBeBoth) {

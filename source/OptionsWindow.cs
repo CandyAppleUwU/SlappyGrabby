@@ -1097,7 +1097,7 @@ internal sealed class DpsShaftPage(Settings mainConfig, ActorSettings actorSetti
         // (which one you wear - read off your body, looked at again now: only its opening shown)
         // (an actor's settings shown: its body's, not yours)
         var theirs = actorSettings.EditingAnother;
-        var whose = actorSettings.EditingAnActor ? dpsProfiles.HoleActor : SelfActor()?.Address ?? 0;
+        var whose = actorSettings.EditingAnActor ? dpsProfiles.HoleActor : actorSettings.You;
         var mode = whose != 0 ? penisModes.PenisModeOf(whose) : PenisNone;
         if(whose != 0) RequestSkin(whose);
         ImGui.TextUnformatted(theirs

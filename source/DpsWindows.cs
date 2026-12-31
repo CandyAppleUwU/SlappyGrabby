@@ -8,8 +8,8 @@ namespace GrabbySlappy;
 /// <summary>Configure Holes' "Editing" list: whose DPS settings and spots are shown, yours or an actor's.</summary>
 internal sealed class DpsProfiles(ActorSettings actorSettings, DpsActors dpsActors, Action<nint> rebuildStyle,
     PresetMemory dpsPresets, PresetMemory holePresets) {
-    /// <summary>Whose spots Configure Holes shows: in GPose the actor picked (or you there) - else yours.</summary>
-    internal nint HoleActor => actorSettings.EditedActor != 0 && actorSettings.SceneMode ? actorSettings.EditedActor : Client.IsGPosing ? SelfActor()?.Address ?? 0 : Objects.LocalPlayer?.Address ?? 0;
+    /// <summary>Whose spots Configure Holes shows: the actor picked - else yours, on you.</summary>
+    internal nint HoleActor => actorSettings.EditedActor != 0 && actorSettings.SceneMode ? actorSettings.EditedActor : actorSettings.You;
 
     internal void Refresh(Settings target) {
         if(target != actorSettings.Yours() && actorSettings.EditedActor != 0) rebuildStyle(actorSettings.EditedActor);
@@ -19,11 +19,10 @@ internal sealed class DpsProfiles(ActorSettings actorSettings, DpsActors dpsActo
     /// in GPose yourself among them.</summary>
     internal void DrawGposeProfilePicker(float scale) {
         if(!actorSettings.SceneMode) return;
-        var me = SelfActor()?.Address ?? 0;
-        if(Client.IsGPosing && actorSettings.EditedActor == 0 && actorSettings.GposeSelfCopy() is { } self) actorSettings.Edit(self.Address);
+        var me = actorSettings.You;
         var editing = actorSettings.EditedActor;
         // (an actor's, not yours: said so, in the actors' pink)
-        var theirs = editing != 0 && editing != actorSettings.GposeSelfCopy()?.Address;
+        var theirs = editing != 0 && editing != me;
         if(theirs) ImGui.TextColored(new Vector4(1f, 0.45f, 0.75f, 1f), "Editing Actor:"); else ImGui.TextUnformatted("Editing:");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(220 * scale);
@@ -35,17 +34,18 @@ internal sealed class DpsProfiles(ActorSettings actorSettings, DpsActors dpsActo
         if(theirs) ImGui.PopStyleColor(2);
         if(open) {
             void Entry(nint who, string name) {
-                var dps = dpsPresets.Active(who);
-                var holes = holePresets.Active(who);
-                var label = $"{name}{(actorSettings.HasOwn(who) ? " *" : "")}  [DPS: {(dps.Length > 0 ? dps : "none")}; Holes: {(holes.Length > 0 ? holes : "none")}]##gposeactor{who}";
-                if(ImGui.Selectable(label, editing == who)) actorSettings.Edit(who);
+                var its = actorSettings.EditedAs(who);
+                var dps = dpsPresets.Active(its);
+                var holes = holePresets.Active(its);
+                var label = $"{name}{(actorSettings.HasOwn(its) ? " *" : "")}  [DPS: {(dps.Length > 0 ? dps : "none")}; Holes: {(holes.Length > 0 ? holes : "none")}]##gposeactor{who}";
+                if(ImGui.Selectable(label, editing == its)) actorSettings.Edit(its);
             }
             // (out of GPose you're not among them: yourself first, under your name)
             if(!Client.IsGPosing) Entry(0, dpsActors.GposeActorName(me));
             foreach(var (address, name) in dpsActors.DpsPoseActors()) Entry(address, name);
             ImGui.EndCombo();
         }
-        if(ImGui.IsItemHovered()) PluginTip.Text(Client.IsGPosing ? "GPose only: yours and each actor's DPS settings - changes here are put back when GPose ends.\nSave them with the preset bar while they're picked."
+        if(ImGui.IsItemHovered()) PluginTip.Text(Client.IsGPosing ? "Changes made in GPose are put back when it ends.\nA preset you load or save for yourself stays; save an actor's while it's picked."
             : "Whose DPS settings these are: yours, or an actor's own.\nAn actor's aren't kept - save them with the preset bar while it's picked.");
         ImGui.Spacing();
     }
@@ -334,7 +334,7 @@ internal sealed class HoleSeeThrough(ActorSettings actorSettings) {
     /// <summary>(Configure Holes, every frame it's drawn) the one whose spots these are faded as the slider says - whoever
     /// was before, solid again.</summary>
     internal unsafe void On() {
-        var who = actorSettings.SceneMode && actorSettings.EditedActor != 0 ? actorSettings.EditedActor : SelfActor()?.Address ?? 0;
+        var who = actorSettings.SceneMode && actorSettings.EditedActor != 0 ? actorSettings.EditedActor : actorSettings.You;
         if(holeSeeThroughOn != 0 && holeSeeThroughOn != who) Off();
         if(who == 0 || !ObjectAlive(who)) return;
         if(holeSeeThrough >= 0.999f) { if(holeSeeThroughOn == who) Off(); return; }

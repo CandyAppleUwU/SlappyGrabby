@@ -6,10 +6,11 @@ using Dalamud.Game.ClientState.Objects.Types;
 
 namespace GrabbySlappy;
 
-// GPose: each actor there its own DPS settings - yourself too, on your copy there - picked in the DPS window's actors'
-// table, by targeting them or in Configure Holes ("Editing"), each starting as a copy of yours. Shown on that actor as a
-// pair's are: their settings put in the same form a pair's plugin sends (StyleOf) - so everything that goes by a pair's
-// settings goes by these. Forgotten when GPose ends; the preset bar saves and loads them (while that actor's picked).
+// GPose: each actor there its own DPS settings - picked in the DPS window's actors' table, by targeting them or in
+// Configure Holes ("Editing"), each starting as a copy of yours. Shown on that actor as a pair's are: their settings put
+// in the same form a pair's plugin sends (StyleOf) - so everything that goes by a pair's settings goes by these. Forgotten
+// when GPose ends; the preset bar saves and loads them (while that actor's picked). Yourself there is no actor of those:
+// your copy goes by your own settings, the very ones (EditedAs, GposeSelfMirror).
 internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pairs, Func<nint, bool, bool> rebuildStyle, Action<nint> autoLoadPresets,
     Action<nint> forgetPresets) {
     private readonly System.Collections.Concurrent.ConcurrentDictionary<nint, Settings> gposeSettings = ByAddress.Shared<Settings>();     // (each actor's own - edited in the window)
@@ -62,6 +63,7 @@ internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pair
     }
 
     internal bool HasSnapshot => gposeMineBefore != null;
+    internal int Gposes { get; private set; }   // (how many have begun: what's said of one isn't said of the next)
     internal bool WasPosing => gposeProfilesWas;
     internal nint EditedActor => gposeEditing;
     internal bool SceneMode => Client.IsGPosing || !scene.Actors.IsEmpty;
@@ -92,6 +94,14 @@ internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pair
     /// <summary>(GPose) Your own actor there: your copy that isn't an actor of yours.</summary>
     internal IGameObject? GposeSelfCopy() => Objects.LocalPlayer is { } self ? Presence.CopyOf(self, scene.IsActor) : null;
 
+    /// <summary>Your character - in GPose your copy there, whoever you're posing as. 0: none.</summary>
+    internal nint You => (Client.IsGPosing ? GposeSelfCopy()?.Address : Objects.LocalPlayer?.Address) ?? 0;
+
+    /// <summary>What's edited when that character is picked. You (in GPose your copy there): 0, your own settings - unless
+    /// your copy's been given some of its own (over IPC): those, they're what it goes by.</summary>
+    internal nint EditedAs(nint actor) =>
+        actor != 0 && actor == You && !(gposeSettings.TryGetValue(actor, out var own) && !ReferenceEquals(own, mainConfig)) ? 0 : actor;
+
     /// <summary>Whether this one goes by your own settings: you - but in GPose, not the actor you're posing as if it's
     /// been given settings of its own (they go by those).</summary>
     internal bool Mine(nint actor) => actor != 0 && SelfActor()?.Address == actor && !(Client.IsGPosing && gposeStyles.ContainsKey(actor));
@@ -114,8 +124,7 @@ internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pair
         var picked = Targets.GPoseTarget is Dalamud.Game.ClientState.Objects.Types.ICharacter t && t.ObjectIndex >= 200 ? t.Address : 0;
         if(picked == gposeTargetSeen) return;
         gposeTargetSeen = picked;
-        // (yourself there is an actor like any other - the GPose copy of your character, under your name; none targeted: that one)
-        Edit(picked != 0 ? picked : GposeSelfCopy()?.Address ?? 0);
+        Edit(EditedAs(picked));
     }
 
     /// <summary>(The GPose window) whose DPS settings it shows: the actor picked there, or 0 for yours.</summary>
@@ -163,7 +172,20 @@ internal sealed class ActorSettings(Settings mainConfig, Scene scene, Pairs pair
     /// <summary>Your settings, for what's yours alone in the DPS settings: null while somebody else's are shown.</summary>
     internal Settings? MineToo => EditingAnother ? null : mainConfig;
 
-    internal void Enter() => gposeMineBefore = GposeMineSnapshot();
+    internal void Enter() {
+        gposeMineBefore = GposeMineSnapshot();
+        Gposes++;
+    }
+
+    /// <summary>(GPose) A preset picked or saved for yourself by hand is yours from then on, as out of GPose: coming out,
+    /// what it holds is put back as it is now, not as it was going in.</summary>
+    internal void Keep(IEnumerable<string> fields) {
+        if(gposeMineBefore == null) return;
+        var kept = JsonSerializer.Deserialize<Dictionary<string, object?>>(gposeMineBefore, DpsPreset.DpsPresetJson) ?? new();
+        foreach(var name in fields)
+            if(typeof(Settings).GetField(name) is { } field) kept[name] = field.GetValue(mainConfig);
+        gposeMineBefore = JsonSerializer.Serialize(kept, DpsPreset.DpsPresetJson);
+    }
 
     internal void Leave(Action save) {
         // (out of GPose: yours as they were before it)
