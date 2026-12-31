@@ -1116,6 +1116,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 |---|---|---|
 | `SeatEmotes` | `SeatEmotes.cs` | Lets somebody who's held in a way of sitting do an emote. |
 | `SeatFree` | `SeatFree.cs` | Somebody sat who's asked for none of it to be held: whatever the game plays on them goes on just as it is, hips, legs, feet, arms and all, and only where they are is the seat's ... |
+| `SeatGaze` | `SeatGaze.cs` | Whoever sits, lies or dances on something looks at whom they've picked as anybody does: the game turns their neck, head and eyes, all its own way. |
 | `SeatMotion` | `SeatMotion.cs` | What goes on with somebody who sits or rides, from frame to frame: an emote over the way they sit, from the hips up or with all of them, their eyes on whoever they've picked. |
 | `SeatPlace` | `SeatSpots.cs` | Where somebody sits, in the seat's own metres: the point under their hips, which way they look (round its middle), what's under their feet, how high the cushion under them is ... |
 | `SeatSpots` | `SeatSpots.cs` | Works out where on a chair or in a tub somebody of that size goes. |
