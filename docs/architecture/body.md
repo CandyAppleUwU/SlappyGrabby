@@ -446,6 +446,14 @@ The measures that count are the biggest jump of a bone in millimetres from one f
 - A table or wall comes from `LeanPicker`, planned in `LeanPlans`, laid in `LeanHand` with `FlatHand.On`.
 - Run `tests/Grips` for a grip, `tests/Swaying` and `tests/Leaning` for leaning.
 
+### Somebody drawn away from where they stand
+
+On a seat, a ride, a lounger the body isn't where the character stands, and may be turned round from that. Model space is the character's, so nothing about a body can be told from it there:
+
+- Which side of somebody a spot is on, what's before them: by `PhoneBodies.InBodyFrame` and `OffBody`, never by the model's X and Z. `HandFrameOf` sets that frame for each set of hands, for everybody `WholeBody` has put somewhere.
+- What's kept from frame to frame in model space or in the world goes along when they're moved: tell `HeldAlong`. An arm that went on from where it had been got stuck on its way, its elbow before the chest.
+- The check is `SatElsewhere` in `tests/HandSet`: the same hold anywhere, turned any way, gives the same arm on the body.
+
 ### A sum that APE has not got
 
 1. Ask first whether APE has it, in the tables above and in `Ape/docs/`.
