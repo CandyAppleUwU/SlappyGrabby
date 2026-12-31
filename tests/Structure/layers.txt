@@ -442,6 +442,7 @@
   BarSips
   Bartending
   Bellies
+  BlobSlot
   BodyAims
   BodyProjection
   BodyRoom
@@ -551,6 +552,7 @@
   FlameDrag
   Flood
   FloorDebug
+  FloorDrops
   FloorWords
   FluidClean
   FluidLooks

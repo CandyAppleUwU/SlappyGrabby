@@ -223,6 +223,7 @@ All liquids render on stand-in models via `PropModels` and `StandInLooks` ([prop
 | `CumEyes` | `source/CumEyes.cs` | Eyelid closing when fluid lands near an actor's eyes. |
 | `CumGroup` | `source/CumGroup.cs` | Group shot target selection and sync (`cgr`, legacy `cg`). |
 | `KeptFluid` | `source/CumKeep.cs` | Persistent cum lifecycle, cleanup queues, and floor sweeping integration. |
+| `FloorDrops` | `source/FloorDrops.cs` | Merges matching shots across adjacent 4 m cells up to a 20 cm base width. |
 | `KeptStore` | `source/KeptStore.cs` | Bounded storage of kept blobs and strands grouped by body owner or floor cell. |
 | `KeptOwners` | `source/KeptOwners.cs` | Stable owner IDs mapping bodies across redraws and `UpdateKeptOwners` lookups. |
 | `KeptDrawing` | `source/KeptDrawing.cs` | Stand-in allocation, outfit-change re-anchoring, and bone placement for kept cum. |
@@ -244,6 +245,8 @@ All liquids render on stand-in models via `PropModels` and `StandInLooks` ([prop
 **Tip drips.** The blue marker uses the final pose, while the hanging drip starts before Customize+ runs. Each active tip drip has a `DripAnchor`. It measures how the last bone's scale and rotation change between `Bones` and `Drawn`. On the next frame it applies that change to the offset from the joint to the picked or measured point. The existing tip correction handles translation.
 
 The first frame uses the current pose, as does a frame after a missing or invalid sample or a change of character, skeleton or bone. Each viewer measures the tip locally. The correction sends no pair data, so an older client can still show the gap.
+
+**Local limits.** On overflow the least recently updated piece of the lowest rank goes first, separately for blobs and ropes. Your own marks start high, other bodies and pools in the middle, loose floor pieces and strangers low. Pieces lose a rank at 10 and 20 minutes. The current outgoing selection keeps its high rank unless the shooter was a stranger. Received body snapshots bypass local eviction. Only ordinary floor shots of the same shooter and look can merge. Sum the two ellipse radii along the line between centres and allow a 1 cm gap. Height tolerance is 20/35 of the horizontal centre distance, clamped to 1–4 cm. Their areas add, retaining the older ellipse's aspect and floor height. Drip and push-out pools keep their own growth rules.
 
 **Data flow.** A climax, hand milking (`MilkKey`), push-out button (`Flood.FloodStart`), pull-out (`PullOutRope`), or active face (`Drool.OnFace`) starts a simulation. During `Bones`, each liquid resolves world origins from `ShaftOpening`, `HoleSpots`, `FluidPick.FluidSpotNow`, or `DroolMesh.DroolVertex`, steps its physics, asks `PropModels.StandInFor` for its stand-in, and writes bone transforms via `PutShotBone` and `PutTubeBone`. Settled hits move from `Shots` into `KeptFluid` (`KeptStore`) and sync to pairs via `KeptFluidSync`; remote cleanups arrive through `ClimaxHearts.ReceiveCleanSync` (`cc`).
 
