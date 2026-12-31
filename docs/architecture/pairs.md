@@ -55,6 +55,8 @@ People are named by an ident, a hash of the character's name and home world (`Sy
 - `Replaying` is true while an old, held message is being read. Things that count, such as an invitation, must not begin because of it.
 - A state that comes before its sender's character is found is held and tried again.
 
+The small messages (`"quick"`, for the pairs they name only) come as `ServerLink.Quick`. One from a pair who isn't around you any more comes as `Ahead`: they went through a door with you on their hand ([people.md](people.md#through-a-door-after-somebody)). `HereSaid` knows what the server was last told of where you are.
+
 Turning the plugin off keeps the connection for a moment, so that pairs hear you let go. Then `StopSync` ends it. Suites: SyncMessages, Contracts.
 
 ## State out
@@ -105,6 +107,7 @@ The readers' order has a meaning: consent, refusals and letting go come first, s
 What has been read is only kept. The steps of the frame put it into effect:
 
 - `HandsSync.Receive` and `LeashSync.Receive` read hands and leashes into `Wanted` and `WantedLeashes`.
+- Each hand sends its chosen grip through the existing side and thumb fields. The optional `fc` flag selects the front two-finger curl. Older pairs ignore it. A missing flag or a rear hold uses the captured motion.
 - `RemoteHands.Update` runs in the windows' part of each frame. It finds the characters meant, asks `Consents`, and gives the pair's hands real holds like your own. From there on, `Bones` treats everyone's hands alike ([body.md](body.md)).
 - The other features read their struct in the `RemotePlayer`.
 
@@ -125,6 +128,8 @@ Pairs rarely update on the same day, so every state must be readable by older pl
 
 Where a setting of a pair's isn't sent, `ActorSettings.SentNone` says so. The feature is then off for them. **Never put your own setting on them instead.**
 
+For example, [resting bend](dps.md) adds an optional percentage (`psb`) alongside the existing Customize+ spacing flag (`pst`). A viewer that only knows `pst` still applies the usual spacing. A newer viewer uses 0% when `psb` is missing or invalid, including after a shortened message. Turning spacing off or disconnecting clears the pair's previous percentage.
+
 The suite Contracts holds all this. `Wire.cs` runs one thing at a time and compares each state byte by byte with references made from builds of earlier versions, in `tests/Contracts/reference`. It also reads those builds' states and compares what is made of them. A wanted difference is a line with its reason in `differences.txt`. `Writers.cs` checks that every writer is heard in some case, that no word is written twice, and that every word has been decided on for `StateTrim`. `Arrive.cs` checks that refusals get through when there is too much to say. **Never write a reference from today's build**: it would then agree with whatever the build does.
 
 ## Consent
@@ -134,7 +139,7 @@ The suite Contracts holds all this. `Wire.cs` runs one thing at a time and compa
 An answer comes from three places, in this order:
 
 1. **A no.** After "Deny" the same question is not asked again for a while, whatever the pair's plugin does.
-2. **A yes for this once.** It ends a moment after the thing itself has ended. If the connection drops, or the pair is redrawn, the same character at the same place gets it back for a few seconds (`OnceAgain`).
+2. **A yes for this once.** Most permissions end a moment after the interaction. If the connection drops or the pair is redrawn, the same character at the same place can get them back for a few seconds (`OnceAgain`). A kiss lasts only while the pair keeps kissing you. Releasing, switching targets or losing the pair ends that permission immediately.
 3. **The permission kept.** `PairList.Chosen` looks at the pair's own ticks (`SyncPair`), then at those of an auto pair (`AutoPairPref`), then at the defaults for everyone.
 
 "Always" sets the tick of that pair. For an auto pair the choice is kept with the character, together with a mark that it is their own (`OwnHands`, `OwnLeash` and so on), so that later changes of the defaults do not touch it.
@@ -147,6 +152,7 @@ Rules:
 - **For somebody who isn't your pair, only their own plugin's word counts.** `LeashTakenBy`, `TouchRefused` and `HairRefused` pass it on, so that what one refuses isn't seen by anyone else either.
 - **With the 18+ options hidden, DPS, undressing, toys, 18+ leashes and being carried upside down are refused**, not asked about (`DeclinesDps`, `DeclinesUndress`), since the question itself would show them. An 18+ leash or carry goes on without a question only where both its own tick and the 18+ one allow it.
 - While you are passed out, kisses and DPS are not accepted, whatever is ticked.
+- `KissControls.ReceiveKiss` checks each state for a change of target, including a missing `ks`. Moving the kiss on the same person keeps the answer. STOP ALL replaces the answer with a refusal (`kyn`) for every current kiss on you, including those allowed by a saved tick.
 - `EndOneTimePermissions` belongs to STOP ALL: every yes for once ends, ticks stay.
 - `ConsentsForget` ends everything on logout and when turned off.
 
@@ -219,6 +225,8 @@ Say a feature `Glow` wants pairs to see its colour.
 | `Anim.…` | Animations started together with pairs | `AnimationSync` |
 | `Heart.…` | The climax heart | The hearts |
 
+`Heart.Splash` is an optional local event with two floats (cum strength, squirt strength). Each is 0 for absent or up to 1 for a pulse. Only actors held by Animation Sync contribute. The heart forwards both together during the UI step while adult UI is enabled, even with its own HUD hidden. These are display strengths. Without external fluids, normal climax timing can supply them even when world fluids are disabled. No actor identity or relay message is involved.
+
 - A gate called from another thread than the game's returns its safe answer and does nothing. Only gates added with `anyThread` answer there. They may read only what is safe on any thread.
 - An error in a gate never reaches the caller. It is logged, and the safe answer is given.
 - Characters are named by their index in the object table, never by address, because an address may be stale when it arrives.
@@ -242,6 +250,7 @@ What a gate is called, takes and returns stays as it is, like a word of the stat
 | --- | --- |
 | Contracts | States out and in against earlier versions, sizes, consent, IPC |
 | SyncMessages | Messages in pieces, lengths, closing |
+| Trips | Which door it was, what is told and believed, which yes goes along |
 | Sound | What a pair may make you hear |
 | PairEmotes | Emotes started together |
 | StopAll | That the connection and the consents have their place among what ends |

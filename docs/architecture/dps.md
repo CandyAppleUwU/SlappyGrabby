@@ -100,7 +100,7 @@ This group measures penis chains, simulates softness and ball physics, bends liv
 | `PenisModes` | `source/PenisMode.cs` | Erect, flaccid, or absent shaft detection and mode sync (`pm`). |
 | `PenisMeasure` | `source/PenisMeasure.cs` | Background model reading of shaft radius and visibility (`PenisShown`) via `Background`. |
 | `ShaftBones` | `source/ShaftBones.cs` | Erect/flaccid bone lists and per-skeleton chain lookup (`DpsChain`) cached on `Rig`. |
-| `Shafts` | `source/PenisSoft.cs`, `source/PenisSoftEve.cs`, `source/SoftLog.cs` | Arousal, softness/firming state, ball swing/droop, Eve-body shaft fitting, sync (`pb`, `pp`, `ps`, `pd`, `pst`), and `/slappy soft log`. |
+| `Shafts` | `source/PenisSoft.cs`, `source/PenisSoftEve.cs`, `source/SoftLog.cs` | Arousal, softness/firming state, ball swing/droop, Eve-body shaft fitting, sync (`pb`, `pp`, `ps`, `pd`, `pst`, `psb`), and `/slappy soft log`. |
 | `ShaftWear` | `source/PenisSoftEve.cs` | Cached per-actor flags for worn Eve shafts and belly bulge bones from `SkinCloud`. |
 | `SoftProfile`, `SoftSpacing` | `source/SoftSpacing.cs` | Customize+ shaft bone spacing readout and pre/post-draw offset transfer. |
 | `ShaftTips` | `source/TipSync.cs` | Per-shaft tip offsets (`tp`) and Customize+ tip-delta correction. |
@@ -118,6 +118,10 @@ This group measures penis chains, simulates softness and ball physics, bends liv
 | `HoleFits` | `source/HoleFit.cs` | Skin-based fit factors for hole opening. |
 
 **Data flow.** During `Bones`, `Shafts.ApplyPenisSoft` updates arousal from `Holds`, `Scene.Dps`, `Scene.Strokes`, and buzzing toys, then poses soft chains and balls. Next, `DpsBender.Apply` builds a `ShaftRoute` through `HoleSpots.World`, compresses segments past the interior stop, writes the shaft bones, and reports depth and thrust to `ShaftNotes`. `TestToy.Apply` runs the same bend on stand-in slot `2`. Later in `Bones`, `OpenHoles` scales hole bones, `Shafts.ShaftsLeft` records scales as left, and `Shafts.SoftSpacingTakeOff` removes spacing edits as the final `Bones` step. After the game draws, `Drawn` runs `SoftSpacingAsDrawn`, `RecordShaftsDrawn`, and `ShaftsAsDrawn` to capture Customize+ changes for the next frame.
+
+**Resting bend** appears under **Keep Customize+ spacing (experimental)** in the player's soft penis settings. At 0% (the default), the whole spacing adjustment runs before swing and leg clearance. At 100%, it runs afterwards, keeping the root offset in place and turning each shortened segment with its parent. Intermediate values split the adjustment between those steps. The later part can clip because clearance has already run. Only the share actually applied is cancelled before drawing.
+
+`PenisSoftBend` stays out of DPS presets. The sender includes a nonzero percentage (`psb`) only when spacing (`pst`) is active. The viewer measures the offsets locally. See [pair compatibility](pairs.md#other-versions).
 
 **Lifetime.** Constructed in `Plugin.cs`. `Shafts` keeps the local player's `SoftState` across zone changes while clearing other actors' states on territory change. `PenisMeasure` reads outfit models in the background and publishes finished measurements during `UiFirst` (`tidy skins`).
 
@@ -146,11 +150,11 @@ This group drives stroking and fingering hand motions, idle resting hands during
 
 **Data flow.** During `UiOn`, `HandDps.UpdateHandDps` creates and updates `HandHold` grips in `Holds` ([people.md](people.md)), publishes `Scene.Strokes`, and feeds `OwnToys.ToyStrokeNote`. `Oral.UpdateOral` publishes `Scene.Mouths`. During `Bones`, `Oral.Apply` runs inside `kiss: pose` before `DpsBender.Apply` so the shaft bends to the moved mouth; `OpenMouths.Apply` runs in `mouth` after faces. `Jiggles.Note` invokes `MouthSounds.Stroke` on mouth stroke reversals, which plays audio via `Sounds` and notifies `Faces.Impact` and `Voices.Impact`.
 
-**Hand strokes.** Amount scales the travel available after base clearance and room for the second hand. Against each other splits that travel in half. Linked hands edit the left speed in either tab, and the left amount when on the same target. Other settings stay per hand. Pairs still receive travel in full-length units. APE keeps a sliding grip on the approaching side when possible. The plain and measured fits use the same lateral shift after locating the ring. The measured search weighs the chosen elbow swing and sends the fitted pose for replay.
+**Hand strokes.** Amount requests a fraction of the full length (60% requests 58.8%). Base clearance and the second hand cap the travel. Against each other splits that travel in half. Linked hands edit the left speed in either tab, and the left amount when on the same target. Pairs receive the original amount. Automatic grip defaults on for each hand. Turning it off restores that hand's saved Grip from and Thumb toward. The plain and measured fits use the same lateral shift after locating the ring. The measured search weighs the chosen elbow swing and sends the fitted pose for replay.
 
 **Hand contact.** Both the local and paired grasps use APE's sliding tube. The outer fingers keep their wrap over the ends and the last bends stay while the pressure still fits. The table grip keeps its width through small measurement changes and offers the last curl to the contact test. The arm and the hand as a whole still follow the stroke.
 
-**Paired animations.** While another plugin's animation holds both (`AnimationSync.AnimHeld`), it places the bodies and moves the mouth. `Oral` then leans and kneels nobody and lets go of legs it had. The shaft still bends to the mouth, and a lick keeps its tongue and sounds. Without such a plugin, a lick does the same for two on one spot, and a bob kneels nobody there. A kneel already begun ends once the animation itself has brought the mouth down.
+**Paired animations.** While another plugin's animation holds both (`AnimationSync.AnimHeld`), it places the bodies and moves the mouth. `Oral` gives up leaning and kneeling as soon as the animation takes both actors, including while a previous contact is easing out. The shaft still bends to the mouth, and a lick keeps its tongue and sounds. Without such a plugin, a lick does the same for two on one spot, and a bob kneels nobody there. A kneel already begun ends once the animation itself has brought the mouth down.
 
 **Mouth contact.** `Oral` gives `Leaning` the configured entry from `HoleSpots.World`. The legs aim at mid-stroke. When a hand has already brought the body down, `Oral` asks APE on approach whether a nearby target fits at kneeling height. A high target can still use a squat. The knees can still change their destination before touchdown. On the knees the face turns far enough for the deeper end, then the back carries the stroke while the head keeps its direction. `OralBobDepth` checks the resulting opening once the legs have settled. The wheel takes over at the player's chosen height, even if that leaves some depth out of reach. In a lick the nod moves the target and the sway goes into the back shape before fitting the lips.
 
@@ -194,6 +198,7 @@ This group runs giver, receiver, solo, and shared climaxes, draws the floating h
 | Class | File | Owns |
 |---|---|---|
 | `Climaxes` | `source/Climax.cs`, `source/ReceiverClimax.cs`, `source/SoloClimax.cs` | Giver throb schedules, receiver wave spasms, solo buildup, climax shaft posing, and sync (`cx`, `cl`, `cla`, `cgr`, `ssq`, `rc`). |
+| `HeartSplashes` | `source/HeartSplashes.cs` | Forwards shot and squirt strengths to the playback panel. For the held cast, internal or dry pulses give white drops and body-only waves a lighter clear spray. The panel never starts world fluids. |
 | `ClimaxTimes` | `source/ClimaxTimes.cs` | Shared timing constants and wave envelope math (`ReceiverWave`). |
 | `SharedClimax` | `source/SharedClimax.cs` | Tracks whose climax a shared sequence belongs to and manages the post-climax heart cooldown. |
 | `ClimaxHearts`, `HeartArt` | `source/ClimaxHeart.cs`, `source/HeartRequests.cs` | Floating heart HUD, embedded heart textures, clean-up sync (`cc`), IPC button queries (`Ask`, `QueuePress`), and partner heart requests (`HeartRequests.cs` is part of `ClimaxHearts`). |
@@ -235,6 +240,7 @@ All liquids render on stand-in models via `PropModels` and `StandInLooks` ([prop
 | `Puddles`, `DripPool` | `source/DripPuddle.cs` | Growing floor puddles under dripping holes and sync (`pdl`). |
 | `PullOutRope` | `source/CumPullOut.cs` | Trailing strand formed when a shaft pulls out of a filled hole. |
 | `Strings`, `StringPhysics` | `source/StringDrip.cs` | Hanging Verlet strings from holes or shaft tips that snap into puddles. |
+| `DripAnchor` | `source/DripAnchor.cs` | Tracks the scale and rotation of the last bone for picked or measured drip origins. |
 | `Sweeps` | `source/SweepCum.cs` | Detects `/sweep` emotes to clear floor cum and puddles nearby. |
 | `SweptSpots` | `source/SweptSpots.cs` | Remembers recently swept floor locations so remote puddles do not reappear immediately. |
 | `FluidClean` | `source/FluidClean.cs` | Single cleanup entry point (`CleanFluids`) notifying every liquid owner. |
@@ -243,13 +249,17 @@ All liquids render on stand-in models via `PropModels` and `StandInLooks` ([prop
 | `Drool`, `DroolPicking` | `source/Drool.cs`, `source/DroolPick.cs` | Saliva film strand and drop simulation (slot `47`), face hooks, and picking bridge. |
 | `DroolMesh` | `source/DroolMesh.cs` | Lip and tongue triangle extraction and rest-to-live vertex rebinding. |
 
+**Tip drips.** The blue marker uses the final pose, while the hanging drip starts before Customize+ runs. Each active tip drip has a `DripAnchor`. It measures how the last bone's scale and rotation change between `Bones` and `Drawn`. On the next frame it applies that change to the offset from the joint to the picked or measured point. The existing tip correction handles translation.
+
+The first frame uses the current pose, as does a frame after a missing or invalid sample or a change of character, skeleton or bone. Each viewer measures the tip locally. The correction sends no pair data, so an older client can still show the gap.
+
 **Data flow.** A climax, hand milking (`MilkKey`), push-out button (`Flood.FloodStart`), pull-out (`PullOutRope`), or active face (`Drool.OnFace`) starts a simulation. During `Bones`, each liquid resolves world origins from `ShaftOpening`, `HoleSpots`, `FluidPick.FluidSpotNow`, or `DroolMesh.DroolVertex`, steps its physics, asks `PropModels.StandInFor` for its stand-in, and writes bone transforms via `PutShotBone` and `PutTubeBone`. Settled hits move from `Shots` into `KeptFluid` (`KeptStore`) and sync to pairs via `KeptFluidSync`; remote cleanups arrive through `ClimaxHearts.ReceiveCleanSync` (`cc`).
 
 **Lifetime.** Constructed in `Plugin.cs`. `FluidLooks` keeps local live slots ready and assigns or reclaims remote live slots as looks appear and finish. `FluidClean.CleanFluids` is called on Clean Up, pair cleanup, disable, and logout so no liquid outlives a reset.
 
 **Guards and failure modes.** `TouchRules.ShotRefusals` prevents shots from landing on pairs whose 18+ fluids are off for the shooter. Remote jets and drool are distance-culled, and `Drool` skips the local player in first person and resets active strands on teleports or redraws so strands never stretch across the scene. `Strings.MakeRoom` caps active string stand-ins, keeping local and nearest actors.
 
-**Test suites.** `Fluids`, `FrameSteps`, `StopAll`, `Contracts`.
+**Test suites.** `Fluids`, `ShaftsDrawn` (drip attachment), `FrameSteps`, `StopAll`, `Contracts`.
 
 ---
 
@@ -320,7 +330,7 @@ All eight frame step lists (`Tick`, `Bones`, `Drawn`, `UiFirst`, `UiTurnOff`, `U
 4. `dps: pose`, `dps prop`, `remote toys: pose`, and `toybox: pose` precede `belly` and `jiggle` because all four feed depth and impacts into `Jiggles.Note`.
 5. `jiggle` precedes `remote clamps` (`ToysOnBodies.PoseClamps`) so clamps sit on bounced nipples, and precedes `climax pose`, `mouth`, and `holes`.
 6. `faces`, `mouth`, and `holes` precede all liquid steps (`drip test` through `cum eyes`) so fluids emit from posed openings and faces.
-7. `fluid spots` (`Jets.FluidRecordPre`), `clamp spots`, `shafts as left`, and finally `soft spacing off` close `Bones` so every consumer sees the same bones before Customize+ runs; `Drawn` then reads back `soft spacing as drawn`, `shafts as drawn`, and `shaft lengths as drawn`.
+7. `fluid spots` (`Jets.FluidRecordPre`), `clamp spots`, `shafts as left`, and `soft spacing off` run late in `Bones` so every consumer sees the same bones before Customize+ runs. `Drawn` then reads back `soft spacing as drawn`, `shafts as drawn`, `shaft lengths as drawn`, and `drip tips as drawn`.
 8. `toys` (`ToysFrame.Update`) sits in `UiFirst` so the stop key still panics hardware when the plugin is turned off; `restore DPS speed` sits in `UiTurnOff`.
 
 ---
@@ -333,7 +343,7 @@ All eight frame step lists (`Tick`, `Bones`, `Drawn`, `UiFirst`, `UiTurnOff`, `U
 |---|---|---|---|
 | `dph`, `dps2`, `dp`, `dpm`, `dpa`, `dpn`, `dpk`, `dpw`, `dpt` | `DpsSync` | `source/DpsSync.cs` | Hole spots, start nudges, active links, anal flags, denials, accepts, waits, and occupied notices. |
 | `dsp`, `dsq`, `rk`, `rw` | `DpsSpeeds`, `DpsRates` | `source/DpsSpeed.cs`, `source/DpsRates.cs` | Shared group animation speed, speed requests, and hand/oral stroke rates. |
-| `pm`, `pb`, `pp`, `ps`, `pd`, `pst`, `tp`, `kn` | `PenisModes`, `Shafts`, `ShaftTips`, `Knots` | `source/PenisMode.cs`, `source/PenisSoft.cs`, `source/TipSync.cs`, `source/Knot.cs` | Penis mode, ball/penis physics, softness state and transfer, tip offsets, and knot parameters. |
+| `pm`, `pb`, `pp`, `ps`, `pd`, `pst`, `psb`, `tp`, `kn` | `PenisModes`, `Shafts`, `ShaftTips`, `Knots` | `source/PenisMode.cs`, `source/PenisSoft.cs`, `source/TipSync.cs`, `source/Knot.cs` | Penis mode, ball/penis physics, softness, spacing and resting bend, tip offsets, and knot parameters. |
 | `jg`, `jgd`, `jgs`, `jgr`, `mo`, `ho`, `hg`, `bf`, `tj` | `JiggleSync`, `Bellies` | `source/Jiggle.cs`, `source/React.cs`, `source/BellyFill.cs` | Jiggle strengths/styles, belly depth/fill, body recoil, mouth/oral/BJ audio, hole open/gape, and titjob tuning. |
 | `mn`, `pl` | `Voices`, `Plaps` | `source/Voices.cs`, `source/Plaps.cs` | Moan voice bank/volume/rate and plap sound family/boost/echo. |
 | `cx`, `cl`, `cla`, `cgr` (`cg`), `ssq`, `rc`, `cc` | `Climaxes`, `ClimaxHearts` | `source/Climax.cs`, `source/ReceiverClimax.cs`, `source/SoloClimax.cs`, `source/ClimaxHeart.cs` | Heart press, climax start/inside, aimed cum, group shots, solo sequence, receiver climax, and clean-up counter. |

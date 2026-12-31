@@ -260,13 +260,6 @@ internal sealed class Oral(Scene scene, ActorSettings actorSettings, Kissing kis
             foreach(var r in oralRims) if(r.From == o.From && r.On == o.On) { rim = true; break; }
             if(run.Rim != rim) { run.Rim = rim; run.Weight = 0f; }
             run.Gap = LickGapOf(o.On, rim);
-            // A paired animation already brings the mouth there and moves it, often with both on one root. A kneel worked
-            // out from the feet then goes the wrong way. Any we'd started has to let go of the legs too.
-            var placed = animationHeld(o.From) && animationHeld(o.On) || o.Lick && OneSpot(o.From, o.On);
-            if(run.Placed != placed) {
-                run.Placed = placed; run.Weight = 0f;
-                if(placed) posing.Stances.LetGo(o.On);
-            }
         }
         oralScratch.Clear();
         foreach(var key in oralRuns.Keys) oralScratch.Add(key);
@@ -282,6 +275,14 @@ internal sealed class Oral(Scene scene, ActorSettings actorSettings, Kissing kis
             var (from, on) = key;
             var going = run.Frame == renderFrame;
             if(!ObjectAlive(from) || !ObjectAlive(on)) { oralRuns.Remove(key); continue; }
+            // Playback can take both bodies on the frame the oral link ends. Hand back the old stance before the later legs pass.
+            var held = animationHeld(from) && animationHeld(on);
+            if(held) posing.Stances.Take(on);
+            var placed = held || (going ? run.Lick && OneSpot(from, on) : run.Placed);
+            if(run.Placed != placed) {
+                run.Placed = placed; run.Weight = 0f;
+                if(placed && !held) posing.Stances.LetGo(on);
+            }
             // (both far off or off the screen: not posed - picked up from nothing when they're seen again)
             if(BothUnseen(from, on)) { run.Weight = 0f; if(!going) oralRuns.Remove(key); continue; }
             // (kissing: the kiss has the head; a Lalafell: none of it; one mouth, one at a time - the first)

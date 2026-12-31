@@ -9,30 +9,37 @@ namespace GrabbySlappy.Tests;
 internal static partial class Program {
     // The bob starts before the paired animation has them, then has to hand the whole body over: both on one root as Plappy puts them,
     // the same with nobody telling us, or the mouth brought down where they stand.
-    private static void AnimatedOral(bool held, bool oneRoot) {
+    private static void AnimatedOral(bool held, bool oneRoot, bool ending = false) {
         var two = new Two();
         var giver = new Figure(Pal, At(0, 0, .5f), yaw: 180, shaft: true);
         var hole = h.Call("DpsDefault", 2);
         h.Put("dpsBender.metresNow", Pal.Address, .2f);
         // Where they stand apart the mouth is still in reach: the back may lean the rest.
         string[] legs = ["n_hara", "j_asi_b_l", "j_asi_b_r", "j_asi_d_l", "j_asi_d_r"];
-        string[] parts = oneRoot ? [.. legs, "j_sebo_a", "j_sebo_c", "j_kubi", "j_kao"] : legs;
-        void Go(int frames, Action<float> seen) => two.Go(frames, t => {
+        string[] parts = oneRoot || ending ? [.. legs, "j_sebo_a", "j_sebo_c", "j_kubi", "j_kao"] : legs;
+        var link = new object?[] { Pal.Address, Me.Address, false, hole, (true, 40f, .15f, .6f, false, 0f, 0f, false, 0f) };
+        void Go(int frames, bool linked, Action<float> seen) => two.Go(frames, t => {
             giver.Stand();
             var stood = Array.ConvertAll(parts, t.Mine.At);
-            h.Going("Mouths", "", [new object?[] { Pal.Address, Me.Address, false, hole, (true, 40f, .15f, .6f, false, 0f, 0f, false, 0f) }]);
+            h.Going("Mouths", "", linked ? [link] : []);
             h.Call("kissFrame.Apply");
             var moved = 0f;
             for(var i = 0; i < parts.Length; i++) moved = MathF.Max(moved, Vector3.Distance(stood[i], t.Mine.At(parts[i])));
             seen(moved);
         });
         float before = 0, after = 0;
-        Go(150, moved => before = moved);
+        Go(150, true, moved => before = moved);
         if(oneRoot) giver.Go(Here, 0);
-        else two.Mine.Lower = .45f;
+        else if(!ending) two.Mine.Lower = .45f;
         if(held) (h["animationSync.animHeld"], h["animationSync.animHeldAt"]) = (new[] { Me.Address, Pal.Address }, Environment.TickCount64 + 60000);
-        Go(240, moved => after = two.Frame < 330 ? 0 : MathF.Max(after, moved));
-        Check($"a paired animation takes the body back from oral DPS, held {held}, on one root {oneRoot}", before > .2f && after < 1e-5f, $"moved {before * 1000:F1} mm before it, {after * 1000:F1} mm under it");
+        Go(ending ? 60 : 240, !ending, moved => {
+            if(ending || two.Frame >= 330) after = MathF.Max(after, moved);
+        });
+        var detail = $"moved {before * 1000:F1} mm before it, {after * 1000:F1} mm after";
+        if(ending) {
+            var label = held ? "a paired animation takes the body back as the oral link ends" : "an oral pose still eases out when no animation takes it";
+            Check(label, before > .2f && (held ? after < 1e-5f : after > .02f), detail);
+        } else Check($"a paired animation takes the body back from oral DPS, held {held}, on one root {oneRoot}", before > .2f && after < 1e-5f, detail);
     }
 
     private static void OralOnOneRoot() {
@@ -57,6 +64,8 @@ internal static partial class Program {
         AnimatedOral(true, true);
         AnimatedOral(false, true);
         AnimatedOral(false, false);
+        AnimatedOral(true, false, ending: true);
+        AnimatedOral(false, false, ending: true);
         OralOnOneRoot();
         static float Turn(Quaternion a, Quaternion b) {
             var q = Quaternion.Inverse(a) * b;

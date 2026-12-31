@@ -13,12 +13,12 @@ namespace GrabbySlappy;
 /// <summary>One hand's strokes in a hand DPS (HandDps.cs).</summary>
 public sealed class HandStroke {
     public float Speed = 80f;     // strokes a minute
-    public float Amount = 0.6f;   // share of available stroke travel (0.1 - 1)
-    public int From;              // legacy presets and GPose IPC only: 0 side, 1 top, 2 underneath
+    public float Amount = 0.6f;   // share of full length before clearance (0.1 - 1)
+    public int From;              // 0 side, 1 top, 2 underneath
     public float Left, Up;        // moved off the shaft: left / right, up / down of it (metres)
     public float FingerLeft, FingerHigh, FingerForward;   // fingering, moved off her pussy: toward her left / right, up / down her, her front / her back (metres, 5 cm at most)
     public float Thick;           // the shaft taken as this much thicker for the grip (metres, on its radius)
-    public int Thumb;             // legacy presets and GPose IPC only: 0 tip, 1 base
+    public int Thumb;             // 0 tip, 1 base
     public int Motion;                // on a penis: 0 by itself (tapped if it's the flaccid one), 1 always stroked, 2 always tapped
     public float PatSpeed = 60f;      // a flaccid penis: pats a minute
     public float PatStrength = 0.5f;  // ...how hard (0.1 - 1)
@@ -1141,7 +1141,15 @@ internal sealed class DpsShaftPage(Settings mainConfig, ActorSettings actorSetti
                 changed |= UiToggle("Keep Customize+ spacing (experimental)##penissofttransfer", ref config.PenisSoftTransfer);
                 if(ImGui.IsItemHovered()) PluginTip.Text("If your Customize+ profile moves the bones of your penis, it keeps that shape as it goes soft. Your pairs see it too.");
                 changed |= ResetIcon(config, nameof(Settings.PenisSoftTransfer));
-                if(config.PenisSoftTransfer) ImGui.TextWrapped(shafts.SoftSpacingSaid);
+                if(config.PenisSoftTransfer) {
+                    ImGui.Indent();
+                    ImGui.TextWrapped(shafts.SoftSpacingSaid);
+                    ImGui.SetNextItemWidth(220 * Scale);
+                    changed |= ImGui.SliderInt("Resting bend##penissoftbend", ref config.PenisSoftBend, 0, 100, "%d%%", ImGuiSliderFlags.AlwaysClamp);
+                    if(ImGui.IsItemHovered()) PluginTip.Text("Turn this up if your penis hangs too straight when soft.\nTurn it down if it clips into your thighs.");
+                    changed |= ResetIcon(config, nameof(Settings.PenisSoftBend));
+                    ImGui.Unindent();
+                }
             }
             ImGui.TreePop();
             }

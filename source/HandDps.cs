@@ -37,7 +37,7 @@ internal sealed partial class Holds {
 // arm reaching it, the fingers round it as any grip on a penis (Hands.cs) - and strokes it up and down on its own, as
 // fast and as much of the shaft as the owner has set. Pairs see the hand as they see any hand of theirs; a stroke
 // coming back down: the giver maybe moans, their face reacts.
-// On a woman with no shaft showing, the index and middle fingers curl together inside her DPS spot.
+// With no shaft showing, use the captured finger pose or the two-finger curl.
 internal sealed partial class HandDps(ActorSettings settings, Scene scene, Holds holds, HandPoser handPoser, DpsSession dps, DpsRates dpsRates,
     DpsFingers dpsFingers, HoleSpots holeSpots, TestToy testToy, PatHands patHands, Shafts shafts, Springs springs, Climaxes climaxes, Oral oral, OpenMouths openMouths,
     Voices voices, Tally tally, OwnToys ownToys, Names names, Pairs pairs, HandPlans handPlans, HandGrips handGrips) {
@@ -208,6 +208,8 @@ internal sealed unsafe partial class HandPoser {
 internal static partial class StrokeSettings {
     // (whose hand: yours - or a GPose actor's own settings)
     internal static HandStroke HandStrokeOf(int side, Settings c) {
+        if(c.HandAutoGrip is not { Length: 2 }) c.HandAutoGrip = [true, true];
+        if(c.HandFingerCurl is not { Length: 2 }) c.HandFingerCurl = [false, false];
         if(c.HandStrokes is not { Length: 2 } || c.HandStrokes[0] == null || c.HandStrokes[1] == null)
             c.HandStrokes = new[] { c.HandStrokes is { Length: > 0 } a && a[0] != null ? a[0] : new HandStroke(), c.HandStrokes is { Length: > 1 } b && b[1] != null ? b[1] : new HandStroke() };
         return c.HandStrokes[side];
@@ -347,8 +349,9 @@ internal sealed partial class HandDps {
         var (on, side) = key;
         var from = both[side];
         var hold = holds.Dps[key].Hold;
-        var stroke = HandStrokeOf(side, settings.Of(on));
-        var timing = settings.Of(on).HandTiming;
+        var owner = settings.Of(on);
+        var stroke = HandStrokeOf(side, owner);
+        var timing = owner.HandTiming;
         var phase = handDpsPhase.TryGetValue(key, out var p) ? p : 0;
         // (your own climax, fingering yourself: quicker as it builds, slow after - SoloClimax.cs)
         // (your hand: as fast as its row in the DPS window has it now - set there by you or the one it's on; DpsRates.cs)
@@ -378,7 +381,7 @@ internal sealed partial class HandDps {
         var soloHold = on == me && from == me && hold.Finger && climaxes.SoloHoldPhase(me, out heldAt);
         if(soloHold) { phase = heldAt; handDpsPhase[key] = phase; }
         // (on one shaft, timed together: the right hand takes the left one's amount, so they don't run into each other)
-        var amountNow = linked && two ? HandStrokeOf(0, settings.Of(on)).Amount : stroke.Amount;
+        var amountNow = linked && two ? HandStrokeOf(0, owner).Amount : stroke.Amount;
         hold.Grip.StrokeAgainst = timing == 2;
         // (fingering: how deep - 0 just in .. 1 as deep as it goes)
         var gripWanted = hold.Finger ? FingerStroke(phase) : StrokeUnderLips(from, hold, StrokeSums.GripAt(hold, phase, amountNow, two, side));
@@ -395,10 +398,10 @@ internal sealed partial class HandDps {
         hold.Grip.StrokePhase = phase;
         hold.Grip.StartT = hold.Grip.GripT;
         hold.Grip.GripGoal = float.NaN;
-        StrokeOffsets(hold, stroke, patting);
+        StrokeOffsets(hold, stroke, patting, owner);
     }
 
-    private static void StrokeOffsets(HandHold hold, HandStroke stroke, bool patting) {
+    private static void StrokeOffsets(HandHold hold, HandStroke stroke, bool patting, Settings owner) {
         // (moved off the shaft - or, fingering, off her pussy: its own, so a shaft's don't carry over)
         // (as far as the edit handles take them - HandDpsEdit.cs)
         const float reach = HandEditReach, turn = HandEditTurn;
@@ -413,7 +416,7 @@ internal sealed partial class HandDps {
         }
         // (the elbow's handle: swung round the arm's line, its own for each - as the wheel turns a hold's, sent as it)
         hold.Arm.ElbowTwist = Math.Clamp(patting ? stroke.ElbowPat : hold.Finger ? stroke.ElbowFinger : stroke.ElbowStroke, -HandEditElbow, HandEditElbow);
-        if(!hold.Finger) hold.Grip.StrokeThick = Math.Clamp(stroke.Thick, -0.02f, HandEditThick);
+        ApplyGrip(hold, stroke, owner);
     }
 
     private void PairStrokes(float dt) {
@@ -688,7 +691,6 @@ internal sealed partial class HandDpsEdit {
         Save();
     }
     internal static string[] HandTimingNames { get; } = ["Each on its own", "In sync", "Against each other"];
-    // Older GPose clients still use these choices in the IPC schema.
     internal static string[] HandThumbWays { get; } = ["Tip", "Base"];
     internal static string[] HandStrokeFroms { get; } = ["Side", "Top", "Underneath"];
 
@@ -738,7 +740,7 @@ internal sealed partial class HandDpsEdit {
             var amount = amountSet.Amount * 100f;
             ImGui.SetNextItemWidth(width);
             if(ImGui.SliderFloat("Amount", ref amount, 10f, 100f, "%.0f%%")) { amountSet.Amount = amount / 100f; changed = true; }
-            if(ImGui.IsItemHovered()) PluginTip.Text("Sets how much of the available travel each stroke uses.\nFor vaginal fingering it also sets how far the fingers curl inside.");
+            if(ImGui.IsItemHovered()) PluginTip.Text("How much of the shaft each stroke covers, up to the space available.\nFor fingering, sets the depth and strength of the curl.");
             changed |= ResetIconOf(amountSet, HandStrokeDefault, nameof(HandStroke.Amount));
             // (fingering / stroking: each its own dropdown - the one the hand's doing now opened as it starts, and lit)
             var active = side == 0 ? leftHand : rightHand;
@@ -751,6 +753,9 @@ internal sealed partial class HandDpsEdit {
             var fingerOpen = ImGui.TreeNode("Fingering##handfinger");
             if(mode == 1) ImGui.PopStyleColor();
             if(fingerOpen) {
+            changed |= ImGui.Checkbox("Curl two fingers from the front", ref config.HandFingerCurl[side]);
+            if(ImGui.IsItemHovered()) PluginTip.Text("Leave off to use the captured pose. From behind, the captured pose is always used.");
+            changed |= ResetIcon(config, side == 0 ? "HandFingerCurl[0]" : "HandFingerCurl[1]");
             var fingerLeft = set.FingerLeft * 100f;
             ImGui.SetNextItemWidth(width);
             if(ImGui.SliderFloat("Left / right##finger", ref fingerLeft, -5f, 5f, "%.1f cm")) { set.FingerLeft = fingerLeft / 100f; changed = true; }
@@ -773,6 +778,7 @@ internal sealed partial class HandDpsEdit {
             var strokeOpen = ImGui.TreeNode("Stroking##handstroke");
             if(mode == 2) ImGui.PopStyleColor();
             if(strokeOpen) {
+            changed |= GripSettings(config, side, set, width);
             var left = set.Left * 100f;
             ImGui.SetNextItemWidth(width);
             if(ImGui.SliderFloat("Left / right", ref left, -10f, 10f, "%.1f cm")) { set.Left = left / 100f; changed = true; }

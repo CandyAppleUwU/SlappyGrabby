@@ -377,13 +377,13 @@ internal sealed unsafe partial class HandPoser {
                 var second = tips ? Vector3.Distance(myMiddle, myLast) : 1.1f * first;
                 lengths = new Vector3(first, second, tips ? .8f * second : 0) * solve.HandGrow;
             }
-            if(hold.Grip.FingerWhich == 0 && AimInCanal(solve, lengths * rootScale.Y, raceScale * herScale.Y, moved, KosiTurned(-Vector3.UnitY),
+            if(hold.Grip.StrokePose == StrokePose.FingerCurl && AimInCanal(solve, lengths * rootScale.Y, raceScale * herScale.Y, moved, KosiTurned(-Vector3.UnitY),
                 KosiTurned(FingerIndexBeside * mirrorZ) * (raceScale * spread / 100f * herScale.Y * unitF))) {
                 solve.FingerWay = KosiWay(FingerInside.Forward);
                 solve.PalmFace = KosiWay(FingerInside.Palm);
                 return;
             }
-            // From behind, or with no usable canal, keep the captured stroke.
+            // The captured stroke is also the fallback when the canal can't be measured.
             var shapeT = Math.Clamp(hold.Grip.GripT, 0f, 1f) * Math.Clamp(hold.Grip.StrokeAmount, 0.1f, 1f);
             var rub = FingerRubbing;
             var inside = FingerInside;

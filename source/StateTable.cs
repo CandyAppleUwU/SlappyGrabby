@@ -73,6 +73,7 @@ public sealed partial class Plugin {
         new("cleaning", hearts.CleanSyncState),
         new("cum kept", keptFluidSync.KeptSyncSaysState),
         new("games", () => games.Say()),
+        new("resting bend", shafts.RestingBendState, StateOut.Looks),
     ], json => serverLink.Send(json), () => pairEmotes.DuoStamp() + animationSync.AnimStamp(), keptFluidSync.KeptSyncState, propWords.RpTellSome);
 
     private StateIn MakeStateIn() => new([
@@ -129,7 +130,7 @@ public sealed partial class Plugin {
         new("stance", static (r, d) => { if(ReadStance(d) is var stood && stood != r.Standing.Stance) r.Standing.Stance = stood; }),
         new("legs", static (r, d) => { if(LegHandles.ReadLegs(d) is var legs && !(legs != null && r.Standing.Legs != null && legs[0] == r.Standing.Legs[0] && legs[1] == r.Standing.Legs[1])) r.Standing.Legs = legs; }),
         new("carrying", carrying.ReceiveCarry),
-        new("kiss", KissControls.ReceiveKiss),
+        new("kiss", kissControls.ReceiveKiss),
         new("reach", static (r, d) => {
             r.Crouching.GrabCrouch = Int(d, "gc", 0) == 1;
             r.Grabs.Lean = ReadLean(d);
@@ -144,5 +145,6 @@ public sealed partial class Plugin {
         new("lead", walkSync.ReceiveLead),
         new("walk", WalkSync.ReceiveWalk),
         new("games", GameHub.Hear),
+        new("resting bend", Shafts.ReceiveRestingBend),
     ]);
 }

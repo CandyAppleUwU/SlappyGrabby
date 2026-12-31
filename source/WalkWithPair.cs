@@ -36,7 +36,12 @@ internal sealed partial class Following(Settings config, Walker walker, Holds ho
     private HandSlots hands => holds.ActingNow.Hands;
     /// <summary>Where a game you're at wants you (TableGame.cs). Null: nowhere.</summary>
     private Func<Vector3?> seat = static () => null;
-    internal void Also(Func<Vector3?> asked) => seat = asked;
+    /// <summary>...and which way you're to look there. Not a number: as you walk.</summary>
+    private Func<float> seatFaces = static () => float.NaN;
+    internal void Also(Func<Vector3?> asked, Func<float> faces) => (seat, seatFaces) = (asked, faces);
+    /// <summary>...and where to after somebody who led you, gone through a door (TripFollow.cs).</summary>
+    private Func<Vector3?> after = static () => null;
+    internal void Also(Func<Vector3?> goes) => after = goes;
     internal bool Active => followingPair;
     internal nint Owner => followingPair ? followedOwner : 0;
 
@@ -82,11 +87,19 @@ internal sealed partial class Following(Settings config, Walker walker, Holds ho
         }
         if(walker.UpdateClickMove(config.ClickMoveTest && people.DevKey.IsDev(), out var click, out var clickFace)) { Go(click, clickFace); walker.StuckJump(true); return; }
         if(UpdateGrabApproach(out var goal, out var grabFace)) { Go(goal, grabFace); return; }
+        if(after() is { } door) {
+            if(followingPair) Finish("gone ahead through a door");
+            pace = WalkPace.Run;
+            Go(door);
+            walker.StuckJump(false);
+            WalkWhy("after them through a door");
+            return;
+        }
         if(!config.WalkWithPair || !walker.IsOn || Client.IsGPosing || SelfRiding() || Objects.LocalPlayer is not { } self) {
             var whyNot = !config.WalkWithPair ? "off in settings" : !walker.IsOn ? "no movement hook" : "gpose / riding / not logged in";
             if(followingPair) Finish(whyNot);
             WalkWhy(whyNot);
-            if(walker.IsOn && !Client.IsGPosing && seat() is { } place) { pace = WalkPace.Walk; Go(place); } else Go();
+            if(walker.IsOn && !Client.IsGPosing && seat() is { } place) { pace = WalkPace.Walk; Go(place, seatFaces()); } else Go();
             return;
         }
         PutTargetBack();
@@ -121,7 +134,7 @@ internal sealed partial class Following(Settings config, Walker walker, Holds ho
         }
         Finish(why);
         // (to your shot round a pool table, to your seat: by itself)
-        if(seat() is { } there) { pace = WalkPace.Walk; Go(there); WalkWhy("to your place at a table"); return; }
+        if(seat() is { } there) { pace = WalkPace.Walk; Go(there, seatFaces()); WalkWhy("to your place at a table"); return; }
         Go();
         WalkWhy(why);
     }

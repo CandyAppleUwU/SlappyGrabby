@@ -65,6 +65,8 @@ The main window and the Quick Bar each have their own `MainTiles`, made by one m
 
 `RightNow` lists what is going on: hands, kisses, carrying, leashes, toys. Each row has a button that ends just that. `InteractionStop` is STOP ALL: it lets go of everything (`LetGoOfAll`, see [core.md](core.md)), ends permissions given for once, puts phone and props away, and lowers your sign.
 
+STOP ALL and `/slappy stop` also dismiss the kiss prompt. `Consents.StopIncomingKisses` refuses each pair currently kissing you until they let go or change targets. Their saved Kiss permission still applies to the next kiss.
+
 **Whatever goes on for longer has a row in `RightNow` and a line in `letGo`.** A player who can't see what holds them, or can't stop it, has no way out but turning the plugin off.
 
 ## The settings
@@ -104,6 +106,15 @@ A page that can't be a list of options is a class of its own, shown with `Contro
 9. Run Contracts, SettingsStore, AdultOptions and SupportLog.
 
 If pairs have to know of it, go on with "How to add a word to the state" in [pairs.md](pairs.md).
+
+### Minigame keyboard layout
+
+Under Interface, Game interface, Auto checks the game's active Windows layout on input ticks.
+`GameKeyboard` recognises AZERTY by the Z, Q and A keys in the US W, A and Q positions.
+Other layouts use QWERTY. Either layout can be forced locally.
+`RaceKeys` shares its selection with `RaceHud` for steering, item slots and hints.
+In Auto on QWERTY the game's walking bindings still drive when available.
+During a knockdown or stagger, `Fight` blocks the selected forward key along with the other movement keys.
 
 ## The 18+ switch
 

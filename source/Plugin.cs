@@ -402,7 +402,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         Func<nint, bool> localOne = who => ownActors!.IsLocal(who);
         actorSettings = new ActorSettings(mainConfig, scene, pairs, (actor, mirror) => actorStyles!.RebuildStyle(actorSettings!, actor, mirror));
         names = new Names(pairs, actorSettings, who => copyForTests!.Is(who), () => ownActors!.Shown);
-        var participants = new Consents.Participants(pairs, pairRoster, devKey, names, localOne, remote => handAsking!.IAsk(remote), who => holdHandsKey!.LetGoOf(who));
+        var participants = new Consents.Participants(pairs, pairRoster, devKey, names, localOne, remote => handAsking!.IAsk(remote), who => holdHandsKey!.LetGoOf(who), new OnceAlong());
         consents = new Consents(mainConfig, pairs, pairRoster, pairList, participants,
             new(leashLines, line => leashes!.FreeFor(line), line => leashes!.TakeOff(line, quiet: true), () => walker!.Unlock()), Save);
         var carryPeople = new Carrying.CarryPeople(pairs, pairRoster, who => companions!.RealOf(who),
@@ -483,7 +483,10 @@ public sealed partial class Plugin : IDalamudPlugin {
             },
             Gone = who => leading!.ForgetLed(who),
         });
-        propPack = new PropPack(look => plainModels!.RpBakePaths(look), () => standInLooks!.BasePaths, name => standInLooks!.Resource(name));
+        // (their models come by themselves: PropFetch.cs)
+        var propShelf = new PropShelf(System.IO.Path.Combine(Interface.GetPluginConfigDirectory(), "rpprops"), PropPack.Beside, PropPack.ListBeside());
+        var propFetch = new PropFetch(propShelf, PropPack.Downloads(), PropPack.From(propShelf.List), () => mainConfig.FetchPropsAhead, static (said, ex) => Log.Warning(ex, $"[props] {said}"));
+        propPack = new PropPack(propShelf, propFetch, look => plainModels!.RpBakePaths(look), () => standInLooks!.BasePaths, name => standInLooks!.Resource(name));
         standInLooks = new StandInLooks(whose, filesAhead, propPack, () => clock.Elapsed.TotalSeconds);
         standIns = new StandIns(standInLooks, ownObjects, who => propsFrame!.Room.None(who), companions.Unparent, names.Who);
         var looks = new LooseLooks(mainConfig, filesAhead, propPack, standInLooks);
@@ -639,7 +642,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         dpsFingers = new DpsFingers(scene, testToy, penisModes, pairs);
         var dpsBody = new DpsSession.BodyOf(oral.LickOf, dpsFingers, penisModes);
         dps = new DpsSession(scene, companions, copyForTests, actorSettings, holeSpots, pairs, pairRoster, dpsBody,
-            new(consents.DpsAccepted, consents.DpsAcceptedFor, consents.DpsCanAsk, consents.EndDpsConsent), () => dpsWindow!.IsOpen = true);
+            new(consents.DpsAccepted, consents.DpsAcceptedFor, consents.DpsCanAsk, consents.EndDpsConsent), () => dpsWindow!.AutoOpen());
         dpsSync = new DpsSync(pairs, consents, dps);
         dpsRecording = new DpsRecording(scene);
         dpsBender = MakeDpsBender();
@@ -729,7 +732,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         surfaceLook = new SurfaceLook(overlay, picture, Ghosts.GhostHostReady, PropGhost.RpSpotUnder, standIns);
         handleScreen = new HandleScreen(phone.LensNow);
         handleGhost = new HandleGhost(config, mouseOwner, handleScreen, Ghosts, overlay, picture);
-        drinkColour = new DrinkColour(props, () => clock.Elapsed.TotalSeconds, propModels.ModelOf, () => propPack.Folder);
+        drinkColour = new DrinkColour(props, () => clock.Elapsed.TotalSeconds, propModels.ModelOf, propPack.FolderOf);
         dpsActors = new DpsActors(ownActors.All, ownActors.Guests, standIns, ownActors.LabelOf, pairs);
         dpsProfiles = new DpsProfiles(actorSettings, dpsActors, pairs, actor => actorStyles.RebuildStyle(actorSettings, actor));
         dpsPresets = new DpsPresets(actorSettings, dpsProfiles, dpsActors, posedDps, pairs, Save);
@@ -749,7 +752,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             Grabs = grabbedBreasts.BreastGrabs, GrabbedTitsNow = grabbedBreasts.GrabbedTitsNow, FingeredInWords = dpsFingers.FingeredInWords, HandFingers = dpsFingers.HandFingers,
             OralLickOf = oral.LickOf, ToyboxTaken = () => toyPosing!.Taken(), CageSquirtMode = cages.CageSquirtMode, CageOf = cages.CageOf, CageHole = cages.CageHole,
             DevOpen = () => dpsDevWindow!.IsOpen,
-            AddLegMeasures = stances.AddLegMeasures, MeasureLegs = stances.MeasureLegs, PreviewMeasures = handPreview.PreviewMeasures,
+            AddLegMeasures = all => { stances.AddLegMeasures(all); games!.Around.Rides.Bodies.Measured(all); }, MeasureLegs = who => stances.MeasureLegs(who) || games!.Around.Rides.Bodies.Measures(who), PreviewMeasures = handPreview.PreviewMeasures,
         });
         toysOnBodies = new ToysOnBodies(mainConfig, toyRemote, holeSpots, openHoles, leashPoints, leashes, penisModes, propModels, skinNow, jiggles, voices, soundPlayer, faces,
             (nint who, out List<Vector3> line, out float radius) => toyPosing!.ShaftLineWorld(who, out line, out radius), phone);
@@ -793,6 +796,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             new(phone, holds, () => propsFrame!.KeepNone(), type => throwing!.RpSmokeOf(type), item => throwing!.RpTossIt(item),
                 item => throwing!.RpAimThrow(item), scene => throwing!.RpTossStep(scene), id => throwing!.FromSix(id),
                 (item, use, target, does) => propSharing!.RpUpToThem(item, use, target, does), dt => propSharing!.RpSharingStep(dt)));
+        propDoings.Dines(new Dining(propDoings, props, propWaits));
         slapBack = new SlapBack(holds, handModes, propDoings, consents.Touch.TouchRefused);
         restingHands = new RestingHands(mainConfig, scene, holds, hugging, propDoings, arms, skinNow, names, leans);
         propOwners = new PropOwners(consents, propKeys, props, propHands, propDoings, looseModels, pairs.ByCode, placedProps, pairs.NameOf);
@@ -956,7 +960,7 @@ public sealed partial class Plugin : IDalamudPlugin {
                 testToy, grabTits!, toyRemote, carrying, holds, holdPoses, leashes, Save),
             dpsButtons.Value, bindings, dpsPick, testToy, dpsRates, dpsCommands!, hearts!, toybox, toyboxWindow!,
             dpsPosePage!, lineUps, dpsProfiles, dpsPresets, dpsConfigWindow!, optionsWindow, Save));
-        dpsWindow = new DpsWindow(panel, actorSettings, lineUps, sceneAligns, scene, Save, actorsPanel, gposeWindow.DrawGposeDrawer);
+        dpsWindow = new DpsWindow(panel, actorSettings, lineUps, sceneAligns, scene, animationSync, Save, actorsPanel, gposeWindow.DrawGposeDrawer);
         windows.AddWindow(dpsWindow);
         var playing = new Playing();
         timeline = new TimelineRecorder(scene, copyForTests, playing, dpsSpeeds, lineUps, openHoles, filesAhead);
@@ -990,7 +994,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         // ---- the heart, GPose, IPC and the smaller windows
         hearts = new ClimaxHearts(mainConfig, actorSettings, scene, climaxes, sequence, sharedClimax, shafts, shaftTips, shaftOpening, shaftTipPick,
             standIns, floorDebug, bodyView, dpsSpeeds, dpsCommands, names, penisModes, holeSpots, toyPosing, keptFluid, shots, drips, jets, flood, cumAim, cumGroup, grabTits,
-            ownActors, dpsFingers, statCounts, new(Save, setSpeed, bindings.HeartBindPopup));
+            ownActors, dpsFingers, statCounts, new(Save, setSpeed, bindings.HeartBindPopup, animationSync));
         dpsPosePage = new DpsPosePage(mainConfig, dpsActors, posedDps, hearts, testToy, carrying, holds, leashes, Save, dpsButtons.Value.DpsSpeedSlider);
         gposeSession = new GposeSession(store, actorSettings, ownActors, ownObjects, standIns, companions, pairs, holds, holdPoses, carrying,
             kissControls.Mine, kissing, poseExport, dps, posedDps, animationSync, stances, standing, oral,
@@ -1072,13 +1076,28 @@ public sealed partial class Plugin : IDalamudPlugin {
             stateIn, stateOut, endpoint, remoteHands, pairEmotes, holds);
         onlineCount = new OnlineCount(serverLink);
 
+        // ---- through a door after whoever leads you
+        var tripSheets = new TripSheets();
+        var tripDoors = new TripDoors(tripSheets);
+        var tripTies = new TripTies(holds, handGrips, leashes, leashCommands, carrying, tailDrag);
+        var tripAgain = new TripAgain(pairs, leading, tripTies, participants.Along);
+        var tripFollow = new TripFollow(mainConfig, pairs, pairRoster, walker, following, tripDoors, new TripMenus(tripSheets), tripTies, tripAgain, participants.Along);
+        var tripLead = new TripLead(mainConfig, serverLink, pairs, leading, tripDoors, tripTies, tripAgain, () => tripFollow.Going);
+        serverLink.Also(() => tripLead.Going);
+        serverLink.Quick += tripFollow.Hears;
+        serverLink.Ahead += tripFollow.Hears;
+        following.Also(tripFollow.Goal);
+        var trips = new Trips(tripLead, tripFollow, tripAgain);
+        letGo.Add("going after somebody", trips.Forget);
+
         // ---- what there is to play (GameHub.cs: where it comes in)
-        games = new GameHub(new(mainConfig, Save, props, propPack, propModels, propDoings, propWaits, propOwners, propKeys, placedProps, propHandles, propSharing, propHands, propFaces, propEffects, looseModels, grips,
+        var propWishes = new PropWishes(propPack, propDoings, side => props.Held(props.Me, side)?.P.Id ?? 0);   // (picked before it was here)
+        games = new GameHub(new(mainConfig, Save, props, propPack, propWishes, propModels, propDoings, propWaits, propOwners, propKeys, placedProps, propHandles, propSharing, propHands, propFaces, propEffects, looseModels, grips,
             ballGame, pairs, pairRoster, pairSounds, serverLink, soundPlayer, sounds, phone, phoneCamera, phoneFlipCamera, walker, standing, leanView, tipsiness, crouching, kissBones, scene, leashes, fight, ledAnimation,
             overlay, Ghosts, quickBar, keys));
         games.Join();
         povHead.Also(games.InHead);
-        following.Also(games.Walks);
+        following.Also(games.Walks, games.Faces);
         idleWearers.AtTables(games.FaceFor);
         passedOut.Stands(stances.HeelsLiftModel, who => standing.SwayOf(who).Much > 0);
         games.AddWindows(windows);
@@ -1090,13 +1109,13 @@ public sealed partial class Plugin : IDalamudPlugin {
 
         // ---- the Quick Bar and the last windows
         honorificTitle = new HonorificTitle(mainConfig, pluginLinks.HonorificRuns, () => SelfLalafell);
-        windows.AddWindow(rpWindow = new PropsWindow(mainConfig, propPack, props, propDoings, heldThings, placedProps, propOffers, propMenus, toybox, tipsiness,
+        windows.AddWindow(rpWindow = new PropsWindow(mainConfig, propWishes, props, propDoings, heldThings, placedProps, propOffers, propMenus, toybox, tipsiness,
             devKey, Save, phone, quickBar, ballGame, throwing, tumbling));
         propBubbles = new PropBubbles(mainConfig, props, propDoings, placedProps, propOffers, propSharing, rpWindow, propMenus, Save, throwing, phone);
         quickTiles = MakeTiles();
         // (what can go on the Quick Bar, in the picker's order)
         quickCatalog.Add(new QuickTiles(mainConfig, quickTiles).Sources);
-        quickCatalog.Add(new QuickProps(mainConfig, propPack, props, propDoings, propWaits, holds, devKey, ballGame, placedProps).Source);
+        quickCatalog.Add(new QuickProps(mainConfig, propPack, propWishes, props, propDoings, propWaits, holds, devKey, ballGame, placedProps).Source);
         quickCatalog.Add(new QuickSigns(mainConfig, phone, phoneFaces, signSelection, pairEmotes, signs).Source);
         quickCatalog.Add(new QuickFaces(mainConfig, phone, phoneFaces, wornFace, heldFaces, Save).Source);
         quickCatalog.Add(new QuickDps(mainConfig, dps, lineUps, dpsCommands).Source);
@@ -1184,7 +1203,8 @@ public sealed partial class Plugin : IDalamudPlugin {
         NamePlates.OnNamePlateUpdate += characterStatus.Write;   // (first: a hidden one shows none)
         hiddenNamePlates.Listen();
         targetCircle.Listen();
-        frames.Start(MakeFrameLists(slapsFelt, new DrawnDeltas()));   // (last: from here on the frame runs)
+        var fetchBubble = new FetchBubble(mainConfig, propWishes, Save, () => phone.IsOut);
+        frames.Start(MakeFrameLists(slapsFelt, new DrawnDeltas(), () => { propPack.Keep(); propWishes.Step(); fetchBubble.Draw(); }, trips));   // (last: from here on the frame runs)
     }
 
     // ---- where somebody's spot is (HoleSpots.cs)
@@ -1245,6 +1265,7 @@ public sealed partial class Plugin : IDalamudPlugin {
             plainModels.Forget(item.P.Id);
             propHands.RpForgetEdit(item.P.Id);
             placedProps.Forget(item.P.Id);
+            games.Pool.Place.PoolGone(item.P.Id);
         };
         props.Clearing += () => { throwing.RpTumbleStops(); wrecks.RpWrecksClear(); };
         props.Cleared += () => { plainModels.RpBakeClear(); propHands.RpArmsClear(); leans.Clear(); placedProps.StopPlacing(); propFaces.Clear(); propEffects.Clear(); };

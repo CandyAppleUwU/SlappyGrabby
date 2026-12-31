@@ -24,6 +24,7 @@ internal sealed class PoolTables(GameParts parts, GameHub games) : Game(parts, g
     internal PoolCamera Camera { get; } = new(parts, games);
     internal PoolWalk Walk { get; } = new(parts, games);
     internal PoolNear Near { get; } = new(parts, games);
+    internal PoolPlace Place { get; } = new(parts, games);
 
     /// <summary>The table you're in a game at. Empty: none.</summary>
     internal string Mine => poolMine;
@@ -123,8 +124,8 @@ internal sealed class PoolTables(GameParts parts, GameHub games) : Game(parts, g
         else PoolStrikes(live, act, shot);
         live.Works = -1; PoolWorks(live, shot);
     }
-    /// <summary>Whether you see all that's done at it: you're in the game, or close enough to look on.</summary>
-    private bool PoolSees(RpItem item) => PoolMineIs(item) || SelfActor() is { } me && PoolNear.Sees(item, me.Address);
+    /// <summary>Whether you see all that's done at it: you're in the game, or close enough to look on, you or your camera.</summary>
+    private bool PoolSees(RpItem item) => PoolMineIs(item) || PoolNear.Watched(item) || SelfActor() is { } me && PoolNear.Sees(item, me.Address);
     /// <summary>The shot that's on, worked out once: as it's hit, or as you come up while it rolls.</summary>
     private void PoolWorks(PoolLive live, PoolShot shot) {
         if(live.Works == live.Shown.Shots || !props.Find(live.Item, out var item) || !PoolSees(item)) return;
@@ -289,10 +290,13 @@ internal sealed class PoolTables(GameParts parts, GameHub games) : Game(parts, g
         if(any) text.Append(']');
         if(poolMine.Length > 0 && SelfActor() is { } me && Bodies.poolActs.TryGetValue(me.Address, out var act))
             text.Append(",\"pa\":[\"").Append(poolMine).Append("\",").Append(act.Said.Says()).Append(']');
+        // (your camera's at somebody else's table, not you: whoever's in the game there is to know)
+        if(SelfActor() is { } self) foreach(var item in props.All)
+            if(item.P.Rig.Kind == "pool" && item.P.Placed && !item.Going && item.Key.Length > 0 && item.Key != poolMine && PoolNear.Watched(item) && !PoolNear.Sees(item, self.Address)) { text.Append(",\"plw\":\"").Append(item.Key).Append('"'); break; }
         return poolSaid = text.ToString();
     }
     internal static void PoolHeardFrom(RemotePlayer remote, JsonElement d) {
-        remote.Games.PoolGames = null; remote.Games.Pool = null;
+        remote.Games.PoolGames = null; remote.Games.Pool = null; remote.Games.PoolLooks = d.TryGetProperty("plw", out var looks) && looks.ValueKind == JsonValueKind.String && looks.GetString() is { Length: > 0 and < 24 } watched ? watched : null;
         if(d.TryGetProperty("plt", out var list) && list.ValueKind == JsonValueKind.Array) foreach(var one in list.EnumerateArray()) {
             if((remote.Games.PoolGames?.Count ?? 0) >= 4) break;
             if(one.ValueKind != JsonValueKind.Array || one.GetArrayLength() < 2 || one[0].ValueKind != JsonValueKind.String || one[1].ValueKind != JsonValueKind.String || one[0].GetString() is not { Length: > 0 and < 24 } key || one[1].GetString() is not { } line) continue;
@@ -378,14 +382,6 @@ internal sealed class PoolTables(GameParts parts, GameHub games) : Game(parts, g
     internal static readonly (string Name, string Dyes)[] RpPoolSets = {
         ("Green", "1d65464a26161b1a1cc9a562"), ("Blue", "1f4f8f2b1d1818181bb9bec6"), ("Wine", "7a1f2e3a22161b1a1cc9a562"), ("Pink", "e985adf1ece8f7b7cdd9a441"), ("Lilac", "7f5fc02a2140171420c3b1ea"), ("Black", "1d1e2217171a101012c9a562"), ("Sand", "b79a66f1e6d2b98a56b9bec6"),
     };
-    /// <summary>What's to stand on what's under the mouse: on the floor it's a whole table, on something higher only its top.</summary>
-    internal void PoolStands(PropScene scene, RpItem item, Vector3 spot, float yaw, bool own) {
-        if(own && SelfActor() is { } me && Root(me.Address, out var at, out _, out _)) {
-            var high = spot.Y - at.Y; var pose = high > .25f ? 1 : high < .12f ? 0 : item.P.Pose;
-            if(pose != item.P.Pose && poolMine.Length == 0) scene.SetPose(item.P.Owner, item.P.Id, pose);
-        }
-        scene.Put(item.P.Id, spot, yaw);
-    }
     /// <summary>(Its menu) How it's played, while nobody's at it yet; how you play.</summary>
     internal void PoolMenu(RpItem item) {
         var live = PoolLiveOf(PoolKey(item)); var g = live.Next ?? live.Game;
@@ -402,6 +398,4 @@ internal sealed class PoolTables(GameParts parts, GameHub games) : Game(parts, g
         if(UiToggle("Hide players inside table", ref config.RpPoolHides)) Save();
         if(UiToggle("Left-handed", ref config.RpPoolLeft)) Save();
     }
-    internal const float PoolSmallest = .70f, PoolBiggest = 1.35f;
-    internal void PoolSized(RpItem item, float to) { if(!RpAdopt(item)) return; item.P.Size = Math.Clamp(to, PoolSmallest, PoolBiggest); props.Scene?.Put(item.P.Id, item.P.PutAt, item.P.PutYaw); PoolLiveOf(PoolKey(item)).Stirs = true; }
 }

@@ -101,7 +101,7 @@ internal static class DpsReset {
 
     // (what's in each dropdown - by its number; "M:" yours alone: not put back while editing an actor)
     internal static readonly Dictionary<int, string[]> DpsSectionResets = new() {
-        [0] = new[] { nameof(Settings.HandStrokes), nameof(Settings.HandTiming) },
+        [0] = new[] { nameof(Settings.HandStrokes), nameof(Settings.HandTiming), nameof(Settings.HandAutoGrip), nameof(Settings.HandFingerCurl) },
         [17] = new[] {
             nameof(Settings.SndStrokeOn), nameof(Settings.SndStrokeVolume), nameof(Settings.SndFingerOn), nameof(Settings.SndFingerVolume),
             nameof(Settings.SndTitsOn), nameof(Settings.SndTitsVolume), nameof(Settings.SndSquelchOn), nameof(Settings.SndSquelchVolume),
@@ -161,7 +161,8 @@ internal static class DpsReset {
             nameof(Settings.IHavePenis), nameof(Settings.PenisPhysicsOn), nameof(Settings.PenisRests), nameof(Settings.PenisSoftens),
             nameof(Settings.PenisPermaSoft), nameof(Settings.PenisSoftAfterCums), nameof(Settings.PenisStaysHard), nameof(Settings.PenisSwingUp),
             nameof(Settings.PenisSwingDown), nameof(Settings.PenisSwingSides), nameof(Settings.PenisSoftOut), nameof(Settings.PenisSoftUp),
-            "M:" + nameof(Settings.PenisSoftTransfer), nameof(Settings.BallPhysics), nameof(Settings.BallsShrink), nameof(Settings.BallDroop),
+            "M:" + nameof(Settings.PenisSoftTransfer), "M:" + nameof(Settings.PenisSoftBend),
+            nameof(Settings.BallPhysics), nameof(Settings.BallsShrink), nameof(Settings.BallDroop),
             nameof(Settings.BallDroopMost), nameof(Settings.BallLower), nameof(Settings.CumShowTip), nameof(Settings.PenisTip),
             nameof(Settings.PenisTipSet), nameof(Settings.PenisTipSetF), nameof(Settings.DripTipAlong), nameof(Settings.DripTipUp),
             nameof(Settings.DripTipSide), nameof(Settings.CumTipAlong), nameof(Settings.CumTipUp), nameof(Settings.CumTipSide),
@@ -192,7 +193,6 @@ internal static class DpsReset {
             if(spec == nameof(Settings.HandStrokes)) {
                 foreach(var stroke in of.HandStrokes ?? Array.Empty<HandStroke>())
                     if(stroke != null) foreach(var f in typeof(HandStroke).GetFields()) {
-                        if(f.Name is nameof(HandStroke.From) or nameof(HandStroke.Thumb)) continue;
                         if(!Equals(f.GetValue(stroke), f.GetValue(HandStrokeDefault))) return false;
                     }
                 continue;

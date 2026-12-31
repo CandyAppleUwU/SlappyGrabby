@@ -9,7 +9,7 @@ namespace GrabbySlappy;
 // nothing lands on.
 internal sealed partial class Consents {
     internal sealed record Participants(Pairs Pairs, PairRoster Roster, DevKey DevKey, Names Names, Func<nint, bool> LocalOne,
-        Func<RemotePlayer, bool> IAskHands, Action<nint> ReleaseHandsOn);
+        Func<RemotePlayer, bool> IAskHands, Action<nint> ReleaseHandsOn, OnceAlong Along);
 
     internal sealed record LeashActions(List<LeashLine> Lines, Func<LeashLine?, bool> FreeFor,
         Action<LeashLine> TakeOff, Action Slipped);
@@ -91,7 +91,7 @@ internal sealed partial class Consents {
 
     // (someone gone for a moment only - a dropped connection, their clothes put on anew by another sync plugin: what you'd said yes
     // to once counts again when they're back, the very same one, in the same place. Paused or unpaired: not)
-    private sealed record OnceKept(string Ident, ushort Place, double At, bool Hands, bool Leash, bool Balloon, bool Carry, bool Tail, bool Dps, DateTime? Kiss, (int Spot, bool Bottom)[] DpsFor, bool Lewd, bool Leash18);
+    private sealed record OnceKept(string Ident, ushort Place, double At, bool Hands, bool Leash, bool Balloon, bool Carry, bool Tail, bool Dps, (int Spot, bool Bottom)[] DpsFor, bool Lewd, bool Leash18);
     private readonly Dictionary<string, OnceKept> onceKept = new();
     private const double OnceKeptFor = 20;
 
@@ -100,9 +100,9 @@ internal sealed partial class Consents {
     private void KeepOnce(string uid, RemotePlayer remote) {
         if(remote.Ident.Length == 0 || !config.Enabled || !Client.IsLoggedIn) return;   // (turned off, logged out: over)
         var kept = new OnceKept(remote.Ident, (ushort)Client.TerritoryType, clock.Elapsed.TotalSeconds, handsOnce.Contains(uid), leashOnce.Contains(uid), balloonOnce.Contains(uid),
-            carryOnce.Contains(uid), tailDragOnce.Contains(uid), dpsOnce.Contains(uid), kissOnce.TryGetValue(uid, out var till) ? till : null,
+            carryOnce.Contains(uid), tailDragOnce.Contains(uid), dpsOnce.Contains(uid),
             dpsOnceFor.Where(d => d.Uid == uid).Select(d => (d.Spot, d.Bottom)).ToArray(), lewdOnce.Contains(uid), leash18Once.Contains(uid));
-        if(kept is { Hands: false, Leash: false, Balloon: false, Carry: false, Tail: false, Dps: false, Kiss: null }) return;
+        if(kept is { Hands: false, Leash: false, Balloon: false, Carry: false, Tail: false, Dps: false }) return;
         if(onceKept.Count > 32) onceKept.Clear();
         onceKept[uid] = kept;
     }
@@ -119,7 +119,7 @@ internal sealed partial class Consents {
         balloonOnAt.Remove(uid);
         carryOnce.Remove(uid);
         tailDragOnce.Remove(uid);
-        kissOnce.Remove(uid);
+        EndKiss(uid);
         lewdOnce.Remove(uid);
         dpsOnce.Remove(uid);
         if(dpsOnceFor.Count > 0) dpsOnceFor.RemoveWhere(d => d.Uid == uid);
@@ -129,7 +129,6 @@ internal sealed partial class Consents {
         if(handsAsking == uid) EndHandsAsk();
         if(leashAsking == uid) EndLeashAsk();
         if(carryAsking == uid) EndCarryAsk();
-        if(kissAsking == uid) kissAsking = string.Empty;
         if(dpsAsking == uid) EndDpsAsk();
         if(fightAsking == uid) EndFightAsk();
     }
@@ -137,6 +136,7 @@ internal sealed partial class Consents {
     /// <summary>Stop All ends a "once" even if they haven't used it yet or are away for a moment.</summary>
     internal void EndOneTimePermissions() {
         onceKept.Clear();
+        around.Along.Clear();
         onceAt.Clear();
         handsOnce.Clear();
         handsJoinedAt.Clear();
@@ -148,7 +148,8 @@ internal sealed partial class Consents {
         carryOnce.Clear();
         tailDragOnce.Clear();
         lewdOnce.Clear();
-        kissOnce.Clear();
+        kissAnswers.Clear();
+        KeepKissAsk(string.Empty);
         undressOnce.Clear();
         dpsOnce.Clear();
         dpsOnceFor.Clear();
@@ -172,7 +173,14 @@ internal sealed partial class Consents {
     }
 
     internal void OnceAgain(string uid, RemotePlayer remote) {
-        if(!onceKept.Remove(uid, out var had) || had.Ident != remote.Ident || had.Place != (ushort)Client.TerritoryType || clock.Elapsed.TotalSeconds - had.At > OnceKeptFor) return;
+        if(!onceKept.Remove(uid, out var had) || had.Ident != remote.Ident) return;
+        // (somewhere else: only gone there after them, and only a yes to what the two of you were at - OnceAlong.cs)
+        if(had.Place != (ushort)Client.TerritoryType || clock.Elapsed.TotalSeconds - had.At > OnceKeptFor) {
+            var tie = around.Along.Into(uid, Client.TerritoryType);
+            if(tie == TripTie.None) return;
+            had = had with { Hands = had.Hands && tie == TripTie.Hand, Leash = had.Leash && tie == TripTie.Leash, Balloon = had.Balloon && tie == TripTie.Balloon,
+                Carry = had.Carry && tie == TripTie.Carry, Tail = had.Tail && tie == TripTie.Tail, Dps = false, Lewd = false, Leash18 = false };
+        }
         var now = DateTime.UtcNow;
         if(had.Hands) { handsOnce.Add(uid); handsJoinedAt[uid] = now; }
         if(had.Leash) { leashOnce.Add(uid); leashOnAt[uid] = now; }
@@ -182,7 +190,6 @@ internal sealed partial class Consents {
         if(had.Dps) { dpsOnce.Add(uid); OnceOn('d', uid, true); foreach(var (spot, bottom) in had.DpsFor) dpsOnceFor.Add((uid, spot, bottom)); }
         if(had.Lewd && had.Carry) lewdOnce.Add(uid);
         if(had.Leash18 && had.Leash) leash18Once.Add(uid);
-        if(had.Kiss is { } till) kissOnce[uid] = till;
     }
 
     // ---------------------------------------------------------------- what a yes is to
@@ -284,7 +291,8 @@ internal sealed partial class Consents {
             case ConsentKind.Kiss:
                 if(pair != null) pair.KissOk = true;
                 else if(auto != null) { auto.KissOk = true; auto.Own |= OwnKiss; }
-                else kissOnce[uid] = DateTime.UtcNow.AddMinutes(10);
+                else if(pairs.ByCode.TryGetValue(uid, out var kisser) && kisser.Kiss.KissTo.Length > 0 && kisser.Kiss.KissTo == Presence.MyIdent())
+                    kissAnswers[uid] = ConsentChoice.Once;
                 break;
             case ConsentKind.Undress:
                 if(pair != null) pair.UndressOk = true;
@@ -331,8 +339,8 @@ internal sealed partial class Consents {
     }
 
     private void KeepOnce(string mine, nint self) {
-        carryOnce.RemoveWhere(uid => !OnceOn('c', uid, pairs.ByCode.TryGetValue(uid, out var r) && r.Carry.Has(mine)));
-        tailDragOnce.RemoveWhere(uid => !OnceOn('t', uid, pairs.ByCode.TryGetValue(uid, out var r) && DragsMyTail(r, self, false)));
+        carryOnce.RemoveWhere(uid => !around.Along.Keeps(uid, TripTie.Carry, pairs.ByCode.TryGetValue(uid, out var c) && c.Owner != 0) && !OnceOn('c', uid, pairs.ByCode.TryGetValue(uid, out var r) && r.Carry.Has(mine)));
+        tailDragOnce.RemoveWhere(uid => !around.Along.Keeps(uid, TripTie.Tail, pairs.ByCode.TryGetValue(uid, out var c) && c.Owner != 0) && !OnceOn('t', uid, pairs.ByCode.TryGetValue(uid, out var r) && DragsMyTail(r, self, false)));
     }
 
     internal void DrawCarryPrompt(string asking, ConsentKind kind) {
@@ -361,42 +369,54 @@ internal sealed partial class Consents {
         EndCarryAsk();
     }
 
-    // ---- being kissed by a pair: only once it's agreed - like being carried or leashed. Always (their Kiss tick), once
-    // (good while the kisses keep coming - ten minutes after the last), or no (not asked again for 20 seconds; on their
-    // side kissing you doesn't work at all meanwhile). Sent: whose kisses you take ("kyk") and whose you've refused ("kyn").
-    private readonly Dictionary<string, DateTime> kissOnce = new(), kissDenied = new();
+    // Accept Once and Stop All apply to the current kiss. An explicit Deny also blocks new requests for 20 seconds.
+    private readonly Dictionary<string, ConsentChoice> kissAnswers = new();
+    private readonly Dictionary<string, DateTime> kissDenied = new();
     private string kissAsking = string.Empty;
-    private DateTime kissAskTill;
+
+    /// <summary>Refuse every kiss aimed at you until the pair lets go, even with their Kiss tick on.</summary>
+    internal void StopIncomingKisses() {
+        if(Presence.MyIdent() is { Length: > 0 } me)
+            foreach(var remote in pairs.All)
+                if(remote.Kiss.KissTo == me) kissAnswers[remote.Uid] = ConsentChoice.Deny;
+    }
+
+    internal void EndKiss(string uid) {
+        kissAnswers.Remove(uid);
+        if(kissAsking == uid) KeepKissAsk(string.Empty);
+    }
 
     private bool KissWhitelisted(string uid) => ConsentFor(uid, static p => p.KissOk, static a => a.KissOk, config.DefKissOk);
-    internal bool KissToldNo(string uid, DateTime now) => kissDenied.TryGetValue(uid, out var until) && until > now;
+    internal bool KissToldNo(string uid, DateTime now) => kissAnswers.GetValueOrDefault(uid) == ConsentChoice.Deny ||
+        (kissDenied.TryGetValue(uid, out var until) && until > now);
     internal bool KissAccepted(string uid) => !PassedOut.Me && !KissToldNo(uid, DateTime.UtcNow) &&
-        (KissWhitelisted(uid) || (kissOnce.TryGetValue(uid, out var good) && good > DateTime.UtcNow));
+        (KissWhitelisted(uid) || kissAnswers.GetValueOrDefault(uid) == ConsentChoice.Once);
 
     internal bool TakeKiss(string uid, DateTime now, ref string asking) {
         if(!KissAccepted(uid)) {
             if(!KissToldNo(uid, now) && (asking.Length == 0 || uid == kissAsking)) asking = uid;
             return false;
         }
-        if(kissOnce.ContainsKey(uid)) kissOnce[uid] = now.AddMinutes(10);
         return true;
     }
 
-    // (the question stays up a little after their lips have gone - a quick peck is still asked about)
-    internal void KeepKissAsk(string asking, DateTime now) {
-        if(asking.Length > 0) { kissAsking = asking; kissAskTill = now.AddSeconds(15); }
-        else if(kissAsking.Length > 0 && (now > kissAskTill || KissAccepted(kissAsking))) kissAsking = string.Empty;
+    // A notification can hold a click until the next frame, even if a new kiss has already started.
+    internal void KeepKissAsk(string asking) {
+        if(kissAsking == asking) return;
+        kissAsking = asking;
+        consentLine.RemoveAll(static w => w.Id == "kiss");
+        if(consentToasts.Remove("kiss", out var toast)) toast.Close();
     }
 
     internal void DrawKissPrompt() {
         if(kissAsking.Length == 0 || !pairs.ByCode.TryGetValue(kissAsking, out var remote) || remote.Owner == 0) return;
         var name = pairs.NameOf(remote.Owner);
-        if(PassedOut.Me || config.AutoDenyKiss && !config.DefKissOk) { DenyConsent(ConsentKind.Kiss, kissAsking); kissAsking = string.Empty; return; }
+        if(PassedOut.Me || config.AutoDenyKiss && !config.DefKissOk) { DenyConsent(ConsentKind.Kiss, kissAsking); KeepKissAsk(string.Empty); return; }
         var message = "wants to kiss you.";
         var answer = ConsentPrompt("kiss", remote, name, message);
         if(answer == ConsentChoice.Pending) return;
         RecordConsent(ConsentKind.Kiss, answer, kissAsking, name);
-        kissAsking = string.Empty;
+        KeepKissAsk(string.Empty);
     }
 
     // (consent, as whoever it's done to)

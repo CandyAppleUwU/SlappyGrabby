@@ -8,6 +8,8 @@ internal sealed class GamesSide {
     // (at a pool table: PoolTables.cs)
     internal PoolSaid? Pool, PoolQuick;
     internal double PoolQuickAt;
+    /// <summary>("plw") Which table their camera's right over, if they aren't beside it themselves: they're told every bit of a cue's aim too.</summary>
+    internal string? PoolLooks { get; set; }
     internal List<(string Key, PoolGame Game)>? PoolGames;
     internal Dictionary<string, (string Line, PoolGame Game)> PoolLines { get; } = new();
     // (at a card table: CardTables.cs)
@@ -24,6 +26,8 @@ internal sealed class GamesSide {
     internal BoardWish? BoardWish;
     internal bool BoardSat, BoardFresh;
     internal double BoardAt = -9, BoardHeard = -99;
+    // (on a bicycle, on a chair, at a grill: Around.cs)
+    internal AroundSaid Around { get; set; } = new();
     // (at a race track: Races.cs)
     internal List<(string Key, string Line, string? Stream)>? Races;
     internal List<(string Key, int Left, string Who)>? RaceStarts;   // ("rcs": seconds till each of them starts, whose it is to start it)

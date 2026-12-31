@@ -55,6 +55,7 @@ internal sealed class WantedHold {
     public int Side, Zone;
     public string To = string.Empty;
     public bool FingerAnal, Against;   // (fingering the butthole; their two hands stroking against each other)
+    internal bool FingerCurl { get; set; }
     public float Grip = float.NaN, Wheel, Elbow;
     public int GripFrom;
     public bool Stroking;
@@ -318,6 +319,7 @@ internal sealed class RemotePlayer {
         internal bool? PenisPhysicsOn;                        // (their shaft's physics on)
         internal float? PenisSoftNow;                         // (how soft theirs is going, as they have it - 0 hard, 1 soft)
         internal bool PenisSoftTransfer;                      // (theirs keeps its Customize+ spacing when soft - SoftSpacing.cs)
+        internal int PenisSoftBend;                           // percentage of their spacing that follows the resting bend
         internal bool PenisHeldSoft;                          // (/slappy soft: theirs kept soft)
         internal int PenisHardCount, PenisHardSeen = -1;       // (/slappy hard: each one sent - and the last one seen here)
         internal (bool Softens, bool Shrinks)? PenisSoft;     // (after coming: their shaft softens, their balls draw in)
@@ -622,6 +624,7 @@ internal sealed class RemoteHands(Settings config, Scene scene, Pairs pairs, Pai
                 if(float.IsNaN(hold.Arm.ElbowGoal)) hold.Arm.ElbowTwist = w.Elbow;   // (a new hold: there at once; after, on its way - told 10 times a second)
                 hold.Arm.ElbowGoal = w.Elbow;
                 hold.Grip.GripFrom = w.GripFrom;
+                hold.Grip.StrokePose = w.FingerCurl ? StrokePose.FingerCurl : StrokePose.Standard;
                 hold.Grip.StrokeNudge = w.Nudge;
                 hold.Grip.FingerHigh = w.FingerHigh;
                 hold.Grip.PatTurn = w.PatTurn;

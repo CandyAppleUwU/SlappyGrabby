@@ -116,6 +116,26 @@ When a synced pair leads instead, `Following` (`UiOn` steps `walk with pair`, `b
 
 **Test suites:** `Movement`, `Hooks` (`HeldInPlace`), `OwnObjects`, `PluginStarts`, `PassedOut`, `Gone`, `StopAll`, `Contracts`.
 
+## Through a door after somebody
+
+Off by default (`Settings.FollowThroughDoors`), and both of you need it on. Whoever leads you by the hand, a leash, a carry or the tail goes through a door, over a line, into a ward or by a shard: your character walks there, picks the same way in the game's menu, walks up to them on the other side, and whoever held on takes hold again.
+
+| Class | File | Role |
+|---|---|---|
+| `Trips` | `source/Trips.cs` | The steps of the frame: `Ahead` before the connection is looked after, `After` before the walking. |
+| `TripLead`, `TripTook` | `source/TripLead.cs`, `source/TripTook.cs` | While you lead somebody: which doors are near. Once you've come out, which one it was, told to those you led. |
+| `TripFollow` | `source/TripFollow.cs` | Hears it, checks it against your own game, walks, clicks once, waits for the loading. |
+| `TripMenus`, `TripTexts` | `source/TripMenus.cs`, `source/TripTexts.cs` | Answers the game's menus: only lines and questions known from the game's own tables, in its language. |
+| `TripDoors`, `TripSheets` | `source/TripDoors.cs`, `source/TripSheets.cs` | What there is around you and what the game's tables say of it. Ways that cost anything are left out. |
+| `TripAgain`, `TripTies` | `source/TripAgain.cs`, `source/TripTies.cs` | How the two of you were joined, and taking hold of each other again just so. |
+| `Trip`, `TripRules`, `TripWords` | `source/Trip.cs`, `source/TripRules.cs`, `source/TripWords.cs` | What a trip is, which there can be, and how one is told. |
+
+**Flow:** `TripLead.Going` keeps the connection open through the loading screen and has the server think you are where you were (`HereSaid`), because it passes messages on only within an area. The trip goes to each one led as one of the server's small messages and to nobody else, never in the state everybody gets. Then the server hears of the new area. `TripFollow.Goal` is what `Following` walks to.
+
+**Failure modes and guards:** Taken only from whoever led you within the last 35 seconds, from where they left, for a door your own game has near you. A step of yours, Escape, letting go of everything, a fight, a duty, crafting or GPose ends it. A menu that was open before is never touched. A menu without the line wanted is shut and you're told. A yes for this once goes along only for what the two of you were at, and never for anything 18+ (`OnceAlong`).
+
+**Test suites:** `Trips`, `Contracts`, `FrameSteps`, `StopAll`.
+
 ## Leashes, balloons, and stand-ins
 
 Leashes attach a simulated rope or cuff model from a holder's hand to up to six targets (players, NPCs, minions, or own actors), with consent, yanks, custom skin-spot clipping, and a balloon mode that floats targets overhead.
@@ -261,7 +281,7 @@ The face pipeline drives reactive DPS expressions, idle expressions (including c
 
 1. `Read` reads `pose->ModelPose`, undoing our prior write unless the game re-posed the bone and keeping Customize+ scales.
 2. `GameFace` measures brow/cheek/lip deviation from rest so yielding idle faces fade under game emotes.
-3. `TakeOff` strips the game expression toward rest while preserving gaze and `FaceKept` bones.
+3. `TakeOff` blends the game expression toward rest. `FaceBones.KeepFaceBone` preserves gaze, the face roots and the physics rotations of every `j_ex_earring_` link on the face skeleton.
 4. `Style` or `Steady` applies the `ExprStyle` (or combined upper + mouth idle styles) or arousal-blended steady face, followed by `Chew` for `Chew`/`Talk` looks.
 5. `Reactions`, `Sign`, and `Response` layer impact/climax flashes, sign/prop/tipsiness overlays, and audio-driven jaw/brow/lid responses (`FaceMotion.VoiceLevel`).
 6. `Glance`, `Tongue` (retargeting, tip lift/side turn, female Au Ra `AuRaMouthWiden`), `Blink`, and `Write` (including `DoubleTake` eye pop and selfie gaze lock) write `ModelPose`.
