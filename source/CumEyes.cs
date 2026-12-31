@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using FFXIVClientStructs.Havok.Common.Base.Math.QsTransform;
 
 namespace GrabbySlappy;
 
@@ -125,5 +126,52 @@ internal sealed class CumEyes(Func<Settings> settings) {
             if(!FarFromCamera(actor)) ShutEyes(actor, c.Shown);
         }
         if(gone != null) foreach(var a in gone) eyeCovers.Remove(a);
+    }
+
+    // (made when first needed: a static here can be set up before the blink it's made from - the plugin failed to load)
+    private static FaceDelta[][]? blinkSide;
+    private static FaceDelta[][] BlinkSide => blinkSide ??= new[] {
+        Array.FindAll(FaceBlink, d => d.Bone.EndsWith("_l", StringComparison.Ordinal)),
+        Array.FindAll(FaceBlink, d => d.Bone.EndsWith("_r", StringComparison.Ordinal)),
+    };
+
+    /// <summary>One face's lids, each side by its own amount, blended toward the blink (on what the game and the faces have
+    /// them doing); the bones hung on them moved along.</summary>
+    private static unsafe void ShutEyes(nint actor, float[] amount) {
+        var pose = FacePose(actor);
+        if(pose == null || pose->Skeleton == null) return;
+        var count = Math.Min(Math.Min(pose->Skeleton->Bones.Length, pose->ModelPose.Length), pose->Skeleton->ReferencePose.Length);
+        if(count <= 0 || count > 1024) return;
+        var parents = pose->Skeleton->ParentIndices;
+        var names = FaceBoneIndex(pose);
+        using var lentLocal = Spare.Array(count, out (Vector3 At, Quaternion Turn, Vector3 Size)[] local);
+        using var lentGame = Spare.Array(count, out hkQsTransformf[] game);
+        for(var i = 0; i < count; i++) game[i] = pose->ModelPose[i];
+        for(var i = 0; i < count; i++) {
+            int p = parents[i];
+            local[i] = p >= 0 && p < i ? Relative(game[p], game[i]) : (ToVector(game[i].Translation), TurnOf(game[i]), ToVector(game[i].Scale));
+        }
+        using var lentTouched = Spare.Array(count, out bool[] touched);
+        for(var side = 0; side < 2; side++) {
+            var weight = Math.Clamp(amount[side], 0f, 1f);
+            if(weight <= 0.002f) continue;
+            foreach(var d in BlinkSide[side]) {
+                if(!names.TryGetValue(d.Bone, out var i) || i >= count || parents[i] < 0 || parents[i] >= i) continue;
+                var rest = pose->Skeleton->ReferencePose[i];
+                var restTurn = TurnOf(rest);
+                var wanted = (ToVector(rest.Translation) + d.Move, Quaternion.Normalize(restTurn * d.Turn), ToVector(rest.Scale) * d.Size);
+                local[i] = (Vector3.Lerp(local[i].At, wanted.Item1, weight), Quaternion.Slerp(local[i].Turn, wanted.Item2, weight), Vector3.Lerp(local[i].Size, wanted.Item3, weight));
+                touched[i] = true;
+            }
+        }
+        // (back to the body's space - only the lids and what hangs on them written)
+        using var lentResult = Spare.Array(count, out hkQsTransformf[] result);
+        using var lentMoved = Spare.Array(count, out bool[] moved);
+        for(var i = 0; i < count; i++) {
+            int p = parents[i];
+            moved[i] = touched[i] || (p >= 0 && p < i && moved[p]);
+            result[i] = moved[i] && p >= 0 && p < i ? Compose(result[p], local[i]) : game[i];
+        }
+        for(var i = 0; i < count; i++) if(moved[i]) pose->ModelPose[i] = result[i];
     }
 }
