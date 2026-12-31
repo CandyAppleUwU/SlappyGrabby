@@ -64,28 +64,29 @@ internal sealed class ActorStrip(Settings config, ActorSettings actorSettings, A
         return there;
     }
 
-    /// <summary>(At the cursor) the actors' button: puts the table up, or away again - its name, too, while it's up.</summary>
+    /// <summary>(At the cursor) the actors' button: puts the table up, or away again - its name, too, while it's up.
+    /// Not there while the table's up by itself.</summary>
     internal void Button(float height) {
-        var fixedUp = Fixed;
         var word = Shown ? "ACTORS" : null;
         var size = new Vector2(word == null ? height : ImGui.CalcTextSize(word).X + 40f * Look.Scale, height);
         var controlling = ownActors.ControlOn;   // (their grabs are the mouse's: said even with the table put away)
-        if(Look.ActionButton("##actorsview", FontAwesomeIcon.Users, word, size, false, controlling ? Look.Coral : Pink, Look.TileBg) && !fixedUp) open = !open;
+        if(Look.ActionButton("##actorsview", FontAwesomeIcon.Users, word, size, false, controlling ? Look.Coral : Pink, Look.TileBg)) open = !open;
         if(!ImGui.IsItemHovered()) return;
         var about = "Extra characters beside you, visible only to you.\nSelect one to edit its settings; give out scene roles under the table.";
-        var title = controlling ? "CONTROLLING ACTOR!" : null;
-        if(fixedUp) PluginTip.Show(title, about);
-        else PluginTip.Show(title, about, (open ? "Back to Give / Receive" : "Show your actors", "LMB"));
+        PluginTip.Show(controlling ? "CONTROLLING ACTOR!" : null, about, (open ? "Back to Give / Receive" : "Show your actors", "LMB"));
     }
 
-    // (one row: the actors' button and "+ Add actor" - the rest of it is the panel's, for Toys, Align and the heart)
+    // (one row: the actors' button, where it can put the table away, and "+ Add actor" - the rest of it is the panel's,
+    // for Toys, Align and the heart)
     private void DrawTitle() {
         const string add = "+ Add actor";
         var height = ImGui.GetFrameHeight() + 2 * Look.Scale;
         var size = new Vector2(MathF.Max(88f * Look.Scale, ImGui.CalcTextSize(add).X + 24f * Look.Scale), height);
         var at = ImGui.GetCursorScreenPos();
-        Button(height);
-        ImGui.SameLine();
+        if(!Fixed) {
+            Button(height);
+            ImGui.SameLine();
+        }
         ImGui.BeginDisabled(ownActors.Full);
         if(Look.ActionButton("##actorsstripaddbutton", null, add, size, false, Look.Coral, Look.TileBg)) {
             spawnMenu.Opening();
