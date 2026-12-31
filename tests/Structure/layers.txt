@@ -805,6 +805,7 @@
   PhoneShot
   PhoneSnap
   PhotoKey
+  PinnedHands
   PlaceByGrab
   PlacedBoxes
   PlacedHand
@@ -1256,6 +1257,8 @@
   PhonePoseBar
   PhoneToolbar
   PickList
+  PinDial
+  Pins
   KeyBindings
   KeyConditions
   PoolAim

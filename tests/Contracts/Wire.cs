@@ -35,6 +35,13 @@ internal static class Wire {
         yield return ("hand.curl", h => Hands(h, ("Actor", Pal.Address), ("Zone", Zone("Penis")), ("Stroking", true), ("Finger", true), ("StrokePose", "FingerCurl")));
         yield return ("hand.skin", h => Hands(h, ("Actor", Pal.Address), ("Zone", Zone("Skin"))));
         // (a throat squeezed: how hard goes with the hand; whose is taken and whose isn't, and the breath that's left, on their own)
+        // (both hands held, and pinned: how high goes with them)
+        yield return ("hand.pin", h => Hands(h, ("Actor", Pal.Address), ("Zone", Zone("Hand")), ("Pin", .42f)));
+        yield return ("pinned", h => {
+            Hear(h, PalUid, "{\"v\":1,\"h\":[{\"s\":0,\"to\":\"" + Ident(Me) + "\",\"z\":" + Zone("Hand") + ",\"pn\":0.8}]}");
+            h["SyncPairs"] = new[] { Headless.New("SyncPair", ("Uid", PalUid), ("PinOk", true)) };
+            h.Call("DenyConsent", Enum.Parse(Headless.Kind("ConsentKind")!, "Pin"), OtherUid);
+        });
         yield return ("hand.choke", h => Hands(h, ("Actor", Pal.Address), ("Zone", Zone("Skin")), ("Squeeze", .42f)));
         yield return ("hand deeds", h => {
             Hear(h, PalUid, "{\"v\":1,\"h\":[{\"s\":0,\"to\":\"" + Ident(Me) + "\",\"z\":" + Zone("Skin") + ",\"sq\":0.8}]}");

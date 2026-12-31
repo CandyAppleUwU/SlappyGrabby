@@ -74,6 +74,22 @@ A hand that already rests on somebody's throat (`HandHold.OnThroat`: the skin it
 
 **Test suites:** `Chokes`, `PassedOut`, `Contracts`, `AdultOptions`, `FrameSteps`, `StopAll`.
 
+## Pinning
+
+Whoever holds both of somebody's hands can raise them: beside their head, then over it. It is another kind of `AskedHands`, so who may, the question, the way out and what ends it are as under [Choking](#choking).
+
+| Class | File | Role |
+|---|---|---|
+| `Pins` | `source/Pins.cs` | The hands that do it, and what's told of it (`"pna"`, `"pnn"`). |
+| `PinnedHands` | `source/PinnedHands.cs` | Where a pair of joined hands goes at each height, and how close the two stand. |
+| `PinDial` | `source/PinDial.cs` | What its dials look like. |
+
+**Flow:** The wheel sets `JoinedHands.Pin` of both hands, sent with each as `"pn"`. `PinShown` follows once they've said yes. `Holds.UpdatePartners` hands it on to the arms of whoever is held. `HandPoserAim` takes the spot from `HandInHand.FaceMeet`, as for any two who hold both hands, and `PinnedHands.Raise` moves it up from there. The spot goes by the one held, so both arms get the same one, and APE brings it within reach of both and poses the arms. `Leading` stands them closer and face to face.
+
+**Failure modes and guards:** It is not one of the 18+ options. Lalafell never take part all the same. Nothing happens while the one held holds on in return, with only one hand held, or with another way of holding hands picked. A hand let go of keeps its height while it blends out, so nothing drops first. A no brings the hands down, still held: letting go is up to either. A pair on an older version sees both hands held the plain way, and never says yes.
+
+**Test suites:** `Pins`, `Contracts`, `HandSet`, `FrameSteps`, `StopAll`.
+
 ## Slaps
 
 Slaps turn quick grab-button clicks into wind-up and strike swings with spring impulses, flesh jiggles, rings, and slap audio, returning locked hands afterward.

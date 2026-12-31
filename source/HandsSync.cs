@@ -56,6 +56,7 @@ internal sealed class HandsSync(Settings config, Holds holds, TestToy testToy, L
                     var rest = cloud.Vertices[hold.Spot.ClickedVertex].WireRest;
                     text.Append(",\"c\":[").Append(F(rest.X)).Append(',').Append(F(rest.Y)).Append(',').Append(F(rest.Z)).Append(']');
                 }
+                if(hold.Joined.Pin > 0) text.Append(",\"pn\":").Append(F(MathF.Round(hold.Joined.Pin * 20) / 20));   // (both hands held, and pinned: Pins.cs)
                 if(hold.Wrap.Squeeze > 0) text.Append(",\"sq\":").Append(F(MathF.Round(hold.Wrap.Squeeze * 20) / 20));   // (a throat squeezed: Chokes.cs)
                 ArmSync.Write(text, hold);
                 text.Append(",\"w\":").Append(F(ArmRun.HandDistanceLocked ? ArmRun.LockedHandDistance : config.HandDistance));
@@ -146,6 +147,7 @@ internal sealed class HandsSync(Settings config, Holds holds, TestToy testToy, L
             if(Str(h, "hb") is { Length: > 0 and <= 64 } hairLock) w.HairLock = hairLock;
             if(h.TryGetProperty("hd", out var hd) && Vec(hd, 0, 3) is { } heldSpot && heldSpot.Length() < 5) w.HeldSpot = heldSpot;
             w.HasIt = Int(h, "hk", 0) == 1;
+            if(ZoneDef.All[zone].Kind == ZoneKind.Hand) w.Pin = Math.Clamp(Num(h, "pn", 0), 0, 1);
             if(zone == ZoneDef.SkinZone) w.Squeeze = Math.Clamp(Num(h, "sq", 0), 0, 1);
             if(h.TryGetProperty("p", out var p) && p.ValueKind == JsonValueKind.Array && p.GetArrayLength() == 7 &&
                Vec(p, 0, 7) is { } pullOffset && Vec(p, 3, 7) is { } pullTurn && Finite(p[6]) is { } bulge) {

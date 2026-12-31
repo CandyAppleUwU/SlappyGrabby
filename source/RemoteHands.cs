@@ -57,7 +57,7 @@ internal sealed class WantedHold {
     public bool FingerAnal, Against;   // (fingering the butthole; their two hands stroking against each other)
     public float Grip = float.NaN, Wheel, Elbow; internal bool FingerCurl { get; set; }
     public int GripFrom;
-    internal float Squeeze { get; set; }   // (a throat: how hard they'd squeeze it, 0 to 1 - "sq")
+    internal float Squeeze { get; set; } internal float Pin { get; set; }   // (how hard they'd squeeze the throat it's on, 0 to 1 - "sq"; how high they'd pin the hands they hold - "pn")
     public bool Stroking;
     public float Tilt = float.NaN;
     public float Speed = float.NaN, Amount, Phase;
@@ -221,7 +221,7 @@ internal sealed class RemotePlayer {
         internal bool RefusesFluids(string ident) => Fluids?.Refuses(ident) ?? Refuses(ident);
         internal bool RefusesSomeFluids => (Fluids?.Denies ?? TouchDenies).Count > 0;
         internal readonly HashSet<string> HandDenies = new(), HandAccepts = new();   // (whose hand they've just said no to, whose they take - by code)
-        internal ChokeSaid Choke { get; } = new();              // (whose squeezing hand they take, how much breath they've left: Chokes.cs)
+        internal ChokeSaid Choke { get; } = new(); internal HandYesSaid Pin { get; } = new("pna", "pnn");   // (whose squeezing hand they take, how much breath they've left: Chokes.cs; whose may pin them: Pins.cs)
         internal volatile bool DpsOkNow;                        // (DPS allowed with them now - worked out each frame on the UI: milking you by hand)
     }
 

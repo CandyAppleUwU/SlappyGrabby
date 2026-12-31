@@ -269,6 +269,7 @@ internal sealed partial class Leading(Settings config, Holds holds, HoldPoses ho
         var bothMine = holds.HoldsBoth(self.Address, who);
         var bothHeld = bothMine || holds.HoldsBoth(who, self.Address);
         if(!bothHeld) bothFaceNow.Remove(who);
+        else if(bothMine && PinnedHands.High(hands, who) > 0) bothFaceNow.Add(who);   // (pinned: close, and face to face)
         // (the further ways - by the neck, round the neck, on the shoulders - HoldPoses.cs: in place at once)
         var exactKind = !onLeash && !carriedNow && holdPoses.KindFor(self.Address, who, bothHeld) is var ek && ek >= 0 && HoldKinds[ek].Exact ? ek : -1;
         // (dragged by the tail - and nothing else of theirs: no hand held either way (that's walking hand in hand), not

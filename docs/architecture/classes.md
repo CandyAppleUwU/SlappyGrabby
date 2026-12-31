@@ -1332,6 +1332,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PartialUndressing` | `PartialUndress.cs` | Partial undressing (the Undress tab's "Allow partial undressing" - a setting of whoever is being undressed): before they're asked, the piece of gear under the hand is looked up ... |
 | `PerfScene` | `PerfScene.cs` | What's going on while times are taken: what you're doing, and how much there is of everything. |
 | `PhotoKey` | `PhotoKey.cs` | Space held with the phone out: a photo. |
+| `PinnedHands` | `PinnedHands.cs` | Where a pair of joined hands goes as whoever's held by it is pinned: up from between the two, beside their head, then over it. |
 | `PlaceByGrab` | `PlaceByGrab.cs` | The grab key, and a click where a prop's to stand. |
 | `PlacedProps` | `PlacedProps.cs` | Tracks prop placement, sliding, distance timeouts, and rest expiry for props set down in the world. |
 | `Plaps` | `Plaps.cs` | The sound of a DPS impact: one of a set of takes, at random each time, played at the opening - the one being entered's: their set, their loudness, or none if their tick's off ... |
@@ -1807,6 +1808,8 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `OwedWindow` | `OwedWindow.cs` | Who owes whom from the tables, and what's been settled. |
 | `PairList` | `AutoPair.cs` and others | Loads and saves per-character sync keys, direct pair lists, trusted codes, and auto-pair preferences. |
 | `PerfWindowView` | `PerfWindow.cs` | /slappy perf: the last few hundred frames as bars - ours in colour at the bottom, the rest grey, spikes in the colour of what they came from - and the last spikes said in words. |
+| `PinDial` | `PinDial.cs` | The dial of a pin: the ring is how high the hands are held, and so are the two beside the head in it. |
+| `Pins` | `Pins.cs` | Hands that hold both of somebody's and pin them, as high as they're held. |
 | `PluginTip` | `PluginTip.cs` | Keep the styling local to the tooltip, including tooltips opened from disabled controls. |
 | `PoolLights` | `RoomView.cs` | What colour a pool's lamps are: its water's. |
 | `RoomView` | `RoomView.cs` | What your camera's in: under a pool's water or a tub's, or in a sauna full of steam; and the water of one near you. |

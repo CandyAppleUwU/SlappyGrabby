@@ -779,7 +779,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         dpsHands = new HandDps(actorSettings, scene, holds, handPoser, dps, dpsRates, dpsFingers, holeSpots, testToy, patHands, shafts, springs, climaxes,
             oral, openMouths, voices, tally, ownToys, names, pairs, handPlans, handGrips);
         toybox = new Toybox(() => config, Save, pairs, props, toyPosing, dpsFingers, penisModes, localOne, consents, keys);
-        handDeeds = new HandDeeds(holds, pairs, pairRoster, consents, localOne);
+        handDeeds = new HandDeeds(holds, pairs, pairRoster, consents, (a, b) => holdPoses.KindFor(a, b, true) < 0, localOne);
         tipsiness = new Tipsiness(mainConfig, pairs.ByCode, new(() => SelfActor()?.Address ?? 0, Tipsiness.Place.Here), new(who => standing!.SwayOf(who), who => passedOut!.Lids(who), who => passedOut!.ShortOfBreath(who)), () => RpClock);
 
         // ---- leaning, props

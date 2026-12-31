@@ -24,8 +24,10 @@ internal sealed partial class Consents {
     private readonly TouchRules touch;
     /// <summary>Whose hand may squeeze your throat.</summary>
     internal HandYes Choke { get; }
+    /// <summary>...and pin you.</summary>
+    internal HandYes Pin { get; }
     private readonly HandYes[] handYeses;
-    private HandYes? HandYesOf(ConsentKind kind) => kind switch { ConsentKind.Choke => Choke, _ => null };
+    private HandYes? HandYesOf(ConsentKind kind) => kind switch { ConsentKind.Choke => Choke, ConsentKind.Pin => Pin, _ => null };
 
     /// <summary>What may land on whom without a question.</summary>
     internal TouchRules Touch => touch;
@@ -40,7 +42,8 @@ internal sealed partial class Consents {
         this.save = save;
         touch = new TouchRules(config, pairs, pairList);
         Choke = new HandYes(pairList, static p => ref p.ChokeOk, static a => ref a.ChokeOk);
-        handYeses = [Choke];
+        Pin = new HandYes(pairList, static p => ref p.PinOk, static a => ref a.PinOk);
+        handYeses = [Choke, Pin];
     }
 
     // ---------------------------------------------------------------- one question at a time
@@ -230,7 +233,7 @@ internal sealed partial class Consents {
     private static bool LeashLewd(WantedLeash w) => !w.Balloon && (w.Crotch || LewdType(TypePart(w.Skin)));
     internal bool IAcceptLeash(string uid, WantedLeash w) => IAcceptLeash(uid, w.Balloon) && (!LeashLewd(w) || leash18Once.Contains(uid) || LewdTicked(uid));
 
-    internal enum ConsentKind { Hands, Leash, Balloon, Carry, TailDrag, Lewd, Kiss, Undress, Dps, Toy, RemoteToy, Fight, Leash18, Choke }
+    internal enum ConsentKind { Hands, Leash, Balloon, Carry, TailDrag, Lewd, Kiss, Undress, Dps, Toy, RemoteToy, Fight, Leash18, Choke, Pin }
 
     // (a balloon goes by Carry for a yes, but is a leash when you say no)
     internal void DenyConsent(ConsentKind kind, string uid) {

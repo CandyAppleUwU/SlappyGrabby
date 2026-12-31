@@ -31,6 +31,7 @@ public sealed class AutoPairPref {
     public bool DpsOk;                   // DPS with you (their /slappy pussy | butthole | mouth) without you being asked
     public bool LewdOk;                  // (carrying you, their leashes: the 18+ ways too, no asking)
     public bool ChokeOk;                 // squeezing your throat, without you being asked
+    public bool PinOk;                   // pinning you by the hands, without you being asked
     public int Own = -1;                 // which of those you set for them yourself (the rest go by the Consent tab, as it is) - -1: from before that was kept (ConsentRules.cs)
 }
 
@@ -58,6 +59,7 @@ public sealed class SyncPair {
     public bool LeashOk;                 // whitelisted to put you on their leashes (yours only - not both ways)
     public bool LewdOk;                  // (carrying you, their leashes: the 18+ ways too, no asking - ConsentRules.cs)
     public bool ChokeOk;                 // squeezing your throat, without you being asked (HandYes.cs)
+    public bool PinOk;                   // pinning you by the hands, without you being asked
     public bool KissOk;                  // whitelisted to kiss you (no asking)
     public bool CarryOk;                 // whitelisted to pick you up and carry you (no asking)
     public bool TouchOk = true;          // their grabs and slaps on you are shown (off: not)

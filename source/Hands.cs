@@ -312,6 +312,9 @@ internal struct JoinedHands {
     internal (string Joint, Quaternion K)[]? MeetShape;   // the fingers for /slappy cpose, borrowed from HoldShapeOf
     internal bool MeetOnBody;             // an arm round them: the hand on their body (round behind them is where it belongs)
     internal bool MeetLead;               // this hand leads, else it follows
+    /// <summary>Both hands held: how high they're to be pinned, 0 to 1 - and how high they are, once they've said yes (Pins.cs).</summary>
+    internal float Pin { get; set; }
+    internal float PinShown { get; set; }
 }
 
 /// <summary>One slap from the click to the arm coming home.</summary>
