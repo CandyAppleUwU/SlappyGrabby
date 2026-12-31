@@ -8,7 +8,7 @@ using Dalamud.Game.ClientState.Objects.SubKinds;
 
 namespace GrabbySlappy.Tests;
 
-// A throat squeezed: how the breath goes and comes back (source/Breath.cs), who may (source/ChokeRules.cs), what's told and heard of it, and that they go down
+// A throat squeezed: how the breath goes and comes back (source/Breath.cs), who may (source/HandYes.cs), what's told and heard of it, and that they go down
 // with none left (source/Chokes.cs). The built GrabbySlappy.dll outside the game (tests/Contracts/Headless.cs).
 //   dotnet run            today's Debug build
 internal static class Program {
@@ -72,13 +72,14 @@ internal static class Program {
     // ---------------------------------------------------------------- a pair's hand on you
 
     private static object Remote => ((IDictionary)h.Get("remotes")!)[PalUid]!;
-    private static object Chokes => h.Its("chokes");
-    private static float Left => (float)Chokes.GetType().GetProperty("Left", Headless.Any)!.GetValue(Chokes)!;
+    private static object Chokes => h.Get("handDeeds.Chokes")!;
+    private static float Left => (float)Chokes.GetType().GetProperty("Ring", Headless.Any)!.GetValue(Chokes)!;
     private static bool OnYou => (bool)Chokes.GetType().GetProperty("OnYou", Headless.Any)!.GetValue(Chokes)!;
     private static string Asking => (string)Headless.Field(Chokes.GetType(), "asking")!.GetValue(Chokes)!;
     private static object Rules => Headless.Field(h.Its("consents").GetType(), "Choke")!.GetValue(h.Its("consents"))!;
     private static void Rule(string what) => Rules.GetType().GetMethod(what, Headless.Any)!.Invoke(Rules, [PalUid]);
-    private static object? SaysOf(string what) => Headless.PairValue(Remote, "Choke") is { } its ? Headless.Field(its.GetType(), what)!.GetValue(its) : null;
+    private static object? SaysOf(string what) => Headless.PairValue(Remote, "Choke") is { } its ? Of(its, what) ?? Of(Of(its, "Hands")!, what) : null;
+    private static object? Of(object it, string what) => Headless.Field(it.GetType(), what)?.GetValue(it);
     private static string Said() {
         var text = new StringBuilder();
         Chokes.GetType().GetMethod("State", Headless.Any)!.Invoke(Chokes, [text]);
@@ -121,7 +122,7 @@ internal static class Program {
     private static void Frame(float seconds = Dt) {
         for(var t = 0f; t < seconds - 1e-4f; t += Dt) {
             h["lastDt"] = Dt;
-            h.Call("chokes.Update");
+            h.Call("handDeeds.Chokes.Update");
         }
     }
 
@@ -133,14 +134,14 @@ internal static class Program {
         Frame(2);
         Check("a yes for this once: it goes, and they're told", OnYou && Left < 1 && Asking == "" && Said().StartsWith($",\"chk\":[\"{PalUid}\"],\"brt\":", StringComparison.Ordinal), $"{OnYou} {Left} [{Asking}] {Said()}");
         var had = Left;
-        h.Call("chokes.GetFree");
+        h.Call("handDeeds.Chokes.GetFree");
         Frame(1);
         Check("enough: it's over at once, a refusal is said, nothing's asked again", !OnYou && Left > had && Asking == "" && Said().Contains($"\"chn\":[\"{PalUid}\"]") && !Said().Contains("chk"), $"{OnYou} {Left} [{Asking}] {Said()}");
         Start();
         h["SyncPairs"] = new[] { Headless.New("SyncPair", ("Uid", PalUid), ("ChokeOk", true)) };
         Frame(1);
         Check("ticked: without a question", OnYou && Asking == "");
-        h.Call("chokes.GetFree");
+        h.Call("handDeeds.Chokes.GetFree");
         Frame();
         Check("...and enough counts then too", !OnYou);
         Start();
@@ -152,7 +153,7 @@ internal static class Program {
         h["ShowNsfwOptions"] = false;
         Frame(1);
         Check("...but whoever's ticked is still allowed, and enough is still enough", OnYou);
-        h.Call("chokes.GetFree");
+        h.Call("handDeeds.Chokes.GetFree");
         Frame();
         Check("......the way out with them out of sight too", !OnYou);
         foreach(var tick in new[] { "DpsOk", "LewdOk", "TouchOk" }) {
@@ -186,7 +187,7 @@ internal static class Program {
             Check("...for some twenty seconds, not the minute of a bottle too many", left is > 18 and <= 20, $"{left:0.0} s");
             Check("...and nobody squeezes somebody who's out", !OnYou && Left > 0, $"{OnYou} {Left}");
         }
-        h.Call("chokes.Clear");
+        h.Call("handDeeds.Chokes.Clear");
         Check("turned off: all of it back, nobody's yes left", Left == 1 && !OnYou && Said() == "", Said());
     }
 

@@ -243,7 +243,7 @@ public sealed partial class Plugin {
                 new("hold pose", holdPoses.Tick),
                 new("hold hands window", holdHandsWindow.Tick),
                 new("parked hands", () => holds.ParkedHandsTick(hands)),
-                new("hands waiting", handAsking.WaitForYes), new("chokes", chokes.Update, chokes.Clear),   // (before "passed out": no breath left, and down they go)
+                new("hands waiting", handAsking.WaitForYes), new("hand deeds", handDeeds.Update, handDeeds.Clear),   // (before "passed out": no breath left, and down they go)
                 new("slap back", slapBack.SlapBackTick),
                 new("gpose", gposeSession.GposeTick),
                 new("late hands", following.LateHandsTick),
@@ -285,7 +285,7 @@ public sealed partial class Plugin {
                 new("prop bubbles", propBubbles.Draw, propBubbles.Clear),
                 new("prop offers", propOffers.DrawRpOffers),
                 new("games", games.Draw),
-                new("passed out bubble", new PassedOutBubble(passedOut, mainConfig, Image).Draw), new("choke dial", new ChokeDial(chokes, mainConfig).Draw),
+                new("passed out bubble", new PassedOutBubble(passedOut, mainConfig, Image).Draw), new("hand dials", new HandDials(handDeeds, mainConfig).Draw),
                 new("face pose export", facePose.Update),
                 new("interaction", () => {
                     handFrame.NoteTarget(Targets.Target != null || Targets.SoftTarget != null);

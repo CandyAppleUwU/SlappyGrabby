@@ -56,15 +56,19 @@ A hand that already rests on somebody's throat (`HandHold.OnThroat`: the skin it
 
 | Class | File | Role |
 |---|---|---|
-| `Chokes` | `source/Chokes.cs` | Who squeezes whom, how hard, whether it counts, and what's told of it (`"chk"`, `"chn"`, `"brt"`). |
-| `ChokeRules` | `source/ChokeRules.cs` | Whose hand may squeeze your throat, reached as `Consents.Choke`. |
+| `AskedHands` | `source/AskedHands.cs` | What any such hand has in common: who does it to whom, how hard, whether it counts, the question, the way out, the lists of who is taken and refused. |
+| `HandDeeds` | `source/HandDeeds.cs` | All of them, updated, told and ended together. |
+| `Chokes` | `source/Chokes.cs` | The one that squeezes throats, and what's told of it (`"chk"`, `"chn"`, `"brt"`). |
+| `HandYes` | `source/HandYes.cs` | Whose hands may do it to you, reached as `Consents.Choke`. |
 | `Breath` | `source/Breath.cs` | How much breath you've left, and how your screen and lids look for it. |
-| `ChokeSaid` | `source/ChokeSaid.cs` | What a pair says of theirs. |
-| `ChokeDial` | `source/ChokeDial.cs` | The dial at your hand, and your own one with the way out. |
+| `HandYesSaid` | `source/HandYesSaid.cs` | Whose hands a pair says they take, and whose they've refused. |
+| `ChokeSaid` | `source/ChokeSaid.cs` | That of a pair, and the breath they've left. |
+| `HandDial`, `HandDials` | `source/HandDial.cs`, `source/HandDials.cs` | Where the dials are, their ring and their words; and all of them. |
+| `ChokeDial` | `source/ChokeDial.cs` | What the dials of a choke look like. |
 
-**Flow:** With the grab key held, the mouse wheel over a hand on a throat sets `LooseGrip.Squeeze` (`Grabbing.GrabWheel`). It goes to pairs with the hand, as `"sq"`. In `UiOn` step `chokes`, `Chokes.Update` decides for each hand whether it counts. On you, `ChokeRules.Accepted` does. On a pair, their word (`"chk"`) does, for your hands and for other pairs' hands alike. Until then the hand only rests there, on every screen. The hardest hand that counts takes from `Breath`. With none left `PassedOut` lets you go down, if passing out is on, for a shorter while than drink does.
+**Flow:** With the grab key held, the mouse wheel over a hand on a throat sets `LooseGrip.Squeeze` (`Grabbing.GrabWheel`). It goes to pairs with the hand, as `"sq"`. In `UiOn` step `hand deeds`, `AskedHands.Update` decides for each hand whether it counts. On you, `HandYes.Accepted` does. On a pair, their word (`"chk"`) does, for your hands and for other pairs' hands alike. Until then the hand only rests there, on every screen. The hardest hand that counts takes from `Breath`. With none left `PassedOut` lets you go down, if passing out is on, for a shorter while than drink does.
 
-**Ending it:** A click on your dial (`Chokes.GetFree`) refuses every hand that squeezes, ticked or not. The let go key and STOP ALL take the hands off altogether. Somebody who has passed out isn't squeezed, and the holder's squeeze is back at nothing, so it doesn't go on by itself when they wake.
+**Ending it:** A click on your dial (`AskedHands.GetFree`) refuses every hand that squeezes, ticked or not. The let go key and STOP ALL take the hands off altogether. Somebody who has passed out isn't squeezed, and the holder's squeeze is back at nothing, so it doesn't go on by itself when they wake.
 
 **Failure modes and guards:** 18+ (`AdultOptions`): with those options hidden a question gets a no by itself and no squeeze of yours begins. Whoever is ticked stays allowed, and the way out stays on the screen. Lalafell never take part. No default for everybody exists, and no other permission covers it. In GPose no breath is lost. A pair on an older version sees the hand resting on the throat, and never says yes.
 

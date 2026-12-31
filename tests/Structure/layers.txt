@@ -638,6 +638,7 @@
   HandSlots
   HandSolve
   HandSpot
+  HandYesSaid
   HeadWatch
   HeartArt
   HeldFaces
@@ -1109,6 +1110,7 @@
   ArmSync
   Around
   AroundHud
+  AskedHands
   CuffHandle
   BallKeys
   BalloonProps
@@ -1144,7 +1146,6 @@
   CharacterListWindow
   CharacterStatus
   ChokeDial
-  ChokeRules
   Chokes
   ClimaxHearts
   CommandTable
@@ -1207,9 +1208,13 @@
   Grills
   HandAsking
   HandDemoWindow
+  HandDeeds
+  HandDial
+  HandDials
   HandDpsEdit
   HandsSync
   HandTuning
+  HandYes
   HeartSplashes
   HiddenNamePlates
   HoldHandsWindow

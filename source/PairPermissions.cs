@@ -43,8 +43,7 @@ internal sealed partial class Consents {
             pair.Throws = value.Throws;
             pair.Fluids = value.Fluids;
             pair.LewdOk = value.Lewd;
-            if(pair.ChokeOk && !value.Choke) Choke.Unticked(pair.Uid);
-            pair.ChokeOk = value.Choke;
+            Choke.Set(pair, value.Choke);
             SaidPermissions(APair(pair.Uid), value);
             return null;
         }
@@ -67,8 +66,7 @@ internal sealed partial class Consents {
         pref.Throws = value.Throws;
         pref.Fluids = value.Fluids;
         pref.LewdOk = value.Lewd;
-        if(pref.ChokeOk && !value.Choke) Choke.Unticked(pref.Uid);
-        pref.ChokeOk = value.Choke;
+        Choke.Set(pref, value.Choke);
         SaidPermissions(new("an auto-pair", "an auto-pair"), value);
         return pref;
     }
