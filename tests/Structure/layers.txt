@@ -10,6 +10,7 @@
   ActorPreset
   AdultOptions
   Always
+  AroundSaid
   AskedAhead
   AutoPairPref
   Background
@@ -98,6 +99,7 @@
   GatedLog
   HandSpares
   HandStroke
+  HereSaid
   HolePreset
   HonorificStat
   HookOriginal
@@ -122,6 +124,7 @@
   ModPaths
   Newest
   Occupants
+  OnceAlong
   OrderLooks
   OurText
   Own
@@ -154,6 +157,12 @@
   Presence
   PresenceGame
   PresenceNotes
+  PropDownload
+  PropFetch
+  PropList
+  PropListed
+  PropPiece
+  PropShelf
   PropSlots
   QuickBarSettings
   RaceAir
@@ -207,6 +216,16 @@
   TableTops
   TipSettings
   ToyRoute
+  Trip
+  TripDoor
+  TripEnd
+  TripKnown
+  TripNear
+  TripPlace
+  TripRules
+  TripTie
+  TripTook
+  TripWords
   Turns
   UndressPiece
   WarmList
@@ -220,6 +239,7 @@
   ZoneKind
   ZoneNumber
 2 Scene:
+  BodyState
   Carries
   CarryFit
   CarryPair
@@ -227,6 +247,7 @@
   DpsLinks
   ExternalTiming
   Fact
+  HouseTables
   Kisses
   KissLink
   KissStance
@@ -235,6 +256,7 @@
   PosedHands
   PosedLegs
   Scene
+  Soft
   Stroke
   Strokes
 3 Body:
@@ -322,6 +344,7 @@
   PourFrame
   PoseView
   RestBone
+  RestBones
   RestPrint
   ReverbSet
   Rig
@@ -334,6 +357,8 @@
   ShaftRoute
   ShaftsDrawn
   ShaftWear
+  SitHand
+  SitPose
   Skeletons
   SkinCandidate
   SkinCandidates
@@ -370,6 +395,10 @@
   TitsData
   Target
   TouchArea
+  TripDoors
+  TripMenus
+  TripSheets
+  TripTexts
   TrunkWay
   Unseen
   WornLooks
@@ -411,6 +440,7 @@
   AutoPairs
   BallGame
   Balloons
+  BallReturns
   BallShapes
   BarSips
   Bartending
@@ -449,6 +479,7 @@
   CumStrand
   CumStyle
   Dangles
+  Dining
   Doings
   DpsActors
   DpsBender
@@ -465,6 +496,7 @@
   DragWay
   DrawnDeltas
   DrawOffset
+  DrinkArms
   DrinkColour
   DrinkDress
   DrinkLevel
@@ -472,6 +504,7 @@
   DrinkSips
   DrinkTables
   DrinkTip
+  DripAnchor
   DripPool
   Drips
   Drool
@@ -528,6 +561,7 @@
   FluidTypes
   Following
   FxKey
+  GameKeyboard
   GameList
   GameRoom
   GameScreen
@@ -594,6 +628,7 @@
   Hugging
   HungArms
   IceInGlass
+  IDining
   IdleExpressions
   IdleFaces
   IdleLids
@@ -687,6 +722,7 @@
   MovingStyles
   Names
   NpcLook
+  OnWalls
   OpenHoles
   OpenMouths
   Oral
@@ -709,6 +745,11 @@
   PartialPiece
   PartialSwitch
   PartialUndressing
+  PartyBalloons
+  PartyDyes
+  PartyKinds
+  PartyShapes
+  PartySounds
   PassedOut
   PatHands
   PenisModes
@@ -751,6 +792,7 @@
   PoseExport
   PoseFile
   PoseRecorder
+  PotBail
   PourState
   PovHead
   Press
@@ -777,6 +819,7 @@
   PropLife
   PropMakers
   PropMessages
+  PropMist
   PropModels
   PropMotion
   PropMouth
@@ -791,6 +834,12 @@
   PropRoom
   Props
   PropScene
+  ISceneHands
+  ISceneJob
+  SceneDishes
+  SceneMoves
+  ScenePeels
+  ScenePhones
   PropsDrawn
   PropsFrame
   PropTurns
@@ -807,6 +856,8 @@
   PropThroats
   PropWait
   PropWaits
+  PropWishes
+  PropWorks
   Puddles
   PullOutRope
   PurseHold
@@ -824,6 +875,13 @@
   RemoteToySide
   Request
   RestingHands
+  RideBones
+  RideJump
+  RideKind
+  RideMotion
+  RideParts
+  RidePose
+  RideShape
   RpCaffeine
   RpEditSeen
   RpFlow
@@ -851,7 +909,9 @@
   RpWakes
   SceneAligns
   SceneArm
+  SceneFront
   SceneMath
+  SceneSays
   Sequence
   ShaftAfter
   ShaftGrip
@@ -891,6 +951,8 @@
   SoundFx
   Sounds
   Sparks
+  SoupKitchen
+  Splats
   SpotShifts
   Springs
   Stances
@@ -979,6 +1041,9 @@
   WatchPoses
   WeaponFollow
   Wearables
+  HeldLoop
+  WholeBody
+  Wrists
   WhoseProp
   WornFace
   WornIdle
@@ -988,7 +1053,10 @@
   ActorPresetsWindow
   ActorsPanel
   ArmSync
+  Around
+  AroundHud
   BallKeys
+  BalloonProps
   BoardBodies
   BoardHud
   BoardMenuWindow
@@ -1023,6 +1091,8 @@
   CommandWords
   Consents
   CrowdList
+  CuffProps
+  Cuffs
   DangleWindow
   DevDistance
   DevPanel
@@ -1049,11 +1119,14 @@
   DpsWindow
   FaceCaptureWindow
   FaceRows
+  FetchBubble
+  FetchMarks
   FightWindow
   FireMenuWindow
   FireProps
   Fireworks
   FitWindow
+  Flames
   FrameStart
   Game
   GameHub
@@ -1065,11 +1138,14 @@
   GposeActors
   GposeStyles
   GposeWindow
+  GrillProps
+  Grills
   HandAsking
   HandDemoWindow
   HandDpsEdit
   HandsSync
   HandTuning
+  HeartSplashes
   HiddenNamePlates
   HoldHandsWindow
   HolePresets
@@ -1085,6 +1161,8 @@
   JiggleSync
   KissControls
   KnownCodes
+  LaptopProps
+  Laptops
   LeashSync
   NamedCommands
   NearbyPairs
@@ -1115,6 +1193,7 @@
   PoolHide
   PoolHud
   PoolNear
+  PoolPlace
   PoolProps
   PoolStance
   PoolTables
@@ -1164,7 +1243,14 @@
   RemoteHands
   RemoteStates
   RemoteToyWindow
+  RideBodies
+  RideProps
+  Rides
+  RideSounds
   RightNow
+  SeatBodies
+  SeatProps
+  Seats
   ServerInfoBar
   ServerLink
   SettingsConnection
@@ -1174,6 +1260,7 @@
   SignHandles
   SignsDevPage
   SignsWindow
+  SitPoses
   SlashCommands
   SoundOptions
   StateIn
@@ -1203,12 +1290,19 @@
   ToyRemoteSync
   ToySettings
   Toggles
+  Trays
+  TripAgain
+  TripFollow
+  TripLead
+  Trips
+  TripTies
   TuningRows
   TuningWindow
   UiTidy
   UndressControls
   UndressPage
   WalkSync
+  WareProps
   WindowScale
   Zoom
   ZoomDrag
@@ -1341,6 +1435,7 @@ plain data, handed from one to another:
   PoolBodies.PoolAct
   PoolTables.PoolLive
   PoolStance.PoolStand
+  PropWorks
   RaceLaid
   RaceRiders.RaceAct
   Races.RaceLive
@@ -1350,6 +1445,8 @@ plain data, handed from one to another:
   RemoteToySide
   Press
   PropBubble
+  Rides.Rider
+  Seats.Sitter
   ShotPiece
   SkinCloud.PickState
   SkinCloud.SurfaceLanding
@@ -1367,7 +1464,11 @@ plain data, handed from one to another:
 plain data, kept by the one class it stands in, which nobody else sees:
   CardStay.CardWas
   Carrying.CarryOne
+  Grills.Grill
+  Grills.Patty
+  Laptops.Typist
   Leading.Retake
+  PropFetch.One
   Shafts.SoftState
   StandIns.StandIn
   TailDrag.TailDragOne

@@ -91,7 +91,7 @@ internal sealed class QuickTiles(Settings config, MainTiles tiles) {
 }
 
 /// <summary>The props: held, used and put away.</summary>
-internal sealed class QuickProps(Settings config, PropPack propPack, Props props, PropDoings propDoings, PropWaits propWaits, Holds holds, DevKey devKey,
+internal sealed class QuickProps(Settings config, PropPack propPack, PropWishes propWishes, Props props, PropDoings propDoings, PropWaits propWaits, Holds holds, DevKey devKey,
     BallGame ballGame, PlacedProps placedProps) {
     private bool quickHandFree;
 
@@ -154,6 +154,7 @@ internal sealed class QuickProps(Settings config, PropPack propPack, Props props
         if(!propPack.Ready()) return new(QuickState.Unavailable, propPack.Problem.Length > 0 ? "The props couldn't be loaded." : "Getting the props ready...");
         if(SelfActor() is not { } me) return new(QuickState.Unavailable);
         if(QuickHeld(me.Address, type) != null) return new(QuickState.On);
+        if(propWishes.Wants(RpOfMenu(type).Type)) return new(QuickState.Waiting, "Downloading it.");
         return quickHandFree || QuickStands(type) ? default : new(QuickState.Unavailable, "Both hands are full.");
     }
 
@@ -161,7 +162,7 @@ internal sealed class QuickProps(Settings config, PropPack propPack, Props props
     internal static Use? QuickMainUse(Prop prop) => prop.Rig.Kind == "drink" && prop.Fill <= .001f ? null : PropDoings.BubbleMain(prop) is var use && use is Use.Film or Use.Photo or Use.Interview ? null : use;
 
     // (those that go on until they're stopped; the rest are soon over by themselves)
-    internal static bool QuickGoesOn(Use use) => use is Use.Wave or Use.Dribble or Use.Juggle or Use.Read or Use.Blow or Use.Curl or Use.Press or Use.Fan or Use.Film or Use.Talk or Use.Interview or Use.Flick or Use.Play;
+    internal static bool QuickGoesOn(Use use) => use is Use.Wave or Use.Dribble or Use.Juggle or Use.Read or Use.Blow or Use.Curl or Use.Press or Use.Fan or Use.Film or Use.Talk or Use.Interview or Use.Flick or Use.Play or Use.Dine or Use.Scroll or Use.Call;
 
     private string QuickPropPressName(string type) {
         if(SelfActor() is not { } me || QuickHeld(me.Address, type) is not { } item) return "Hold";
@@ -172,11 +173,11 @@ internal sealed class QuickProps(Settings config, PropPack propPack, Props props
     private void QuickPropPress(string type) {
         if(!propPack.Ready() || SelfActor() is not { } me) return;
         propDoings.Say(string.Empty);
-        if(QuickStands(type)) { if(!ballGame.RpTooSoon()) ballGame.RpSetUp(type); }
+        if(QuickStands(type)) { if(!ballGame.RpTooSoon() && !propWishes.Later(PropWishes.Ground, RpOfMenu(type).Type, () => ballGame.RpSetUp(type))) ballGame.RpSetUp(type); }
         else if(QuickHeld(me.Address, type) is { } item) QuickPropUse(me.Address, item);
         else if(QuickFreeHand(me.Address) is var hand and >= 0) {
             // (out of a pack, if there's a hand for one - not one that's holding someone)
-            if(ballGame.RpTooSoon()) { }
+            if(ballGame.RpTooSoon() || propWishes.Later(hand, type, () => { if(SelfActor() is { } now) propDoings.Equip(now.Address, hand, type, 1f); })) { }
             else if(type != "rp_cigarette" || holds.HandBusy(1 - hand) || !propDoings.RpTakeOne(me.Address, hand)) propDoings.Equip(me.Address, hand, type, 1f);
         } else propDoings.Say("Both hands are full.");
         // (their window's likely shut: said where it's seen)
