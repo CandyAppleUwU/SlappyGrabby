@@ -30,7 +30,7 @@ internal sealed partial class Holds {
     }
 }
 
-/// <summary>State, offsets, look, and hands for one client-side spawned actor in the Actors panel.</summary>
+/// <summary>State, offsets, look, and hands for one client-side spawned actor in the actors' table.</summary>
 internal sealed class ActorOne {
     public Own Own = Own.None;
     public nint Address => Own.Address;
@@ -59,14 +59,14 @@ internal sealed class ActorOne {
     public ActorLook? Look;
 }
 
-// Actors of your own (the DPS window's pink tab): characters beside you, on your screen only - each a clone of you, or a
+// Actors of your own (the DPS window's actors' table): characters beside you, on your screen only - each a clone of you, or a
 // look somebody saved to an MCDF file (its mods through a Penumbra collection of its own, its outfit and body through
 // Glamourer, its sizes through Customize+). Several at once. Each is one of our own client characters, as the test copy
 // is - so everything that takes a copy takes them: grabbed, held by the hand, leashed, carried - walked along with you
 // then, and left where you let go - and a DPS: with you (Give / Receive on one targeted), or between any of you (the
-// panel's Scene: who gives, who receives, where - as GPose's list). Each can have DPS settings and holes of its own
+// table's roles: who gives, who receives, and what - as in GPose). Each can have DPS settings and holes of its own
 // (picked above the presets), be put into your animation (Set Anim), have you targeted (its head follows you), and be
-// moved a little from where it stands, crouched (Actor Offset - gone again once it's led anywhere).
+// moved a little from where it stands, crouched (under its row - gone again once it's led anywhere).
 internal sealed class Actors(List<ActorOne> actorList, Settings config, Scene scene, ActorSettings actorSettings, TestCopy copyForTests, OwnObjects ownObjects,
     Companions companions, Holds holds, Leading leading, Leashes leashes, Carrying carrying, LedAnimation ledAnimation, LineUps lineUps,
     ActorAnimations actorAnimations, ActorLooks actorLooks, ActorPresets presets, ActorNameCollections nameCollections, Action sparringStillThere, Func<Grabbing> grabbing, Func<nint> puppet,
@@ -148,41 +148,18 @@ internal sealed class Actors(List<ActorOne> actorList, Settings config, Scene sc
     /// <summary>What an actor of yours is called in the lists - not one of yours: none.</summary>
     internal string? LabelOf(nint who) { foreach(var a in actorsShown) if(a.Address == who) return a.Label.Length > 0 ? a.Label : null; return null; }
 
-    /// <summary>The actor picked in the panel (its row clicked - clicked again: none; a new one: picked as it's made).</summary>
+    /// <summary>The actor picked (its row in the actors' table; a new one: picked as it's made).</summary>
     internal ActorOne? Picked() => OfMine(Client.IsGPosing ? Targets.GPoseTarget?.Address ?? 0 : actorClicked);   // (GPose: the one you pose as there)
 
     /// <summary>An actor's controlled now - Actor Controls out of GPose; in GPose, someone other than yourself posed as.</summary>
     internal bool ControlOn => Client.IsGPosing ? puppet() != 0 && puppet() != (actorSettings.GposeSelfCopy()?.Address ?? 0) : Controlled != null;
-    private nint actorClicked;   // (the row last clicked in the panel: the one picked, whether or not the game took it as your target)
-
-    internal void Click(nint who, bool picked) {
-        if(picked) {
-            // (clicked again: let go of - the DPS settings yours again)
-            actorClicked = 0;
-            actorSettings.StopEditing(who);
-            return;
-        }
-        actorClicked = who;
-        actorSettings.Edit(who);   // (...and the DPS settings its own)
-        Target(who);
-    }
+    private nint actorClicked;   // (the row last clicked in the table: the one picked, whether or not the game took it as your target)
 
     /// <summary>(Out of GPose) made your target.</summary>
     internal void Target(nint who) {
         try { foreach(var obj in Objects) if(obj.Address == who) { Targets.Target = obj; break; } } catch(Exception) { }
         // (not taken that way: put there as it is)
         try { ActorTargetStraight(who); } catch(Exception) { }
-    }
-
-    internal void ClickInGpose(nint who, bool picked) {
-        if(picked) {
-            // (clicked again: yourself again)
-            var yourself = actorSettings.GposeSelfCopy();
-            try { if(yourself != null) Targets.GPoseTarget = yourself; } catch(Exception) { }
-            return;
-        }
-        try { foreach(var obj in Objects) if(obj.Address == who) { Targets.GPoseTarget = obj; break; } } catch(Exception) { }
-        actorClicked = who;
     }
 
     /// <summary>(The actors' table) picked, its DPS settings shown - your target stays as it is. 0: yourself.</summary>

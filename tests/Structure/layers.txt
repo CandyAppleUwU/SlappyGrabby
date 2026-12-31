@@ -912,6 +912,7 @@
   SceneArm
   SceneFront
   SceneMath
+  SceneRoles
   SceneSays
   Sequence
   ShaftAfter
@@ -1051,9 +1052,9 @@
 4 Features, not yet:
 5 Edges:
   ActorPresetsWindow
+  ActorRowControls
   ActorSpawnMenu
   ActorStrip
-  ActorsPanel
   ArmSync
   Around
   AroundHud

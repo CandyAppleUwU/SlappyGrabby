@@ -325,6 +325,7 @@ public sealed class Settings : IPluginConfiguration {
     public Dictionary<string, string> HolePresetLastByActor = new();   // ...the hole preset last loaded or saved for them
     public string DpsPresetLast = string.Empty;     // ...and the one last put into your own saved settings
     public string HolePresetLast = string.Empty;
+    public Dictionary<string, string> SceneRoleByActor = new();   // ...giver or receiver in the actors' table, as they last had it (SceneRoles.cs)
     public bool AutoAlign = true;              // Give / Receive: lined up first (SimpleHeels) and the animations started over together - off: neither
     public bool FacesOn = true;                 // reactive faces in a DPS (Faces.cs)...
     public float FaceStrength = 1f;             // ...this strong (0 to 1.5)

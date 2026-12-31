@@ -547,11 +547,11 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `ActorLook` | `ActorLooks.cs` | Staged state of an appearance being loaded and applied to a spawned actor via Penumbra, Glamourer, and Customize+. |
 | `ActorLooks` | `ActorLooks.cs` | What an actor is drawn with that isn't yours: a look put on it, made sure of, given again once another plugin has started again, and taken off it. |
 | `ActorNameCollections` | `ActorNameCollections.cs` | The Penumbra collections assigned to actor presets' names: each written down when assigned, and taken back when its actor goes. |
-| `ActorOne` | `Actors.cs` | State, offsets, look, and hands for one client-side spawned actor in the Actors panel. |
+| `ActorOne` | `Actors.cs` | State, offsets, look, and hands for one client-side spawned actor in the actors' table. |
 | `ActorPenumbra` | `ActorPlugins.cs` | Penumbra: which files somebody's drawn with. |
 | `ActorPlugin` | `ActorPlugins.cs` | Another plugin, as somebody who asks it things knows it: that it fails is said once, and then not till it has started again. |
 | `ActorPresets` | `ActorPresets.cs` | The actor presets: yours, kept in the settings, those of Plappy and Instant Edit, and what one can be made of. |
-| `Actors` | `Actors.cs` | Actors of your own (the DPS window's pink tab): characters beside you, on your screen only - each a clone of you, or a look somebody saved to an MCDF file ... |
+| `Actors` | `Actors.cs` | Actors of your own (the DPS window's actors' table): characters beside you, on your screen only - each a clone of you, or a look somebody saved to an MCDF file ... |
 | `McdfLook` | `ActorLooks.cs` | A look read from an MCDF file: what it wears and its body (Glamourer's own text), its sizes (a Customize+ profile), its mods' manipulations (Penumbra's own text) ... |
 | `McdfReader` | `ActorLooks.cs` | Reading MCDF files - the files character sync plugins save a character's look into. |
 
@@ -1087,6 +1087,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `SceneMoves` | `SceneMoves.cs` | The movements that have a class of their own: which of them something is, and what moves on it. |
 | `ScenePeels` | `ScenePeels.cs` | What is peeled before it is eaten (a banana): the other hand takes it by its stalk and pulls its strips down, two and two. |
 | `ScenePhones` | `ScenePhones.cs` | A phone in the hand: looked at, tapped, scrolled, held to the ear and talked into. |
+| `SceneRoles` | `SceneRoles.cs` | Who gives and who receives in the actors' table: what each had last, else guessed off their body. |
 | `SceneSays` | `SceneSays.cs` | What the prop scene tells of each moment: what is heard, which hand is wanted where. |
 
 ### Shot
@@ -1364,9 +1365,9 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | Class | File | What it is for |
 |---|---|---|
 | `ActorPresetsWindow` | `ActorPresetsWindow.cs` | The actor presets as the player sees them: in the spawn menu, and in a window where they're edited. |
+| `ActorRowControls` | `ActorRowControls.cs` | What's in the card under an opened row of the actors' table, for an actor of your own: what it does, where it stands, its removal. |
 | `ActorSpawnMenu` | `ActorSpawnMenu.cs` | What a new actor can be made from, as a menu - and the window that picks its MCDF file. |
 | `ActorStrip` | `ActorStrip.cs` | The table of actors at the top of the DPS window: who's here, their presets, their parts in a scene, and whom to edit or target. |
-| `ActorsPanel` | `ActorsPanel.cs` | Slide-out drawer on the DPS window for spawning, targeting, offsetting, and posing local actors. |
 
 ### Board
 

@@ -91,6 +91,73 @@ internal static class ActorsOwn {
         Presets(check);
         Mirror(check);
         Yourself(check);
+        Roles(check);
+    }
+
+    private static void Roles(Action<string, IReadOnlyList<string>, string> check) {
+        var wrong = new List<string>();
+        var copy = Headless.Someone("Testa Probe", 201, default);
+        var other = Headless.Someone("Invented Actor", 202, default);
+        Headless.Around(Headless.Someone("Testa Probe", 0, default), copy, other);
+        var h = Headless.Start();
+        var posing = false;
+        void Pose(bool on) { posing = on; h.Call("gposeSession.UpdateGposeProfiles|UpdateGposeProfiles"); }
+        var rows = new List<(nint, string)> { (copy.Address, "Testa Probe"), (other.Address, "Invented Actor") };
+        var part = Headless.Kind("SceneRoles")!.GetNestedType("Part", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)!;
+        var remembered = (IDictionary)Headless.SettingsType.GetField("SceneRoleByActor")!.GetValue(h.Settings)!;
+        void Drawn() => h.Call("dpsWindow.strip.roles.Update", rows);
+        void Picked(nint who, string what) => h.Call("dpsWindow.strip.roles.Pick", who, Enum.Parse(part, what));
+        void Are(string when, nint giver, nint receiver) {
+            var (g, r) = ((nint)h.Call("dpsWindow.strip.roles.get_Giver")!, (nint)h.Call("dpsWindow.strip.roles.get_Receiver")!);
+            string Name(nint who) => who == 0 ? "nobody" : who == copy.Address ? "you" : "them";
+            if(g != giver || r != receiver) wrong.Add($"{when}: {Name(g)} gives and {Name(r)} receives");
+        }
+        Headless.Answer("IFramework.IsInFrameworkUpdateThread", _ => true);
+        Headless.Answer("IClientState.IsGPosing", _ => posing);
+        Headless.Answer("ITargetManager.GPoseTarget", _ => copy);
+        try {
+            h["Enabled"] = true;
+            Pose(true);
+            // (the bodies as ticked - a skin read can't be had here)
+            h["IHavePenis"] = true;
+            h.Call("actorSettings.Edit", other.Address);
+            Headless.Set(h.Call("actorSettings.Of", other.Address)!, "IHavePussy", true);
+            Drawn();
+            Are("guessed off their bodies", copy.Address, other.Address);
+            if(remembered.Count != 0) wrong.Add("a guess alone was remembered");
+            h.Call("dpsWindow.strip.roles.Used");
+            if(remembered["Testa Probe"] as string != "Giver" || remembered["Invented Actor"] as string != "Receiver") wrong.Add("what a scene was made with wasn't remembered");
+
+            Picked(other.Address, "Giver");
+            Picked(copy.Address, "Receiver");
+            Are("picked by hand", other.Address, copy.Address);
+            Pose(false);
+            Pose(true);
+            Drawn();
+            Are("the next GPose", other.Address, copy.Address);
+
+            // (the first in the table had it, and was last to lose it: not given back over who has it now)
+            Picked(copy.Address, "Giver");
+            Picked(other.Address, "Giver");
+            Pose(false);
+            Pose(true);
+            Drawn();
+            Are("taken off somebody, then the next GPose", other.Address, 0);
+
+            Pose(false);
+            remembered.Clear();
+            remembered["Invented Actor"] = "Receiver";
+            (h["IHavePenis"], h["IHavePussy"]) = (false, true);
+            Pose(true);
+            Drawn();
+            Are("had last, against a guess", 0, other.Address);
+        } finally {
+            Headless.Answer("ITargetManager.GPoseTarget", _ => null!);
+            Headless.Answer("IClientState.IsGPosing", _ => false);
+            Headless.Answer("IFramework.IsInFrameworkUpdateThread", _ => false);
+            Headless.Around();
+        }
+        check("giver and receiver are guessed, then as each last had it", wrong, "so they are");
     }
 
     private static void Yourself(Action<string, IReadOnlyList<string>, string> check) {
