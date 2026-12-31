@@ -1309,6 +1309,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `MouseOwner` | `MouseOwner.cs` | One handle at a time, or one drag for each hand's button. |
 | `MouthHands` | `MouthHands.cs` | A mouth moves its owner, or who it's on: the hands of those, and any hand on them, are put on after it (Kiss.cs, Oral.cs) - once, on the bodies as it left them. |
 | `MouthSounds` | `MouthSounds.cs` | What a mouth does besides opening: sucking, gagging and licking are heard, counted, and felt by the two. |
+| `MovedSights` | `MovedSights.cs` | Whoever's drawn somewhere else than they stand - on a seat, a float, a lap, a ride, in somebody's arms - is in the picture whenever that place is. |
 | `Names` | `Names.cs` | Who somebody is in the two logs. |
 | `NpcLook` | `CopyLooks.cs` | An NPC's look, as the game has it (enough to make it again anywhere). |
 | `OnWalls` | `OnWalls.cs` | What a hoop and a dart board are like on a wall: without their stand, as high as they've been put. |
