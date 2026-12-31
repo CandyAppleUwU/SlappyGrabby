@@ -228,7 +228,7 @@ All liquids render on stand-in models via `PropModels` and `StandInLooks` ([prop
 | `KeptOwners` | `source/KeptOwners.cs` | Stable owner IDs mapping bodies across redraws and `UpdateKeptOwners` lookups. |
 | `KeptDrawing` | `source/KeptDrawing.cs` | Stand-in allocation, outfit-change re-anchoring, and bone placement for kept cum. |
 | `KeptFluidSync`, `KeptSyncBytes` | `source/CumKeepSync.cs` | Paged binary serialization and sync of kept body cum (`kcv`, `kcp`, `kcr`). |
-| `Flood` | `source/CumFlood.cs` | Push-out flood streams and pool (`fd`). |
+| `Flood` | `source/CumFlood.cs` | Push-out streams and pools (`fd`, optional `fd2`). |
 | `Drips` | `source/DripTest.cs` | Filled-hole dripping (`hd`) and dev drip tests. |
 | `Puddles`, `DripPool` | `source/DripPuddle.cs` | Growing floor puddles under dripping holes and sync (`pdl`). |
 | `PullOutRope` | `source/CumPullOut.cs` | Trailing strand formed when a shaft pulls out of a filled hole. |
@@ -245,6 +245,12 @@ All liquids render on stand-in models via `PropModels` and `StandInLooks` ([prop
 **Tip drips.** The blue marker uses the final pose, while the hanging drip starts before Customize+ runs. Each active tip drip has a `DripAnchor`. It measures how the last bone's scale and rotation change between `Bones` and `Drawn`. On the next frame it applies that change to the offset from the joint to the picked or measured point. The existing tip correction handles translation.
 
 The first frame uses the current pose, as does a frame after a missing or invalid sample or a change of character, skeleton or bone. Each viewer measures the tip locally. The correction sends no pair data, so an older client can still show the gap.
+
+**Dynamic filling.** DPS → Liquids → Dynamic filling controls both spots. `FillLevels` tracks local front and rear amounts separately. `Climaxes.StartOther` adds 50 times the source's synced Amount once per spot. The default multiplier is 2. `PullOutRope` reuses actual insertion for the drip clock and withdrawal delay. A drip cycle costs five units only if it starts. While a spot holds fluid, its timer replaces the original use timer. Changing modes, logging out or choosing Clean up all clears the levels. Changing scenes and cleaning the body leave them intact. GPose actors keep their own original controls.
+
+In `/slappy dps dev`, Dynamic filling edits the live levels. Simulate block affects only the drip clock and overflow delay, never the physical pull-out strand. Closing the panel removes simulated blocks. Added fluid remains and can cause normal synced drips and releases.
+
+Hover Push out at the heart to open `FillPanel`. A tap queues 50 units and holding extends the same release. `Flood` consumes 100 units each second, with one stream active at a time. `Bellies` combines the two curves locally and sends the resulting shape in 5% steps, capped at 105%. The sliders stay local.
 
 **Floor lifetime.** DPS → Liquids → Fade floor fluids is local and on by default. Droplets, ropes and pools have separate nominal lifetimes (15, 20 and 30 minutes, adjustable from 1 minute to twice each default). Size and a stable per-piece offset vary them. After the first half, `FloorFade` samples size once a second and the drawing interpolates between samples. Fading pieces have low priority. A merging drop adds to the remaining area and resets the pool clock. Repeated reports of an unchanged remote puddle do not restart it. Body marks and strangers' existing timeouts are unaffected.
 
@@ -344,7 +350,7 @@ All eight frame step lists (`Tick`, `Bones`, `Drawn`, `UiFirst`, `UiTurnOff`, `U
 | `jg`, `jgd`, `jgs`, `jgr`, `mo`, `ho`, `hg`, `bf`, `tj` | `JiggleSync`, `Bellies` | `source/Jiggle.cs`, `source/React.cs`, `source/BellyFill.cs` | Jiggle strengths/styles, belly depth/fill, body recoil, mouth/oral/BJ audio, hole open/gape, and titjob tuning. |
 | `mn`, `pl` | `Voices`, `Plaps` | `source/Voices.cs`, `source/Plaps.cs` | Moan voice bank/volume/rate and plap sound family/boost/echo. |
 | `cx`, `cl`, `cla`, `cgr` (`cg`), `ssq`, `rc`, `cc` | `Climaxes`, `ClimaxHearts` | `source/Climax.cs`, `source/ReceiverClimax.cs`, `source/SoloClimax.cs`, `source/ClimaxHeart.cs` | Heart press, climax start/inside, aimed cum, group shots, solo sequence, receiver climax, and clean-up counter. |
-| `cs`, `csp`, `fd`, `hd`, `lq`, `pdl`, `kcv`, `kcp`, `kcr` | `FluidLooks`, `Flood`, `Drips`, `Jets`, `Puddles`, `KeptFluidSync` | `source/CumStyle.cs`, `source/CumFlood.cs`, `source/DripTest.cs`, `source/FluidSync.cs`, `source/DripPuddle.cs`, `source/CumKeepSync.cs` | Cum style/splats, flood push-out, hole drips, squirt/milk starts and look, puddles, and packed kept-cum pieces. |
+| `cs`, `csp`, `fd`, `fd2`, `hd`, `lq`, `pdl`, `kcv`, `kcp`, `kcr` | `FluidLooks`, `Flood`, `Drips`, `Jets`, `Puddles`, `KeptFluidSync` | `source/CumStyle.cs`, `source/CumFlood.cs`, `source/DripTest.cs`, `source/FluidSync.cs`, `source/DripPuddle.cs`, `source/CumKeepSync.cs` | Cum style/splats, flood push-out, hole drips, squirt/milk starts and look, puddles, and packed kept-cum pieces. |
 | `gt`, `mk` | `GrabTits`, `MilkKey` | `source/GrabTits.cs`, `source/MilkKey.cs` | Grab Tits target and climax counter; breasts currently milked by hand. |
 | `rtg`, `rtp`, `rts`, `rtr`, `rtk`, `rtn` | `ToyRemoteSync`, `ToyRemote` | `source/RemoteToy.cs` | Wearable toy gear, position offsets, body shake strength, active remote control, and remote accepts/denies. |
 | `tyb`, `tyw`, `tyk`, `tya` | `Toybox` | `source/ToyBox.cs` | Held Toybox toys per hand, elbow swing, allowed toy targets, and toy consent requests. |

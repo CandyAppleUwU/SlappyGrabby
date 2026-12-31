@@ -1170,7 +1170,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `BallReturns` | `BallReturns.cs` | What comes back to whoever threw it: caught again, and ready for the next. |
 | `BallShapes` | `BallShapes.cs` | What the balls, the hoop, the darts and the board are like to throw and to throw at, how a ball gets to a hoop, a dart to a board, what that's worth. |
 | `Balloons` | `Balloon.cs` | Simulates and poses characters floating like balloons on a leash or drifting away when released. |
-| `Bellies` | `BellyFill.cs` | Come in your butthole: your belly swells with it - a bit more each time, up to full - and stays that way till you push it out (the heart's Push out) ... |
+| `Bellies` | `BellyFill.cs` | Eases the combined fill level onto the belly bones used for depth swelling. |
 | `BlobSlot` | `BlobSlot.cs` | Keeps a drop on the same mesh when other drops merge or disappear. |
 | `BodyAims` | `BodyView.cs` | Reads and describes DPS hole aim targets and measured spot offsets for the body view overlay. |
 | `BodyProjection` | `BodyView.cs` | APE's body, its measurements and the triangles to draw, farthest first. |
@@ -1206,6 +1206,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `ElbowPulls` | `ElbowPulls.cs` | An elbow, or a spot on the forearm, dragged with the mouse: round the line from the shoulder to the hand. |
 | `EmoteRecorder` | `EmoteRecord.cs` | /slappy emote record (dev): how far each of your bones turns in the game's own animations - emotes, dances, combat, sitting - noted while it's on ... |
 | `FacePick` | `WornFace.cs` | A line of the face lists: a saved one, or one of the expressions (0: none). |
+| `FillLevels` | `FillLevels.cs` | Tracks the two local reservoirs and the remaining amount in the single outgoing stream. |
 | `FireState` | `FireState.cs` | What a firework or a sparkler is set to do, and what it's at. |
 | `FloorDebug` | `FloorDebug.cs` | /slappy test floor: what you're standing on, as the cum sees it - drawn round you while it's on (again: off). |
 | `FloorDrops` | `FloorDrops.cs` | Joins fresh floor shots to nearby drops in the same look, leaving drips and push-out pools to their own growers. |
@@ -1295,6 +1296,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `Reactions` | `React.cs` | The whole body taking a DPS impact, along with the jiggle: the hips jolt the way they're pushed (round the point between the hip joints - the legs and feet stay where they are ... |
 | `RecordedSounds` | `RecordedSounds.cs` | The DPS's own sounds as they were recorded: each one .ogg in the dll with all its takes one after another, and a list beside it saying where each starts and how long it is ... |
 | `RefusedBy` | `RefusedBy.cs` | Whose something somebody has turned off - "\*": everyone's but those allowed. |
+| `ReleasePlan` | `ReleasePlan.cs` | Bounds a measured push-out even if its sender disconnects before letting go. |
 | `ShaftAfter` | `ShaftAfter.cs` | What's done to a shaft's joints after us - Customize+ and the like - learnt from how they're drawn against how we left them ... |
 | `SharedClimax` | `SharedClimax.cs` | The climax sequence of a DPS (TimelineSequence.cs) is played by everyone in it, as their animations go together - but it's the climax of whoever pressed their heart ... |
 | `Shatter` | `Shatter.cs` | Glass in pieces: its own model, cut up beforehand (bits.py), every piece on a bone of its own. |
@@ -1651,11 +1653,13 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `FetchBubble` | `FetchBubble.cs` | On the screen: the bubble that says props are being downloaded, with the one that's coming in it. |
 | `FetchMarks` | `FetchMarks.cs` | In a window: which props are still to come, and how far they are. |
 | `FightWindow` | `FightDraw.cs` | Draws the draggable fight action bar, knockout countdown overlay, overhead bars, and fight invite prompts. |
+| `FillPanel` | `FillPanel.cs` | Shows per-spot tap and hold controls while crossing from the heart's Push out icon. |
 | `FireMenuWindow` | `FireMenuWindow.cs` | A rocket or a battery: what it does, in which colours, how high. |
 | `FireProps` | `FireProps.cs` | What the props ask of a firework or a sparkler. |
 | `Fireworks` | `Fireworks.cs` | Fireworks and sparklers in the game: every spark drawn on the card (Aftertouch's FireRenderer), their light on what's round them, their smoke ... |
 | `FitWindow` | `FitWindow.cs` | As wide as the other windows, as high as what's in it. |
 | `Flames` | `Flames.cs` | Candles that burn: a small flame on each wick, never quite still, and the light round it. |
+| `FluidEvents` | `FluidEvents.cs` | Attaches changed liquid events to one accepted state packet, outside the persistent state comparison. |
 | `FrameStart` | `FrameStart.cs` | What a frame of the windows begins with: the mouse, the screen, the keys. |
 | `GposeActors` | `GposeActors.cs` | Reads and updates per-actor DPS hole settings, measured offsets, and crouch levels for GPose and IPC scenes. |
 | `GposeStyles` | `GPose.cs` | Serializes a GPose or local actor's settings into a style snapshot so body physics and fluids match pair sync. |

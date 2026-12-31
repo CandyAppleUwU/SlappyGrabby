@@ -72,6 +72,8 @@ Turning the plugin off keeps the connection for a moment, so that pairs hear you
 5. The stamp, which is the time for pair emotes and animations, is added after the comparison. It is not news by itself.
 6. Pages fill the room that is left: props in detail (`propWords.RpTellSome`) and kept fluids (`KeptFluidSync`). They are too long for one message, so each message carries a few.
 
+`FluidEvents` reserves room for pending `fd` and `hd` counters outside the persistent comparison. A successful enqueue consumes them. The optional `fd2` pair contains a release counter and planned total duration in milliseconds (up to 8000). An extension or stop (zero) updates only the same stream without repeating `fd`. A new connection discards pending events. Players on older builds see one ordinary stream and ignore duration changes.
+
 Write numbers with `text.Number(value)` and lists with `StateList` (`StateText.cs`). They write the same text in every language of Windows.
 
 ### Size
@@ -223,6 +225,8 @@ Say a feature `Glow` wants pairs to see its colour.
 | `Gpose.…` | Links, actors and settings of a posed scene, and the event `Gpose.Changed` | `GposeLinks`, `GposeActors`, `ActorSettings` |
 | `Anim.…` | Animations started together with pairs | `AnimationSync` |
 | `Heart.…` | The climax heart | The hearts |
+
+With dynamic filling on, `GrabbySlappy.Heart.Fill(int spot)` returns (float amount, float capacity, bool draining) for 0 (front) or 1 (rear). Amount includes the reserve. Capacity excludes it. An unavailable query returns the default tuple. `GrabbySlappy.Heart.PushOut(int spot, float amount)` accepts either spot or −1 for automatic selection. Positive values queue units, −1 drains the spot and 0 stops. The result describes acceptance. Both calls run on the game thread outside GPose. `Heart.Press(3)` keeps its original full release.
 
 `Heart.Splash` is an optional local event with two floats (cum strength, squirt strength). Each is 0 for absent or up to 1 for a pulse. Only actors held by Animation Sync contribute. The heart forwards both together during the UI step while adult UI is enabled, even with its own HUD hidden. These are display strengths. Without external fluids, normal climax timing can supply them even when world fluids are disabled. No actor identity or relay message is involved.
 
