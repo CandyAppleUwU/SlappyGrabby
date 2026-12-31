@@ -204,6 +204,8 @@ This group runs giver, receiver, solo, and shared climaxes, draws the floating h
 
 **Guards and failure modes.** `HeartCumBusy` prevents overlapping climaxes from restarting an in-progress wave. Outside GPose, `HeartGposeActor` redirects heart actions to an Actor Control character (`Actors.Controlled` in `source/Actors.cs`) without syncing personal climax state. `ClimaxHearts.HeartCan` masks queued IPC presses against currently valid actions before running them.
 
+Your manual Cum button emits visible shots while another plugin places your actor. The shared climax sequence still uses the DPS spot to decide whether fluid stays inside.
+
 **Test suites.** `OwnClimax`, `StopAll`, `FrameSteps`.
 
 ---
