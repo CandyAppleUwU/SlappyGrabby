@@ -1729,7 +1729,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | Class | File | What it is for |
 |---|---|---|
 | `Around` | `Around.cs` | What stands about that isn't a game, but takes more of somebody than a hand: to ride, to sit on, to cook at. |
-| `AroundHud` | `AroundHud.cs` | What there's to do about what has all of you, at the top of the screen for as long as it does: off a ride, up from a seat, out of handcuffs. |
+| `AroundHud` | `AroundHud.cs` | What there's to do about what has all of you, at the top of the screen - or where you've pulled it to - for as long as it does: off a ride, up from a seat, out of handcuffs. |
 | `BallKeys` | `BallKeys.cs` | The little panel with the keys while a ball or a dart is aimed. |
 | `BalloonProps` | `PartyBalloons.cs` | What the props ask of a balloon on a string. |
 | `BodyCommands` | `BodyCommands.cs` | What's typed about your body: hard or soft, cum and what else runs, how full your belly is. |
