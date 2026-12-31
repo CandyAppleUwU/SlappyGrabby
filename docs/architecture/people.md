@@ -40,6 +40,8 @@ Grabbing lets the local player (or a controlled own actor or GPose puppet) aim a
 
 For active grab input, `Grabbing.UpdateGrabOverlay` builds target circles via `GrabCircles`, resolves skin hits via `GrabMesh`, and writes `HandHold` entries into `Holds.ActingNow.Hands` (`HandSlots`). `HandPoser` then poses the arms in `Bones` step `hands`.
 
+`LooseChains` offers hair pulls on parts of locks that clear the head in its drawn pose. The hair mesh and fallback circles both use this clearance. `Grabbing` keeps close hair available for ordinary touch when using hands, even if a nearby lock's circle overlaps it.
+
 In `UiOn` step `tits hands`, `GrabTits` adopts two breast holds (or places both hands onto `BreastShape.GrabTitsFrontVertex`), cycles breast motion, publishes active pairs to `GrabbedBreasts` for `FaceReasons`, and emits `"gt"` via `Climaxes` (`GrabTitsState`). Pressing the climax heart signals a pair over sync or starts `Climaxes.StartSolo` and milk jets on a local target.
 
 **Lifetime:** Constructed in `Plugin.cs`. Steps in `UiOn` (`interaction`, `tits hands`, `sign handles`) and `Bones` (`free elbows`, `hands`, `free elbows seen`). Cleared via `Grabbing.ForgetGrabPress` and the `let go`, `hands`, and `character effects` rows in `Unload.cs`.
