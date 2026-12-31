@@ -759,6 +759,15 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `ToyGlide` | `HandPlaceArm.cs` | A pair's toy between what they say of it (~10 times a second): played back a moment late, from each to the next in the time it took them - as their phone is (PhoneGlide.cs). |
 | `Tube` | `HandSolve.cs` | A shaft, an ear, a tail or a lock of hair as the hand round it takes it, in the hand's owner's model space. |
 
+### Held
+
+| Class | File | What it is for |
+|---|---|---|
+| `HeldAlong` | `HeldAlong.cs` | Hands go along with a body that's put somewhere else between two frames. |
+| `HeldLoop` | `HeldLoop.cs` | One of the game's own loops somebody is held in for as long as something of ours has all of them, and let out of. had: the one that's ours already, 0 for none. |
+| `HeldPlayers` | `HeldPlayers.cs` | A pair walking with you - their real character, not a copy: the game's own moving and turning of them is held on your screen (what the server says is kept aside ... |
+| `HeldStandIns` | `HeldStandIns.cs` | The stand-ins somebody holds in this bone update: a leash, a phone and its stick. |
+
 ### I
 
 | Class | File | What it is for |
@@ -1119,6 +1128,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `SeatGaze` | `SeatGaze.cs` | Whoever sits, lies or dances on something looks at whom they've picked as anybody does: the game turns their neck, head and eyes, all its own way. |
 | `SeatMotion` | `SeatMotion.cs` | What goes on with somebody who sits or rides, from frame to frame: an emote over the way they sit, from the hips up or with all of them, their eyes on whoever they've picked. |
 | `SeatPlace` | `SeatSpots.cs` | Where somebody sits, in the seat's own metres: the point under their hips, which way they look (round its middle), what's under their feet, how high the cushion under them is ... |
+| `SeatSlide` | `SeatSlide.cs` | Somebody's way from one place on a seat to another: off gently, not at full speed from the first frame on. |
 | `SeatSpots` | `SeatSpots.cs` | Works out where on a chair or in a tub somebody of that size goes. |
 
 ### Shot
@@ -1269,9 +1279,6 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `HairStrands` | `HairFall.cs` | A character's strands of hair, hung still by the game's own steps: 60 a second - gravity, springs, pulls and lengths, what it lies on, then each bone's swing limit. |
 | `HandleGhost` | `HandleGhost.cs` | A sign's or a toy's hand taken hold of by the hand itself: with its preview on, a ghost a little bigger than the hand, put right on it, lights up under the mouse ... |
 | `HeadWatch` | `HeadWatch.cs` | (Debug logging on) the head shaking while sucking or licking: the mouth's owner's head watched frame to frame, as we leave it. |
-| `HeldLoop` | `HeldLoop.cs` | One of the game's own loops somebody is held in for as long as something of ours has all of them, and let out of. had: the one that's ours already, 0 for none. |
-| `HeldPlayers` | `HeldPlayers.cs` | A pair walking with you - their real character, not a copy: the game's own moving and turning of them is held on your screen (what the server says is kept aside ... |
-| `HeldStandIns` | `HeldStandIns.cs` | The stand-ins somebody holds in this bone update: a leash, a phone and its stick. |
 | `HoldHandsKey` | `HoldHandsKey.cs` | The hold hands key: held (or on toggle: pressed once on, once off), you hold hands with your target (a pair, or an NPC) within 5 m - your target only. |
 | `HoldPoseData` | `HoldPoseData.cs` | More ways of holding hands, switched between with /slappy cpose while a hand is held. |
 | `HoldPoses` | `HoldPoses.cs` | Which way of holding hands a pair of characters is in (HoldPoseData.cs), and where each hand goes for it. |
