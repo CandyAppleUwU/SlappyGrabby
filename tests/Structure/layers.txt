@@ -580,6 +580,8 @@
   FloorDebug
   FloorDrops
   FloorWords
+  TickleSaid
+  Ticklish
   WadeSteps
   FluidClean
   FluidLooks
@@ -594,6 +596,7 @@
   GameScreen
   GardenRig
   GhostRun
+  Giggles
   GlassIce
   GlassTops
   GrabbedBreasts
@@ -692,6 +695,7 @@
   Knots
   LaidHand
   LateLead
+  Laughing
   LeadInfo
   Leading
   Lean
@@ -1372,6 +1376,8 @@
   TargetCircle
   TestCopyPage
   Throwing
+  TickleDial
+  Tickles
   TimelineWindow
   TouchRules
   ToyboxWindow

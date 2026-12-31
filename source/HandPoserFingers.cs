@@ -384,7 +384,8 @@ internal sealed unsafe partial class HandPoser {
             ref var curl = ref hold.Arm.Curl[i];
             curl = HandShapes.EaseCurl(curl, float.IsNaN(goal) ? 0 : goal, dt);
             // (a throat squeezed: closed that little further than where they touch - the skin gives)
-            var closed = MathF.Min(curl + hold.Wrap.SqueezeShown * SqueezeCurl, CurlMax);
+            // (tickling: one after another off it and down again)
+            var closed = Math.Clamp(curl + hold.Wrap.SqueezeShown * SqueezeCurl - Ticklish.Lift(hold.Wrap.TickleShown, i, side, clock.Elapsed.TotalSeconds), MathF.Min(curl, CurlMin), CurlMax);
             if(MathF.Abs(closed) >= 1e-4f) FingerBones.Put(body, pose, moves[..HandShapes.CurlMoves(hinges, closed, moves)], touched);
         }
     }

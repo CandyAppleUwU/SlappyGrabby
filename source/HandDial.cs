@@ -18,6 +18,8 @@ internal abstract class HandDial(AskedHands hands, Settings config, string id) {
     /// <param name="fill">How full the middle is, 0 to 1.</param>
     /// <param name="there">How much of it all is there.</param>
     protected abstract void Dial(ImDrawListPtr draw, Vector2 middle, float k, float ring, float fill, float there, bool waits, float dt);
+    /// <summary>How far beside the middle of the screen yours is, in half dials.</summary>
+    protected virtual float Aside => 0;
     /// <summary>How full the middle is of yours.</summary>
     protected abstract float Fill(float ring);
     /// <summary>How the wheel's told of, as long as it hasn't been turned.</summary>
@@ -46,7 +48,7 @@ internal abstract class HandDial(AskedHands hands, Settings config, string id) {
     private void Yours(float dt) {
         var view = ImGui.GetMainViewport();
         var k = UiScale * 1.35f;
-        var middle = view.Pos + view.Size * new Vector2(.5f, .72f);
+        var middle = view.Pos + view.Size * new Vector2(.5f, .72f) + new Vector2(Aside * (Round + Thick) * k, 0);
         var room = new Vector2(Round + 14) * k;
         var over = hands.OnYou && Vector2.Distance(ImGui.GetMousePos(), middle) < (Round + Thick) * k;
         ImGui.SetNextWindowPos(middle - room, ImGuiCond.Always);

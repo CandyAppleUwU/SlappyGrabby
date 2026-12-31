@@ -1267,6 +1267,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `FluidPick` | `FluidPick.cs` | Where the fluids come out, clicked on your own skin (the DPS dev window's Pick): squirting - a spot at the pussy; milk - a spot on one breast (the other mirrored). |
 | `Following` | `FollowNatural.cs` and others | Steers your character to follow a leading pair by hand, leash, or carry, with optional random delay and settle. |
 | `GardenRig` | `GardenRig.cs` | What only a pool, a float, a sauna, a fire, a dining table and what goes with them say of themselves in the catalog. |
+| `Giggles` | `Giggles.cs` | How far gone with laughing you are while you're tickled. |
 | `GposeHandPoser` | `GPose.cs` | Poses and refreshes kept grabs belonging to non-active GPose actors and local spawned actors. |
 | `GposeLinks` | `GposeLinks.cs` | The GPose action list brings together links kept by four features. |
 | `GposeSession` | `GPose.cs` and others | Manages entering and leaving GPose, switching puppet targets, and transferring grabs, kisses, and DPS scenes. |
@@ -1296,6 +1297,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `Knots` | `Knot.cs` | A knot on the shaft (its owner's setting - sent to pairs): this far from the base. |
 | `LaidHand` | `LaidHand.cs` | Where a hand's to lie, and how: worked out by whoever has it there - a surface, a game. |
 | `LateLead` | `LateLead.cs` | What whoever's followed sent a moment ago, in place of what they send now ("Delayed random following": FollowNatural.cs). |
+| `Laughing` | `Laughing.cs` | How somebody who's tickled looks: doubled up, thrown from side to side, the face laughing. |
 | `LeadInfo` | `WalkWithPair.cs` | Target spot, velocity, facing, and movement state sent by a pair who is leading your character. |
 | `Lean` | `Leaning.cs` | A body to be leant till its mouth is on a spot: what's wanted of it this frame. |
 | `Leaning` | `Leaning.cs` | Bringing a mouth to a spot: where somebody's lips are, and the back, the neck and the head bent till they're where they're wanted - a kiss, a mouth's own DPS, two at a pair emote. |
@@ -1395,6 +1397,8 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `TailDrag` | `TailDrag.cs` | Dragged along by the tail (/slappy tail on your target, the "Drag by Tail" tile, its key): a hand of yours takes their tail at a spot of its own - its D bone ... |
 | `Tally` | `Tally.cs` | What's counted of a DPS (the statistics): yours only, given and taken. |
 | `TestCopy` | `TestClone.cs` | Dev test: a copy of you, standing where you put it - an NPC on your screen only (nothing's sent anywhere), with your look and your mods (linked to you in Penumbra). |
+| `TickleSaid` | `TickleSaid.cs` | What a pair says of being tickled: whose tickling hand they take, whose they've just refused, how far gone they are. |
+| `Ticklish` | `Ticklish.cs` | Where a body's ticklish, and how the fingers that lie there go about it. |
 | `TitleTurns` | `StatTitle.cs` | Whose turn the title is (-1: nobody's) - always someone's, one after another; or only of what just went up. ready: those that can be. |
 | `Tits` | `Tits.cs` | A titjob (DPS spot 5): the shaft between the breasts. |
 | `TongueRig` | `TongueRig.cs` | Retargets captured tongue bone positions and rotations onto a character's animated jaw and lower lip. |
@@ -1832,6 +1836,8 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `TableStatus` | `TableStatus.cs` | Draws the expandable status strip for a seated card or roulette player. |
 | `TargetCircle` | `TargetCircle.cs` | Targeting a pair hidden behind their copy: the game's target circle / arrow off for the while (its own setting, as Simple Tweaks' "Hide Target Circle" does it) ... |
 | `TestCopyPage` | `TestCloneDev.cs` | The dev window's part on the test copy of you: made, put, moved, frozen, fought. |
+| `TickleDial` | `TickleDial.cs` | The dial of a tickle: the ring is how far gone they are, the face in it laughs along. |
+| `Tickles` | `Tickles.cs` | Hands that tickle the ticklish spot they rest on, and how far gone that has you. |
 | `TimelineWindow` | `TimelineRec.cs` | Dev window for inspecting, scrubbing, recording, and pinning frames on the local or target character's animation timeline. |
 | `Toggles` | `UiToggle.cs` | Draws animated pill-shaped ImGui toggle switches styled with the active theme. |
 | `TouchRules` | `TouchRules.cs` | What may land on whom without a question: hands and slaps (Touch), thrown items, 18+ fluids. |

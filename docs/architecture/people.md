@@ -74,6 +74,25 @@ A hand that already rests on somebody's throat (`HandHold.OnThroat`: the skin it
 
 **Test suites:** `Chokes`, `PassedOut`, `Contracts`, `AdultOptions`, `FrameSteps`, `StopAll`.
 
+## Tickling
+
+A hand that rests on a side, the belly or a foot (`HandHold.OnTicklish`) can tickle there. It is the second kind of `AskedHands`, so who may, the question, the way out and what ends it are as under [Choking](#choking).
+
+| Class | File | Role |
+|---|---|---|
+| `Tickles` | `source/Tickles.cs` | The hands that do it, and what's told of it (`"tka"`, `"tkn"`, `"tkl"`). |
+| `Ticklish` | `source/Ticklish.cs` | Where a body is ticklish, and how far each finger lifts off the skin at a moment. |
+| `Giggles` | `source/Giggles.cs` | How far gone with laughing you are. |
+| `TickleSaid` | `source/TickleSaid.cs` | What a pair says of it. |
+| `Laughing` | `source/Laughing.cs` | The squirming and the face, from the time and the seed alone: every screen works out the same. |
+| `TickleDial` | `source/TickleDial.cs` | What its dials look like. |
+
+**Flow:** The wheel sets `LooseGrip.Tickle`, sent with the hand as `"tk"`. The hardest hand that counts drives `Giggles`. `Tipsiness` shows that of you, and what pairs say of themselves, as `Level.Laughs`. `StandingBody` adds `Laughing.Body` to the one sway it poses, before the hands, so a hand that tickles goes along and the feet stay where the animation has them. `Tipsiness.FaceOf` puts `Laughing.Face` on. The fingers only lift from where `WrapFingers` found the skin, never further into it.
+
+**Failure modes and guards:** It is not one of the 18+ options. Lalafell never take part all the same. A mouth that's busy with a prop keeps that face, and somebody who has passed out isn't tickled. In GPose they stay as far gone as they are. A pair on an older version sees the hand resting there, and never says yes.
+
+**Test suites:** `Tickles`, `Swaying`, `Contracts`, `FrameSteps`, `StopAll`.
+
 ## Slaps
 
 Slaps turn quick grab-button clicks into wind-up and strike swings with spring impulses, flesh jiggles, rings, and slap audio, returning locked hands afterward.

@@ -83,7 +83,7 @@ public sealed partial class Plugin {
         new("leashes' consent", consents.ReceiveLeashConsent),
         new("touch", consents.Touch.ReceiveTouch),
         new("hair", static (r, d) => r.Grabs.HairOff = Int(d, "nh", 0) == 1),
-        new("hand deeds", static (r, d) => r.Consent.Choke.Hear(d)),
+        new("hand deeds", HandDeeds.Hear),
         new("letting go", handAsking.ReceiveLetGo),
         new("animation", (r, d) => animationSync.ReceiveAnim(r, d, serverLink.Replaying)),   // (their no to yours is in it)
         new("pair emote", (r, d) => {

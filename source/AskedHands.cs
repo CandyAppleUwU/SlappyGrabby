@@ -43,6 +43,8 @@ internal abstract class AskedHands(Holds holds, Pairs pairs, PairRoster roster, 
     protected abstract void Step(RemotePlayer remote, float dt);
     /// <summary>What's asked of whoever it's done to, and the name the question goes by.</summary>
     protected abstract (string Id, string Text) Question { get; }
+    /// <summary>The dial says of a hand that only lies there what it could do.</summary>
+    protected virtual bool Offers(HandHold hand) => true;
     /// <summary>A question about it gets a no by itself, and none of yours begins.</summary>
     protected virtual bool DeclinedBy(Consents by) => false;
     private bool Declines => DeclinedBy(consents);
@@ -111,9 +113,11 @@ internal abstract class AskedHands(Holds holds, Pairs pairs, PairRoster roster, 
     internal Held? Yours() {
         HandHold? best = null;
         foreach(var hand in holds.Own) if(hand != null && On(hand) && Has(hand.Actor) && !PassedOut.Is(hand.Actor) && (best == null || Hard(hand) >= Hard(best))) best = hand;
-        if(best == null || Declines && Hard(best) <= 0) return null;
+        if(best == null) return null;
         var theirs = pairs.For(best.Actor);
-        return new(best, Hard(best), RingOf(theirs), Hard(best) > 0 && !Takes(best.Actor, roster.Uid), theirs != null && SaidBy(theirs).Refuses(roster.Uid));
+        var refused = theirs != null && SaidBy(theirs).Refuses(roster.Uid);
+        if(Hard(best) <= 0 && (Declines || !refused && !Offers(best))) return null;
+        return new(best, Hard(best), RingOf(theirs), Hard(best) > 0 && !Takes(best.Actor, roster.Uid), refused);
     }
 
     /// <summary>(Off, logged out, unloading)</summary>

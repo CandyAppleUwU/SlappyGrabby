@@ -17,14 +17,14 @@ internal static class StateTrim {
         "v", "h", "ses", "lg", "tx", "nh", "hn", "hx", "ln", "kyn", "cyn", "dpn", "dpt", "rtn", "animOn", "animNo", "rpk", "duo",
         "lc", "hswn", "yk", "ud", "cx", "cl", "cc", "rc", "fd", "hd", "kcr",
         // (what a yes doesn't go for: without it the yes would be to more. And being passed out, a no of its own)
-        "dpw", "lx", "ntw", "nfl", "cyb", "cyc", "cyd", "udn", "rpo", "rph", "rpa", "chn",
+        "dpw", "lx", "ntw", "nfl", "cyb", "cyc", "cyd", "udn", "rpo", "rph", "rpa", "chn", "tkn",
         // (a game that's on, and what you do in it: left out, whoever's at yours would think you've gone)
         "ct", "cp", "cw", "ck", "bw", "bp", "plt", "pa", "rcw", "rcs", "rq",
     ];
     /// <summary>What you agree to: after all the rest (not there: not agreed, what's going on by it ends).</summary>
-    private static readonly HashSet<string> Yes = ["hk", "ha", "lk", "kyk", "cyk", "dpk", "rtk", "tyk", "txo", "ntwo", "nflo", "chk"];
+    private static readonly HashSet<string> Yes = ["hk", "ha", "lk", "kyk", "cyk", "dpk", "rtk", "tyk", "txo", "ntwo", "nflo", "chk", "tka"];
     /// <summary>Lists of people you refuse: if even they are too long, fewer of them - the last ones, mostly the newest.</summary>
-    private static readonly HashSet<string> Refused = ["hn", "hx", "ln", "kyn", "cyn", "dpn", "dpt", "rtn", "animNo", "udn", "chn"];
+    private static readonly HashSet<string> Refused = ["hn", "hx", "ln", "kyn", "cyn", "dpn", "dpt", "rtn", "animNo", "udn", "chn", "tkn"];
 
     /// <summary>It with as few words left out as it takes, the longest first.</summary>
     /// <param name="most">Bytes it may have.</param>

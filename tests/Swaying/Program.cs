@@ -71,6 +71,7 @@ internal static partial class Program {
         LegHandles(-20, .05f);
         Who();
         SatDown();
+        Laughs();
         LinedUp(false);
         LinedUp(true);
         Leaves();
@@ -416,6 +417,36 @@ internal static partial class Program {
 
     /// <summary>(UB15) Drunk, sat down: the hips and the legs noted as they were half way down, and from then on only the back's posed. Sat there they hardly
     /// move, and stay sat. And as they're left is as they're drawn.</summary>
+    /// <summary>Tickled: thrown about over feet that stay, nothing of it jumps, and as the game has them once it's over.</summary>
+    private static void Laughs() {
+        Start();
+        var one = new Figure(Me, Here);
+        one.Stand();
+        Vector3 feet = one.At("j_asi_d_l"), head = one.At("j_kao"), was = head;
+        float slip = 0, far = 0, fast = 0, much = 0;
+        var when = 0;
+        for(var i = 0; i < 600; i++) {
+            much += ((i < 450 ? 1 : 0) - much) * (1 - MathF.Exp(-Dt / .25f));   // (as Tipsiness goes over to it)
+            if(i >= 450 && much < .004f) much = 0;
+            In(Me, 0);
+            var people = (IDictionary)h.Get("tipsiness.people|tipsies")!;
+            var level = people[Me.Address]!;
+            Headless.Set(level, "Laughs", much);
+            people[Me.Address] = level;
+            Step(one);
+            After();
+            slip = MathF.Max(slip, Vector3.Distance(feet, one.At("j_asi_d_l")));
+            far = MathF.Max(far, Vector3.Distance(head, one.At("j_kao")));
+            var now = Vector3.Distance(was, one.At("j_kao")) / Dt;
+            if(now > fast) (fast, when) = (now, i);
+            was = one.At("j_kao");
+        }
+        Check("helpless with laughing: the feet stay planted", slip < .001f, $"{slip * 1000:0.0} mm");
+        Check("...the head's thrown about, not off", far is > .05f and < .35f, $"{far * 100:0.0} cm");
+        Check("...and nothing jumps", fast < 1.6f, $"{fast:0.00} m/s in frame {when}");
+        Check("...over: as the game has them", Vector3.Distance(was, head) < .001f, $"{Vector3.Distance(was, head) * 1000:0.0} mm");
+    }
+
     private static void SatDown() {
         Start();
         var one = new Figure(Me, Here);

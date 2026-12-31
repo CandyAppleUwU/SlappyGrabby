@@ -298,6 +298,9 @@ internal struct LooseGrip {
     /// <summary>A throat: how hard it's to be squeezed, 0 to 1 - and how hard it is, once they've said yes (Chokes.cs).</summary>
     internal float Squeeze { get; set; }
     internal float SqueezeShown { get; set; }
+    /// <summary>The same of a ticklish spot, tickled (Tickles.cs).</summary>
+    internal float Tickle { get; set; }
+    internal float TickleShown { get; set; }
     internal DateTime LooseAt;            // (when the grip point was last found: kept for a moment if the chain goes missing)
     internal float TailFitRadius = float.NaN;   // (...the tail: how thick its skin is there, measured (world, m - TailFit.cs); NaN: not known)
     internal string? HairLock;            // a lock of hair: which one (its tip bone) - kept while out of reach too, so it's that one taken again
@@ -503,8 +506,11 @@ internal sealed class HandHold {
     public float Weight;                // 0..1: blends in when grabbing, out when letting go
     public bool Releasing { get; private set; }
     /// <summary>It rests on somebody's throat now, from in front or beside.</summary>
-    internal bool OnThroat => this is { Releasing: false, Away: false, Slap: false } && Zone == ZoneDef.SkinZone && Spot.ClickedCloud is { } cloud &&
-        Spot.ClickedVertex >= 0 && Spot.ClickedVertex < cloud.Vertices.Count && cloud.Vertices[Spot.ClickedVertex].Area == TouchArea.Throat;
+    internal bool OnThroat => RestsOn is { Area: TouchArea.Throat };
+    /// <summary>It rests where somebody's ticklish.</summary>
+    internal bool OnTicklish => RestsOn is { } skin && Ticklish.Is(skin);
+    private SkinVertex? RestsOn => this is { Releasing: false, Away: false, Slap: false } && Zone == ZoneDef.SkinZone && Spot.ClickedCloud is { } cloud &&
+        Spot.ClickedVertex >= 0 && Spot.ClickedVertex < cloud.Vertices.Count ? cloud.Vertices[Spot.ClickedVertex] : null;
 
     // (only a hand that owned the pull lets that go too. A slap lands even if the arm was sent back early.)
     internal void LetGo(HandRelease why) {

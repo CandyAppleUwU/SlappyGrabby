@@ -6,7 +6,7 @@ internal sealed partial class Consents {
     internal record struct PairChoices {
         public Settings.EmotePolicy? PairEmotes, AnimSync;
         public bool? Muted;
-        public bool Paused, Hands, Leash, Carry, Lewd, Kiss, Undress, Dps, Touch, Throws, Fluids, Choke;
+        public bool Paused, Hands, Leash, Carry, Lewd, Kiss, Undress, Dps, Touch, Throws, Fluids, Choke, Tickle;
     }
 
     internal PairChoices ReadChoices(SyncPair? pair, AutoPairPref? pref) => new() {
@@ -18,6 +18,7 @@ internal sealed partial class Consents {
         Carry = pair?.CarryOk ?? pref?.CarryOk ?? config.DefCarryOk,
         Lewd = pair?.LewdOk ?? pref?.LewdOk ?? false,
         Choke = pair?.ChokeOk ?? pref?.ChokeOk ?? false,
+        Tickle = pair?.TickleOk ?? pref?.TickleOk ?? false,
         Kiss = pair?.KissOk ?? pref?.KissOk ?? config.DefKissOk,
         Undress = pair?.UndressOk ?? pref?.UndressOk ?? config.DefUndressOk,
         Dps = pair?.DpsOk ?? pref?.DpsOk ?? config.DefDpsOk,
@@ -44,6 +45,7 @@ internal sealed partial class Consents {
             pair.Fluids = value.Fluids;
             pair.LewdOk = value.Lewd;
             Choke.Set(pair, value.Choke);
+            Tickle.Set(pair, value.Tickle);
             SaidPermissions(APair(pair.Uid), value);
             return null;
         }
@@ -67,11 +69,12 @@ internal sealed partial class Consents {
         pref.Fluids = value.Fluids;
         pref.LewdOk = value.Lewd;
         Choke.Set(pref, value.Choke);
+        Tickle.Set(pref, value.Tickle);
         SaidPermissions(new("an auto-pair", "an auto-pair"), value);
         return pref;
     }
 
     // (what was ticked: a bug report about one pair often comes down to one of these)
     private static void SaidPermissions(Someone who, PairChoices v) =>
-        Log.Act("consent", $"{who} permissions: hands {v.Hands}, leash {v.Leash}, carry {v.Carry}, lewd {v.Lewd}, kiss {v.Kiss}, undress {v.Undress}, DPS {v.Dps}, touch {v.Touch}, thrown items {v.Throws}, fluids {v.Fluids}, choke {v.Choke}, emotes {new OurText(v.PairEmotes?.ToString() ?? "default")}, anim sync {new OurText(v.AnimSync?.ToString() ?? "default")}");
+        Log.Act("consent", $"{who} permissions: hands {v.Hands}, leash {v.Leash}, carry {v.Carry}, lewd {v.Lewd}, kiss {v.Kiss}, undress {v.Undress}, DPS {v.Dps}, touch {v.Touch}, thrown items {v.Throws}, fluids {v.Fluids}, choke {v.Choke}, tickle {v.Tickle}, emotes {new OurText(v.PairEmotes?.ToString() ?? "default")}, anim sync {new OurText(v.AnimSync?.ToString() ?? "default")}");
 }
