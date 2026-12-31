@@ -46,7 +46,9 @@ internal static class ExpressionStyles {
     internal static readonly Lazy<HashSet<string>> StyleKept = new(() => {
         var set = new HashSet<string>(MouthBoneSet());
         foreach(var d in FaceAhegao) if(d.Bone.Contains("lip") || d.Bone.Contains("mab") || d.Bone.StartsWith("j_f_eye")) set.Add(d.Bone);
-        foreach(var d in FaceBlink) set.Add(d.Bone);   // (what the lids go by, too)
+        foreach(var d in FaceBlink) set.Add(d.Bone);   // (what the lids go by, too: how far shut, and how far the eye's tipped)
+        set.Add("j_f_eyeprmroll_l");
+        set.Add("j_f_eyeprmroll_r");
         return set;
     });
 }

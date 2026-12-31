@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using FFXIVClientStructs.FFXIV.Client.Graphics.Render;
+using FFXIVClientStructs.Havok.Animation.Rig;
 using FFXIVClientStructs.Havok.Common.Base.Math.QsTransform;
 
 namespace GrabbySlappy;
@@ -8,7 +10,7 @@ namespace GrabbySlappy;
 // Cum on an eye: a blob or a rope landing on (or right by) one of someone's eyes shuts that eye - only that one - with a
 // wince as it lands; near it, a squint. It stays shut as long as what's there stays (cleaned off, or left behind in a zone -
 // CumZones.cs: it opens again); when it doesn't stay, it opens as it fades. The game's own blink lids, one side's half of them.
-internal sealed class CumEyes(Func<Settings> settings) {
+internal sealed class CumEyes(Func<Settings> settings, GameLids lids) {
     internal event Action<nint>? Touched;
     internal event Action<nint, int>? EyeHit;
 
@@ -101,7 +103,7 @@ internal sealed class CumEyes(Func<Settings> settings) {
 
     /// <summary>(The bone update, last of the faces) each covered eye shut as far as it should be - eased shut fast, opened
     /// slowly; a wince as it's hit.</summary>
-    internal void ApplyCumEyes() {
+    internal unsafe void ApplyCumEyes() {
         if(eyeCovers.Count == 0) return;
         var now = clock.Elapsed.TotalSeconds;
         var dt = Math.Clamp(lastDt, 0.001f, 0.05f);
@@ -123,7 +125,8 @@ internal sealed class CumEyes(Func<Settings> settings) {
                 any |= c.Shown[side] > 0.002f || want > 0f;
             }
             if(!any) { (gone ??= new()).Add(actor); continue; }
-            if(!FarFromCamera(actor)) ShutEyes(actor, c.Shown);
+            var face = FarFromCamera(actor) ? null : FacePose(actor);
+            if(face != null) { Pose(actor, out var skeleton); ShutEyes(face, skeleton, c.Shown); }
         }
         if(gone != null) foreach(var a in gone) eyeCovers.Remove(a);
     }
@@ -136,10 +139,9 @@ internal sealed class CumEyes(Func<Settings> settings) {
     };
 
     /// <summary>One face's lids, each side by its own amount, blended toward the blink (on what the game and the faces have
-    /// them doing); the bones hung on them moved along.</summary>
-    private static unsafe void ShutEyes(nint actor, float[] amount) {
-        var pose = FacePose(actor);
-        if(pose == null || pose->Skeleton == null) return;
+    /// them doing), as that face shuts them; the bones hung on them moved along.</summary>
+    private unsafe void ShutEyes(hkaPose* pose, Skeleton* skeleton, float[] amount) {
+        if(pose->Skeleton == null) return;
         var count = Math.Min(Math.Min(pose->Skeleton->Bones.Length, pose->ModelPose.Length), pose->Skeleton->ReferencePose.Length);
         if(count <= 0 || count > 1024) return;
         var parents = pose->Skeleton->ParentIndices;
@@ -164,6 +166,8 @@ internal sealed class CumEyes(Func<Settings> settings) {
                 touched[i] = true;
             }
         }
+        var eyes = EyeBonesIn(pose->Skeleton);
+        if(eyes.Left >= 0 && eyes.Right >= 0) lids.Drive(skeleton, pose, local, (local[eyes.Left].Turn, local[eyes.Right].Turn), MathF.Max(amount[0], amount[1]));
         // (back to the body's space - only the lids and what hangs on them written)
         using var lentResult = Spare.Array(count, out hkQsTransformf[] result);
         using var lentMoved = Spare.Array(count, out bool[] moved);

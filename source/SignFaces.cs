@@ -43,7 +43,7 @@ internal readonly record struct SignExpression(Gesture Kind, float Weight, float
     public float Awake { get; init; }
     public float LidLeft { get; init; }
     public float LidRight { get; init; }
-    public bool OnLids => Heavy > 0 || Awake > 0 || LidLeft > 0 || LidRight > 0;
+    public float OnLids => MathF.Max(MathF.Max(Heavy, Awake), MathF.Max(LidLeft, LidRight));
     public static SignExpression Sample(SignArm arm) {
         static float Ramp(float x) => SmoothStep(Math.Clamp(x, 0, 1));
         var kind = arm.Choice.Kind;
