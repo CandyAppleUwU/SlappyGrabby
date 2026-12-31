@@ -152,6 +152,8 @@ git config core.hooksPath tests/githooks          runs the first one before each
 
 A failure says what to do instead. GitHub runs the same checks for every pull request and compares the lists with those on `main`.
 
+The full runner gives APE its own time for the arm benchmarks, then runs the other timing-sensitive suites one at a time. APE's default run includes the named subsets except for the extra arm guidance checks in `Ape.posingtests`, which also runs. You can still select a subset directly with e.g. `tests\run.ps1 Ape.grasptests`.
+
 ## What isn't as it should be yet
 
 So that nobody takes it for a model:
