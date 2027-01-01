@@ -1443,6 +1443,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `SweptSpots` | `SweptSpots.cs` | Where the floor was swept a while ago (SweepCum.cs). |
 | `TableGame` | `TableGame.cs` | What the props ask of what's played at one of them. |
 | `TablePeople` | `TablePeople.cs` | Who's at the tables: what each is known by there and called, whether they're about, what you have on you. |
+| `TableSaid` | `TableSits.cs` | What pairs are told of somebody at a card table or a board: how far they've moved their seat, whether nothing of them's held. |
 | `TailDrag` | `TailDrag.cs` | Dragged along by the tail (/slappy tail on your target, the "Drag by Tail" tile, its key): a hand of yours takes their tail at a spot of its own - its D bone ... |
 | `Tally` | `Tally.cs` | What's counted of a DPS (the statistics): yours only, given and taken. |
 | `TestCopy` | `TestClone.cs` | Dev test: a copy of you, standing where you put it - an NPC on your screen only (nothing's sent anywhere), with your look and your mods (linked to you in Penumbra). |
@@ -1724,6 +1725,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `SeatPoseMenu` | `SeatPoseMenu.cs` | How you sit, all of it in one menu under its button: which way, in the water or up on the rim, where your arms go, whether an emote has your legs too. |
 | `SeatProps` | `SeatProps.cs` | What the props ask of a chair, a hot tub. |
 | `SeatShare` | `SeatShare.cs` | More than one on the same place: whoever comes after sits or lies beside who's there, and moves over from that as they like. |
+| `SeatStays` | `SeatStays.cs` | Sat on something of ours your keys don't get you up, and they don't take you out of a pool: there's a button for that. |
 | `Seats` | `Seats.cs` | What there is to sit on, a garden chair, a hot tub: who sits where on it, getting up, what pairs are told. |
 
 ### Settings
@@ -1879,6 +1881,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `SupportSettings` | `SupportSettings.cs` | Which settings may be told in the support log and its export. |
 | `Swimmers` | `Swimmers.cs` | Who's in a pool, and what they do there. |
 | `SwitchCommands` | `SwitchCommands.cs` | What's typed to turn the plugin, its log and the dev's tools on and off. |
+| `TableSits` | `TableSits.cs` | Whoever sits at a card table or a board: their way of sitting, their emotes, where they've moved their seat to. |
 | `TableSizing` | `TableSizing.cs` | How big a card table, a wheel or a board of yours is: set in its menu, and the next one's as big. |
 | `TableStatus` | `TableStatus.cs` | Draws the expandable status strip for a seated card or roulette player. |
 | `TargetCircle` | `TargetCircle.cs` | Targeting a pair hidden behind their copy: the game's target circle / arrow off for the while (its own setting, as Simple Tweaks' "Hide Target Circle" does it) ... |
