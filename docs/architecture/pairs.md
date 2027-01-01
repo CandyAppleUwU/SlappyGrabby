@@ -223,7 +223,7 @@ Say a feature `Glow` wants pairs to see its colour.
 | `Api.Version`, `IsEnabled` | Whether we are there and on | `Ipc` |
 | `Dps.…` | Switching DPS on, posed pairs in GPose or with guests, speed | `GposeLinks`, `ExternalTiming`, the DPS classes |
 | `Actors.…` | (`Guests`) Another plugin's own client-side characters taking part outside GPose, told again while they are there | `GuestActors` |
-| `Dps.Live.…` | A DPS between real players, with their consent | `Consents`, the DPS classes |
+| `Dps.Live.…` | A DPS between real players, with their consent, and the event `Dps.Live.Came` | `Consents`, the DPS classes, `CameInside` |
 | `Gpose.…` | Links, actors and settings of a posed scene, and the event `Gpose.Changed` | `GposeLinks`, `GposeActors`, `ActorSettings` |
 | `Anim.…` | Animations started together with pairs | `AnimationSync` |
 | `Heart.…` | The climax heart | The hearts |
@@ -231,6 +231,10 @@ Say a feature `Glow` wants pairs to see its colour.
 With dynamic filling on, `GrabbySlappy.Heart.Fill(int spot)` returns (float amount, float capacity, bool draining) for 0 (front) or 1 (rear). Amount includes the reserve. Capacity excludes it. An unavailable query returns the default tuple. `GrabbySlappy.Heart.PushOut(int spot, float amount)` accepts either spot or −1 for automatic selection. Positive values queue units, −1 drains the spot and 0 stops. The result describes acceptance. Both calls run on the game thread outside GPose. `Heart.Press(3)` keeps its original full release.
 
 `Heart.Splash` is an optional local event with two floats (cum strength, squirt strength). Each is 0 for absent or up to 1 for a pulse. Only actors held by Animation Sync contribute. The heart forwards both together during the UI step while adult UI is enabled, even with its own HUD hidden. These are display strengths. Without external fluids, normal climax timing can supply them even when world fluids are disabled. No actor identity or relay message is involved.
+
+`Dps.Live.Came` is a local event with three ints: giver, receiver and spot, named as in `Dps.Live.Pairs`. It says that you have just come inside a pair or they in you, so the spot is only ever 0 (pussy), 1 (butthole) or 2 (mouth). It is sent once for each climax that begins inside, and comes again for the next one while you are still full, which the filled bit of `Heart.State` can't show. The Cum button shoots outside while another plugin holds your animation, so it sends none then. A climax that isn't shown here isn't told, nor one in somebody who has gone since the last frame or is drawn as a Lalafell. Nothing is sent in GPose, and nothing for your actors, guests or anybody else.
+
+A pair says in whom and where they came (`cli`, with the number of the climax from `cl`), because only their game knows: here they may have changed the spot by the time it is heard, or be posing in GPose while their link stays. It is believed only for a link that is agreed to and shown here, or was up to a second ago (with no frame drawn since, as with the UI hidden: in the last one that was), and in the long run no more often than one climax lasts. A pair with an older version doesn't say it, so for them there is no event.
 
 - A gate called from another thread than the game's returns its safe answer and does nothing. Only gates added with `anyThread` answer there. They may read only what is safe on any thread.
 - An error in a gate never reaches the caller. It is logged, and the safe answer is given.

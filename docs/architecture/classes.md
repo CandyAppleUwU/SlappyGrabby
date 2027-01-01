@@ -1275,6 +1275,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `BoxedGlass` | `BoxedGlass.cs` | A bottle that's a box with rounded corners up to its shoulders and round at its neck: its profile's radius is half its narrow side ... |
 | `Breath` | `Breath.cs` | How much breath is left in you while your throat's squeezed, and what that does to your screen. |
 | `Cages` | `Cages.cs` | Chastity cages: a gear piece picked for one (by body part, like the undress list), its hole and drip point set off the hips ... |
+| `CameInside` | `CameInside.cs` | Works out in whom you or a pair have just come, as it was in the game of the one who did. |
 | `CameraHold` | `CameraHold.cs` | The game's camera held at the phone's distance and with the phone's view, and what was before kept: put back as it's let go of. |
 | `CameraWay` | `CameraWay.cs` | Which way the camera looks (legacy movement goes by it), when the game's drawing camera can't be asked. |
 | `CameraZoom` | `CameraZoom.cs` | The camera's zoom while the wheel is for something else: held still, or put back after a turn of the wheel. |
