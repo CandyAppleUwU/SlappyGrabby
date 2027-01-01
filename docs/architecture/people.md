@@ -216,6 +216,8 @@ In `Bones` step `carry: pose`, `CarryPoser` aligns bodies via APE `BodyReach.Ali
 
 **Swapping:** either of the two asks with `"cyw"` (`[whom, count]`), and only an agreed carry can be swapped. Whoever is carried takes the other up (`Carrying.TakeUp`) and is agreed to at once (`CarrySwap.Step`), as that one clicked. Asked by whoever is carried, the carrier says yes first, as to any carry. The carried one is led facing the carrier's way (`LeadWalk.cs`), so they never walk backwards.
 
+**Loose limbs:** what somebody has set to dangle (`Dangles`) is let go of by the carry and hangs, from how the carry has the rest of them: all of it in `Bones` step `dangle`. Whoever carries keeps their back and hips, and dragged along the floor no arms or legs hang (`Dangles.InCarry`).
+
 **Lifetime:** Constructed in `Plugin.cs`. Steps in `UiOn` (`carry`) and `Bones` (`carry: pose`). Cleared on GPose leave (`ClearScene`), `TurnedOff`, logout, and the `carried weapons` and `let go` rows in `Unload.cs`.
 
 **Failure modes and guards:** `CarryBodyOk` requires human torso/arm/leg bones. `UpsideDown` refuses Lalafell targets and requires `Consents.LewdOk`. Carried NPCs moved out of range are retargeted to their `Companions` copy via `CarryRetarget`.
