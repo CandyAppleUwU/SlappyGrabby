@@ -1422,6 +1422,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `SoupKitchen` | `SoupKitchen.cs` | A bowl of soup made as one is: a pot of it put down where you click, then ladled into the bowl till that's full. |
 | `Sparks` | `Sparks.cs` | How a sparkler and a firework burn down, and the arms that hold, wave and light them. |
 | `Splats` | `Splats.cs` | What bursts as it hits something: a tomato, all red; a snowball, in a puff. |
+| `SpotPace` | `SpotPace.cs` | How quick the spot a hand lies on goes about, seen from its owner's body, and whether that's too quick for an arm that's worked out beside the frame. |
 | `SpotShifts` | `SpotShifts.cs` | How far somebody's spots, as measured on their body, are from where the bones that two are lined up by have them. |
 | `Springs` | `Bodies.cs` | The characters being touched: their springs, and writing them onto the bones every frame. |
 | `StandInLooks` | `StandInLooks.cs` | The looks stand-ins are drawn with - a leash's, a phone's, a toy's, a liquid's: their files, written off the game's thread, and what of them Penumbra has. |

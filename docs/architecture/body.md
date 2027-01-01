@@ -270,9 +270,13 @@ An open palm resting down the front of a partner's thigh can cross the wrist's r
 
 `HandHold.LiesOnSkin` says which holds lie on the skin itself: a plain touch, and with skin snapping enabled a grab of a breast or the butt. `Arms` works their arm out on the measured bodies with `ArmSlide`. `ArmAskFor` holds what is asked for, by the ghost as by the hand: the palm turns up to 60 degrees to keep the way the fingers point, and as far as it has to on a breast or the butt or once dragged. A plain touch may end in a fingertip. A breast or the butt takes a palm only. A spot no palm can touch gets the nearest skin within 25 cm (`ArmFar`), on your own body too. Past that the arm stays animated. A breast or cheek whose hand loses its arm springs back until there is one again (`HandReach.PartGoesWith`).
 
+That arm is worked out beside the frame, so it goes along with its spot only so fast. `SpotPace` tells when that isn't enough: the spot goes about at more than 0.4 m/s seen from your own body, or it's on a breast or a cheek that's being pulled. The hold then changes to the arm placer, which has the hand on its spot in every frame, and stays with it until it's let go. The palm, its facing and the elbow go on from where the measured arm had them. Replay's `PreviewContact` shakes what's held and measures all of this.
+
 A hold without measured skin, or a breast or the butt with skin snapping off, uses the arm placer of section 3. Slaps, pats, joined hands, GPose and the post-kiss brace retain their action-specific paths.
 
 The preview looks for an arm in the order the hold does: the palm within 5 cm as you stand, a lean for the palm, a lean for the fingertips, then the nearest skin further round. A held hand off its spot keeps looking for a nearer arm, so the preview runs that search to its end too. `ArmFound` carries the lean, the fingertip reach or the wider search to the click, so the hold doesn't look for them again.
+
+On your own other arm the ghost is worked out where that arm will have come to meet the hand, and shown on the arm where it is now (`ArmGhost.Root`): the arm only sets out with the click.
 
 There is a ghost for every spot a hand can be planned for. A spot out of reach, on your own body too, gets one in the out of reach color. While an arm is looked for the last ghost stays for 250 ms, then `HandPoser` places one the plain way. Where no arm is found, that plain ghost is drawn in the out of reach color. Neither is handed to a click.
 
