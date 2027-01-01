@@ -1258,7 +1258,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `FacePick` | `WornFace.cs` | A line of the face lists: a saved one, or one of the expressions (0: none). |
 | `FillLevels` | `FillLevels.cs` | Tracks the two local reservoirs and the remaining amount in the single outgoing stream. |
 | `FireState` | `FireState.cs` | What a firework or a sparkler is set to do, and what it's at. |
-| `FloatsApart` | `FloatsApart.cs` | What floats in the same water keeps out of each other's way: each is a bar with round ends, seen from above, and two that would overlap move over by half of it each. |
+| `FloatsApart` | `FloatsApart.cs` | What floats in the same water keeps out of each other's way: each is a bar with round ends, seen from above, that goes from where it is towards where it would drift to ... |
 | `FloorDebug` | `FloorDebug.cs` | /slappy test floor: what you're standing on, as the cum sees it - drawn round you while it's on (again: off). |
 | `FloorDrops` | `FloorDrops.cs` | Joins fresh floor shots to nearby drops in the same look, leaving drips and push-out pools to their own growers. |
 | `FloorWords` | `FloorProbe.cs` | What's under a character, as the game keeps it in the movement part of one (seen walking in and out of water): in shallow water 0x598 goes 7004 -\> 3C0D ... |
