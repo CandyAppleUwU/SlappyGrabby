@@ -403,7 +403,7 @@ internal static class Program {
     // ---- who may ask
 
     /// <summary>Windows, menus and Consents: nobody who poses, sends or receives.</summary>
-    private const string MayAsk = "AdultOptions SettingsBrowser OptionsWindow HonorificPage StatsWindow IntroWindow SettingsWindow DpsPanel HeartSplashes QuickBarCatalog LeashWindow ToyWindow Carry CharacterSigns ConsentRules DpsLive";
+    private const string MayAsk = "AdultOptions SettingsBrowser OptionsWindow HonorificPage StatsWindow IntroWindow SettingsWindow DpsPanel HeartRequests HeartSplashes QuickBarCatalog LeashWindow ToyWindow Carry CharacterSigns ConsentRules DpsLive";
     private const string MayName = "Settings SettingsCatalog SupportSettings AdultOptions";
 
     private static void WhoAsks() {
@@ -413,5 +413,9 @@ internal static class Program {
         Same("...and nobody reads the setting past it", Files(@"\bShowNsfwOptions\b"), Words(MayName));
         // (Carry.cs draws and sends too: there it's asked once, for what can be picked)
         Check("...the carry only for what can be picked", Regex.Matches(File.ReadAllText(Path.Combine(source, "Carry.cs")), "AdultShown").Count == 1);
+        // The playback panel's heart button must refuse a hidden action (also exercised by OwnClimax).
+        var heart = File.ReadAllText(Path.Combine(source, "HeartRequests.cs"));
+        Check("...the heart only for playback requests", Regex.Matches(heart, "AdultShown").Count == 1
+            && Regex.IsMatch(heart, @"bool PlaybackClimax\([^)]*\)\s*\{[^}]*!AdultOptions\.AdultShown\(config\)"));
     }
 }

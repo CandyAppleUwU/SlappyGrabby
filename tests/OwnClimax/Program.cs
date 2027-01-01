@@ -330,6 +330,69 @@ internal static class Program {
             h.Call("GuestsCome", new List<nint> { Me.Address, Pal.Address, Third.Address });
             OthersDont(h, wrong);
         });
+        const string thread = "IFramework.IsInFrameworkUpdateThread";
+        const string gate = "GrabbySlappy.Heart.ActorClimax";
+        Headless.Answer(thread, _ => true);
+        foreach(var outside in new[] { false, true }) {
+            Case($"playback starts your own climax immediately, external={outside}", (h, wrong) => {
+                var start = (Func<int, bool, bool>)h.Ipc[gate].Answers!;
+                (h["Enabled"], h["DpsOn"], h["ShowNsfwOptions"]) = (true, true, true);
+                Dps(h, (Me, Pal));
+                h.Call("animationSync.IpcAnimHold", new[] { 0, 2 }, true);
+                Is(wrong, "live partner refused", start(2, outside), false);
+                Is(wrong, "accepted", start(0, outside), true);
+                Is(wrong, "already busy", start(0, outside), false);
+                Is(wrong, "one shot", Shot(h), 1);
+                Is(wrong, "sent inside", h.Get("climaxStartInside"), !outside);
+                Is(wrong, "sequence", On(h), false);
+                OthersDont(h, wrong);
+            });
+            Case($"only the registered guest comes, external={outside}", (h, wrong) => {
+                var start = (Func<int, bool, bool>)h.Ipc[gate].Answers!;
+                (h["Enabled"], h["DpsOn"], h["ShowNsfwOptions"]) = (true, true, true);
+                var guest = Headless.Someone("Proba Guest", 200, Pal.Position);
+                Headless.Around(Me, Pal, guest);
+                Headless.Answer("IObjectTable.Length", _ => 240);
+                Dps(h, (guest, Me));
+                h.Call("animationSync.IpcAnimHold", new[] { 0, 200 }, true);
+                Is(wrong, "unregistered", start(200, outside), false);
+                ((Action<int[]>)h.Ipc["GrabbySlappy.Actors.Guests"].Answers!)([200]);
+                Is(wrong, "accepted", start(200, outside), true);
+                Is(wrong, "already busy", start(200, outside), false);
+                var shots = (System.Collections.Concurrent.ConcurrentQueue<(nint, bool, int)>)h.Get("otherClimaxAsked")!;
+                var (actor, inside, _) = shots.Single();
+                Is(wrong, "only this guest", (actor, inside), (guest.Address, !outside));
+                Is(wrong, "you", Mine(h), "0 body, 0 shot, 0 counted");
+            });
+        }
+        Case("playback requires a current held link and enabled DPS", (h, wrong) => {
+            var start = (Func<int, bool, bool>)h.Ipc[gate].Answers!;
+            (h["Enabled"], h["DpsOn"], h["ShowNsfwOptions"]) = (true, true, true);
+            h.Call("animationSync.IpcAnimHold", new[] { 0 }, true);
+            Is(wrong, "no DPS", start(0, false), false);
+            Dps(h, (Pal, Me));
+            Is(wrong, "unheld partner", start(0, false), false);
+            h.Call("animationSync.IpcAnimHold", new[] { 0, 2 }, true);
+            Is(wrong, "absent", start(7, false), false);
+            h["DpsOn"] = false;
+            Is(wrong, "disabled", start(0, false), false);
+            (h["DpsOn"], h["ShowNsfwOptions"]) = (true, false);
+            Is(wrong, "hidden", start(0, false), false);
+            h["ShowNsfwOptions"] = true;
+            Is(wrong, "receiver", start(0, false), true);
+            Is(wrong, "receiver wave", h.Get("receiverStartCount"), 1);
+            OthersDont(h, wrong);
+        });
+        Case("a hand on yourself stays external", (h, wrong) => {
+            var start = (Func<int, bool, bool>)h.Ipc[gate].Answers!;
+            (h["Enabled"], h["DpsOn"], h["ShowNsfwOptions"]) = (true, true, true);
+            h.Going("Dps", "dpsNow", [new object[] { Me.Address, Me.Address, 3, Headless.New("DpsHole") }]);
+            h.Call("animationSync.IpcAnimHold", new[] { 0 }, true);
+            Is(wrong, "self", start(0, false), true);
+            Is(wrong, "shot", Shot(h), 1);
+            Is(wrong, "inside", h.Get("climaxStartInside"), false);
+        });
+        StandIn.Answers.TryRemove(thread, out _);
         Case("your Cum: yours only", (h, wrong) => {
             Dps(h, (Pal, Me));
             h.Call("hearts.HeartButton", 0, Me.Address, true, Now(h));
@@ -373,13 +436,13 @@ internal static class Program {
         });
         Case("an actor's Cum, you in it: the actor comes, you don't", (h, wrong) => {
             Dps(h, (Me, Pal));
-            h.Call("GposeActorClimax", Pal.Address);
+            h.Call("GposeActorClimax", Pal.Address, null);
             Is(wrong, "you", Mine(h), "0 body, 0 shot, 0 counted");
             Is(wrong, "the actor's body", Runs(h, Pal), true);
         });
         Case("an actor's Cum, in another: that one comes, the other doesn't", (h, wrong) => {
             Dps(h, (Pal, Third));
-            h.Call("GposeActorClimax", Pal.Address);
+            h.Call("GposeActorClimax", Pal.Address, null);
             Is(wrong, "shooting", Count(h, "otherClimaxAsked"), 1);
             Is(wrong, "the other's body", Runs(h, Third), false);
         });
@@ -537,7 +600,7 @@ internal static class Program {
                 Is(wrong, "you came", (int)Shot(h)! - came, 1);
                 Is(wrong, "said in GPose", Says(h), "null");
                 Into(h, (them, you, 0));
-                h.Call("GposeActorClimax", them.Address);
+                h.Call("GposeActorClimax", them.Address, null);
                 Is(wrong, "they came", Count(h, "otherClimaxAsked"), 1);
             } finally { Headless.Answer("IClientState.IsGPosing", _ => false); }
             Into(h, (Me, Pal, 0));
@@ -616,7 +679,7 @@ internal static class Program {
         });
         Told("actors of yours and guests, in you or you in them: not told, a pair's with them is", (h, wrong, told) => {
             Into(h, (Third, Me, 0), (Me, Third, 1));
-            h.Call("GposeActorClimax", Third.Address);
+            h.Call("GposeActorClimax", Third.Address, null);
             h.Call("climaxes.Start", true);
             Is(wrong, "they came, and you", $"{Count(h, "otherClimaxAsked")} {Shot(h)}", "1 1");
             Is(wrong, "told and said", $"{Said(told)} {Says(h)}", " null");
@@ -625,7 +688,7 @@ internal static class Program {
             Into(h, (Me, Pal, 0), (Me, Third, 1), (Third, Me, 0), (Pal, Me, 1));
             h.Call("climaxes.Start", true);
             Is(wrong, "you, in both", $"{Said(told)} {Says(h)}", $"(0, 2, 0) {Ident(Pal)} 0");
-            h.Call("GposeActorClimax", Third.Address);
+            h.Call("GposeActorClimax", Third.Address, null);
             Comes(h, pal, 3, 1);
             Is(wrong, "both in you", Said(told), "(0, 2, 0) (2, 0, 1)");
         });
