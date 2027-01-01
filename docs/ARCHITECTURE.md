@@ -154,6 +154,14 @@ A failure says what to do instead. GitHub runs the same checks for every pull re
 
 The full runner gives APE its own time for the arm benchmarks, then runs the other timing-sensitive suites one at a time. APE's default run includes the named subsets except for the extra arm guidance checks in `Ape.posingtests`, which also runs. You can still select a subset directly with e.g. `tests\run.ps1 Ape.grasptests`.
 
+### Compare two local builds
+
+Run `tests\compare.ps1 HEAD~1 HEAD -Suite Structure,Counts` in PowerShell 7.2 or newer. Use trusted commits. Each runs its own Debug build and offline tests with the APE and Aftertouch commits it pins. The script reads installed assets from the four folders used by `tests\assets.ps1`. Files in the commits take priority. Neither checkout nor the running game changes.
+
+The script prints the results folder. It holds the commit IDs, both logs and `comparison.txt`, which groups exact failure lines by where they occurred. Timings and numbers in those lines can differ. Check the logs before calling a difference a regression. Exit 0 means both passed, 1 means tests failed on either side, and 2 means the comparison could not be completed.
+
+For poses, `tests\compare.ps1 bfe720f5 HEAD -RecordPoses` runs PropArms and saves its 60 fps recordings as `before.bin` and `after.bin`. Check the recording logs for actions the harness could not perform. Use PropArms' `against` on recordings with the same cases in the same order. For further individual replays, add `-KeepBuilds`. Use `-OutDirectory` to name a new results directory.
+
 ## What isn't as it should be yet
 
 So that nobody takes it for a model:
