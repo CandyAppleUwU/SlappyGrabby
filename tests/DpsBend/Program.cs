@@ -259,6 +259,79 @@ internal static unsafe partial class Program {
         return theirs;
     }
 
+    private static void BallBones() {
+        var rig = Body().Bones;
+        var pivot = new Vector3(.016f, .86f, .08f);
+        var tip = pivot - .03f * Vector3.UnitY;
+        var mine = new Skel([.. rig,
+            new("iv_kougan_l", 1, pivot, Quaternion.Identity, 1.3f),
+            new("iv_kintama_phys_l", rig.Length, tip, Quaternion.Identity, .8f),
+            new("attachment", rig.Length + 1, tip + .01f * Vector3.UnitZ, Quaternion.Identity, .7f),
+            new("iv_kintama_phys_r", 1, pivot with { X = -pivot.X }, Quaternion.Identity)]);
+        Scene(mine, Body());
+        var hole = Default(0);
+        var entry = Spot(Pal, 0, hole);
+        var facing = Round(Vector3.UnitX, 40);
+        var from = T(mine[mine.Index("iv_ochinko_a")]) + .12f * Vector3.UnitZ;
+        mine.Stand(new Vector3(entry[0], entry[1], entry[2]) - Vector3.Transform(from, facing), facing, 1);
+        h.Going("Dps", "dpsNow", [new object[] { Me, Pal, 0, hole }]);
+        var state = Headless.New("SoftState", ("Soft", 0f));
+        var root = rig.Length;
+        void Pose(float shrink, bool pulse) {
+            NextFrame();
+            h.Call("shafts.SoftPose", Me, state, 0f, shrink, 1f / 60, 0f);
+            h.Call("shafts.BallSwing", Me, state, 1f / 60);
+            Apply();
+            if(pulse) {
+                // Recoil carries the whole pelvis between the swing and the pulse.
+                for(var i = root; i < mine.Bones.Length; i++) mine[i].Translation.Z += .01f;
+                h.Call("climaxes.ThrobShaft", Me, .03);
+            }
+            Of("PosedBones").GetMethod("Drawn", Headless.Any)!.Invoke(null, null);
+        }
+        Pose(0, false);
+        var first = All(mine[root]);
+        var child = T(mine[root + 1]);
+        for(var i = 0; i < 60; i++) Pose(0, false);
+        Check("paused DPS swings from the same pose each frame", told.Count == 0 && (bool)h.Call("dpsBender.BentLately", Me)! && MathF.Abs(first[3]) > .05f &&
+            All(mine[root]).Zip(first).All(p => MathF.Abs(p.First - p.Second) < Near) && Vector3.Distance(T(mine[root + 1]), child) < Near);
+        for(var i = 0; i < 30; i++) Pose(1, true);
+        const float by = .8f * .9f;
+        Check("each ball and attachment gets one shrink and one pulse", Enumerable.Range(root, 4)
+            .All(i => MathF.Abs(mine[i].Scale.X - mine.Bones[i].Scale * by) < Near) &&
+            Vector3.Distance(T(mine[root]), pivot + .01f * Vector3.UnitZ) < Near &&
+            MathF.Abs(Vector3.Distance(T(mine[root + 1]), T(mine[root])) - .03f * by) < Near, mine[root].Scale.X);
+        h["BallPhysics"] = false;
+        Pose(0, false);
+        Check("after the effects end, frozen attachments return to the animation", Enumerable.Range(root, 4)
+            .All(i => MathF.Abs(mine[i].Scale.X - mine.Bones[i].Scale) < Near && Vector3.Distance(T(mine[i]), mine.Bones[i].At) < Near));
+        Pose(1, false);
+        mine[root].Scale.X = 1.7f;
+        Pose(0, false);
+        Check("a new animated scale wins even with an unchanged pivot", mine[root].Scale.X == 1.7f);
+
+        // Fresh animation throughout, two strokes a second, no pulse or shrink.
+        h["BallPhysics"] = true;
+        foreach(var pitch in new[] { 0, -40, 40 }) {
+            facing = Round(Vector3.UnitX, pitch);
+            Headless.Set(state, "BallOn", false);
+            var back = 0f;
+            var forward = 0f;
+            for(var i = 0; i < 180; i++) {
+                var wave = MathF.Sin(i * MathF.Tau / 30);
+                mine.Animate();
+                mine.Stand(new Vector3(entry[0], entry[1], entry[2]) - Vector3.Transform(from + .06f * wave * Vector3.UnitZ, facing), facing, 1);
+                Headless.Set(state, "Accel", Vector3.Transform(9.47f * wave * Vector3.UnitZ, facing));
+                Pose(0, false);
+                var travel = T(mine[root + 1]).Z - pivot.Z;
+                back = MathF.Max(back, -travel);
+                forward = MathF.Max(forward, travel);
+            }
+            Check($"ordinary DPS at {pitch} degrees keeps swing out of the pelvis", back <= .015f + Near && (pitch < 0 || forward > .005f),
+                $"back {back * 1000} mm, forward {forward * 1000} mm");
+        }
+    }
+
     // ---- the test toy
 
     private static Skel ToyBones() {
@@ -396,6 +469,7 @@ internal static unsafe partial class Program {
         StrokeGrips();
         RoundedRoute();
         DrawnChain();
+        BallBones();
         ChestLevel();
         ChestGrip();
 

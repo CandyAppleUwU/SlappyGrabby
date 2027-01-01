@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Numerics;
 using FFXIVClientStructs.Havok.Animation.Rig;
 using FFXIVClientStructs.Havok.Common.Base.Math.QsTransform;
 
@@ -12,6 +13,24 @@ internal static unsafe class PosedBones {
     private static readonly WrittenOn<hkQsTransformf> drawn = new();
     // (each written this frame: how it's drawn is taken once the frame's rendered)
     private static readonly HashSet<(nint Pose, int Bone)> writtenNow = new();
+
+    /// <summary>Remove a previous frame's effect once, leaving this frame's layers in place.</summary>
+    internal static void UndoPrevious(hkaPose* pose, int index) {
+        if(writtenNow.Contains(((nint)pose, index)) || !written.Remove(pose, index, out var was)) return;
+        var seen = drawn.Remove(pose, index, out var shown);
+        // A scale change alone can be fresh animation, even if the pivot hasn't moved.
+        if(!PeekModel(pose, index, out var now) || !(Near(now, was.Result) || seen && Near(now, shown))) return;
+        var bone = BoneAt(pose, index, hkaPose.PropagateOrNot.DontPropagate);
+        if(bone != null) *bone = was.Base;
+    }
+
+    /// <summary>Apply a move on top of this frame's pose, keeping the animation under the first move.</summary>
+    internal static void Move(hkaPose* pose, int index, Vector3 pivot, Vector3 shift, Quaternion turn, float grow) {
+        if(!PeekModel(pose, index, out var now)) return;
+        // Recoil between swing and a pulse can change the bone again, so comparing with the last result would lose its base.
+        var start = writtenNow.Contains(((nint)pose, index)) && written.TryGetValue(pose, index, out var was) ? was.Base : now;
+        Write(pose, index, start, Moved(now, pivot, pivot + shift, turn, grow));
+    }
 
     /// <summary>A bone as the game had it last, without what we wrote. Only asked: nothing's changed. False: there's none.</summary>
     internal static bool Start(hkaPose* pose, int index, out hkQsTransformf start) {

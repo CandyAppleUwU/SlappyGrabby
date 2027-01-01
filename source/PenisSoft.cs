@@ -533,10 +533,12 @@ internal sealed partial class Shafts(Settings mainConfig, ActorSettings actorSet
     private unsafe void SoftPose(nint actor, SoftState state, float soft, float shrink, float dt, float free) {
         if(free < 0.01f) state.ChainOn = false;
         state.Across = 1f;
-        if(soft < 0.002f && shrink < 0.002f && free < 0.01f) return;
         var pose = Pose(actor, out _);
         if(pose == null || pose->ModelInSync == 0 || pose->Skeleton == null) return;
         var body = HandBody(actor);
+        // Even a fully bent shaft needs the previous swing or pulse off before clearance reads the balls.
+        for(var side = 0; side < 2; side++) PoseBall(body, pose, side, Quaternion.Identity, default);
+        if(soft < 0.002f && shrink < 0.002f && free < 0.01f) return;
         // (the shaft: drooping toward the ground - most at the base - and a little thinner. The erect one only: a flaccid
         // one hangs as it is)
         if(penisModes.PenisModeOf(actor) == PenisErect) {
@@ -776,17 +778,23 @@ internal sealed partial class Shafts(Settings mainConfig, ActorSettings actorSet
         dt = Math.Clamp(dt, 0.001f, 1f / 20f);
         // (where they'd hang as the body's posed: the hips' own down, as the skeleton stands - and the ground's way)
         var rest = RestTransform(pose, hips);
-        var hang = SafeNormal(Vector3.Transform(Vector3.Transform(-Vector3.UnitY, Quaternion.Inverse(rest.Turn)), hipsTurn), -Vector3.UnitY);
+        var tilt = hipsTurn * Quaternion.Inverse(rest.Turn);
+        var hang = SafeNormal(Vector3.Transform(-Vector3.UnitY, tilt), -Vector3.UnitY);
         var ground = Vector3.Transform(-Vector3.UnitY, toModel);
         var most = droopMost * MathF.PI / 180f;
         var want = Slerp(hang, ground, droop, hang);
         var off = MathF.Acos(Math.Clamp(Vector3.Dot(want, hang), -1f, 1f));
         if(off > most) want = Slerp(hang, want, most / off, hang);
+        // Repeated thrusts can swing a branch almost flat into the pelvis. Use the usual IVCS 30° swing
+        // only on the inward side, relative to the hips even when lying down.
+        var inDps = scene.Dps.Has(actor);
+        var front = Vector3.Transform(Vector3.UnitZ, tilt);
+        var range = new JointLimit(default, new(-30f, 180f), new(-90f, 90f));
+        if(inDps) want = SwingLimit(want, hang, front, range);
         var stiff = profile.BallStiff;
         var damp = 2f * profile.BallRatio * MathF.Sqrt(stiff);
         var shove = -Vector3.Transform(s.Accel, toModel) * (profile.BallInertia * stiff / LimpGravity);
         if(!s.BallOn) { s.BallDir[0] = s.BallDir[1] = want; s.BallSpin[0] = s.BallSpin[1] = Vector3.Zero; s.BallOn = true; }
-        softTouched.Clear();
         for(var side = 0; side < 2; side++) {
             var d = s.BallDir[side];
             var spin = s.BallSpin[side];
@@ -796,18 +804,17 @@ internal sealed partial class Shafts(Settings mainConfig, ActorSettings actorSet
             var swung = MathF.Acos(Math.Clamp(Vector3.Dot(d, hang), -1f, 1f));
             if(swung > most + 0.35f) { d = Slerp(hang, d, (most + 0.35f) / swung, hang); spin *= 0.3f; }
             if(!float.IsFinite(d.X + d.Y + d.Z + spin.X + spin.Y + spin.Z)) { d = want; spin = Vector3.Zero; }
+            if(inDps) {
+                var kept = SwingLimit(d, hang, front, range);
+                if(kept != d) { d = kept; spin *= 0.3f; }
+            }
             s.BallDir[side] = d;
             s.BallSpin[side] = spin;
             var turnBy = FromTo(hang, d);
             var lower = lowerBy * Math.Clamp(s.Soft, 0f, 1f) / size;
             s.BallTurn[side] = turnBy;
             s.BallMove[side] = lower > 1e-5f ? d * lower : Vector3.Zero;
-            foreach(var name in BallBonesFor(side)) {
-                var ball = BoneIndex(body, pose, name);
-                if(ball < 0 || !Read(pose, ball, out var ballAt, out _)) continue;
-                if(turnBy != Quaternion.Identity) RotateSubtree(body, pose, ball, ballAt, turnBy, softTouched);
-                if(lower > 1e-5f) MoveSubtree(body, pose, ball, d * lower, softTouched);
-            }
+            PoseBall(body, pose, side, turnBy, s.BallMove[side]);
         }
     }
 
@@ -871,21 +878,24 @@ internal sealed partial class Shafts(Settings mainConfig, ActorSettings actorSet
     /// <summary>Both balls made bigger or smaller (round where each hangs from) - with all that hangs off them.</summary>
     internal static unsafe void ScaleBalls(Body body, hkaPose* pose, float by) {
         if(MathF.Abs(by - 1f) < 1e-4f || !float.IsFinite(by)) return;
-        for(var side = 0; side < 2; side++)
-            foreach(var name in BallBonesFor(side)) {
-                var i = BoneIndex(body, pose, name);
-                if(i < 0 || i >= pose->ModelPose.Length) continue;
-                var root = BoneAt(pose, i, hkaPose.PropagateOrNot.DontPropagate);
-                if(root == null) continue;
-                var pivot = ToVector(root->Translation);
-                foreach(var index in Subtree(body, pose, i)) {
-                    var bone = BoneAt(pose, index, hkaPose.PropagateOrNot.DontPropagate);
-                    if(bone == null) continue;
-                    var at = pivot + (ToVector(bone->Translation) - pivot) * by;
-                    bone->Translation.X = at.X; bone->Translation.Y = at.Y; bone->Translation.Z = at.Z;
-                    bone->Scale.X *= by; bone->Scale.Y *= by; bone->Scale.Z *= by;
-                }
-            }
+        for(var side = 0; side < 2; side++) PoseBall(body, pose, side, Quaternion.Identity, default, by);
+    }
+
+    /// <summary>Layer swing, taps and scaling over the animation once per branch, including anything rigged to it.</summary>
+    private static unsafe void PoseBall(Body body, hkaPose* pose, int side, Quaternion turn, Vector3 shift, float grow = 1f) {
+        var names = BallBonesFor(side);
+        int a = BoneIndex(body, pose, names[0]), b = BoneIndex(body, pose, names[1]);
+        var restore = turn == Quaternion.Identity && shift == Vector3.Zero && grow == 1f;
+        foreach(var root in (ReadOnlySpan<int>)[a, b]) {
+            if(root < 0 || root >= pose->ModelPose.Length) continue;
+            // Either bone can hang off the other. The parent's subtree already carries it.
+            var other = root == a ? b : a;
+            if(other >= 0 && other < root && Array.IndexOf(Subtree(body, pose, other), root) >= 0) continue;
+            var tree = Subtree(body, pose, root);
+            foreach(var index in tree) PosedBones.UndoPrevious(pose, index);
+            if(restore || !Read(pose, root, out var pivot, out _)) continue;
+            foreach(var index in tree) PosedBones.Move(pose, index, pivot, shift, turn, grow);
+        }
     }
 
     internal void PenisSoftState(StringBuilder text, Settings config) {
