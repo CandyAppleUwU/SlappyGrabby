@@ -968,6 +968,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `Jittery` | `RpJittery.cs` | Too much coffee, in the game: a heel that won't stay down, hands that shake - what they hold, too -, shoulders up, a head that's everywhere at once, wide eyes. |
 | `LooseLooks` | `RpWeapon.cs` | What a look's files are for a loose weapon: written, given to Penumbra for everybody, taken back. |
 | `OutBody` | `RpPassOut.cs` | One person's, as it's shown. |
+| `OutSeat` | `RpPassOut.cs` | How somebody who's passed out stays on a seat of ours: not at all, only the head down, bent over with their arms hanging, lying there as they lay. |
 | `Part` | `RpRig.cs` | Local translation, rotation, and scale transform for one bone or sub-part of an RP prop. |
 | `PassedOut` | `RpPassOut.cs` | Passed out: too many of them (RpSleepy.cs), or because they say so. |
 | `PhoneInHand` | `RpPhone.cs` | The phone in a hand that had a prop. |
@@ -1320,6 +1321,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `Names` | `Names.cs` | Who somebody is in the two logs. |
 | `NpcLook` | `CopyLooks.cs` | An NPC's look, as the game has it (enough to make it again anywhere). |
 | `OnWalls` | `OnWalls.cs` | What a hoop and a dart board are like on a wall: without their stand, as high as they've been put. |
+| `OneHanded` | `OneHanded.cs` | What a hand does all by itself. |
 | `OpenHoles` | `HoleOpen.cs` | DPS into the butthole or the pussy: it opens round the shaft - as hand-made shapes of each have it (open part of the way round a usual one, all the way round a thick one) ... |
 | `OpenMouths` | `MouthFace.cs` | DPS into the mouth: the face goes with it - as a hand-made animation of it has it. |
 | `Oral` | `Oral.cs` | DPS into the mouth, the mouth's own part of it - as the one whose mouth it is has it set (their settings, sent to their pairs). |
