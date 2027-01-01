@@ -30,6 +30,7 @@ internal sealed class IntroWindow : Window {
     public override void OnOpen() { page = 0; openedAt = -1; }
 
     private void Finish() {
+        if(!config.IntroSeen) config.LastSeenChangelogVersion = PluginInfo.BuildVersion;
         config.IntroSeen = true;
         save();
         IsOpen = false;

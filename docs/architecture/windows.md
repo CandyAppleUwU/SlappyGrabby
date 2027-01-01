@@ -55,6 +55,16 @@ Their order is the player's: `MainLayout` holds the rules of moving them and wha
 
 Above the sections `MainPanel` shows notices: a part of the frame that is resting, a problem with the render hook, a crash the last time, drawing that is turned off. Whatever switches itself off tells the player here.
 
+### Changelog
+
+The book button beside Stats and `/slappy changelog` toggle the same `ChangelogWindow`. It opens once on an update after the introduction. Finishing or skipping the introduction for the first time counts the installed version as seen. On later updates the window records `LastSeenChangelogVersion` when it opens.
+
+Prepend each public build to `Changelog.Releases` with its three-part version. Include testing changes in the next public release. Group notes under `New`, `Improved` and `Fixed`, in that order. Mark 18+ entries with `adult: true` so they stay hidden even when searching by keyword or version. Run AdultOptions to check ordering, visibility and opening behaviour.
+
+For verified contributors, pass their name constants separately after the note text and put the upstream PR number or commit beside it in a comment. Check closed PRs for manual merges and confirm the change shipped. Leave the credit out when no person can be verified. Edit the values at the top of `Changelog.cs` to correct display names across all releases.
+
+Click an `@name` to filter by that contributor alongside the current search. Click it again or use Clear filter to remove it. Each version folds independently. Collapse all and Expand all apply to the visible results. A new search opens matching versions without disturbing the full list's fold state.
+
 ### Tiles
 
 A tile is a button for one thing you can do. `MainTiles` is the list of them. A `Tile` has an id, an icon, a label, the command it stands for (`Verb`), the row of its key, and functions: `IsOn` (is it going on), `Do` (press), `State` (is it waiting for an answer, does it need a target).

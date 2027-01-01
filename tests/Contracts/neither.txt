@@ -1,5 +1,5 @@
 # The settings file keeps its version, migrations and old defaults.
-Version Migrated IntroSeen JiggleStyle MouthDefaults2 CumDistance HasPenis PenisDefaults
+Version Migrated IntroSeen LastSeenChangelogVersion JiggleStyle MouthDefaults2 CumDistance HasPenis PenisDefaults
 CumDefaults DpsDefaults3 DpsStartNudge DpsDefaults4
 
 # A preset stores the ids of enabled cages separately. The setups and saved presets stay in the file.
