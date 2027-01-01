@@ -27,7 +27,7 @@ flowchart TD
 
 The plugin tells Dalamud not to stop its drawing in GPose, in cutscenes or with a hidden interface, because grabbing goes on there. Therefore the step "windows" decides itself. **Whatever you draw outside of the two systems has to ask for itself** whether it should be seen with the interface hidden.
 
-Each window is a class of its own: a subclass of Dalamud's `Window`, or of `ZoomWindow`, which gives small windows their usual look, or of `CharacterListWindow` for windows with a list on one side. A window takes the classes it shows in its constructor. **No window takes `Plugin`.**
+Each window is a class of its own: a subclass of Dalamud's `Window`, or of `ZoomWindow`, which gives small windows their usual look, or of `CharacterListWindow` for windows with a list on one side. Those with a list (the props, faces, signs, and the minigames' by `FitWindow`) can be folded up to their title and always come up whole: nothing that has to go on may be done in their `DrawBody`. A window takes the classes it shows in its constructor. **No window takes `Plugin`.**
 
 What to know before drawing:
 
