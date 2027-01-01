@@ -168,6 +168,15 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `RaceWish` | `RaceWorld.cs` | What somebody at a track asks of whoever runs it. |
 | `RaceWorld` | `RaceWorld.cs` | A race as it's seen on one screen: the karts, what's on the road. |
 
+### Seat
+
+| Class | File | What it is for |
+|---|---|---|
+| `SeatArm` | `SeatSpots.cs` | An arm on a tub's rim: how far it's turned in off it, radians, away from whoever sits next; how far round half of the way to them was. |
+| `SeatNudge` | `SeatSpots.cs` | What somebody has moved themselves by on their seat: to their left, up, ahead (metres), round (radians). |
+| `SeatSaid` | `SeatSaid.cs` | What pairs are told of somebody who sits: on what, on which place of it, how. |
+| `SeatWay` | `SeatSpots.cs` | How somebody's on a seat. |
+
 ### Sync
 
 | Class | File | What it is for |
@@ -289,9 +298,6 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `RouletteRules` | `RouletteRules.cs` | What may be bet at a roulette table, and what a number pays. |
 | `RoundSquare` | `RoundSquare.cs` | A square with round sides (a jacuzzi): how much further out it goes that way than straight ahead. |
 | `ScreenProjection` | `ScreenProjection.cs` | use the same camera and viewport as Dalamud, sampled once for a batch of points |
-| `SeatNudge` | `SeatSpots.cs` | What somebody has moved themselves by on their seat: to their left, up, ahead (metres), round (radians). |
-| `SeatSaid` | `SeatSaid.cs` | What pairs are told of somebody who sits: on what, on which place of it, how. |
-| `SeatWay` | `SeatSpots.cs` | How somebody's on a seat. |
 | `Services` | `Services.cs` | Dalamud makes one with Create\<T\> to fill the static properties. |
 | `Settings` | `Settings.cs` | Persisted plugin configuration holding feature toggles, keybinds, consent defaults, sync, RP props, and DPS settings. |
 | `SettingsStore` | `SettingsStore.cs` | Your settings, and when they're written: a second after the last change (ten after the first, if they go on changing), made into text on the game's thread, written off it. |
