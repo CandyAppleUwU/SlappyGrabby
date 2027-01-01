@@ -40,7 +40,7 @@ Grabbing lets the local player (or a controlled own actor or GPose puppet) aim a
 
 For active grab input, `Grabbing.UpdateGrabOverlay` builds target circles via `GrabCircles`, resolves skin hits via `GrabMesh`, and writes `HandHold` entries into `Holds.ActingNow.Hands` (`HandSlots`). `HandPoser` then poses the arms in `Bones` step `hands`.
 
-A skeleton can have the bones of a shaft with nothing drawn on them. `ShaftToGrab` (`PenisMeasure.cs`) says whether one is drawn. Without one, `GrabCircles` has no circle for it, nor for balls their skin doesn't have. A cage counts as one.
+A skeleton can have the bones of a shaft with nothing drawn on them. `ShaftToGrab` (`PenisMeasure.cs`) says whether one is drawn. Without one, `GrabCircles` has no circle for it, nor for balls their skin doesn't have. A flaccid one, or one in a cage (`HandGrips.Flaccid`), has no shaft grip: with hands on it's touched as any skin, and a slap on it still swings it. `ShaftsSeen` gives the bone lists with the drawn one first, since a skeleton has the erect one's bones either way.
 
 `LooseChains` offers hair pulls on parts of locks that clear the head in its drawn pose. The hair mesh and fallback circles both use this clearance. `Grabbing` keeps close hair available for ordinary touch when using hands, even if a nearby lock's circle overlaps it.
 
