@@ -342,7 +342,7 @@ internal static class Program {
                 Is(wrong, "live partner refused", start(2, outside), false);
                 Is(wrong, "accepted", start(0, outside), true);
                 Is(wrong, "already busy", start(0, outside), false);
-                Is(wrong, "one shot", h.Get("climaxStartCount"), 1);
+                Is(wrong, "one shot", Shot(h), 1);
                 Is(wrong, "sent inside", h.Get("climaxStartInside"), !outside);
                 Is(wrong, "sequence", On(h), false);
                 OthersDont(h, wrong);
@@ -359,8 +359,9 @@ internal static class Program {
                 ((Action<int[]>)h.Ipc["GrabbySlappy.Actors.Guests"].Answers!)([200]);
                 Is(wrong, "accepted", start(200, outside), true);
                 Is(wrong, "already busy", start(200, outside), false);
-                var shots = (System.Collections.Concurrent.ConcurrentQueue<(nint, bool)>)h.Get("otherClimaxAsked")!;
-                Is(wrong, "only this guest", shots.Single(), (guest.Address, !outside));
+                var shots = (System.Collections.Concurrent.ConcurrentQueue<(nint, bool, int)>)h.Get("otherClimaxAsked")!;
+                var (actor, inside, _) = shots.Single();
+                Is(wrong, "only this guest", (actor, inside), (guest.Address, !outside));
                 Is(wrong, "you", Mine(h), "0 body, 0 shot, 0 counted");
             });
         }
@@ -388,7 +389,7 @@ internal static class Program {
             h.Going("Dps", "dpsNow", [new object[] { Me.Address, Me.Address, 3, Headless.New("DpsHole") }]);
             h.Call("animationSync.IpcAnimHold", new[] { 0 }, true);
             Is(wrong, "self", start(0, false), true);
-            Is(wrong, "shot", h.Get("climaxStartCount"), 1);
+            Is(wrong, "shot", Shot(h), 1);
             Is(wrong, "inside", h.Get("climaxStartInside"), false);
         });
         StandIn.Answers.TryRemove(thread, out _);
