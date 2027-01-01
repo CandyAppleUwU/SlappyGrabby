@@ -1651,6 +1651,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PassedOutBubble` | `RpOutBubble.cs` | Passed out: a bubble in the middle of the screen, how much longer it is. |
 | `PropBubble` | `PropBubble.cs` | UI state, slot, animation timers, and fill color for one floating prop action bubble. |
 | `PropBubbles` | `PropBubble.cs` | A small bubble for each thing you hold, made as the climax heart is: its own picture in the glass. |
+| `PropFloors` | `PropFloors.cs` | Whoever's in a sauna or a tub stands on its floor, or up on its bench. |
 | `PropHandles` | `PropHandles.cs` and others | Handles world-space mouse picking, placement previews, sliding, and context interactions for placed RP props. |
 | `PropMenus` | `RpMake.cs` | A drink made: picked by its name, into the hand in the right glass. |
 | `PropOffers` | `RpFeed.cs` and others | Draws hover prompts, bubble actions, and consent choices for props offered to or from nearby pairs. |
