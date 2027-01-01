@@ -10,7 +10,13 @@ internal enum AnimStep { Looking, Missing, Preparing, Ready, Failed }
 
 /// <summary>What a packet of Plappy's says about where it stands: the one who asked (how many take part, when it starts - 0:
 /// not yet), or one who said yes (how far they are, why it failed).</summary>
-internal sealed record AnimSays(bool Host, int People, long Start, AnimStep Step, string Why);
+internal sealed record AnimSays(bool Host, int People, long Start, AnimStep Step, string Why) {
+    internal AnimDps Dps { get; init; }
+    internal string? Session { get; init; }
+
+    internal static bool SameInvitation(AnimSays? before, AnimSays? next) =>
+        before?.Host == next?.Host && before?.Session == next?.Session && before?.Dps == next?.Dps;
+}
 
 /// <summary>Someone your packet goes to: whether they've said yes, the last they said, whether their Plappy runs (null: not known).</summary>
 internal sealed record AnimPerson(string Name, bool Yes, AnimSays? Says, bool? HasPlugin);
@@ -27,21 +33,28 @@ internal static class AnimStatus {
     private const string Animation = "Animation", YouAsked = "You asked";
 
     /// <summary>Null: not a packet this knows how to read - then only what Slappy itself knows is shown.</summary>
-    public static AnimSays? Read(string data) {
+    public static AnimSays? Read(string data, string self = "") {
         try {
             using var document = JsonDocument.Parse(data);
             var root = document.RootElement;
             if(root.ValueKind != JsonValueKind.Object || root.GetProperty("v").GetInt32() != PacketVersion) return null;
             switch(root.GetProperty("k").GetString()) {
                 case "h":
-                    return new AnimSays(true, root.GetProperty("r").GetArrayLength(), root.GetProperty("t").GetInt64(), AnimStep.Preparing, string.Empty);
+                    var roles = root.GetProperty("r");
+                    var host = new AnimSays(true, roles.GetArrayLength(), root.GetProperty("t").GetInt64(), AnimStep.Preparing, string.Empty);
+                    try {
+                        return host with { Session = root.GetProperty("s").GetString(), Dps = AnimDps.Read(root, roles, self) };
+                    } catch(Exception e) when(e is JsonException or InvalidOperationException or FormatException or IndexOutOfRangeException) {
+                        // A known invitation with a malformed action list must not fall through as a generic animation.
+                        return host with { Dps = new(-1, 0, 0) };
+                    }
                 case "j":
                     var step = (AnimStep)root.GetProperty("st").GetInt32();
                     var why = new string((root.GetProperty("w").GetString() ?? string.Empty).Where(c => !char.IsControl(c)).Take(WhyMost).ToArray()).Trim();
                     return Enum.IsDefined(step) ? new AnimSays(false, 0, 0, step, why) : null;
                 default: return null;
             }
-        } catch(Exception e) when(e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException) { return null; }
+        } catch(Exception e) when(e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException or IndexOutOfRangeException) { return null; }
     }
 
     /// <summary>Whether playing <paramref name="uid"/>'s would end one you're in or have asked for (<paramref name="to"/>: who you tell

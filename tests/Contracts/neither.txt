@@ -37,7 +37,7 @@ HonorificColourOn HonorificSupporter HonorificStats HonorificLast HonorificAlway
 HonorificGlow2 HonorificGlowKind HonorificGradient HonorificMotion CountsReset
 
 # Pairing, permissions and sync records stay private to the player.
-DevKey SyncKey RealPairs DefHandsOk DefLeashOk DefCarryOk DefKissOk DefUndressOk DefDpsOk DefTouchOk DefThrowOk DefFluidsOk
+DevKey SyncKey RealPairs DefHandsOk DefLeashOk DefCarryOk DefKissOk DefUndressOk DefDpsOk DpsTypes DefTouchOk DefThrowOk DefFluidsOk
 PairEmotes AnimSync AutoDenyHands AutoDenyLeash AutoDenyCarry AutoDenyKiss AutoDenyUndress AutoDenyDps
 PairCopies SyncEnabled SyncServer AutoPair AutoPrefsHaveCodes AutoPairPrefs SyncPairs PairAudio
 SyncOwner CharacterSyncs CodePins

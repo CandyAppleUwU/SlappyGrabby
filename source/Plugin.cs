@@ -645,7 +645,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         dpsFingers = new DpsFingers(scene, testToy, penisModes, pairs);
         var dpsBody = new DpsSession.BodyOf(oral.LickOf, dpsFingers, penisModes);
         dps = new DpsSession(scene, companions, copyForTests, actorSettings, holeSpots, pairs, pairRoster, dpsBody,
-            new(consents.DpsAccepted, consents.DpsAcceptedFor, consents.DpsCanAsk, consents.EndDpsConsent), () => dpsWindow!.AutoOpen());
+            new(consents.DeclinesDpsFor, consents.DpsAcceptedFor, consents.DpsCanAsk, consents.EndDpsConsent), () => dpsWindow!.AutoOpen());
         dpsSync = new DpsSync(pairs, consents, dps);
         dpsRecording = new DpsRecording(scene);
         dpsBender = MakeDpsBender();

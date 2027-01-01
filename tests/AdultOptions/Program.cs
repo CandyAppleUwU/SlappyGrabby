@@ -31,7 +31,7 @@ internal static class Program {
     /// <summary>What you allow and refuse, DPS on or off, the way to stop, and the switch itself.</summary>
     private const string Never = """
         General/DpsOn Interface/ShowNsfwOptions Interface/ShowAdultStatuses
-        Consent/ConsentNotifications Consent/Hands Consent/Leash Consent/Carry Consent/Kiss Consent/Undress Consent/DPS Consent/PairEmotes Consent/AnimSync Consent/Touch Consent/Throws Consent/Fluids
+        Consent/ConsentNotifications Consent/Hands Consent/Leash Consent/Carry Consent/Kiss Consent/Undress Consent/DPS Consent/DpsVaginal Consent/DpsAnal Consent/DpsOral Consent/DpsHands Consent/DpsBoobs Consent/PairEmotes Consent/AnimSync Consent/Touch Consent/Throws Consent/Fluids
         Keybinds/ToysStopKey Keybinds/LetGoKey
         """;
 
@@ -320,6 +320,7 @@ internal static class Program {
         foreach(var deny in permissions.Prepend(string.Empty)) {
             var h = Wire.Start();
             if(deny.Length > 0) h["AutoDeny" + deny] = true;
+            if(deny == "Dps") h["DpsTypes"] = Headless.New("DpsPermissions", ("Vaginal", "Deny"));
             var shown = Answers(h);
             var settings = Headless.TextOf(h.Settings);
             h[Switch] = false;
@@ -349,6 +350,12 @@ internal static class Program {
             Check("...hidden meanwhile: that one gets a no, without a question", h.Call("TakeLiveDps", false) == null && asks.Count == 0 && !((IDictionary)h.Get("consentToasts")!).Contains("dpslive"));
             var said = Start(1);
             Check("...hidden: a no at once", said.Contains("don't allow") && asks.Count == 0, said);
+            h[Switch] = true;
+            h["DpsTypes"] = Headless.New("DpsPermissions", ("Hands", "Deny"), ("Oral", "Ask"));
+            Check("both hands refused without queuing", Start(3).Contains("don't allow") && Start(4).Contains("don't allow") && asks.Count == 0);
+            Check("oral remains a question", Start(2).Length == 0 && asks.Count == 1);
+            h["DpsTypes"] = Headless.New("DpsPermissions", ("Oral", "Deny"));
+            Check("a queued request respects a new denial", h.Call("TakeLiveDps", false) == null && asks.Count == 0);
         } finally { StandIn.Answers.TryRemove("IFramework.IsInFrameworkUpdateThread", out _); }
     }
 
@@ -356,7 +363,7 @@ internal static class Program {
     private static void Allowed() {
         foreach(var way in new[] { "the pair's own", "by default" }) {
             var h = Wire.Start();
-            if(way == "by default") (h["DefDpsOk"], h["DefUndressOk"]) = (true, true);
+            if(way == "by default") (h["DefDpsOk"], h["DefUndressOk"], h["DpsTypes"]) = (true, true, Headless.New("DpsPermissions", ("Vaginal", "Allow")));
             else h["SyncPairs"] = new[] { Headless.New("SyncPair", ("Uid", Wire.PalUid), ("DpsOk", true), ("UndressOk", true)) };
             bool[] May() => [h.Call("DpsAcceptedFor", Pair(h), 0, false) is true, h.Call("ToyOkFrom", Pair(h)) is true, h.Call("RemoteToyAccepted", Wire.PalUid) is true, h.Call("UndressWhitelisted", Wire.PalUid) is true];
             var shown = May();
@@ -403,7 +410,7 @@ internal static class Program {
     // ---- who may ask
 
     /// <summary>Windows, menus and Consents: nobody who poses, sends or receives.</summary>
-    private const string MayAsk = "AdultOptions SettingsBrowser OptionsWindow HonorificPage StatsWindow IntroWindow SettingsWindow DpsPanel HeartSplashes QuickBarCatalog LeashWindow ToyWindow Carry CharacterSigns ConsentRules DpsLive";
+    private const string MayAsk = "AdultOptions SettingsBrowser OptionsWindow HonorificPage StatsWindow IntroWindow SettingsWindow DpsPanel HeartSplashes QuickBarCatalog LeashWindow ToyWindow Carry CharacterSigns ConsentRules DpsPermissions";
     private const string MayName = "Settings SettingsCatalog SupportSettings AdultOptions";
 
     private static void WhoAsks() {

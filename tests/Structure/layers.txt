@@ -80,6 +80,7 @@
   CrashNote
   DevKey
   DpsHole
+  DpsPermissions
   DpsPreset
   DpsPresetPair
   DrawnModel
@@ -446,6 +447,7 @@
   ActorSettings
   AnimationSync
   AnimBy
+  AnimDps
   AnimMark
   AnimPace
   AnimPerson

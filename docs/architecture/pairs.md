@@ -225,8 +225,10 @@ Say a feature `Glow` wants pairs to see its colour.
 | `Actors.…` | (`Guests`) Another plugin's own client-side characters taking part outside GPose, told again while they are there | `GuestActors` |
 | `Dps.Live.…` | A DPS between real players, with their consent, and the event `Dps.Live.Came` | `Consents`, the DPS classes, `CameInside` |
 | `Gpose.…` | Links, actors and settings of a posed scene, and the event `Gpose.Changed` | `GposeLinks`, `GposeActors`, `ActorSettings` |
-| `Anim.…` | Animations started together with pairs | `AnimationSync` |
+| `Anim.…` | Animations started together with pairs, including invitation consent for DPS | `AnimationSync`, `AnimDps` |
 | `Heart.…` | The climax heart | The hearts |
+
+Plappy's host sends active links in `d` or detection alone in `dc` when automatic DPS is disabled. Slappy checks the invited player's roles before passing the invitation, even for trusted Animation Sync partners. A denial declines the invitation. One approval covers the listed actions, with live permission limited to exact links with the host during playback. Links between guests still require live consent from the other guest. Older Slappy versions ignore `dc`.
 
 With dynamic filling on, `GrabbySlappy.Heart.Fill(int spot)` returns (float amount, float capacity, bool draining) for 0 (front) or 1 (rear). Amount includes the reserve. Capacity excludes it. An unavailable query returns the default tuple. `GrabbySlappy.Heart.PushOut(int spot, float amount)` accepts either spot or −1 for automatic selection. Positive values queue units, −1 drains the spot and 0 stops. The result describes acceptance. Both calls run on the game thread outside GPose. `Heart.Press(3)` keeps its original full release.
 

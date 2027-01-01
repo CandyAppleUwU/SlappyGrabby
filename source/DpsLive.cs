@@ -5,6 +5,18 @@ using System.Linq;
 namespace GrabbySlappy;
 
 internal sealed partial class Consents {
+    internal bool DpsAcceptedFor(RemotePlayer remote, int hole, bool bottom) {
+        var uid = remote.Uid;
+        if(PassedOut.Me || DpsToldNo(uid)) return false;
+        var policy = DpsPermissions.Policy(config, uid, pairList.AutoPrefForUid(uid), hole, prompt: false);
+        if(policy != Settings.EmotePolicy.Ask) return policy == Settings.EmotePolicy.Allow;
+        var key = DpsAskKey(remote, hole, bottom);
+        return dpsOnce.Contains(uid) && dpsOnceFor.Contains((uid, key, bottom)) || remote.Anim.AllowsDps(key, bottom);
+    }
+
+    internal bool DeclinesDpsFor(string uid, int spot, bool prompt = true) =>
+        DpsPermissions.Policy(config, uid, pairList.AutoPrefForUid(uid), spot, prompt) == Settings.EmotePolicy.Deny;
+
     private const double DpsLiveAskSeconds = 40;   // (you haven't answered in a while: dropped)
     private readonly List<(string Uid, int Spot, bool Receive, double At)> dpsLiveAsks = new();
 
@@ -12,7 +24,7 @@ internal sealed partial class Consents {
     internal (bool Begin, string Reply) RequestLiveDps(nint who, int spot, bool receive, bool ask) {
         if(who == 0 || who == (Objects.LocalPlayer?.Address ?? 0) || pairs.For(who) is not { } remote) return (false, "only with your pairs.");
         if(!ask || DpsAcceptedFor(remote, spot, !receive)) return (true, string.Empty);
-        if(DeclinesDps || DpsToldNo(remote.Uid)) return (false, $"you don't allow it with {pairs.NameOf(who)}.");
+        if(PassedOut.Me || DeclinesDpsFor(remote.Uid, spot) || DpsToldNo(remote.Uid)) return (false, $"you don't allow it with {pairs.NameOf(who)}.");
         if(!dpsLiveAsks.Any(a => a.Uid == remote.Uid && a.Spot == spot && a.Receive == receive)) dpsLiveAsks.Add((remote.Uid, spot, receive, clock.Elapsed.TotalSeconds));
         return (false, string.Empty);
     }
@@ -30,11 +42,11 @@ internal sealed partial class Consents {
         if(phoneUp || Client.IsGPosing) return null;
         var name = pairs.NameOf(remote.Owner);
         var where = $"{(spot == DpsTits ? "between" : "in")} {(receive ? "your" : "their")} {DpsNames[spot]}";
-        var answer = DpsAcceptedFor(remote, spot, !receive) ? ConsentChoice.Once : !AdultOptions.AdultShown(config) ? ConsentChoice.Deny : ConsentPrompt(id, remote, name, $"- the animation puts {(receive ? "theirs" : "yours")} {where}.");
+        var answer = DpsAcceptedFor(remote, spot, !receive) ? ConsentChoice.Once : PassedOut.Me || DeclinesDpsFor(uid, spot) ? ConsentChoice.Deny : ConsentPrompt(id, remote, name, $"- the animation puts {(receive ? "theirs" : "yours")} {where}." + DpsPermissions.Scope(spot));
         if(answer == ConsentChoice.Pending) return null;
         dpsLiveAsks.RemoveAt(0);
         if(answer == ConsentChoice.Deny) return null;
-        if(answer == ConsentChoice.Always) RecordConsent(ConsentKind.Dps, answer, uid, name);
+        if(answer == ConsentChoice.Always) RecordDpsConsent(remote, answer, name, spot, !receive);
         return (remote.Owner, spot, receive);
     }
 }

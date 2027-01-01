@@ -12,7 +12,7 @@ internal static partial class Look {
         "Carry" => FontAwesomeIcon.PeopleCarry,
         "Kiss" => FontAwesomeIcon.Kiss,
         "Undress" => FontAwesomeIcon.Tshirt,
-        "DPS" => FontAwesomeIcon.Fire,
+        "Other 18+" => FontAwesomeIcon.Fire,
         "Choke" => FontAwesomeIcon.HandRock,
         "Pair Emotes" => FontAwesomeIcon.UserFriends,
         "Animation Sync" => FontAwesomeIcon.Film,
@@ -67,6 +67,25 @@ internal sealed class PairSettingsMenu(Settings config, PairList pairList, PairS
         return true;
     }
 
+    internal bool DpsOverrides(ref DpsPermissions choices, float width) {
+        if(!ImGui.TreeNode("DPS permissions")) return false;
+        var changed = false;
+        var defaults = DpsPermissions.Defaults(config);
+        foreach(var (spot, label) in DpsPermissions.Types) {
+            var own = choices.At(spot);
+            var value = own ?? defaults.At(spot) ?? Settings.EmotePolicy.Ask;
+            ImGui.PushID(spot);
+            ImGui.TextDisabled(own.HasValue ? label : label + " (default)");
+            if(animSwitch(ref value, width - ImGui.GetStyle().IndentSpacing)) { choices.Set(spot, value); changed = true; }
+            if(ImGui.IsItemClicked(ImGuiMouseButton.Right) && own.HasValue) { choices.Set(spot, null); changed = true; }
+            if(ImGui.IsItemHovered()) PluginTip.Show(label, "Applies to this player's requests in Slappy and Plappy.",
+                ("Set permission", "LMB"), ("Use default", "RMB"));
+            ImGui.PopID();
+        }
+        ImGui.TreePop();
+        return changed;
+    }
+
     internal bool Draw(string key, SyncPair? direct, out bool remove, string autoName = "", bool configured = false) {
         remove = false;
         if(Look.PairButton("settings", FontAwesomeIcon.Cog, ImGui.IsPopupOpen("##pairsettings") ? Look.Sky : null)) ImGui.OpenPopup("##pairsettings");
@@ -95,13 +114,14 @@ internal sealed class PairSettingsMenu(Settings config, PairList pairList, PairS
         changed |= Toggle("18+", ref choices.Lewd);
         changed |= Toggle("Kiss", ref choices.Kiss);
         changed |= Toggle("Undress", ref choices.Undress);
-        changed |= Toggle("DPS", ref choices.Dps);
+        changed |= Toggle("Other 18+", ref choices.Dps);
         changed |= Toggle("Choke", ref choices.Choke);
         ImGui.Separator();
         changed |= Toggle("Touch", ref choices.Touch);
         changed |= Toggle("Thrown items", ref choices.Throws);
         changed |= Toggle("18+ fluids", ref choices.Fluids);
         ImGui.Separator();
+        changed |= DpsOverrides(ref choices.DpsTypes, width);
         changed |= PairEmoteOverride(ref choices.PairEmotes, width);
         changed |= AnimSyncOverride(key, ref choices.AnimSync, width);
         ImGui.Separator();

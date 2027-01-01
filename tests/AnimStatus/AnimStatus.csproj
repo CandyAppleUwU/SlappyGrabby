@@ -10,5 +10,6 @@
 	</PropertyGroup>
 	<ItemGroup>
 		<Compile Include="..\..\source\AnimStatus.cs" Link="AnimStatus.cs"/>
+		<Compile Include="..\..\source\AnimDps.cs" Link="AnimDps.cs"/>
 	</ItemGroup>
 </Project>

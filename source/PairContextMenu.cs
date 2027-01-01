@@ -151,13 +151,14 @@ internal sealed class PairPermissionsWindow(Settings config, PairRoster pairRost
         ConsentTip("18+");
         Option("Kiss", ref draft.Kiss);
         Option("Undress", ref draft.Undress);
-        Option("DPS", ref draft.Dps);
+        Option("Other 18+", ref draft.Dps);
         Option("Choke", ref draft.Choke);
         ImGui.Separator();
         Option("Touch", ref draft.Touch);
         Option("Thrown items", ref draft.Throws);
         Option("18+ fluids", ref draft.Fluids);
         ImGui.Separator();
+        menu.DpsOverrides(ref draft.DpsTypes, footerWidth);
         menu.PairEmoteOverride(ref draft.PairEmotes, footerWidth);
         menu.AnimSyncOverride(target.Uid, ref draft.AnimSync, footerWidth);
         ImGui.Separator();
