@@ -225,6 +225,52 @@ internal static unsafe partial class Program {
         NextFrame();
     }
 
+    // Through the public gate, on the very skeletons that produced the bend.
+    private static void PlaybackDepth(int which, float far, float size = 1) {
+        const string thread = "IFramework.IsInFrameworkUpdateThread";
+        Headless.Answer(thread, _ => true);
+        var depth = (Func<int, int, int, (float Inside, float Length)>)h.Ipc["GrabbySlappy.Dps.Depth"].Answers!;
+        var show = (Func<int, bool>)h.Ipc["GrabbySlappy.Dps.CanShowDepth"].Answers!;
+        (h["Enabled"], h["DpsOn"], h["ShowNsfwOptions"]) = (true, true, true);
+        h.Call("animationSync.IpcAnimHold", new[] { 0 }, true);
+        Check("no measurement of an unheld partner", depth(2, 0, which) == default);
+        Check("show only held actors still in the table", show(0) && !show(2) && !show(-1) && !show(1));
+        h.Call("animationSync.IpcAnimHold", new[] { 0, 2 }, true);
+        var read = depth(2, 0, which);
+        Check($"playback metres, spot {which} at {far} m", MathF.Abs(read.Length - .18f * size) < Near &&
+            MathF.Abs(read.Inside - Math.Max(0, .18f * size - far)) < Near, read);
+        Check("exact actors and spot only", depth(0, 2, which) == default && depth(2, 0, (which + 1) % 3) == default &&
+            depth(2, 0, 3) == default && depth(-1, 0, which) == default);
+        Headless.Answer(thread, _ => false);
+        Check("no measurement off the game thread", depth(2, 0, which) == default);
+        Check("cutaway hidden off the game thread", !show(0));
+        Headless.Answer(thread, _ => true);
+        h["ShowNsfwOptions"] = false;
+        Check("no measurement with adult UI hidden", depth(2, 0, which) == default);
+        Check("cutaway hidden with adult UI hidden", !show(2));
+        (h["ShowNsfwOptions"], h["DpsOn"]) = (true, false);
+        Check("no measurement with DPS disabled", depth(2, 0, which) == default);
+        Check("cutaway hidden with DPS disabled", !show(2));
+        h["DpsOn"] = true;
+        h.Going("Dps", "dpsNow");
+        Check("the link ended before the next bend", depth(2, 0, which) == default);
+        Check("cutaways stay available between links", show(0) && show(2));
+        h["Enabled"] = false;
+        Check("cutaway hidden while disabled", !show(2));
+        h["Enabled"] = true;
+        foreach(var actor in new[] { Me, Pal }) {
+            var human = (FFXIVClientStructs.FFXIV.Client.Graphics.Scene.Human*)((GameObject*)actor)->DrawObject;
+            var race = human->RaceSexId;
+            human->RaceSexId = 1101;
+            Check("no cutaway for an excluded body on self or partner", !show(2));
+            human->RaceSexId = race;
+        }
+        h.Going("Dps", "dpsNow", [new object[] { Pal, Me, which, Default(which) }]);
+        NextFrame();
+        Check("no measurement left on a skipped frame", depth(2, 0, which) == default);
+        Headless.Answer(thread, _ => false);
+    }
+
     /// <summary>The pair's shaft into that spot of yours, its base this far from it, for so many frames: where its bones are then.</summary>
     private static Skel Bent(string what, int which, object hole, Vector3 off, Skel? theirs = null, Skel? mine = null, float size = 1, Quaternion? turn = null, Action<Skel, int>? after = null, int frames = 12, bool soft = false,
         Action? before = null, bool still = false) {
@@ -327,14 +373,17 @@ internal static unsafe partial class Program {
         // ---- the bend
         Bent("straight up into it", 0, Middle(), new(0, -.1f, .005f), turn: Round(Vector3.UnitY, 25) * Round(Vector3.UnitX, -90));
         Bent("from in front", 0, Default(0), new(0, -.02f, .13f));
+        PlaybackDepth(0, new Vector3(0, -.02f, .13f).Length());
         Bent("from behind", 1, Default(1), new(.01f, -.03f, -.12f), turn: Round(Vector3.UnitY, 25));
         Bent("all the way in, pushed together past the point", 0, Default(0), new(0, -.01f, .02f));
         Bent("a short one, just reaching", 0, Default(0), new(0, -.05f, .2f), Body(joints: 4));
         Bent("too short, only turned toward it", 0, Default(0), new(0, -.05f, .3f));
         Bent("out of reach, left as it is", 0, Default(0), new(0, 0, .6f));
+        PlaybackDepth(0, .6f);
         Bent("a frame in, still easing", 0, Default(0), new(0, -.02f, .13f), frames: 2);
         Bent("the soft one", 0, Default(0), new(0, -.02f, .06f), soft: true);
         Bent("a mouth, thinner in it", 2, Default(2), new(0, -.01f, .09f));
+        PlaybackDepth(2, new Vector3(0, -.01f, .09f).Length());
         Bent("between breasts", 5, Tits, new(0, -.08f, .02f));
         {
             var runs = (IDictionary)Its("tits.titsRuns");
@@ -352,6 +401,7 @@ internal static unsafe partial class Program {
             Check("two building up together: each comes once, even with a second press", mine == 1 && theirs == 1);
         }
         Bent("bigger, and bent over", 1, Default(1), new(0, .02f, -.12f), mine: Body(withShaft: false).Lean(1, Round(Vector3.UnitX, 80)), size: 1.3f, turn: Round(Vector3.UnitY, 25));
+        PlaybackDepth(1, new Vector3(0, .02f, -.12f).Length(), 1.3f);
         Bent("not posed again by the game", 0, Default(0), new(0, -.02f, .13f), still: true);
         Bent("with a knot", 0, Default(0), new(0, -.02f, .1f), before: () => {
             h.Put("actorSettings.gposeSettings");

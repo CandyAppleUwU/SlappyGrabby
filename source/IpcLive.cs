@@ -16,6 +16,9 @@ internal sealed partial class Ipc {
         ipcGates.Add<int, int, bool, bool, string>("Dps.Live.Start", IpcDpsLiveStart, "Slappy & Grabby couldn't start it.", anyThread: true);
         ipcGates.AddAction("Dps.Live.Stop", dpsCommands.DpsLiveStop);
         ipcGates.AddList("Dps.Live.Pairs", IpcDpsLivePairs);
+        ipcGates.Add<int, bool>("Dps.CanShowDepth", index => dpsFrame.CanShowDepth(IpcCharacterAt(index), animationSync), false);
+        ipcGates.Add<int, int, int, (float, float)>("Dps.Depth", (giver, receiver, spot) =>
+            dpsFrame.PlaybackDepth(IpcCharacterAt(giver), IpcCharacterAt(receiver), spot, animationSync), default);
         // (which way: receive as Start has it - both can run at one spot)
         ipcGates.Add<int, int, bool, bool>("Dps.Live.End", IpcDpsLiveEnd, false);
         ipcCame = IpcGates.Event<int, int, int>("Dps.Live.Came");

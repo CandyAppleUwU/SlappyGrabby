@@ -228,6 +228,10 @@ Say a feature `Glow` wants pairs to see its colour.
 | `Anim.…` | Animations started together with pairs | `AnimationSync` |
 | `Heart.…` | The climax heart | The hearts |
 
+`GrabbySlappy.Dps.CanShowDepth(int index)` returns true on the game thread for an eligible actor held by playback when the plugin, DPS and adult UI are enabled. Check it before drawing a cutaway, including between links. It returns false for a missing actor or an excluded body on either the player or the actor.
+
+`GrabbySlappy.Dps.Depth(int giver, int receiver, int spot)` reads (float inside, float length) in metres for spot 0, 1 or 2. Use object table indices as in the live or posed pair list. Both actors must pass `CanShowDepth` and still be linked. A positive length with zero inside means fully withdrawn. Missing or stale measurements, licks, other spots and calls off the game thread return (0, 0). The reading stays local.
+
 With dynamic filling on, `GrabbySlappy.Heart.Fill(int spot)` returns (float amount, float capacity, bool draining) for 0 (front) or 1 (rear). Amount includes the reserve. Capacity excludes it. An unavailable query returns the default tuple. `GrabbySlappy.Heart.PushOut(int spot, float amount)` accepts either spot or −1 for automatic selection. Positive values queue units, −1 drains the spot and 0 stops. The result describes acceptance. Both calls run on the game thread outside GPose. `Heart.Press(3)` keeps its original full release.
 
 `Heart.Splash` is an optional local event with two floats (cum strength, squirt strength). Each is 0 for absent or up to 1 for a pulse. Only actors held by Animation Sync contribute. The heart forwards both together during the UI step while adult UI is enabled, even with its own HUD hidden. These are display strengths. Without external fluids, normal climax timing can supply them even when world fluids are disabled. No actor identity or relay message is involved.

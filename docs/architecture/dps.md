@@ -113,6 +113,7 @@ This group measures penis chains, simulates softness and ball physics, bends liv
 | `ShaftOpening` | `source/Climax.cs` | World-space tip position and shot direction (`PenisTipWorld`, `ShotTip`). |
 | `ShaftTipPick` | `source/PenisTipPick.cs` | Interactive mouse picking of the shaft tip on `SkinCloud`. |
 | `DpsBender`, `ShaftNotes` | `source/DpsBend.cs` | Live shaft bending into holes, mouths, and cleavage; forwards depth and impacts to `Jiggles`, `OpenHoles`, and `OpenMouths`. |
+| `DpsDepth` | `source/DpsDepth.cs` | Keeps the shaft length and insertion measured by `DpsBender.InIt` in metres for each giver, receiver and spot. The next bone pass clears the measurements. `DpsFrame.CanShowDepth` gates each actor's cutaway even between links. Reading the measurement also requires an active link. |
 | `ShaftPath`, `ShaftRoute` | `source/ShaftPath.cs` | Shared path-following and interior compression math (`DpsPastStop`, `DpsSmallest`). |
 | `ShaftAfter` | `source/ShaftAfter.cs` | Post-draw Customize+ joint change learning so bending lands where bones actually draw. |
 | `ShaftsDrawn` | `source/ShaftsDrawn.cs` | Post-draw stretch and bone-offset measurement for soft shafts and hand grips. |

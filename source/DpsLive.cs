@@ -89,6 +89,28 @@ internal sealed partial class DpsFrame {
     /// <summary>You, with the plugin and DPS on, out of GPose.</summary>
     internal nint DpsLiveSelf => config.Enabled && config.DpsOn && !Client.IsGPosing ? Objects.LocalPlayer?.Address ?? 0 : 0;
 
+    /// <summary>Whether playback may show this actor's cutaway, even while no link is running.</summary>
+    internal bool CanShowDepth(nint actor, AnimationSync animation) =>
+        config.Enabled && config.DpsOn && AdultOptions.AdultShown(config) && !SelfLalafell && animation.AnimHeld(actor) && DepthActor(actor);
+
+    private static bool DepthActor(nint actor) => ObjectAlive(actor) && !DrawnLalafell(actor);
+
+    /// <summary>What the last bend measured on a link still held by the animation, in metres.</summary>
+    internal (float Inside, float Length) PlaybackDepth(nint from, nint on, int which, AnimationSync animation) {
+        if(which is < 0 or > 2 || from == on || !CanShowDepth(from, animation) || !CanShowDepth(on, animation)) return default;
+        var me = DpsLiveSelf;
+        foreach(var link in scene.Dps) {
+            if(link.Which != which || link.Finger || link.Anal && which == DpsLink.Mouth) continue;
+            // Live pairs report the walking copy by its player's index. Bones measured the copy itself.
+            if(link.From != from || link.On != on) {
+                if(me == 0 || (me != link.From && me != link.On) || dps.RealActor(link.From) != from || dps.RealActor(link.On) != on ||
+                    !DepthActor(link.From) || !DepthActor(link.On)) continue;
+            }
+            return dpsBender.Depth.Read(link.From, link.On, which);
+        }
+        return default;
+    }
+
     internal void DpsLivePairs(nint me, List<(nint From, nint On, int Spot)> pairs) {
         foreach(var (shownFrom, shownOn, which, _) in scene.Dps) {
             if(shownFrom != me && shownOn != me) continue;
