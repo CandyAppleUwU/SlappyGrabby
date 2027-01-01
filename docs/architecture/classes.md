@@ -232,6 +232,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `ByAddress` | `ByAddress.cs` | What's kept by somebody's address, dropped once they've gone: the game gives the address to somebody else, who'd have it from then on. |
 | `CageSetup` | `Cages.cs` | A gear piece set up as a chastity cage (the DPS window's Penis dropdown, "Setup cages"): worn, it counts as a flaccid penis, and the cum and the drips come out of its hole ... |
 | `ChatLines` | `Services.cs` | Prints plugin chat messages when unmuted and dispatches slash commands to the game chat box. |
+| `ClimaxDice` | `ClimaxDice.cs` | What a climax's shots are rolled with: the same on every screen that shows it, so they go about where they do on the shooter's own. |
 | `ClimaxTimes` | `ClimaxTimes.cs` | When what happens in a climax: a shaft's throbs, a body's waves (seconds from its start). |
 | `CountsFile` | `CountsFile.cs` | The stats' numbers in a small file of their own (Settings' Stat...: Interaction.cs) - so counting one doesn't write all the settings out again. |
 | `CrashNote` | `CrashNote.cs` | What of ours was running when the game went down, kept two ways, both always on and both only on this PC. |
@@ -632,6 +633,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `CumAim` | `CumAim.cs` | Aimed: the heart's Cum has a second button - click it, then click where it's to go (on someone's skin, yours, the floor): you come, and every shot's thrown to land there. |
 | `CumEyes` | `CumEyes.cs` | Cum on an eye: a blob or a rope landing on (or right by) one of someone's eyes shuts that eye - only that one - with a wince as it lands; near it, a squint. |
 | `CumGroup` | `CumGroup.cs` | A group without a DPS: pairs you've added (or who added you) - nothing in anything, just together: each one's shots land on the others, however far (within sight) ... |
+| `CumMatch` | `CumMatch.cs` | Which of the cum on someone here is which of it on another screen: the nearest to each other on the body at rest, each one once. |
 | `CumStrand` | `CumStrands.cs` | One five-point rope of flying and skin-pinning cum fluid emitted from a shaft tip. |
 | `CumStyle` | `CumStyle.cs` | Each one comes their own way: how thick, how much, how far, how thick the ropes, drops or ropes only, how scattered - your Cum settings for yours ... |
 | `Flood` | `CumFlood.cs` | The flood (Cum settings, /slappy flood): the hole opens and it pours out of it - a stream, heavy and slow, in a few gushes, falling under its own weight to the floor ... |
@@ -848,6 +850,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `KeptPoint` | `KeptPieces.cs` | One settled point along a persistent fluid strand, anchored on skin, on the floor, or hanging. |
 | `KeptStore` | `KeptStore.cs` | Everything kept: in groups, by whose body it's on or which bit of floor, and in the order it came. |
 | `KeptStrand` | `KeptPieces.cs` | One persistent multi-point fluid strand that drapes across a character's body or floor. |
+| `KeptSwap` | `KeptSwap.cs` | A pair's cum as they sent it, going over from where it landed here: no jump, and never both. |
 
 ### Kiss
 
