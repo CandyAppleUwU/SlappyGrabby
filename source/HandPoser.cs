@@ -170,14 +170,14 @@ internal sealed unsafe partial class HandPoser(Settings config, Perf perf, Pairs
         var (actor, hands, body, local, afterKiss, preview, dt) = (set.Actor, set.Hands, set.Body, set.Local, set.AfterKiss, set.Preview, set.Dt);
         var pose = set.Pose;
         var (rootScale, starts, touched) = (set.RootScale, set.Starts, set.Touched);
-        set.MetArm = arms.MetArm(actor, hands, pose, local, preview, set.PlainOnly, out var meetGoal);   // (your other arm, coming to meet the hand on it: ArmMeet.cs)
+        set.MetArm = arms.MetArm(actor, hands, pose, local, preview, set.PlainOnly || BodyFor(actor).InThroatHold(), out var meetGoal);   // (your other arm, coming to meet the hand on it: ArmMeet.cs)
         if(!preview) for(var side = 0; side < 2; side++) if(hands[side] != null || side == set.MetArm) body.ArmWaiting(side, false);
         bones.PutBack(set, Elbows);
         // (one hand's slap, nothing else on the body: that turns a little with it - SlapSwing.cs. The other hand sets off meanwhile: the
         // turn's still that slap's, till it hits - dropped there and then, the chest snapped back)
         // (not a body a mouth has: that would take the lips off)
         set.SlapTurns = -1;
-        if(!preview && (!afterKiss || !set.PlainOnly && BodyFor(actor).KissPosedFrame != renderFrame) && set.CrouchedNow == null)
+        if(!preview && !BodyFor(actor).InThroatHold() && (!afterKiss || !set.PlainOnly && BodyFor(actor).KissPosedFrame != renderFrame) && set.CrouchedNow == null)
             for(var one = 0; one < 2 && set.SlapTurns < 0; one++)
                 if(hands[one] is { Slap: true, Strike.SlapHit: false } slapping && (hands[1 - one] == null || slapping.Strike.Swing?.Turned > 0) && slapping.Actor != actor && UpperBodyFree(actor, body, pose, one)) {
                     set.SlapTurns = one;

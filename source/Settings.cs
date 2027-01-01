@@ -652,6 +652,7 @@ public sealed class Settings : IPluginConfiguration {
     public float ToysSlapsStrength = 0.8f;      // ...this strong (of the max)
     public HashSet<string> ToysDevicesOff = new();   // toys unticked (by name): left alone
     public Dictionary<string, ToyRoute> ToysRoutes = new();   // per toy (by name): which rows it takes, a stroker's strokes - none: all of it
+    public int ChokeKey = (int)VirtualKey.SHIFT;   // held: a ring round each throat in reach - click in it and hold: you have them by it (ThroatReach.cs). 0 = not set
     public int ToysStopKey;                     // press: every toy stops, toys turned off. 0 = not set
     public bool ToysRemoteTaken = true;         // a pair's toy remote on your toys (RemoteToy.cs): your real toys buzz with it...
     public float ToysRemoteStrength = 1f;       // ...this strong (of the max)

@@ -6,9 +6,9 @@ namespace GrabbySlappy;
 
 // What there is to draw in the game's picture, for the graphics hooks to read: no game, no graphics card in here (tests/OverlayGate).
 
-/// <summary>What's drawn, each in a slot of its own. The first four are the ghosts: only one of them is seen, the first there is, in this order.
+/// <summary>What's drawn, each in a slot of its own. The first five are the ghosts: only one of them is seen, the first there is, in this order.
 /// Surface: nothing drawn, what's under the mouse looked at.</summary>
-internal enum OverlayLayer { Handle, Prop, Lean, Preview, Smoke, Pour, Mood, Sky, Room, Surface, Sight }
+internal enum OverlayLayer { Handle, Throat, Prop, Lean, Preview, Smoke, Pour, Mood, Sky, Room, Surface, Sight }
 
 /// <summary>One moment of a layer, whole: once it's shown nothing in it is changed.</summary>
 internal interface IOverlayFrame {

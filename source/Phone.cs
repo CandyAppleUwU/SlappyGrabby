@@ -13,7 +13,9 @@ using GameObjectStruct = FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject;
 namespace GrabbySlappy;
 
 internal sealed partial class Holds {
-    internal bool HandBusy(int side) => ActingNow.Hands[side] is { Releasing: false };
+    internal bool HandBusy(int side) => ActingNow.Hands[side] is { Releasing: false } || Throat.Has(side);
+    /// <summary>Those round a throat (Chokes.cs).</summary>
+    internal ThroatArms Throat { get; } = new();
 }
 
 /// <summary>Constants, grip geometry, and angle-unwrapping helpers for the handheld phone and selfie stick models.</summary>
@@ -60,8 +62,8 @@ internal sealed partial class Phone(Settings config, Keys keys, Holds holds, Lea
     internal bool IsOut => phoneUse != PhoneUse.Away;
     internal int Mode => phoneCam;
     internal bool SelfieUp => IsOut && phoneCam == 0;
-    /// <summary>The hand it's in, while it's out.</summary>
-    internal int? TakenHand => IsOut ? HandSide : null;
+    /// <summary>The one hand of yours that takes nothing: it's in that while it's out, or that one's round a throat.</summary>
+    internal int? TakenHand => IsOut ? HandSide : holds.Throat.Has(0) ? 0 : holds.Throat.Has(1) ? 1 : null;
 
     internal PhonePose MyPose => phoneCam switch {
         0 => config.PhoneSelfie, 1 => config.PhoneBack,

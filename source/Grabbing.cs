@@ -99,7 +99,7 @@ internal sealed partial class Grabbing(Settings config, Holds holds, MouseOwner 
         for(var side = 0; side < 2; side++) {
             var wasDown = handDown[side];
             // (the hand the phone's in: not that one's to grab with)
-            handDown[side] = side != phoneHand && (handOfButton[0] == side || handOfButton[1] == side);
+            handDown[side] = side != phoneHand && !holds.Throat.Has(side) && (handOfButton[0] == side || handOfButton[1] == side);
             handClicked[side] = handDown[side] && !wasDown;
             buttonsChanged |= handDown[side] != wasDown;
         }
@@ -462,8 +462,6 @@ internal sealed partial class Grabbing(Settings config, Holds holds, MouseOwner 
                 // an ear / the tail / a lock of hair (as thick as an ear): the wheel sets how thick it is (the fingers wrap round it)
                 else if(ZoneDef.All[focus.Zone].Kind == ZoneKind.Tail) config.TailRadius = Math.Clamp(config.TailRadius - wheelTurn * 0.002f, 0.005f, 0.1f);
                 else if(ZoneDef.All[focus.Zone].Kind is ZoneKind.Ears or ZoneKind.Hair) config.EarRadius = Math.Clamp(config.EarRadius - wheelTurn * 0.001f, 0.003f, 0.05f);
-                // a throat: how hard it's squeezed (nothing of it's kept)
-                else if(focus.OnThroat) { focus.Wrap.Squeeze = Math.Clamp(MathF.Round(focus.Wrap.Squeeze * 10 + wheelTurn) / 10, 0, 1); return; }
                 controls.Save();   // (written once you stop scrolling)
             }
         }
@@ -619,7 +617,7 @@ internal sealed partial class Grabbing(Settings config, Holds holds, MouseOwner 
     private bool SlapStillMeant(SlapQueue.Click click) {
         if(!SlapAllowed(click.Target) || click.By != (holds.ActingNow.Self?.Address ?? 0)) return false;
         for(var side = 0; side < 2; side++)
-            if(click.Needs(side) && (press is { Grabbing: true } p && (p.Pair != null || p.Side == side) || propDoings.RpHandFull(side) || controls.Phone.TakenHand == side ||
+            if(click.Needs(side) && (press is { Grabbing: true } p && (p.Pair != null || p.Side == side) || propDoings.RpHandFull(side) || controls.Phone.TakenHand == side || holds.Throat.Has(side) ||
                hands[side] is { Slap: false, Releasing: false } held && held != click.Had(side))) return false;
         return true;
     }

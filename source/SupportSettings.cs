@@ -28,7 +28,7 @@ internal static class SupportSettings {
         VanillaFollow FollowThroughDoors WalkWithPair LeadTrail LeadStart LeadSettle PhoneEyesByGame DelayedFollowDrawn KeybindHuds KeybindNoWeapon OverrideGameKeybinds
         SlideKey LeftHandKey RightHandKey HideLockNote HideMirrorNote StatusNoteWays NotesLocked NoteX NoteY CarryKey LeashKey PropKey TailDragKey DangleStyle
         LipsOffsetSet PermaDangle DangleParts DangleNoLeft DangleNoRight DangleNpcs MilkKey ClimaxKey CumKey CumAimKey HeartHideWithUi HugKey
-        CrouchKey LipKissKey KissKey KissToggle LipKissToggle GposeAutoOpen KissCrouch GrabCrouchOn KissSounds DelayedFollowSeconds DelayedFollowing
+        CrouchKey LipKissKey KissKey ChokeKey KissToggle LipKissToggle GposeAutoOpen KissCrouch GrabCrouchOn KissSounds DelayedFollowSeconds DelayedFollowing
         LeashChainScale LeashClearance LeashClipForward LeashClipDown LeashSize LeashThickness LeashPull LeashScaleByBody LeashBodyHeight
         LeashYankOnClick LeashMode LeashRingSlides LeashClipBack LeashHandleThick LeashHandleTwist LeashHandleLength LeashHandleWidth LeashGripOut
         LeashGripAlong LeashGripSide LeashGripCurl LeashThumbCurl CarryUpperOut CarryUpperForward CarryForeIn CarryForeUp LeashBend LeashBendAlways

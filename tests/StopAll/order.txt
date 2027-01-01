@@ -187,6 +187,7 @@ let go | a DPS
 let go | a line up
 let go | carrying
 let go | dragging by the tail
+let go | a throat
 let go | a grab
 let go | hands on something
 let go | what springs

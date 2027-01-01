@@ -784,7 +784,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         toybox = new Toybox(() => config, Save, pairs, props, toyPosing, dpsFingers, penisModes, localOne, consents, keys);
         tipsiness = new Tipsiness(mainConfig, pairs.ByCode, new(() => SelfActor()?.Address ?? 0, Tipsiness.Place.Here), new(who => standing!.SwayOf(who), who => passedOut!.Lids(who), who => passedOut!.ShortOfBreath(who)), () => RpClock);
         var breath = new Breath();
-        chokes = new Chokes(holds, pairs, pairRoster, consents, breath, localOne);
+        chokes = new Chokes(holds, pairs, pairRoster, consents, breath, localOne, keys);
 
         // ---- leaning, props
         leanView = new LeanView(overlay, standIns);
@@ -986,7 +986,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         letGo.Add("a line up", () => lineUps.Cancel(false));
         letGo.Add("carrying", carrying.CarryStopAll);
         letGo.Add("dragging by the tail", () => tailDrag.Stop(string.Empty));
-        letGo.Add("a grab", grabbing.EndGrab);
+        letGo.Add("a throat", chokes.LetGo); letGo.Add("a grab", grabbing.EndGrab);
         letGo.Add("hands on something", () => holds.ReleaseAllHands(hands));
         letGo.Add("what springs", Springs.LetGo);
         letGo.Add("elbows swung by hand", grabbing.FreeElbowsLetGo);   // (back to the animation's)

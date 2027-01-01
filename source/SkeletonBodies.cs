@@ -37,6 +37,16 @@ internal sealed partial class Body {
     }
     public readonly LegsDrawn Legs = new();    // (posed legs: as left at the very end of the bone update, as drawn - KissLegs.cs)
     public hkQsTransformf[]? Drawn;            // (the bones exactly as drawn last frame - after Customize+ & co)
+    private int throatFrame = -10;
+    private int throatArms;
+    /// <summary>A hold on a throat has just posed them, holding or held (ThroatPoser.cs): these arms are its own, 1 the left, 2 the right. The body stays as it
+    /// was put: what the other arm's hand holds doesn't turn it.</summary>
+    public void ThroatPosed(int arms) {
+        throatArms = throatFrame == Skeletons.renderFrame ? throatArms | arms : arms;
+        ReadyFrame = throatFrame = Skeletons.renderFrame;
+    }
+    public bool ThroatHas(int side, int within = 0) => InThroatHold(within) && (throatArms >> side & 1) != 0;
+    public bool InThroatHold(int within = 0) => throatFrame >= Skeletons.renderFrame - within;
     public int KissPosedFrame = -10;           // (the last frame a kiss - or its crouch, a stance held after it - posed them)
     public int ClimaxPosedFrame = -10;         // (the last frame a climax moved them, after all that: as they are then, not as drawn last frame)
     public int ReadyFrame = -10;               // (the last frame the body was taken to what its hands hold)

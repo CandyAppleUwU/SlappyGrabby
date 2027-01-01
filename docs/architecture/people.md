@@ -54,21 +54,30 @@ In `UiOn` step `tits hands`, `GrabTits` adopts two breast holds (or places both 
 
 ## Choking
 
-A hand that already rests on somebody's throat (`HandHold.OnThroat`: the skin it lies on is `TouchArea.Throat`) can squeeze it. The hand, its arm and its fingers are the ordinary hold on skin ([body.md](body.md)). Squeezing only closes the fingers a little further than where they touch.
+Somebody is taken by the throat with the mouse, and both bodies are posed for it as a whole. It is not a hand resting on skin: the hands, the holder's stance and the held one's neck, arms and legs are one hold of APE's (`Ape.Holding.ThroatHold`).
 
 | Class | File | Role |
 |---|---|---|
-| `Chokes` | `source/Chokes.cs` | Who squeezes whom, how hard, whether it counts, and what's told of it (`"chk"`, `"chn"`, `"brt"`). |
-| `ChokeRules` | `source/ChokeRules.cs` | Whose hand may squeeze your throat, reached as `Consents.Choke`. |
-| `Breath` | `source/Breath.cs` | How much breath you've left, and how your screen and lids look for it. |
+| `Chokes` | `source/Chokes.cs` | Who holds whom, whether it counts, what it costs, struggling, and what's told of it. |
+| `ChokeRules` | `source/ChokeRules.cs` | Who may hold your throat, reached as `Consents.Choke`. |
 | `ChokeSaid` | `source/ChokeSaid.cs` | What a pair says of theirs. |
-| `ChokeDial` | `source/ChokeDial.cs` | The dial at your hand, and your own one with the way out. |
+| `ThroatTold`, `ThroatShow` | `source/ThroatShow.cs` | One hold as told, and as it's seen: it comes and goes smoothly. |
+| `ThroatPoser` | `source/ThroatPoser.cs` | Poses the two. |
+| `ThroatArms` | `source/ThroatArms.cs` | Your hands that are round a throat, and take nothing else. |
+| `ThroatGhost` | `source/ThroatGhost.cs` | Your hands shown on the throat before it begins: the hand previews' own ghost, in the ring's colour. With hand previews off there's only the ring. |
+| `HeldBody` | `source/HeldBody.cs` | One skeleton read from the game's pose and written back whole. |
+| `ChokedFace` | `source/ChokedFace.cs` | The held one's face. |
+| `Breath` | `source/Breath.cs` | How much breath you've left, and how your screen looks for it. |
+| `ThroatReach` | `source/ThroatReach.cs` | The ring, the click, the wheel and the lift. |
+| `ChokeDial`, `HoldDial`, `HoldCross` | `source/ChokeDial.cs`, `source/HoldDial.cs`, `source/HoldCross.cs` | Your own side with the ways out, the dial both sides have, and the cross that ends it. |
 
-**Flow:** With the grab key held, the mouse wheel over a hand on a throat sets `LooseGrip.Squeeze` (`Grabbing.GrabWheel`). It goes to pairs with the hand, as `"sq"`. In `UiOn` step `chokes`, `Chokes.Update` decides for each hand whether it counts. On you, `ChokeRules.Accepted` does. On a pair, their word (`"chk"`) does, for your hands and for other pairs' hands alike. Until then the hand only rests there, on every screen. The hardest hand that counts takes from `Breath`. With none left `PassedOut` lets you go down, if passing out is on, for a shorter while than drink does.
+**Flow:** With the choke key held, `ThroatReach` draws a ring round each throat in reach. A press inside it is `Chokes.Take`: `"thr"` is told, and the held one's plugin asks them. `Chokes.Update` (`UiOn` step `chokes`) shows a hold only once whoever's held takes it (`ChokeRules.Accepted` for you, their `"chk"` for a pair), on every screen alike. The wheel squeezes, the mouse moved up lifts. Both take from `Breath`, and with none left `PassedOut` lets you go down, if passing out is on.
 
-**Ending it:** A click on your dial (`Chokes.GetFree`) refuses every hand that squeezes, ticked or not. The let go key and STOP ALL take the hands off altogether. Somebody who has passed out isn't squeezed, and the holder's squeeze is back at nothing, so it doesn't go on by itself when they wake.
+`ThroatPoser.Pose` is the first step that poses in the bone update, so it starts from the game's pose and nothing of ours is in that. `ThroatPoser.Drawn` notes how the bones were drawn in the end. The game doesn't pose everybody in each frame, and without that note a pose that's still ours would be taken for the game's and changed again. The arms in the hold are its own (`Body.ThroatHas`): the holder's one or both, and both of whoever's held. `HandPoser` leaves those alone. With one hand at the throat the other is free: it rests, grabs and slaps as ever, put on after the hold by `HandsUnseen.BesideThroat`, the arm alone, without turning or bending the body. Which of your hands are taken is in `Holds.Throat`, and grabbing, props and the phone ask there. No crouch or bow goes on top of a hold (`Stances`). Whoever was crouched or turned to a grab comes out of it smoothly (`HeldBody.Begin`).
 
-**Failure modes and guards:** 18+ (`AdultOptions`): with those options hidden a question gets a no by itself and no squeeze of yours begins. Whoever is ticked stays allowed, and the way out stays on the screen. Lalafell never take part. No default for everybody exists, and no other permission covers it. In GPose no breath is lost. A pair on an older version sees the hand resting on the throat, and never says yes.
+**Ending it:** Space struggles (`Chokes.Struggle`): enough pulls and they have to let go, and may try again two seconds later. The cross (`Chokes.GetFree`) refuses everybody who has you, ticked or not. The let go key and STOP ALL end yours on others.
+
+**Failure modes and guards:** 18+ (`AdultOptions`): with those options hidden a question gets a no by itself and none of yours begins. Whoever is ticked stays allowed, and the way out stays on the screen. Lalafell never take part. No default for everybody exists, and no other permission covers it. In GPose no breath is lost. A version before this one squeezed with a resting hand and said so with the hand (`"sq"`): that's still heard as a hold. It never says yes to one of ours.
 
 **Test suites:** `Chokes`, `PassedOut`, `Contracts`, `AdultOptions`, `FrameSteps`, `StopAll`.
 

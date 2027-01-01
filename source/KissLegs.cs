@@ -864,7 +864,7 @@ internal sealed class Stances(Dictionary<nint, KissStance> kept, Scene scene, Cr
         foreach(var who in handsBowLast.Keys) if(!handsBowFrame.TryGetValue(who, out var seen) || seen != renderFrame) kissScratch.Add(who);
         foreach(var who in kissScratch) {
             hkaPose* pose = ObjectAlive(who) ? Pose(who, out _) : null;
-            if(pose == null || pose->ModelInSync == 0 || pose->Skeleton == null) { handsBowLast.Remove(who); handsBow.Remove(who); handsBowFrame.Remove(who); continue; }
+            if(pose == null || pose->ModelInSync == 0 || pose->Skeleton == null || scene.InCarryPose(who) || BodyFor(who).InThroatHold()) { handsBowLast.Remove(who); handsBow.Remove(who); handsBowFrame.Remove(who); continue; }
             var count = Math.Min(Math.Min(pose->Skeleton->Bones.Length, pose->ModelPose.Length), Math.Min(pose->LocalPose.Length, pose->Skeleton->ReferencePose.Length));
             if(count <= 0 || count > 4096) continue;
             HandsBowOut(who, HandBody(who), pose, count);
@@ -1040,7 +1040,7 @@ internal sealed class Stances(Dictionary<nint, KissStance> kept, Scene scene, Cr
     /// they stay down after, as after a kiss.</summary>
     internal unsafe void HandsLegs(nint actor, Body body, hkaPose* pose, HandSlots hands, Vector3 rootAt, Quaternion rootTurn, Vector3 rootScale) {
         using var timing = time("hands: legs");
-        if(pose->Skeleton == null || scene.InCarryPose(actor)) return;
+        if(pose->Skeleton == null || scene.InCarryPose(actor) || BodyFor(actor).InThroatHold()) return;
         var crouches = Crouches(actor);
         var count = Math.Min(Math.Min(pose->Skeleton->Bones.Length, pose->ModelPose.Length), Math.Min(pose->LocalPose.Length, pose->Skeleton->ReferencePose.Length));
         var neck = BoneIndex(body, pose, "j_kubi");
@@ -1137,7 +1137,8 @@ internal sealed class Stances(Dictionary<nint, KissStance> kept, Scene scene, Cr
     internal unsafe void KissStanceHoldOne(nint who) {
         if(Of(who) is not { } stance) return;
         if(stance.DoneFrame == renderFrame) return;   // (kissing: done with the kiss)
-        if(!ObjectAlive(who) || scene.InCarryPose(who)) { kissStances.Remove(who); return; }
+        // (carried, or in a hold on a throat: how they stand is that one's)
+        if(!ObjectAlive(who) || scene.InCarryPose(who) || BodyFor(who).InThroatHold()) { kissStances.Remove(who); return; }
         var pose = Pose(who, out _);
         if(pose == null || pose->ModelInSync == 0 || pose->Skeleton == null) return;
         var body = HandBody(who);
@@ -1159,7 +1160,7 @@ internal sealed class Stances(Dictionary<nint, KissStance> kept, Scene scene, Cr
     /// <param name="fromStart">(Before the hands) every bone put back as the game had it first - a pose the
     /// game didn't pose again (paused GPose) is last frame's crouch and hands, else, and the hands would start from those.</param>
     internal unsafe void LegsByHand(nint who, float level, bool fromStart) {
-        if(scene.InCarryPose(who)) return;
+        if(scene.InCarryPose(who) || BodyFor(who).InThroatHold()) return;
         var last = Of(who);
         var down = level > .001f;
         // (all the way up by the wheel: glided up as they went down, the hips and the knees together)

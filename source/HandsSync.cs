@@ -56,7 +56,6 @@ internal sealed class HandsSync(Settings config, Holds holds, TestToy testToy, L
                     var rest = cloud.Vertices[hold.Spot.ClickedVertex].WireRest;
                     text.Append(",\"c\":[").Append(F(rest.X)).Append(',').Append(F(rest.Y)).Append(',').Append(F(rest.Z)).Append(']');
                 }
-                if(hold.Wrap.Squeeze > 0) text.Append(",\"sq\":").Append(F(MathF.Round(hold.Wrap.Squeeze * 20) / 20));   // (a throat squeezed: Chokes.cs)
                 ArmSync.Write(text, hold);
                 text.Append(",\"w\":").Append(F(ArmRun.HandDistanceLocked ? ArmRun.LockedHandDistance : config.HandDistance));
                 if(MathF.Round(float.IsNaN(hold.Arm.ElbowGoal) ? hold.Arm.ElbowTwist : hold.Arm.ElbowGoal) is var elbowAt and not 0) text.Append(",\"e\":").Append(F(elbowAt));

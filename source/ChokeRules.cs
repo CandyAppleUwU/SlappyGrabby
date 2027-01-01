@@ -5,7 +5,7 @@ namespace GrabbySlappy;
 
 /// <summary>Whose hand may squeeze your throat: those you've ticked, and whoever you've said yes to for this once.</summary>
 internal sealed class ChokeRules(PairList pairList) {
-    private const double NoFor = 20, OnceFor = 3;   // (seconds: a no lasts, a once outlasts the hand)
+    private const double NoFor = 20, FreeFor = 2, OnceFor = 3;   // (seconds: a no lasts, they keep their hands off once you broke free, a once outlasts the hand)
 
     private readonly Dictionary<string, double> once = new();   // (when they last squeezed)
     private readonly Dictionary<string, double> denied = new();
@@ -22,6 +22,9 @@ internal sealed class ChokeRules(PairList pairList) {
         once.Remove(uid);
         denied[uid] = Now + NoFor;
     }
+
+    /// <summary>You broke free of them: over, and not on again at once. No refusal, they may try anew.</summary>
+    internal void Broke(string uid) => denied[uid] = Now + FreeFor;
 
     /// <summary>(Every frame) whether they squeeze: a once is over when they haven't for a moment.</summary>
     internal void Note(string uid, bool squeezes) {

@@ -72,8 +72,8 @@ internal sealed partial class Holds {
 
     /// <summary>That hand's on someone: a prop in it is out of the way till it's back.</summary>
     internal bool Stowed(nint who, int side) {
-        var held = SelfActor()?.Address == who ? ActingNow.Hands : pairs.For(who)?.Hands;
-        return held != null && held[side] is { Releasing: false };
+        if(SelfActor()?.Address == who) return HandBusy(side);
+        return pairs.For(who) is { } remote && (remote.Hands[side] is { Releasing: false } || BodyFor(who).ThroatHas(side, 2));
     }
 
     internal void ClearHands(HandSlots hands) {
@@ -291,13 +291,10 @@ internal struct ShaftGrip {
     internal int FingerReachFrame = -1;   // (...the frame that was worked out in)
 }
 
-/// <summary>What the hand keeps as it wraps around an ear, a tail, a lock of hair or a throat.</summary>
+/// <summary>What the hand keeps as it wraps around an ear, a tail or a lock of hair.</summary>
 internal struct LooseGrip {
     public LooseGrip() { }
 
-    /// <summary>A throat: how hard it's to be squeezed, 0 to 1 - and how hard it is, once they've said yes (Chokes.cs).</summary>
-    internal float Squeeze { get; set; }
-    internal float SqueezeShown { get; set; }
     internal DateTime LooseAt;            // (when the grip point was last found: kept for a moment if the chain goes missing)
     internal float TailFitRadius = float.NaN;   // (...the tail: how thick its skin is there, measured (world, m - TailFit.cs); NaN: not known)
     internal string? HairLock;            // a lock of hair: which one (its tip bone) - kept while out of reach too, so it's that one taken again
@@ -1267,6 +1264,7 @@ internal sealed class LiveHands(HandPoser handPoser, Holds holds, HandGrips hand
     Func<bool> WasGposing, Action<List<nint>> ApplyGposeHands,
     Func<nint, HandSlots, bool, bool, bool> HandsWaitForPhone) {
     private readonly MouthHands mouthHands = mouthHands;
+    private readonly HandsUnseen unseen = new(handPoser, looseChains, perf);
     private HandSlots hands => holds.ActingNow.Hands;
 
     /// <summary>Every frame: where each held part is now (it moves with its animation).</summary>
@@ -1334,6 +1332,7 @@ internal sealed class LiveHands(HandPoser handPoser, Holds holds, HandGrips hand
             var self = SelfActor();
             // (going into GPose, your copy there turns up some frames later: they're kept for it first - GposeSaveHands, in the UI after this)
             if(self == null) { if(Client.IsGPosing == WasGposing()) hands.Clear(); }
+            else if(unseen.BesideThroat(self.Address, hands, true, followed, false)) { }
             else if(Later(self.Address, hands, true, false)) { }
             else using(perf.Time("hands: yours")) handPoser.ApplyHandSet(self.Address, hands, true, followed, true);
         }
@@ -1343,7 +1342,8 @@ internal sealed class LiveHands(HandPoser handPoser, Holds holds, HandGrips hand
         foreach(var remote in remotes.Values)
             if(remote.Owner != 0 && (remote.Hands[0] != null || remote.Hands[1] != null)) {
                 var detail = remote.Hands.PairDetail;
-                if(detail == 2) { HandsUnseen(remote.Owner, remote.Hands); continue; }
+                if(detail == 2) { unseen.Pass(remote.Owner, remote.Hands); continue; }
+                if(unseen.BesideThroat(remote.Owner, remote.Hands, false, followed, detail == 1)) continue;
                 if(Later(remote.Owner, remote.Hands, false, detail == 1)) continue;
                 perf.PairPosed(detail == 1);
                 using(perf.Time("hands: pairs'")) handPoser.ApplyHandSet(remote.Owner, remote.Hands, false, followed, true, cheap: detail == 1);
@@ -1354,7 +1354,8 @@ internal sealed class LiveHands(HandPoser handPoser, Holds holds, HandGrips hand
         using(perf.Time("hands: partners find")) holds.UpdatePartners(holds.ActingNow, remotes);
         foreach(var (who, set) in holds.Partners)
             if((set[0] != null || set[1] != null) && HandsDetail(who, set) is var detail) {
-                if(detail == 2) { HandsUnseen(who, set); continue; }
+                if(detail == 2) { unseen.Pass(who, set); continue; }
+                if(unseen.BesideThroat(who, set, false, followed, detail == 1)) continue;
                 if(mouthHands.Wait(who, set, false, followed, detail == 1, legs: false) || carryHands.Wait(who, set, false, detail == 1)) continue;
                 using(perf.Time("hands: held ones' arms")) handPoser.ApplyHandSet(who, set, false, followed, cheap: detail == 1);
             }
@@ -1364,20 +1365,6 @@ internal sealed class LiveHands(HandPoser handPoser, Holds holds, HandGrips hand
         if(!Client.IsGPosing && Objects.LocalPlayer is { } you && !followed.Contains(you.Address)) followed.Add(you.Address);
         // the bones as we leave them (the hands' owners, and whoever is held): compared with how they're drawn, for Customize+ & co
         using(perf.Time("hands: C+ record")) foreach(var a in followed) { RecordPre(a); Follow(a); }
-    }
-
-    /// <summary>A pair's hands not posed this frame (off the screen, far off): only their time goes on - a slap that's over
-    /// by then is over, not played once you look; one let go of is gone once it would be.</summary>
-    private void HandsUnseen(nint owner, HandSlots set) {
-        for(var side = 0; side < 2; side++) {
-            if(set[side] is not { } hold) continue;
-            hold.OwnerOut = PassedOut.Is(owner);
-            if(hold.Slap) { if(HandPoser.SlapStep(hold, lastDt)) hold.Strike.SlapImpact = null; }
-            else hold.Weight = Math.Clamp(hold.Weight + (hold.GoesBack ? -lastDt / ReleaseTime : lastDt / HandPoser.ReachTime), 0, 1);
-            if(!hold.Releasing || hold.Weight > 0) continue;
-            set.Drop(side);
-            if(hold.Zone == LooseChains.HairZone) looseChains.ForgetHairIfFree(hold.Actor);
-        }
     }
 }
 

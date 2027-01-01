@@ -12,7 +12,7 @@ public sealed partial class Plugin {
         Action<string, Action> timed = frameWatch.RunStep, drawn = frameWatch.RunUiStep;
         Action<string, Exception> say = (line, ex) => Log.Error(ex, $"Slappy & Grabby: {new OurText(line)}.");
         FrameSteps List(CrashNote.Phase phase, bool rests, params FrameSteps.Step[] steps) => new(phase, rests, clear, phase == CrashNote.Phase.Ui ? drawn : timed, say, null, steps);
-        var held = new HeldStandIns();   // (whose leash, phone or stick is in a hand this frame)
+        var throat = new ThroatGhost(mainConfig, overlay, Ghosts); var held = new HeldStandIns();   // (whose leash, phone or stick is in a hand this frame)
         var doings = new Doings(scene, names, holds, phone, fight, hugging, toybox, pairs.All, ownActors);
         return new FrameLists(
             // (before the game's own update)
@@ -24,7 +24,7 @@ public sealed partial class Plugin {
                 new("game keys", games.Tick),                // (sat at a table, in a kart: Space, E and Q are the game's - GameHub.cs)
                 new("fight keys", fight.FightKeysTick),            // (a fight's keys: read, and kept from the game, before it reads them)
                 new("photo key", photoKey.Tick),             // (the phone out: Space held - PhotoKey.cs)
-                new("combo keys", keys.ComboKeysTick),       // (a key combo held: its key kept from the game - KeyCombos.cs)
+                new("combo keys", () => { keys.ComboKeysTick(); chokes.StruggleKey(); }),       // (a key combo held: its key kept from the game - KeyCombos.cs)
                 new("bone updates a frame", frameWatch.CheckBoneUpdatesPerFrame),
                 new("ipc changes", ipc.IpcGposeTick),
                 new("skin paths", () => { if(WorldSteady()) { ResolveSkinPaths(); CheckShaftCollection(); } }),
@@ -32,7 +32,7 @@ public sealed partial class Plugin {
                 new("save settings", () => store.Tick(clock.Elapsed.TotalSeconds))),   // (on or off - SettingsStore.cs)
             // (the bone update, before the game's own part. "trace: ..." only do something while one's written to the log)
             Bones: List(CrashNote.Phase.Bones, true,
-                new("games raised", games.Raise),            // (first: whoever's been out of the picture, or as small as a kart, where and as big as they are)
+                new("games raised", games.Raise), new("throat: pose", chokes.Poser.Pose, chokes.Poser.Clear),   // (first: whoever's been out of the picture, or as small as a kart, where and as big as they are)
                 new("emote record", emoteRecorder.Frame),
                 new("timeline record", timeline.TimelineRecordFrame),
                 new("face record", faceRecorder.Frame),
@@ -164,12 +164,12 @@ public sealed partial class Plugin {
                 new("games: small", games.Shrink)),          // (whoever's in a kart, for the picture alone: raised again before anything looks at them)
             Drawn: List(CrashNote.Phase.Bones, false,   // Measure the final pose after Customize+ and before removing any actors.
                 new("soft spacing as drawn", shafts.SoftSpacingAsDrawn, shafts.SoftSpacingOver),
-                new("faces as drawn", () => { faces.Record(); PosedBones.Drawn(); }, () => { faces.ForgetDrawn(); PosedBones.ForgetDrawn(); }),
+                new("faces as drawn", () => { faces.Record(); PosedBones.Drawn(); chokes.Poser.Drawn(); }, () => { faces.ForgetDrawn(); PosedBones.ForgetDrawn(); }),
                 new("prop hands as drawn", () => { propHands.RecordRpHeads(); propHands.RecordRpHands(); }),
                 new("handle ghost", () => {
                     try { overlay.Follow(); } catch(Exception ex) { Ghosts.OverlayFollowFailed(ex); }
-                    handleGhost.RecordHandleGhost();
-                }, handleGhost.DropHandleGhost),
+                    handleGhost.RecordHandleGhost(); throat.Drawn();
+                }, () => { handleGhost.DropHandleGhost(); throat.Clear(); }),
                 new("shafts as drawn", shafts.RecordShaftsDrawn, shafts.ForgetDrawn),
                 new("shaft lengths as drawn", shafts.ShaftsAsDrawn, shafts.ForgetShaftsAsked),
                 new("drip tips as drawn", strings.DripsDrawn),
@@ -285,7 +285,7 @@ public sealed partial class Plugin {
                 new("prop bubbles", propBubbles.Draw, propBubbles.Clear),
                 new("prop offers", propOffers.DrawRpOffers),
                 new("games", games.Draw),
-                new("passed out bubble", new PassedOutBubble(passedOut, mainConfig, Image).Draw), new("choke dial", new ChokeDial(chokes, mainConfig).Draw),
+                new("passed out bubble", new PassedOutBubble(passedOut, mainConfig, Image).Draw), new("choke dial", new ChokeDial(chokes, mainConfig, new ThroatReach(chokes, pairs, chokes.Poser, throat, mainConfig, keys, mouseOwner, () => handModes.Locked, interaction.GrabAllowed, ownActors.IsLocal)).Draw),
                 new("face pose export", facePose.Update),
                 new("interaction", () => {
                     handFrame.NoteTarget(Targets.Target != null || Targets.SoftTarget != null);
