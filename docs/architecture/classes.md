@@ -599,6 +599,22 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `AnimTold` | `AnimSync.cs` | What a plugin of someone's tells others: to whom (sync codes), about which animation. |
 | `AnimationSync` | `AnimSync.cs` | Animation sync: another plugin (Plappy) plays an animation on you and pairs at once. |
 
+### Carry
+
+| Class | File | What it is for |
+|---|---|---|
+| `CarryEdits` | `CarryEdits.cs` | What everybody in a carry has made of their own hands and feet in it: yours by the way of carrying, in your settings; a pair's as they say. |
+| `CarryFrame` | `CarryFrame.cs` | A carry from one end of the bone update to the other: the bodies, their hands and feet as they've been moved, the head, and the hands that waited for all of that. |
+| `CarryHandles` | `CarryHandles.cs` | The handles on hands, feet, elbows and knees in a carry: on yours, and on those of whoever you carry that nobody plays. |
+| `CarryHands` | `CarryHands.cs` | Hands on somebody in a carry, or of somebody in one: put off till that has the bodies where they're going to be, as with a mouth or a phone. |
+| `CarryHeads` | `CarryHeads.cs` | Whoever's carried looks at whom they've picked: the game's own turning of neck, head and eyes, aimed from where they hang and not from where they stand. |
+| `CarryLimbs` | `CarryLimbs.cs` | (The bone update, once a carry has both bodies) hands and feet put where whoever they belong to has moved them. |
+| `CarryLimbsTold` | `CarryEdits.cs` | A pair's hands and feet in the carry they're in, as they told them: which way of carrying that was for. |
+| `CarryNudges` | `CarryNudges.cs` | How far whoever you carry is moved and turned off where a way of carrying has them, by their place round you and by the way: kept in your settings. |
+| `CarryPoser` | `CarryPoser.cs` | Fits carry hand contacts to skin and applies carrier, carried, and dangling limb poses each frame. |
+| `CarrySwap` | `CarrySwap.cs` | Who carries whom, turned round: asked with a click of either, done by whoever's carried taking the other up. |
+| `Carrying` | `Carry.cs` | Carrying a pair: /slappy carry (them targeted) picks them up - once they've said yes; the same again puts them down (or, carried: gets you down). |
+
 ### Climax
 
 | Class | File | What it is for |
@@ -790,6 +806,15 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `HeldPlayers` | `HeldPlayers.cs` | A pair walking with you - their real character, not a copy: the game's own moving and turning of them is held on your screen (what the server says is kept aside ... |
 | `HeldStandIns` | `HeldStandIns.cs` | The stand-ins somebody holds in this bone update: a leash, a phone and its stick. |
 
+### Hold
+
+| Class | File | What it is for |
+|---|---|---|
+| `HoldHandsKey` | `HoldHandsKey.cs` | The hold hands key: held (or on toggle: pressed once on, once off), you hold hands with your target (a pair, or an NPC) within 5 m - your target only. |
+| `HoldMoves` | `HoldMoves.cs` | Where two joined hands meet, moved off how they're held: both hands go together, and either of the two can move them. |
+| `HoldPoseData` | `HoldPoseData.cs` | More ways of holding hands, switched between with /slappy cpose while a hand is held. |
+| `HoldPoses` | `HoldPoses.cs` | Which way of holding hands a pair of characters is in (HoldPoseData.cs), and where each hand goes for it. |
+
 ### I
 
 | Class | File | What it is for |
@@ -869,6 +894,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | Class | File | What it is for |
 |---|---|---|
 | `LeashArms` | `Leash.cs` and others | Poses leash-holding fists, carried leashes, handcuffs, and neck-bending animations for holders and leashed actors. |
+| `LeashHands` | `LeashHands.cs` | The hand a leash is held in, moved off where the animation has it, and its elbow: yours in your settings, a pair's as they say. |
 | `LeashLine` | `Leash.cs` | Leashes: each one clipped on someone is a line - its handle in one of your hands (up to 3 a hand, 6 in all), them walking off to that side of you ... |
 | `LeashPoints` | `LeashPoints.cs` | Resolves world attachment points for collars, nipple clamps, cuffs, plugs, rings, and minions on character bodies. |
 | `LeashReach` | `Leash.cs` | Animates the clip-on reach sequence, kneeling for low targets, and character turning before attaching a leash. |
@@ -1239,6 +1265,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `Bellies` | `BellyFill.cs` | Eases the combined fill level onto the belly bones used for depth swelling. |
 | `BlobSlot` | `BlobSlot.cs` | Keeps a drop on the same mesh when other drops merge or disappear. |
 | `BodyAims` | `BodyView.cs` | Reads and describes DPS hole aim targets and measured spot offsets for the body view overlay. |
+| `BodyHandles` | `BodyHandles.cs` | The handles on your own hands, feet, elbows and knees while you're at something with somebody: a carry, hands held, a leash. |
 | `BodyProjection` | `BodyView.cs` | APE's body, its measurements and the triangles to draw, farthest first. |
 | `BoneBlend` | `BoneBlend.cs` | From one way a body is to another with every bone as long as it is: each turned on what it hangs on. |
 | `BorrowedCamera` | `BorrowedCamera.cs` | The game's camera while one of the games turns it its own way, and what it was before: put back as it's done with. |
@@ -1250,8 +1277,6 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `CameraZoom` | `CameraZoom.cs` | The camera's zoom while the wheel is for something else: held still, or put back after a turn of the wheel. |
 | `CammyFreeCam` | `CammyFreeCam.cs` | Cammy's free cam takes your movement keys for the camera - holding hands you'd be stuck. |
 | `CardModel` | `CardModel.cs` | The bones of the card tables' models, and where each goes for what's on the table. |
-| `CarryPoser` | `CarryPoser.cs` | Fits carry hand contacts to skin and applies carrier, carried, and dangling limb poses each frame. |
-| `Carrying` | `Carry.cs` | Carrying a pair: /slappy carry (them targeted) picks them up - once they've said yes; the same again puts them down (or, carried: gets you down). |
 | `ChokeSaid` | `ChokeSaid.cs` | What a pair says of being choked: whose squeezing hand they take, whose they've just refused, how much breath they've left. |
 | `CommandKeys` | `CommandKeys.cs` | Keys that do what a command does. |
 | `Companions` | `Companions.cs` and others | NPCs and pairs walking in place of the real ones, on your screen. |
@@ -1300,9 +1325,6 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `HandleGhost` | `HandleGhost.cs` | A sign's or a toy's hand taken hold of by the hand itself: with its preview on, a ghost a little bigger than the hand, put right on it, lights up under the mouse ... |
 | `HeadWatch` | `HeadWatch.cs` | (Debug logging on) the head shaking while sucking or licking: the mouth's owner's head watched frame to frame, as we leave it. |
 | `HiddenLooks` | `HiddenLooks.cs` | Has whoever's round you looked at in the picture, one at a time, for who's behind a wall. |
-| `HoldHandsKey` | `HoldHandsKey.cs` | The hold hands key: held (or on toggle: pressed once on, once off), you hold hands with your target (a pair, or an NPC) within 5 m - your target only. |
-| `HoldPoseData` | `HoldPoseData.cs` | More ways of holding hands, switched between with /slappy cpose while a hand is held. |
-| `HoldPoses` | `HoldPoses.cs` | Which way of holding hands a pair of characters is in (HoldPoseData.cs), and where each hand goes for it. |
 | `HoleFits` | `HoleFit.cs` | A pussy / butthole opened to fit what's in it: the opening's own edge found on the skin (the points its two side bones carry) ... |
 | `HoleSpots` | `HoleSpots.cs` | DPS: where somebody's spot is, as they're posed now, and the way in. |
 | `HonorificTitle` | `HonorificTitle.cs` | Your stats as your title, by the Honorific plugin: each stat with a message of its own (StatTitle.cs), shown as it goes up, or one after another. |
@@ -1324,6 +1346,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `LentSetting` | `LentSetting.cs` | One of the game's own settings, on something else while there's a reason, and put back once there's none. |
 | `LetGoOfAll` | `LetGoOfAll.cs` | Everything let go of at once: the let go key, /slappy stop, STOP ALL, turned off, logged out. |
 | `LieLife` | `LieLife.cs` | What there always is in somebody who lies about: they breathe, look round, shift a leg, wag a foot. |
+| `LimbHandle` | `LimbHandle.cs` | A hand or a foot taken hold of with the mouse: lit itself, or a circle on it. |
 | `LineUps` | `LineUp.cs` | You put where the two meet, before a DPS: what's asked of SimpleHeels, both held still meanwhile, and your nudge on top. |
 | `LookMaterials` | `LookMaterials.cs` | What a look is made of: how each skin shines as it comes, its material (.mtrl) and the pictures of a liquid, byte by byte. |
 | `LooseChains` | `LooseChains.cs` | Ears, tails and hair: their bones aren't in the body's own skeleton but in the extra ones the game attaches (the face's skeleton holds the ears, the tail its own ... |
@@ -1337,6 +1360,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `MouseOwner` | `MouseOwner.cs` | One handle at a time, or one drag for each hand's button. |
 | `MouthHands` | `MouthHands.cs` | A mouth moves its owner, or who it's on: the hands of those, and any hand on them, are put on after it (Kiss.cs, Oral.cs) - once, on the bodies as it left them. |
 | `MouthSounds` | `MouthSounds.cs` | What a mouth does besides opening: sucking, gagging and licking are heard, counted, and felt by the two. |
+| `MovedLimb` | `MovedLimb.cs` | A hand or a foot moved off where a pose has it, its elbow or knee swung round: how far it's got, and where it ended up. |
 | `MovedSights` | `MovedSights.cs` | Whoever's drawn somewhere else than they stand - on a seat, a float, a lap, a ride, in somebody's arms - is in the picture whenever that place is. |
 | `Names` | `Names.cs` | Who somebody is in the two logs. |
 | `NpcLook` | `CopyLooks.cs` | An NPC's look, as the game has it (enough to make it again anywhere). |
@@ -1766,6 +1790,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `CageWindow` | `Cages.cs` | "Setup cages": gear pieces picked as cages - and each one's hole and drip point. |
 | `CampfireProps` | `Campfires.cs` | What the props ask of a campfire. |
 | `Campfires` | `Campfires.cs` | A campfire: it burns, sparks fly, logs go on it, marshmallows go brown over it. |
+| `CarryWindow` | `CarryWindow.cs` | Whom you carry, in four places: their way of being carried, putting them down, and where they sit off it. |
 | `CharacterListWindow` | `IdleFace.cs` | Base two-column scrollable list window with fixed width and measured footer height for character pickers. |
 | `CharacterStatus` | `CharacterStatus.cs` | A status over your name, picked from a few (StatusLine.cs): the first line of your name plate, there for your pairs too - and theirs for you, as your settings say. |
 | `ChokeDial` | `ChokeDial.cs` | The dial of a choke: the ring is the breath that's left, the heart fills with how hard it's squeezed. |
