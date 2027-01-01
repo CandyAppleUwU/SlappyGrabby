@@ -5,6 +5,7 @@ namespace GrabbySlappy;
 internal sealed partial class Consents {
     internal record struct PairChoices {
         public Settings.EmotePolicy? PairEmotes, AnimSync;
+        public DpsPermissions DpsTypes;
         public bool? Muted;
         public bool Paused, Hands, Leash, Carry, Lewd, Kiss, Undress, Dps, Touch, Throws, Fluids, Choke;
     }
@@ -20,6 +21,7 @@ internal sealed partial class Consents {
         Choke = pair?.ChokeOk ?? pref?.ChokeOk ?? false,
         Kiss = pair?.KissOk ?? pref?.KissOk ?? config.DefKissOk,
         Undress = pair?.UndressOk ?? pref?.UndressOk ?? config.DefUndressOk,
+        DpsTypes = DpsPermissions.Choices(config, pair, pref),
         Dps = pair?.DpsOk ?? pref?.DpsOk ?? config.DefDpsOk,
         Touch = pair?.TouchOk ?? pref?.TouchOk ?? config.DefTouchOk,
         Throws = pair?.Throws ?? pref?.Throws ?? config.DefThrows,
@@ -38,6 +40,7 @@ internal sealed partial class Consents {
             pair.PairEmotes = value.PairEmotes;
             pair.AnimSync = value.AnimSync;
             pair.UndressOk = value.Undress;
+            pair.DpsTypes = value.DpsTypes;
             pair.DpsOk = value.Dps;
             pair.TouchOk = value.Touch;
             pair.Throws = value.Throws;
@@ -62,6 +65,7 @@ internal sealed partial class Consents {
         pref.PairEmotes = value.PairEmotes;
         pref.AnimSync = value.AnimSync;
         pref.UndressOk = value.Undress;
+        pref.DpsTypes = value.DpsTypes;
         pref.DpsOk = value.Dps;
         pref.TouchOk = value.Touch;
         pref.Throws = value.Throws;

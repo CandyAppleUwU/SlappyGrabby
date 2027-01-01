@@ -19,6 +19,10 @@ internal sealed class AnimSide {
     public long Sent, Came;             // (their clock as it was sent, yours as it came)
     public (string To, int Token)[] No = Array.Empty<(string To, int Token)>();
     public int? RefusedToken;          // (our last no on this connection)
+    private Func<int, bool, bool>? approved;
+
+    internal void DuringAnimation(Func<int, bool, bool>? permits) => approved = permits;
+    internal bool AllowsDps(int spot, bool bottom) => approved?.Invoke(spot, bottom) == true;
 }
 
 // Animation sync: another plugin (Plappy) plays an animation on you and pairs at once. What it tells theirs - who takes
@@ -106,7 +110,10 @@ internal sealed class AnimationSync(Settings config, IReadOnlyDictionary<string,
                 animMine = null;
             }
             // (over here: what they still say about it isn't handed on)
-            foreach(var (uid, open) in animOpen.ToList()) if(open.Token == token) animOpen.Remove(uid);
+            foreach(var (uid, open) in animOpen.ToList()) if(open.Token == token) {
+                animOpen.Remove(uid);
+                if(remotes.TryGetValue(uid, out var remote)) remote.Anim.DuringAnimation(null);
+            }
             return string.Empty;
         }
         if(!config.Enabled || syncUid.Length == 0) return "Slappy & Grabby isn't connected.";
@@ -184,7 +191,12 @@ internal sealed class AnimationSync(Settings config, IReadOnlyDictionary<string,
         foreach(var (key, until) in animNo) if(now >= until) animNo.Remove(key);
         foreach(var (uid, until) in animMuted) if(now >= until) animMuted.Remove(uid);
         var running = AnimPluginHere;
-        if(!running) { animMine = null; animOpen.Clear(); }
+        if(!running) {
+            animMine = null;
+            foreach(var uid in animOpen.Keys)
+                if(remotes.TryGetValue(uid, out var remote)) remote.Anim.DuringAnimation(null);
+            animOpen.Clear();
+        }
         // A redraw can take away the body. Even after disconnecting, their name may still be needed for how it ended.
         lock(animNames) {
             foreach(var (uid, _) in animNames)
@@ -199,7 +211,7 @@ internal sealed class AnimationSync(Settings config, IReadOnlyDictionary<string,
             var denied = AnimPolicy(uid) == Settings.EmotePolicy.Deny;
             var here = remotes.TryGetValue(uid, out var r);
             var told = here && !denied ? AnimToMe(r!) : null;
-            if(told?.Token == open.Token) {
+            if(told?.Token == open.Token && (told.Data == open.Data || AnimSays.SameInvitation(AnimRead(open.Data), AnimRead(told.Data)))) {
                 if(told.Data != open.Data) AnimPass(r!, told);
                 else if(open.LostAt != 0) animOpen[uid] = (open.Token, open.Data, 0);
                 continue;
@@ -210,6 +222,7 @@ internal sealed class AnimationSync(Settings config, IReadOnlyDictionary<string,
                 if(open.LostAt == 0 || now - open.LostAt < AnimLostFor) continue;
             }
             animOpen.Remove(uid);
+            r?.Anim.DuringAnimation(null);
             if(animMine is { } on && on.Token == open.Token) AnimNote($"{AnimName(uid)} {(AnimRead(on.Data) is { Host: false } ? "ended" : "left")} {AnimQuoted(on.Title)}");
             AnimTell(uid, open.Token, "gone");
         }
@@ -231,25 +244,35 @@ internal sealed class AnimationSync(Settings config, IReadOnlyDictionary<string,
             }
             // (their answer to yours - or one that comes when yours is over)
             if(animTokens.Contains(told.Token)) {
-                if(animMine?.Token == told.Token && animMine.To.Contains(r.Uid)) AnimPass(r, told);
+                if(animMine?.Token == told.Token && animMine.To.Contains(r.Uid) && AnimRead(told.Data) is not { Host: true }) AnimPass(r, told);
                 continue;
             }
             var policy = AnimPolicy(r.Uid);
             if(policy == Settings.EmotePolicy.Deny || (animMuted.TryGetValue(r.Uid, out var until) && now < until)) { AnimRefuse(r, told.Token); continue; }
             if(!pairs.Authorized(r.Uid, out var owner) || owner != r.BoundActor || !AnimNear(owner) || pairs.Fighting() || joined) continue;
             var ends = AnimEnds(r.Uid);
-            if(policy == Settings.EmotePolicy.Allow && !ends) { AnimPass(r, told); joined = true; continue; }
+            var invitation = AnimRead(told.Data);
+            if(invitation is { Dps.Spots: < 0 }) { AnimRefuse(r, told.Token); continue; }
+            var dps = invitation?.Dps ?? default;
+            var ask = DpsQuestions(r.Uid, dps.Spots);
+            if(ask < 0) { AnimRefuse(r, told.Token); continue; }
+            if(policy == Settings.EmotePolicy.Allow && !ends && ask == 0) { AnimPass(r, told); joined = true; continue; }
             if(asked || pairs.PhoneUp()) continue;
             asked = true;
             var name = pairs.NameOf(owner);
             var message = $"wants to play \"{told.Title}\" with you.{(ends ? $" This ends {AnimQuoted(animMine!.Title)}." : string.Empty)}";
+            if(ask != 0) {
+                message += "\nDPS permission requested" + dps.Question(ask);
+                message += "\nAlways allows these types in Slappy and Plappy with this partner.";
+                if((ask & ((1 << 3) | (1 << 4))) != 0) message += "\nAlways applies to both hands.";
+                if(policy == Settings.EmotePolicy.Ask) message += "\nAlways also allows future animation invitations from this partner.";
+            }
             switch(pairs.Ask("anim", r, name, message, told.Token == 0 ? 1 : told.Token)) {
                 case ConsentChoice.Always:
-                    AnimAllow(r.Uid, name);
-                    AnimPass(r, told);
-                    joined = true;
-                    break;
+                    if(AnimAllow(r.Uid, name, ask, policy == Settings.EmotePolicy.Ask)) ask = 0;
+                    goto case ConsentChoice.Once;
                 case ConsentChoice.Once:
+                    if(ask != 0) ApproveDps(r, told.Token, dps, ask);
                     AnimPass(r, told);
                     joined = true;
                     break;
@@ -260,10 +283,38 @@ internal sealed class AnimationSync(Settings config, IReadOnlyDictionary<string,
         }
     }
 
-    private void AnimAllow(string uid, string name) {
-        if(config.SyncPairs.Find(p => p.Uid == uid) is { } pair) pair.AnimSync = Settings.EmotePolicy.Allow;
-        else if(pairs.MakeAutoPref(uid, name) is { } pref) pref.AnimSync = Settings.EmotePolicy.Allow;
+    // A denied action declines the whole invitation before Plappy can replace the current animation.
+    private int DpsQuestions(string uid, int spots) {
+        if(spots == 0) return 0;
+        var ask = 0;
+        var pref = pairs.AutoPref(uid);
+        for(var spot = 0; spot < 6; spot++) {
+            if((spots & (1 << spot)) == 0) continue;
+            var policy = DpsPermissions.Policy(config, uid, pref, spot);
+            if(policy == Settings.EmotePolicy.Deny) return -1;
+            if(policy == Settings.EmotePolicy.Ask) ask |= 1 << spot;
+        }
+        return ask;
+    }
+
+    private void ApproveDps(RemotePlayer remote, int token, AnimDps dps, int ask) {
+        // Only while both clients are playing this session. A pending invitation is never a live grant.
+        remote.Anim.DuringAnimation((spot, bottom) => dps.Allows(spot, bottom) && (ask & (1 << spot)) != 0 &&
+            AnimPluginHere && animMine?.Token == token && remote.Anim.Told?.Token == token &&
+            animOpen.TryGetValue(remote.Uid, out var open) && open.Token == token && AnimHeld(remote.Owner) &&
+            AnimRead(open.Data) is { Host: true, Start: > 0 } && AnimRead(animMine.Data) is { Host: false, Step: AnimStep.Ready });
+    }
+
+    private bool AnimAllow(string uid, string name, int ask, bool animation) {
+        var pair = config.SyncPairs.Find(p => p.Uid == uid);
+        var pref = pair == null ? pairs.MakeAutoPref(uid, name) : null;
+        if(pair == null && pref == null) return false;
+        if(animation && pair != null) pair.AnimSync = Settings.EmotePolicy.Allow;
+        else if(animation && pref != null) pref.AnimSync = Settings.EmotePolicy.Allow;
+        for(var spot = 0; spot < 6; spot++)
+            if((ask & (1 << spot)) != 0) DpsPermissions.Allow(config, uid, pref, spot);
         pairs.Save();
+        return true;
     }
 
     /// <summary>Your own no: they don't get to ask again for a while.</summary>
@@ -345,15 +396,16 @@ internal sealed class AnimationSync(Settings config, IReadOnlyDictionary<string,
 
     // ------------------------------------------------------------------ where it stands, for the main window
 
-    private readonly Dictionary<string, AnimSays?> animRead = new();
+    private readonly Dictionary<(string Data, string Self), AnimSays?> animRead = new();
     private readonly Dictionary<string, string> animNames = new();    // (as last seen: a sync plugin's redraw takes them away for a moment)
     private (string Text, long Until) animNote;                        // (how the last one ended)
 
     /// <summary>What Plappy's words say, each read once.</summary>
     private AnimSays? AnimRead(string data) {
-        if(animRead.TryGetValue(data, out var says)) return says;
+        var self = syncUid;
+        if(animRead.TryGetValue((data, self), out var says)) return says;
         if(animRead.Count >= 32) animRead.Clear();
-        return animRead[data] = AnimStatus.Read(data);
+        return animRead[(data, self)] = AnimStatus.Read(data, self);
     }
 
     private string AnimName(string uid) {
@@ -389,7 +441,7 @@ internal sealed class AnimationSync(Settings config, IReadOnlyDictionary<string,
                (animAnswered.TryGetValue(r.Uid, out var answered) && answered.Token == told.Token) ||
                AnimPolicy(r.Uid) is var policy && policy == Settings.EmotePolicy.Deny || !pairs.Authorized(r.Uid, out var owner)) continue;
             var waits = pairs.Fighting() ? "waits for your fight to end" : !AnimNear(owner) ? $"stand within {AnimReach:0} m of them" :
-                policy == Settings.EmotePolicy.Allow && !AnimEnds(r.Uid) ? "starting" : pairs.PhoneUp() ? "put your phone away to answer" : "waiting for your answer";
+                policy == Settings.EmotePolicy.Allow && !AnimEnds(r.Uid) && DpsQuestions(r.Uid, AnimRead(told.Data)?.Dps.Spots ?? 0) == 0 ? "starting" : pairs.PhoneUp() ? "put your phone away to answer" : "waiting for your answer";
             asks.Add((r, told.Token, $"{AnimName(r.Uid)}: {AnimQuoted(told.Title)}, {waits}"));
         }
         return asks;

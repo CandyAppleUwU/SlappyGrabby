@@ -91,10 +91,14 @@ internal sealed class PairAudioUi(Settings config, Consents consents, PairList p
         Add("Hands", p.Hands, config.AutoDenyHands && !config.DefHandsOk);
         Add("Leash", p.Leash, config.AutoDenyLeash && !config.DefLeashOk);
         Add("Carry", p.Carry, config.AutoDenyCarry && !config.DefCarryOk);
-        Add(p.Dps && !p.Lewd ? "18+ carry and leashes (via DPS)" : "18+ carry and leashes", p.Lewd || p.Dps, consents.DeclinesDps);
+        Add(p.Dps && !p.Lewd ? "18+ carry and leashes (via Other 18+)" : "18+ carry and leashes", p.Lewd || p.Dps, consents.DeclinesDps);
         Add("Kiss", p.Kiss, config.AutoDenyKiss && !config.DefKissOk);
         Add("Undress", p.Undress, consents.DeclinesUndress);
-        Add("DPS", p.Dps, consents.DeclinesDps);
+        Add("Other 18+", p.Dps, consents.DeclinesDps);
+        foreach(var (spot, label) in DpsPermissions.Types) {
+            var policy = p.DpsTypes.Effective(config, spot);
+            Add("DPS • " + label, policy == Settings.EmotePolicy.Allow, policy == Settings.EmotePolicy.Deny);
+        }
         Add("Choke", p.Choke, consents.DeclinesChoke);
         var emotes = p.PairEmotes ?? config.PairEmotes;
         Add("Pair Emotes", emotes == Settings.EmotePolicy.Allow, emotes == Settings.EmotePolicy.Deny);

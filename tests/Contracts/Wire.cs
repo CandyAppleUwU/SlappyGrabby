@@ -82,7 +82,12 @@ internal static partial class Wire {
             h["lastHere|hereSaid.last"] = "here";
         });
         // (a pair asking for it all at once: taken, and turned away)
-        yield return ("asked.yes", h => { Every(h, f => f.FieldType == typeof(bool), _ => true); Hear(h, PalUid, Asks); });
+        yield return ("asked.yes", h => {
+            Every(h, f => f.FieldType == typeof(bool), _ => true);
+            // A save with every legacy tick set, before DPS types were split.
+            if(Headless.Field(Headless.SettingsType, "DpsTypes") != null) h.Setting("DpsTypes", null);
+            Hear(h, PalUid, Asks);
+        });
         yield return ("asked.no", h => {
             Hear(h, PalUid, Asks);
             foreach(var denied in new[] { "carryDenied", "kissDenied", "remoteToyDenied", "dpsDenied" }) h.Put(denied, PalUid, DateTime.UtcNow.AddHours(1));

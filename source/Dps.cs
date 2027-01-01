@@ -182,7 +182,7 @@ internal sealed class DpsSession(Scene scene, Companions companions, TestCopy co
     Pairs pairs, PairRoster roster, DpsSession.BodyOf body,
     DpsSession.Answers answers, Action open) {
     internal sealed record BodyOf(Func<nint, bool> OralLickOf, DpsFingers Fingers, PenisModes Modes);
-    internal sealed record Answers(Func<string, bool> Accepted, Func<RemotePlayer, int, bool, bool> AcceptedFor,
+    internal sealed record Answers(Func<string, int, bool, bool> Declines, Func<RemotePlayer, int, bool, bool> AcceptedFor,
         Func<string, string, bool> CanAsk, Action<string, bool> End);
 
     /// <summary>A pair's spot - a hand's always there.</summary>
@@ -482,10 +482,10 @@ internal sealed class DpsSession(Scene scene, Companions companions, TestCopy co
         return true;
     }
 
-    /// <summary>A pair's link with you is turned away: someone else is in that spot of yours (their top) or has your
+    /// <summary>A link is turned away if its type is denied, someone else is in that spot of yours (their top) or has your
     /// shaft (their bottom), as <paramref name="held"/> has it - and it isn't theirs, in already.</summary>
     private bool DpsTurnedAway(Dictionary<int, nint> held, RemotePlayer remote, int hole, bool bottom) =>
-        !remote.Dps.Said.Contains(DpsSide.SaidAs(hole, bottom)) && (bottom ? PairTopUsesShaft(remote, hole) && DpsShaftElsewhere(held, RealActor(remote.Owner), hole, out _)
+        answers.Declines(remote.Uid, hole, false) || !remote.Dps.Said.Contains(DpsSide.SaidAs(hole, bottom)) && (bottom ? PairTopUsesShaft(remote, hole) && DpsShaftElsewhere(held, RealActor(remote.Owner), hole, out _)
             : held.TryGetValue(hole, out var holder) && holder != RealActor(remote.Owner));
 
     private void DpsStop(MyDps one, string why) {
@@ -539,13 +539,14 @@ internal sealed class DpsSession(Scene scene, Companions companions, TestCopy co
     // in (said yes to, even out of sight a moment), then yours already in (gone a moment or not); one new is turned away
     internal void Occupied(nint self, string mine, Dictionary<int, nint> occupied) {
         foreach(var remote in pairs.All) {
-            // (not said yes to - in sight or not: not in with you, so back again it's new)
-            if(!answers.Accepted(remote.Uid)) { remote.Dps.Said.Clear(); continue; }
             if(remote.Owner != 0 && DrawnLalafell(remote.Owner)) continue;
             // (yours into theirs: only while their spot's set up - DPS off there, nothing of yours is in it)
-            foreach(var (to, hole, bottom) in remote.Dps.Links)
-                if(to == mine && remote.Dps.Said.Contains(DpsSide.SaidAs(hole, bottom)) && (!bottom || TheirHole(remote, hole) is { Set: true } && PairTopUsesShaft(remote, hole)))
+            foreach(var (to, hole, bottom) in remote.Dps.Links) {
+                if(to != mine || !remote.Dps.Said.Contains(DpsSide.SaidAs(hole, bottom))) continue;
+                if(!answers.AcceptedFor(remote, hole, bottom)) { remote.Dps.Said.Remove(DpsSide.SaidAs(hole, bottom)); continue; }
+                if(!bottom || TheirHole(remote, hole) is { Set: true } && PairTopUsesShaft(remote, hole))
                     occupied.TryAdd(bottom ? ShaftKey(hole) : hole, RealActor(remote.Owner));
+            }
         }
         foreach(var m in myDps)
             if(m.Held == m.Hole) {
@@ -585,9 +586,9 @@ internal sealed class DpsSession(Scene scene, Companions companions, TestCopy co
             MarkMine();
             if(m.Target == self || local) continue;
             if(pairs.For(m.Target) is { } theirs) {
-                // (they've turned it away: another's in that spot of theirs - or has theirs)
+                // The per-spot refusal also covers an occupied spot.
                 if(theirs.Dps.Taken.Contains((mine, m.Hole, m.Bottom))) {
-                    DpsStop(m, m.Bottom ? $"stopped: {pairs.NameOf(m.Target)}'s shaft is already occupied." : $"stopped: {pairs.NameOf(m.Target)}'s {DpsNames[m.Hole]} is already occupied.");
+                    DpsStop(m, $"stopped: {DpsNames[m.Hole]} DPS is unavailable with {pairs.NameOf(m.Target)}.");
                     continue;
                 }
                 // (not said yes to: told no - or no answer for a while; the ask's over, not asked again and again)
@@ -908,7 +909,7 @@ internal sealed partial class DpsFrame(Scene scene, ActorSettings settings, DpsS
     private void DrawDpsPrompt(string uid, int dpsAskingHole, bool dpsAskingBottom) {
         if(!pairs.ByCode.TryGetValue(uid, out var remote) || remote.Owner == 0) return;
         var name = pairs.NameOf(remote.Owner);
-        if(PassedOut.Me || consents.DeclinesDps) { consents.DenyConsent(ConsentKind.Dps, uid); return; }
+        if(PassedOut.Me || consents.DeclinesDpsFor(uid, dpsAskingHole)) { consents.DenyConsent(ConsentKind.Dps, uid); return; }
         string message;
         var spotName = DpsNames[Math.Clamp(dpsAskingHole, 0, DpsNames.Length - 1)];
         // (the mouth, a hand on the butthole)
@@ -924,7 +925,7 @@ internal sealed partial class DpsFrame(Scene scene, ActorSettings settings, DpsS
         else if(DpsLink.Hand(dpsAskingHole) && body.Fingers.FingeredInWords(dpsAskingBottom ? (SelfActor()?.Address ?? 0) : remote.Owner))
             message = dpsAskingBottom ? $"wants to finger you with their {spotName}." : $"wants you to finger them with your {spotName}.";
         else message = dpsAskingBottom ? $"wants yours in their {spotName}." : $"wants to put theirs in your {spotName}.";
-        var answer = consents.ConsentPrompt("dps", remote, name, message);
+        var answer = consents.ConsentPrompt("dps", remote, name, message + DpsPermissions.Scope(dpsAskingHole));
         consents.RecordDpsConsent(remote, answer, name, dpsAskingHole, dpsAskingBottom);
     }
 }

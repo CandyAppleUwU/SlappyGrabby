@@ -68,6 +68,15 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `CardWish` | `CardKeeper.cs` | What a player asks of whoever runs the table. |
 | `WheelPile` | `CardScene.cs` | A pile of chips on a roulette table: where it is, where it goes, how much it shows. |
 
+### Dps
+
+| Class | File | What it is for |
+|---|---|---|
+| `DpsHole` | `Dps.cs` | One of your character's three spots (DPS): where it is and which way in - against the bone it's on (the pelvis, or the head for the mouth), so it moves with you. |
+| `DpsPermissions` | `DpsPermissions.cs` | Independent DPS choices by spot, with an unset choice following the default for its type. |
+| `DpsPreset` | `DpsPresets.cs` | A saved DPS setup: its settings (as text) and, made in GPose, who gives into whose spot there. |
+| `DpsPresetPair` | `DpsPresets.cs` | Serializable giver, receiver, spot, and action kind saved as part of a GPose DPS preset. |
+
 ### Fire
 
 | Class | File | What it is for |
@@ -238,9 +247,6 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `CountsFile` | `CountsFile.cs` | The stats' numbers in a small file of their own (Settings' Stat...: Interaction.cs) - so counting one doesn't write all the settings out again. |
 | `CrashNote` | `CrashNote.cs` | What of ours was running when the game went down, kept two ways, both always on and both only on this PC. |
 | `DevKey` | `DevWindow.cs` | Whether the dev key's in, and what goes by it. |
-| `DpsHole` | `Dps.cs` | One of your character's three spots (DPS): where it is and which way in - against the bone it's on (the pelvis, or the head for the mouth), so it moves with you. |
-| `DpsPreset` | `DpsPresets.cs` | A saved DPS setup: its settings (as text) and, made in GPose, who gives into whose spot there. |
-| `DpsPresetPair` | `DpsPresets.cs` | Serializable giver, receiver, spot, and action kind saved as part of a GPose DPS preset. |
 | `DrawnModel` | `DrawnModel.cs` | A model of the game's as it's drawn, whoever's it is: a character's, a loose weapon's. |
 | `FaceMath` | `FaceMath.cs` | A face against the one a shape was made on: how it's turned, how big it is, and whether its left and right are the other way round. |
 | `FilesAhead` | `FilesAhead.cs` | Files written (and read, hashed, looked for) off the game's thread, one lot after another: two never at the same one. |
@@ -590,6 +596,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | Class | File | What it is for |
 |---|---|---|
 | `AnimBy` | `AnimBy.cs` | What of somebody's animation is another plugin's just now (its IPC: Anim.Hold, Anim.HoldPlace, GPose's Timing). |
+| `AnimDps` | `AnimDps.cs` | The actions involving the invited player, with exact live spots kept separate from the categories shown for consent. |
 | `AnimMark` | `AnimStatus.cs` | Status badge category for a Plappy partner animation row in the Right Now view. |
 | `AnimPace` | `AnimPace.cs` | Which speed is an animation's own, under the DPS speed and the climax sequence: as it was found - or, while the other plugin that holds them says how fast they play (Anim.Pace) ... |
 | `AnimPerson` | `AnimStatus.cs` | Someone your packet goes to: whether they've said yes, the last they said, whether their Plappy runs (null: not known). |

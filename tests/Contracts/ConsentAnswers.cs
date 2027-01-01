@@ -27,6 +27,7 @@ internal static class ConsentAnswers {
         Leashes(wrong);
         DpsSpot(wrong);
         DpsHands(wrong);
+        DpsTypes(wrong);
         Split(wrong);
         check("taking back 18+, several leashes, one DPS spot, and thrown items and fluids apart from Touch", wrong, "only what is still agreed");
         wrong = new();
@@ -76,6 +77,7 @@ internal static class ConsentAnswers {
             ("ThrowOk", "throws"), ("FluidsOk", "fluids")
         ];
         var h = Wire.Start();
+        h["DpsTypes"] = null; // Legacy defaults before the split.
         foreach(var (tick, allows) in rows) {
             foreach(var (name, _) in rows) if(name is not ("LewdOk" or "ChokeOk")) h["Def" + name] = name == tick;
             Expect(wrong, "default " + tick, Allowed(h), tick is "LewdOk" or "ChokeOk" ? "" : allows);
@@ -100,7 +102,8 @@ internal static class ConsentAnswers {
         var awake = cold.GetValue(null);
         try {
             cold.SetValue(null, Headless.New("PassedOut+Cold", ("shown", new HashSet<nint>()), ("me", true)));
-            foreach(var method in new[] { "KissAccepted", "UndressWhitelisted", "DpsAccepted", "RemoteToyAccepted" })
+            Expect(wrong, "DPS while out", h.Call("DpsAcceptedFor", Pair(h), 0, false), false);
+            foreach(var method in new[] { "KissAccepted", "UndressWhitelisted", "RemoteToyAccepted" })
                 Expect(wrong, method + " while out", h.Call(method, Uid), false);
             foreach(var method in new[] { "DpsOkFrom", "ToyOkFrom" })
                 Expect(wrong, method + " while out", h.Call(method, Pair(h)), false);
@@ -121,7 +124,7 @@ internal static class ConsentAnswers {
         foreach(var (kind, tick, bit) in new (string, string, int)[] {
             ("Hands", "HandsOk", 1), ("Leash", "LeashOk", 2), ("Balloon", "CarryOk", 4), ("Carry", "CarryOk", 4),
             ("TailDrag", "CarryOk", 4), ("Kiss", "KissOk", 8), ("Undress", "UndressOk", 16), ("Lewd", "LewdOk", 0), ("Choke", "ChokeOk", 0),
-            ("Dps", "DpsOk", 32), ("Toy", "DpsOk", 32), ("RemoteToy", "DpsOk", 32)
+            ("Toy", "DpsOk", 32), ("RemoteToy", "DpsOk", 32)
         }) {
             var auto = Headless.New("AutoPairPref", ("Ident", "here"), ("Uid", Uid), ("Own", 0));
             h["AutoPairPrefs"] = new[] { auto };
@@ -445,6 +448,59 @@ internal static class ConsentAnswers {
         Expect(wrong, "same refusal leaves the agreed line on", mine.Count == 1 && mine[0] == plain, true);
     }
 
+    private static void DpsTypes(List<string> wrong) {
+        var h = Wire.Start();
+        h["syncUid"] = "TESTASELF4";
+        h.Put("autoPairUids", Uid);
+        h.Put("syncPeers", Uid, Headless.New("PeerInfo", ("Ident", "here"), ("Online", true)));
+        var remote = Pair(h);
+        var always = Enum.Parse(Headless.Kind("ConsentChoice")!, "Always");
+        bool Accepted(int spot) => h.Call("DpsAcceptedFor", remote, spot, false) is true;
+        foreach(var direct in new[] { false, true }) {
+            for(var spot = 0; spot < 6; spot++) {
+                var pair = direct ? Headless.New("SyncPair", ("Uid", Uid)) :
+                    Headless.New("AutoPairPref", ("Ident", "here"), ("Uid", Uid), ("Own", 0));
+                h[direct ? "SyncPairs" : "AutoPairPrefs"] = new[] { pair };
+                h.Call("RecordDpsConsent", remote, always, "here", spot, false);
+                h.Call("AutoPrefsFollow");
+                for(var test = 0; test < 6; test++)
+                    Expect(wrong, $"DPS Always {direct} {spot} covers {test}", Accepted(test),
+                        spot == test || spot is 3 or 4 && test is 3 or 4);
+                Expect(wrong, "DPS Always leaves toys alone", h.Call("ToyOkFrom", remote), false);
+            }
+        }
+        var mixed = Headless.New("DpsPermissions", ("Vaginal", "Deny"), ("Anal", "Allow"), ("Oral", "Ask"), ("Hands", "Deny"), ("Boobs", 99));
+        var changed = Headless.New("AutoPairPref", ("Uid", "old"), ("Ident", "here"), ("DpsTypes", mixed));
+        h["AutoPairPrefs"] = new[] { changed };
+        h["SyncPairs"] = Array.Empty<object>();
+        Expect(wrong, "another code loses the old grant", Accepted(1), false);
+        Expect(wrong, "another code keeps the old refusal", h.Call("DeclinesDpsFor", Uid, 0, true), true);
+        h["DpsTypes"] = Headless.New("DpsPermissions", ("Vaginal", "Allow"));
+        var specific = Headless.New("SyncPair", ("Uid", Uid), ("DpsTypes", mixed));
+        h["SyncPairs"] = new[] { specific };
+        Expect(wrong, "own denial overrides default", h.Call("DeclinesDpsFor", Uid, 0, true), true);
+        Expect(wrong, "own allowance", Accepted(1), true);
+        Expect(wrong, "own ask prompts", h.Call("DeclinesDpsFor", Uid, 2, true), false);
+        Expect(wrong, "own ask waits", Accepted(2), false);
+        Expect(wrong, "both hands denied", h.Call("DeclinesDpsFor", Uid, 4, true), true);
+        Expect(wrong, "unknown policy refused", h.Call("DeclinesDpsFor", Uid, 5, true), true);
+        h["ShowNsfwOptions"] = false;
+        Expect(wrong, "hidden request denied", h.Call("DeclinesDpsFor", Uid, 2, true), true);
+        Expect(wrong, "hidden request leaves wire policy alone", h.Call("DeclinesDpsFor", Uid, 2, false), false);
+        Expect(wrong, "hidden grant preserved", Accepted(1), true);
+        h["ShowNsfwOptions"] = true;
+        Expect(wrong, "animation asks for just oral", h.Call("animationSync.DpsQuestions", Uid, 6), 4);
+        Expect(wrong, "any denial blocks animation", h.Call("animationSync.DpsQuestions", Uid, 7), -1);
+        Expect(wrong, "save just oral", h.Call("animationSync.AnimAllow", Uid, "here", 4, false), true);
+        Expect(wrong, "animation oral grant remembered", h.Call("animationSync.DpsQuestions", Uid, 6), 0);
+        Expect(wrong, "DPS grant leaves Animation Sync alone", Headless.PairValue(specific, "AnimSync") == null, true);
+        var legacy = Headless.New("SyncPair", ("Uid", Uid), ("DpsOk", true));
+        h["SyncPairs"] = new[] { legacy };
+        h.Call("AutoPrefsFollow");
+        Headless.Set(legacy, "DpsOk", false);
+        for(var spot = 0; spot < 6; spot++) Expect(wrong, $"legacy DPS migrated {spot}", Accepted(spot), true);
+    }
+
     private static void DpsSpot(List<string> wrong) {
         var h = Wire.Start();
         (h["DefTouchOk"], h["DefThrowOk"], h["DefFluidsOk"]) = (false, false, false);
@@ -597,7 +653,7 @@ internal static class ConsentAnswers {
                 Expect(wrong, "hands along a door, " + tie, h.Call("IAcceptHands", Uid), tie == "Hand");
                 Expect(wrong, "carried along a door, " + tie, h.Call("CarryAccepted", Uid), tie == "Carry");
                 Expect(wrong, "18+ leash along a door, " + tie, h.Call("LeashAccepted", r, "me"), false);
-                Expect(wrong, "DPS along a door, " + tie, h.Call("DpsAccepted", Uid), false);
+                Expect(wrong, "DPS along a door, " + tie, h.Call("DpsAcceptedFor", r, 0, false), false);
                 h.Call("DropConsent", Uid, r);
                 h.Call("ConsentsForget");
             }

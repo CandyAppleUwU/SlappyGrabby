@@ -26,6 +26,22 @@ internal static class Program {
         string.Join(" / ", AnimStatus.Rows(title, mine == null ? null : AnimStatus.Read(mine), people, held).Select(r => $"[{r.Mark}] {(r.What.Length > 0 ? r.What + ": " : "")}{r.Rest}"));
 
     private static int Main() {
+        var invite = Host(0, 3)[..^1] + ",\"d\":[[0,1,0],[1,0,1],[1,2,2],[0,1,3],[0,1,4],[0,2,5]]}";
+        var dps = AnimStatus.Read(invite, "UID1")!.Dps;
+        Check("your categories", AnimDps.Describe(dps.Spots), "vaginal, anal, oral, left hand, right hand");
+        Check("question", dps.Question(7), "\nYou receive: vaginal.\nYou give: anal.\nAnimation only: oral.");
+        var first = AnimStatus.Read(invite, "UID1");
+        Check("unchanged actions", AnimSays.SameInvitation(first, AnimStatus.Read(invite.Replace("\"t\":0", "\"t\":123"), "UID1")).ToString(), "True");
+        foreach(var changed in new[] { Join(0), Host(0), invite.Replace("[0,1,0]", "[1,0,0]"), invite.Replace("0a1b2c3d", "12345678") })
+            Check("different invitation", AnimSays.SameInvitation(first, AnimStatus.Read(changed, "UID1")).ToString(), "False");
+        Check("other role", AnimDps.Describe(AnimStatus.Read(invite, "UID2")!.Dps.Spots), "oral, boobs");
+        Check("host direction", (dps.Allows(0, false) && dps.Allows(1, true) && !dps.Allows(0, true) && !dps.Allows(1, false)).ToString(), "True");
+        Check("both hands", (dps.Allows(3, false) && dps.Allows(4, false)).ToString(), "True");
+        Check("no other guest or variant", (dps.Allows(2, true) || dps.Allows(2, false) || dps.Allows(19, false)).ToString(), "False");
+        var off = AnimStatus.Read(invite.Replace("\"d\"", "\"dc\""), "UID1")!.Dps;
+        Check("detection alone", (off.Spots == dps.Spots && off.FromHost == 0 && off.ToHost == 0).ToString(), "True");
+        foreach(var bad in new[] { "[0,1,6]", "[1,1,0]", "[0,3,0]", "[0,1]", "[0,1,0],[0,1,1]" })
+            Check("invalid link", AnimStatus.Read(invite.Replace("[0,1,0]", bad), "UID1")?.Dps.Spots.ToString() ?? "null", "-1");
         Check("nothing", Rows(null, null, false), "");
         Check("alone", Rows(null, null, true), "[Playing] Animation: playing");
 

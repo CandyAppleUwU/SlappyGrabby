@@ -113,6 +113,7 @@ internal sealed partial class Consents {
     // (another character can arrive under the same code before the next frame. Only OnceAgain may bring a yes back)
     internal void DropConsent(string uid, RemotePlayer remote) {
         KeepOnce(uid, remote);
+        remote.Anim.DuringAnimation(null);
         handsOnce.Remove(uid);
         handsJoinedAt.Remove(uid);
         leashOnce.Remove(uid);
@@ -157,6 +158,7 @@ internal sealed partial class Consents {
         undressOnce.Clear();
         dpsOnce.Clear();
         dpsOnceFor.Clear();
+        foreach(var remote in pairs.All) remote.Anim.DuringAnimation(null);
         toyOnce.Clear();
         remoteToyOnce.Clear();
         Choke.EndOnce();
@@ -202,8 +204,6 @@ internal sealed partial class Consents {
     // (a "once" to a DPS is to what was asked: that spot, that way round. Another one is asked about - what's been said yes to stays so till it's all over)
     private readonly HashSet<(string Uid, int Spot, bool Bottom)> dpsOnceFor = new();
     private int DpsAskKey(RemotePlayer remote, int hole, bool bottom) => hole + (remote.Dps.Anal.Contains((Presence.MyIdent(), hole, bottom)) ? 16 : 0);
-    internal bool DpsAcceptedFor(RemotePlayer remote, int hole, bool bottom) =>
-        DpsAccepted(remote.Uid) && (!dpsOnce.Contains(remote.Uid) || DpsTicked(remote.Uid) || dpsOnceFor.Contains((remote.Uid, DpsAskKey(remote, hole, bottom), bottom)));
     private bool DpsTicked(string uid) => ConsentFor(uid, static p => p.DpsOk, static a => a.DpsOk, config.DefDpsOk);
 
     // (a request that gets a no without a question: Auto deny - or 18+ options are out of sight. Someone who's allowed it doesn't ask, so that stays.
@@ -312,13 +312,15 @@ internal sealed partial class Consents {
                 else undressOnce.Add(uid);
                 break;
             case ConsentKind.Dps:
+                // A permanent grant needs the exact spot. RecordDpsConsent handles that before coming here.
+                dpsOnce.Add(uid);
+                break;
             case ConsentKind.Toy:
             case ConsentKind.RemoteToy:
-                if(pair != null) pair.DpsOk = true;
-                else if(auto != null) { auto.DpsOk = true; auto.Own |= OwnDps; }
+                if(pair != null) { pair.DpsTypes ??= DpsPermissions.Choices(config, pair, null); pair.DpsOk = true; }
+                else if(auto != null) { auto.DpsTypes ??= DpsPermissions.Choices(config, null, auto); auto.DpsOk = true; auto.Own |= OwnDps; }
                 else if(kind == ConsentKind.Toy) toyOnce.Add(uid);
-                else if(kind == ConsentKind.RemoteToy) remoteToyOnce.Add(uid);
-                else dpsOnce.Add(uid);
+                else remoteToyOnce.Add(uid);
                 break;
         }
         if(answer == ConsentChoice.Always) save();
@@ -451,6 +453,7 @@ internal sealed partial class Consents {
 
     internal void EndDpsConsent(string uid, bool toy) {
         if(toy) toyOnce.Remove(uid);
+        else if(pairs.ByCode.TryGetValue(uid, out var remote)) remote.Anim.DuringAnimation(null);
         dpsDenied[uid] = DateTime.UtcNow.AddSeconds(DpsEndHoldSeconds);
         dpsEndedSoft.Add(uid);
         dpsOnce.Remove(uid);
@@ -481,24 +484,25 @@ internal sealed partial class Consents {
     // (a DPS you started or agreed to once: only that hand on that spot, while it's going)
     internal bool StrokeOkFrom(RemotePlayer remote, nint self, WantedHold hand, DpsLinks links) {
         if(DpsBlocked(remote)) return false;
-        if(DpsTicked(remote.Uid)) return true;
-        if(hand.Zone != PenisZone) return false;
         var which = hand.Side == 0 ? DpsLeftHand : DpsRightHand;
+        if(DpsPermissions.Policy(config, remote.Uid, pairList.AutoPrefForUid(remote.Uid), which) == Settings.EmotePolicy.Allow) return true;
+        if(hand.Zone != PenisZone) return false;
         foreach(var link in links)
             if(link.From == self && link.On == remote.Owner && link.Which == which && link.Anal == hand.FingerAnal) return true;
         return false;
     }
-
-    internal bool DpsAccepted(string uid) => !PassedOut.Me && !DpsToldNo(uid) && (dpsOnce.Contains(uid) || DpsTicked(uid));
 
     // (stay with the same pair, and the first spot they asked about)
     internal bool DpsCanAsk(string uid, string asking) =>
         !DpsToldNo(uid) && (asking.Length == 0 || (uid == dpsAsking && asking != dpsAsking));
 
     internal void RecordDpsConsent(RemotePlayer remote, ConsentChoice answer, string name, int hole, bool bottom) {
+        if(answer == ConsentChoice.Always) {
+            if(DpsPermissions.Allow(config, remote.Uid, pairList.AutoPrefMakeForUid(remote.Uid, name), hole)) { save(); return; }
+            answer = ConsentChoice.Once;
+        }
         RecordConsent(ConsentKind.Dps, answer, remote.Uid, name);
-        // (Always, and nowhere to keep it: this once - to what was asked)
-        if(answer == ConsentChoice.Once || answer == ConsentChoice.Always && dpsOnce.Contains(remote.Uid))
+        if(answer == ConsentChoice.Once)
             dpsOnceFor.Add((remote.Uid, DpsAskKey(remote, hole, bottom), bottom));
     }
 
@@ -612,7 +616,7 @@ internal sealed partial class Consents {
 
     // ---------------------------------------------------------------- an auto pair's choices, and the defaults
 
-    internal const int OwnHands = 1, OwnLeash = 2, OwnCarry = 4, OwnKiss = 8, OwnUndress = 16, OwnDps = 32, OwnTouch = 64, OwnThrows = 128, OwnFluids = 256;
+    internal const int OwnHands = 1, OwnLeash = 2, OwnCarry = 4, OwnKiss = 8, OwnUndress = 16, OwnDps = AutoPairPref.OwnDps, OwnTouch = 64, OwnThrows = 128, OwnFluids = 256;
 
     private int DiffersFromDefaults(AutoPairPref p) {
         var c = config;
@@ -626,8 +630,10 @@ internal sealed partial class Consents {
     internal void AutoPrefsFollow() {
         var c = config;
         TouchSplit();
+        DpsPermissions.Split(c);
         foreach(var p in c.AutoPairPrefs) {
             if(p.Own < 0) p.Own = DiffersFromDefaults(p);   // (from before this)
+            p.DpsTypes ??= DpsPermissions.Choices(c, null, p);
             if((p.Own & OwnHands) == 0) p.HandsOk = c.DefHandsOk;
             if((p.Own & OwnLeash) == 0) p.LeashOk = c.DefLeashOk;
             if((p.Own & OwnCarry) == 0) p.CarryOk = c.DefCarryOk;
@@ -662,6 +668,7 @@ internal sealed partial class Consents {
         if(pairList.AutoPrefFor(KnownIdentOf(pair.Uid)) is not { } pref) return;
         var had = pairList.AutoPrefAs(pref, pair.Uid);
         (pair.HandsOk, pair.LeashOk, pair.CarryOk, pair.KissOk, pair.UndressOk, pair.DpsOk, pair.TouchOk) = (had.HandsOk, had.LeashOk, had.CarryOk, had.KissOk, had.UndressOk, had.DpsOk, had.TouchOk);
+        pair.DpsTypes = DpsPermissions.Choices(config, null, had);
         (pair.Throws, pair.Fluids) = (had.Throws, had.Fluids);
         (pair.PairEmotes, pair.AnimSync, pair.LewdOk) = (had.PairEmotes, had.AnimSync, had.LewdOk && pref.Uid == pair.Uid);
         pair.ChokeOk = had.ChokeOk && pref.Uid == pair.Uid;
@@ -671,8 +678,10 @@ internal sealed partial class Consents {
     /// you'd refused them, and having paused them, stays.</summary>
     internal void LeaveRefusals(SyncPair pair) {
         var c = config;
+        var limits = DpsPermissions.Choices(c, pair, null);
         // (what you'd allowed them as an auto pair before, and have taken back since: not allowed again)
         if(pairList.AutoPrefFor(KnownIdentOf(pair.Uid)) is { } before) {
+            before.DpsTypes = DpsPermissions.Choices(c, null, before).RestrictedBy(limits);
             before.Throws &= pair.Throws; before.Fluids &= pair.Fluids;   // (before Touch: not set yet, they go by it)
             before.HandsOk &= pair.HandsOk; before.LeashOk &= pair.LeashOk; before.CarryOk &= pair.CarryOk; before.KissOk &= pair.KissOk;
             before.UndressOk &= pair.UndressOk; before.DpsOk &= pair.DpsOk; before.TouchOk &= pair.TouchOk; before.LewdOk &= pair.LewdOk; before.ChokeOk &= pair.ChokeOk;
@@ -682,9 +691,10 @@ internal sealed partial class Consents {
         var no = (!pair.HandsOk && c.DefHandsOk ? OwnHands : 0) | (!pair.LeashOk && c.DefLeashOk ? OwnLeash : 0) | (!pair.CarryOk && c.DefCarryOk ? OwnCarry : 0) | (!pair.KissOk && c.DefKissOk ? OwnKiss : 0) |
             (!pair.UndressOk && c.DefUndressOk ? OwnUndress : 0) | (!pair.DpsOk && c.DefDpsOk ? OwnDps : 0) | (!pair.TouchOk && c.DefTouchOk ? OwnTouch : 0) |
             (!pair.Throws && c.DefThrows ? OwnThrows : 0) | (!pair.Fluids && c.DefFluids ? OwnFluids : 0);
-        if(no == 0 && !pair.Paused && pair.PairEmotes != Settings.EmotePolicy.Deny && pair.AnimSync != Settings.EmotePolicy.Deny) return;
+        if(no == 0 && !limits.Refuses && !pair.Paused && pair.PairEmotes != Settings.EmotePolicy.Deny && pair.AnimSync != Settings.EmotePolicy.Deny) return;
         if(KnownIdentOf(pair.Uid) is not { Length: > 0 } ident) return;
         var pref = pairList.AutoPrefMake(ident, pairs.ByIdent.TryGetValue(ident, out var who) && who != 0 ? pairs.NameOf(who) : pair.Note);
+        pref.DpsTypes = DpsPermissions.Choices(c, null, pref).RestrictedBy(limits);
         pref.Paused |= pair.Paused;
         pref.Own |= no;
         if((no & OwnHands) != 0) pref.HandsOk = false;

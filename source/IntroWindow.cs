@@ -130,9 +130,19 @@ internal sealed class IntroWindow : Window {
         if(Row("Thrown items", ref throws, ref noDeny, "Things others throw can hit you", false)) (config.DefThrows, changed) = (throws, true);
         Heading("18+", T.Amber);
         changed |= Row("Undress", ref config.DefUndressOk, ref config.AutoDenyUndress, "People touching you can undress you");
-        changed |= Row("DPS", ref config.DefDpsOk, ref config.AutoDenyDps, "Dynamic Penetration System");
+        changed |= Row("Other 18+", ref config.DefDpsOk, ref config.AutoDenyDps, "Toys, milking and 18+ carry or leash options");
         var fluids = config.DefFluids;
         if(Row("18+ fluids", ref fluids, ref noDeny, "Others' fluids can land on you", false)) (config.DefFluids, changed) = (fluids, true);
+        Heading("DPS", T.Amber);
+        var types = DpsPermissions.Defaults(config);
+        foreach(var (spot, label) in DpsPermissions.Types) {
+            var allow = types.At(spot) == Settings.EmotePolicy.Allow;
+            var deny = types.At(spot) == Settings.EmotePolicy.Deny;
+            if(!Row(label, ref allow, ref deny, "DPS in Slappy and Plappy")) continue;
+            types.Set(spot, allow ? Settings.EmotePolicy.Allow : deny ? Settings.EmotePolicy.Deny : Settings.EmotePolicy.Ask);
+            config.DpsTypes = types;
+            changed = true;
+        }
         ImGui.Spacing();
         ImGui.TextColored(T.Muted, "Auto deny: requests are declined automatically without prompting you.");
         ImGui.TextColored(T.Muted, "You can change these anytime under Settings > Consent.");

@@ -64,7 +64,7 @@ internal sealed partial class OptionsWindow {
         var cell = width / count;
         var index = Math.Clamp((int)((ImGui.GetMousePos().X - at.X) / cell), 0, count - 1);
         var changed = pressed && (individual || selected != index);
-        var key = individual ? "Personal" + option.Id : option.Id;
+        var key = individual ? "Personal" + ImGui.GetID("##switch") : option.Id;
         transitions.TryGetValue(key, out var motion);
         if(changed) {
             motion = new Motion(motion.At(selected), ImGui.GetTime());

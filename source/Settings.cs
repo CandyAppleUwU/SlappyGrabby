@@ -44,6 +44,7 @@ public sealed class Settings : IPluginConfiguration {
     public bool ReachTo8;                       // (once: everyone's reach taken up to the new 8 m - it was 4.5)
     // what someone you haven't set anything for starts with (the cog's Consent tab): asked each time unless ticked - grabs and slaps shown unless unticked
     public bool DefHandsOk, DefLeashOk, DefCarryOk, DefKissOk, DefUndressOk, DefDpsOk;
+    public DpsPermissions? DpsTypes;         // (per spot, or all as DefDpsOk and AutoDenyDps before the split)
     public bool DefTouchOk = true;
     public bool? DefThrowOk, DefFluidsOk;     // (thrown items, 18+ fluids - null: as Touch, which was all three once. Put in as it loads: ConsentRules.cs)
     internal bool DefThrows { get => DefThrowOk ?? DefTouchOk; set => DefThrowOk = value; }

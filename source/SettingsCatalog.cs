@@ -36,6 +36,12 @@ internal sealed partial class OptionsWindow {
         Func<Settings, string?>? Requires = null, int Detail = -1, KeyList.Row? Key = null, Tint? Colour = null, string[]? Choices = null, Func<Settings, bool>? Shown = null, bool Nsfw = false) {
         internal string Index { get; } = $"{Page} {Group} {Title} {Description} {Keywords} {Tip} {Warning}";
         internal string Heading { get; } = $"{Page}  /  {Group}";
+
+        internal static Option DpsPermission(int spot, string label, string description) =>
+            new(Page.Consent, "DPS permissions", "Dps" + label, "DPS • " + label, description, PermissionTags + " plappy",
+                c => (int)(DpsPermissions.Defaults(c).At(spot) ?? Settings.EmotePolicy.Ask),
+                (c,v) => { var types = DpsPermissions.Defaults(c); types.Set(spot, (Settings.EmotePolicy)(int)v); c.DpsTypes = types; },
+                Control.Permission, Tip: "Applies to partner requests in Slappy and Plappy. A pair's own choice takes priority.");
     }
 
     private delegate ref bool Flag(Settings settings);
@@ -215,12 +221,17 @@ internal sealed partial class OptionsWindow {
         Permission("Carry","Carry","Be carried or dragged by the tail.",c=>ref c.DefCarryOk,c=>ref c.AutoDenyCarry),
         Permission("Kiss","Kiss","Receive kisses.",c=>ref c.DefKissOk,c=>ref c.AutoDenyKiss),
         Permission("Undress","Undress","Remove clothing through Glamourer.",c=>ref c.DefUndressOk,c=>ref c.AutoDenyUndress),
-        Permission("DPS","DPS","Start a DPS interaction.",c=>ref c.DefDpsOk,c=>ref c.AutoDenyDps),
+        Permission("DPS","Other 18+","Toys, milking and 18+ carry or leash requests. DPS types are separate.",c=>ref c.DefDpsOk,c=>ref c.AutoDenyDps),
         EmoteOption,
         AnimOption,
         Unasked("Touch","Touch","Receive grabs and slaps.","hands",c=>c.DefTouchOk,(c,v)=>c.DefTouchOk=v),
         Unasked("Throws","Thrown items","Get hit by things others throw.","props throw knock back",c=>c.DefThrows,(c,v)=>c.DefThrows=v),
         Unasked("Fluids","18+ fluids","Others' fluids can land on you.","nsfw adult cum effects vfx",c=>c.DefFluids,(c,v)=>c.DefFluids=v),
+        Option.DpsPermission(0, "Vaginal", "Vaginal DPS."),
+        Option.DpsPermission(1, "Anal", "Anal DPS."),
+        Option.DpsPermission(2, "Oral", "Mouth interactions, including rimming."),
+        Option.DpsPermission(3, "Hands", "Either hand, including fingering."),
+        Option.DpsPermission(5, "Boobs", "DPS between breasts."),
         Toggle(Page.Undress,"Clothing","PartialUndress","Partial undressing","Hide just the part under the hand.", "glamourer mod",c=>ref c.PartialUndress,
             warning:"Requires a matching option in your clothing mod.") with { Nsfw = true },
         new(Page.Undress,"Layers","Layers","Clothing layers","","underwear naked layer item dye glamourer",Kind:Control.Editor,Nsfw:true),

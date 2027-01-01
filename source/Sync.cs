@@ -14,6 +14,8 @@ namespace GrabbySlappy;
 /// <summary>Your choices for one auto pair (by their character - kept for next time you meet).</summary>
 [Serializable]
 public sealed class AutoPairPref {
+    internal const int OwnDps = 32;
+    public DpsPermissions? DpsTypes;
     public Settings.EmotePolicy? PairEmotes, AnimSync;
     public string Ident = string.Empty;  // their character's hash
     public string Uid = string.Empty;    // the sync code these were given to (another code on that character: asked again - CodeTrust.cs)
@@ -51,6 +53,7 @@ public sealed class CodePin {
 /// <summary>Someone you added by their sync code.</summary>
 [Serializable]
 public sealed class SyncPair {
+    public DpsPermissions? DpsTypes;
     public Settings.EmotePolicy? PairEmotes, AnimSync;
     public string Uid = string.Empty;
     public string Note = string.Empty;
@@ -269,7 +272,7 @@ internal sealed partial class PairList(SettingsStore store, PairRoster roster, A
         // (starting from your defaults: the cog's Consent tab)
         var pair = new SyncPair {
             Uid = uid, HandsOk = config.DefHandsOk, LeashOk = config.DefLeashOk, CarryOk = config.DefCarryOk, KissOk = config.DefKissOk,
-            UndressOk = config.DefUndressOk, DpsOk = config.DefDpsOk, TouchOk = config.DefTouchOk, Throws = config.DefThrows, Fluids = config.DefFluids,
+            UndressOk = config.DefUndressOk, DpsOk = config.DefDpsOk, DpsTypes = new(), TouchOk = config.DefTouchOk, Throws = config.DefThrows, Fluids = config.DefFluids,
         };
         config.SyncPairs.Add(pair);
         return pair;
