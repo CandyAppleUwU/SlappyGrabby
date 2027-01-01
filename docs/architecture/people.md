@@ -118,7 +118,7 @@ Holding hands joins two characters' arms in side-by-side or face-to-face poses a
 | `HoldHandsKey` | `source/HoldHandsKey.cs` | Key-triggered hand-holding (`SideToward`), chain pickup, and calling a pair closer. |
 | `HandInHand` | `source/HandHolding.cs` | Maintains hand-in-hand links, slot swaps (`SwapHoldSlots`), and chain swaps (`"hsw"`, `"hswn"`). |
 | `HoldPoses`, `HoldPoseData` | `source/HoldPoses.cs`, `source/HoldPoseData.cs` | Side and face-to-face pose tables, GPose scene holds, and sync (`"hps"`, `"hpa"`, `"hpp"`). |
-| `HoldMoves` | `source/HoldMoves.cs` | Where two joined hands meet, moved by either of them (`HandMoves` setting, `"hnm"`): the last one to do so has it, both hands go together. |
+| `HoldMoves` | `source/HoldMoves.cs` | Where two joined hands meet, moved by either of them (`HandMoves` setting, `"hnm"`): the last one to do so has it, both hands go together, and it's mirrored for your other hand. In the ways with a hand on the other's body each hand goes by itself. |
 | `HoldHandsWindow` | `source/HoldHandsWindow.cs` | Controls pose selection, slot swap, and hand nudge. |
 | `Leading` | `source/LeadWalk.cs`, `source/LeadSwap.cs`, `source/HandHolding.cs`, `source/HoldHandsWindow.cs` | Places led NPCs/actors/copies inside `HeldPlayers.Placing()`, claims lead (`ClaimLead`), drives `LedAnimation`, writes `"hnd"`. |
 | `Following`, `LeadInfo` | `source/WalkWithPair.cs`, `source/FollowNatural.cs`, `source/LeadSwap.cs` | Reads leader telemetry, applies optional delayed following (`LateLead`), and emits `WalkOrder`. |
