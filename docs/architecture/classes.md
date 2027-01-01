@@ -255,6 +255,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `HandSpares` | `LessGarbage.cs` | What posing a set of hands needs for a moment, one after another (yours, your pairs', the ghost's) - handed back emptied, used again. |
 | `HandStroke` | `OptionsWindow.cs` | One hand's strokes in a hand DPS (HandDps.cs). |
 | `HereSaid` | `HereSaid.cs` | What the server was last told of who and where you are, and when it's to be told again. |
+| `HiddenPeople` | `HiddenPeople.cs` | Who's on the screen and still can't be seen: behind a wall, on another floor. |
 | `HolePreset` | `HolePresets.cs` | A saved set of spots (Configure Holes): pussy, butthole, mouth - as set up. |
 | `HonorificStat` | `HonorificTitle.cs` | One stat as an Honorific title (Settings.HonorificStats, by the stat): whether it's shown, and what it says then (none: as it comes). |
 | `HookOriginal` | `HookOriginal.cs` | The game's own function behind a hook of ours, for one another thread keeps calling. |
@@ -271,6 +272,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `LooseModels` | `LooseModels.cs` | Which loose weapons there are, and whose: wanted, made, swapped, let go of. |
 | `MainLayout` | `MainLayout.cs` | Computes main window section ordering, drag-and-drop insertion indices, and smooth row slide transitions. |
 | `MainSection` | `MainLayout.cs` | Reorderable card sections displayed in the main plugin window. |
+| `MessageWords` | `MessageWords.cs` | The words of the message being read, each found at once. |
 | `Migrations` | `Migrations.cs` | Settings saved by an older version, brought up to now as the plugin starts. |
 | `ModPaths` | `ModPaths.cs` and others | What one draw's files stand for. |
 | `Newest` | `Newest.cs` | Things made once and had again by their key, the last so many: past that the one nobody's asked for the longest goes, never all of them. |
@@ -309,6 +311,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `SwimDoes` | `Swimmers.cs` | How they got in, or out; what they've done there. |
 | `SwimSaid` | `Swimmers.cs` | What a pair says of themselves in a pool: how, how much they've done there, what that was last. |
 | `SwimWay` | `Swimmers.cs` | How somebody's in a pool. |
+| `TinyNumbers` | `TinyNumbers.cs` | Numbers too small to matter (under 1e-38) count as none while our code runs: a processor can take a hundred times as long for each of them. |
 | `TipSettings` | `TipSync.cs` | The shaft's tip as its owner set it up (sent to pairs): the clicked tip (erect, soft), where the fluid comes out and which way it shoots (erect, soft) ... |
 | `ToyRoute` | `ToyLink.cs` | (Settings.ToysRoutes, by the device's name) what one device takes of the Devices tab's rows - a device with none: all of it. |
 | `Turns` | `LessGarbage.cs` | A few arrays taken in turn: what was given out the last few times is left as it is (last frame's is still read while this frame's is written), an older one is written over. |
@@ -429,7 +432,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | Class | File | What it is for |
 |---|---|---|
 | `RpArmView` | `RpArmView.cs` | The arm as it was when asked for. |
-| `RpHandForm` | `RpGrip.cs` | A hand at rest: each finger's knuckle (thumb, index, middle, ring, little) and how long its three parts are. |
+| `RpHandForm` | `RpHandForm.cs` | A hand at rest: each finger's knuckle (thumb, index, middle, ring, little) and how long its three parts are. |
 | `SurfaceSeen` | `RpSurface.cs` | Timestamped depth-buffer patch returned from the GPU for inspecting real-world surfaces when placing RP props. |
 | `SurfaceWish` | `RpSurface.cs` | What to look at. |
 
@@ -541,6 +544,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PosedBones` | `PosedBones.cs` | A bone posed over what the game has there, each frame anew: a mouth, a throat, a hole, the clit. |
 | `RestBones` | `WholeBody.cs` | A skeleton as it's made: each bone's name, what it hangs on, where it is at rest (its model's metres). |
 | `ShaftWear` | `PenisSoftEve.cs` | Caches per-character skin-read flags recording whether an actor wears Eve's shaft mesh or a bulge bone. |
+| `SightWish` | `HiddenLooks.cs` | What's to be looked at in the next picture: one of whoever may be hidden (HiddenPeople). |
 | `SitHand` | `SitPose.cs` | Where a hand rests while somebody sits: under its palm; which way its fingers lie, which way is up there; its elbow over that (on a rim), not hanging down behind; or right there. |
 | `SitPose` | `SitPose.cs` | Somebody on a seat: every bone of them. |
 | `SkinRaces` | `RaceDeformer.cs` | APE shapes the drawn skin. |
@@ -1295,6 +1299,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `HairStrands` | `HairFall.cs` | A character's strands of hair, hung still by the game's own steps: 60 a second - gravity, springs, pulls and lengths, what it lies on, then each bone's swing limit. |
 | `HandleGhost` | `HandleGhost.cs` | A sign's or a toy's hand taken hold of by the hand itself: with its preview on, a ghost a little bigger than the hand, put right on it, lights up under the mouse ... |
 | `HeadWatch` | `HeadWatch.cs` | (Debug logging on) the head shaking while sucking or licking: the mouth's owner's head watched frame to frame, as we leave it. |
+| `HiddenLooks` | `HiddenLooks.cs` | Has whoever's round you looked at in the picture, one at a time, for who's behind a wall. |
 | `HoldHandsKey` | `HoldHandsKey.cs` | The hold hands key: held (or on toggle: pressed once on, once off), you hold hands with your target (a pair, or an NPC) within 5 m - your target only. |
 | `HoldPoseData` | `HoldPoseData.cs` | More ways of holding hands, switched between with /slappy cpose while a hand is held. |
 | `HoldPoses` | `HoldPoses.cs` | Which way of holding hands a pair of characters is in (HoldPoseData.cs), and where each hand goes for it. |

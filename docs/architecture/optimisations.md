@@ -82,3 +82,18 @@ Selective warm-up added about 1.3 seconds to library readiness in this compariso
 | [Structure](../../tests/Structure) | Ownership, layer boundaries and architecture checks |
 
 When a new hitch appears, identify the slow frame step and measure its compilation time first. Trace the methods compiled during that step, then add only the synchronous dependencies to the relevant warm-up group. Recheck cold startup, first use and repeat use together. If compilation accounts for little of the delay, investigate allocations, geometry or waiting before expanding the queue.
+
+## What a frame costs
+
+The bone update and the windows' update run for everybody around you, so what's done for each person, arm and bone counts most.
+
+| Where | What it does | What to keep to |
+|---|---|---|
+| [BoneMath.ToMatrix](../../source/BoneMath.cs) | A bone's size, turn and place as one matrix, written out. | Two general matrix products less for each bone, and the same numbers to the bit. |
+| [SkinNow.UpdateDelta](../../source/SkinNow.cs) | What Customize+ did to each bone after us. A bone that's still just as it was left has nothing to work out. | Its parent has to be untouched as well before its own change counts as none. |
+| [TinyNumbers](../../source/TinyNumbers.cs) | Numbers under 1e-38 count as none while our code runs, and the thread is as it was again afterwards. | Whatever is eased towards nothing ends up among those. Put a limit on it where it's eased, too. |
+| [Unseen](../../source/Unseen.cs) | One look at each person a frame: how far off, on the screen or not, how big they're drawn. | Ask `FarFromCamera` before anything that's worked out for somebody's looks. What they're doing goes on. |
+| [MessageWords](../../source/MessageWords.cs) | A pair's message, its words found at once. | Readers ask with `d.Says(...)`. It finds what `TryGetProperty` finds. |
+| [HiddenPeople](../../source/HiddenPeople.cs) | Who's behind a wall, by the depth of the picture. A setting, off. | Left out only after two looks in a row, and posed again as soon as they or the camera have moved. |
+
+An elbow's room (`ArmAsked.Room`) takes most of an arm's time. Ask for it only where somebody can drag that elbow.
