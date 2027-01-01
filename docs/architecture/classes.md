@@ -110,7 +110,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 |---|---|---|
 | `PoolBall` | `PoolTable.cs` | A ball: where, how fast, how it spins (z up). |
 | `PoolGame` | `PoolGame.cs` | A game on a table, all of it: who's playing, whose shot it is, where the balls lie, the score. |
-| `PoolHelps` | `PoolGame.cs` | What there is to aim by: the line and where the balls go from there, the line alone, the cue alone. |
+| `PoolHelps` | `PoolGame.cs` | What there is to aim by: the line and where the balls go from there, the line to where it hits, the cue alone. |
 | `PoolNews` | `PoolGame.cs` | What just happened, to be read off the scoreboard. |
 | `PoolRun` | `PoolRun.cs` | One shot, from the hit till they all lie still: worked out once, in one go, off to the side - then only played back. |
 | `PoolSaid` | `PoolSaid.cs` | A pair at a pool table, as they say: where, and how they stand to the ball. |
@@ -1634,6 +1634,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PoolHide` | `PoolHide.cs` | Whoever's in the way of your shot, out of the picture for as long as that takes. |
 | `PoolHud` | `PoolHud.cs` | What's on the screen of a game of pool: the panel, the cue ball from above, the lines on the cloth. |
 | `PoolLook` | `PoolLook.cs` | What there's to set on a pool: its lights (Prop.Lit). |
+| `PoolMenuWindow` | `PoolMenuWindow.cs` | A pool table's settings: two or four, by the rules or not, how hard; and how you play yourself. |
 | `PoolNear` | `PoolNear.cs` | The cue as it's aimed, told right away between those who are close to the table. |
 | `PoolPlace` | `PoolPlace.cs` | Where a pool table of yours stands, and how big it is there: on the floor, on something, or in the place of a house's own billiard table. |
 | `PoolProps` | `PoolProps.cs` | What the props ask of a pool table. |
