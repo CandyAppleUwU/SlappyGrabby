@@ -580,6 +580,8 @@
   FloorDebug
   FloorDrops
   FloorWords
+  TickleSaid
+  Ticklish
   WadeSteps
   FluidClean
   FluidLooks
@@ -594,6 +596,7 @@
   GameScreen
   GardenRig
   GhostRun
+  Giggles
   GlassIce
   GlassTops
   GrabbedBreasts
@@ -638,6 +641,7 @@
   HandSlots
   HandSolve
   HandSpot
+  HandYesSaid
   HeadWatch
   HeartArt
   HeldFaces
@@ -691,6 +695,7 @@
   Knots
   LaidHand
   LateLead
+  Laughing
   LeadInfo
   Leading
   Lean
@@ -1109,6 +1114,7 @@
   ArmSync
   Around
   AroundHud
+  AskedHands
   CuffHandle
   BallKeys
   BalloonProps
@@ -1144,7 +1150,6 @@
   CharacterListWindow
   CharacterStatus
   ChokeDial
-  ChokeRules
   Chokes
   ClimaxHearts
   CommandTable
@@ -1207,9 +1212,13 @@
   Grills
   HandAsking
   HandDemoWindow
+  HandDeeds
+  HandDial
+  HandDials
   HandDpsEdit
   HandsSync
   HandTuning
+  HandYes
   HeartSplashes
   HiddenNamePlates
   HoldHandsWindow
@@ -1367,6 +1376,8 @@
   TargetCircle
   TestCopyPage
   Throwing
+  TickleDial
+  Tickles
   TimelineWindow
   TouchRules
   ToyboxWindow

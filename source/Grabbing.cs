@@ -462,10 +462,13 @@ internal sealed partial class Grabbing(Settings config, Holds holds, MouseOwner 
                 else if(ZoneDef.All[focus.Zone].Kind == ZoneKind.Tail) config.TailRadius = Math.Clamp(config.TailRadius - wheelTurn * 0.002f, 0.005f, 0.1f);
                 else if(ZoneDef.All[focus.Zone].Kind is ZoneKind.Ears or ZoneKind.Hair) config.EarRadius = Math.Clamp(config.EarRadius - wheelTurn * 0.001f, 0.003f, 0.05f);
                 // a throat: how hard it's squeezed (nothing of it's kept)
-                else if(focus.OnThroat) { focus.Wrap.Squeeze = Math.Clamp(MathF.Round(focus.Wrap.Squeeze * 10 + wheelTurn) / 10, 0, 1); return; }
+                else if(focus.OnThroat) { focus.Wrap.Squeeze = Turned(focus.Wrap.Squeeze); return; }
+                // where they're ticklish: how hard they're tickled (nor of that)
+                else if(focus.OnTicklish) { focus.Wrap.Tickle = Turned(focus.Wrap.Tickle); return; }
                 controls.Save();   // (written once you stop scrolling)
             }
         }
+        float Turned(float from) => Math.Clamp(MathF.Round(from * 10 + wheelTurn) / 10, 0, 1);
     }
 
     private void DrawGrabCircles(ImDrawListPtr draw, Vector2 mouse, int hovered, int pair) {

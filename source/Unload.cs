@@ -55,7 +55,7 @@ public sealed partial class Plugin {
         new("seat gazes", games.Around.Seats.Gaze.Dispose, Unloaded),
         new("props", props.Clear, Unloaded, TurnedOff),
         new("passed out", passedOut.Clear, Unloaded, TurnedOff, LoggedOut),   // (nothing's refused for it any more either)
-        new("chokes", chokes.Clear, Unloaded, TurnedOff, LoggedOut),
+        new("hand deeds", handDeeds.Clear, Unloaded, TurnedOff, LoggedOut),
         new("hug", hugging.End, TurnedOff, LoggedOut),
         new("DPS", () => dps.Stop(string.Empty), LoggedOut),
         new("toy remote", () => toyRemote.Stop(null), TurnedOff, LoggedOut),

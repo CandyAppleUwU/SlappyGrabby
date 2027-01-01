@@ -9,8 +9,9 @@ namespace GrabbySlappy;
 
 // How drunk, how high, how full of coffee everyone is: yours by what you swallow and breathe in and what sobers you up, a pair's as they say. What
 // that does: the body (RpTipsyBody.cs), your own screen (RpMood.cs), your ears (RpEars.cs), the lids here.
+/// <param name="giggles">How far gone with laughing you are, tickled.</param>
 /// <param name="sways">Seconds, the same on every screen: everyone's sway goes by it.</param>
-internal sealed class Tipsiness(Settings config, Dictionary<string, RemotePlayer> remotes, Tipsiness.Around around, Tipsiness.Seen seen, Func<double> sways) {
+internal sealed class Tipsiness(Settings config, Dictionary<string, RemotePlayer> remotes, Giggles giggles, Tipsiness.Around around, Tipsiness.Seen seen, Func<double> sways) {
     /// <param name="Me">Who you are now: in GPose, who you pose as.</param>
     internal readonly record struct Around(Func<nint> Me, Func<Place> Now);
     /// <param name="Away">On a mount, in the water, a cutscene.</param>
@@ -30,7 +31,11 @@ internal sealed class Tipsiness(Settings config, Dictionary<string, RemotePlayer
     /// <summary>One person's, as it's shown: gone over to bit by bit.</summary>
     /// <param name="Seed">Whose sway it is: every screen works out the same from it.</param>
     internal readonly record struct Level(float Drunk, float High, float Wired, int Seed = 1, bool Walks = true) {
-        internal bool Any => Drunk > 0 || High > 0 || Wired > 0;
+        /// <summary>Tickled: how far gone with laughing (Laughing.cs).</summary>
+        internal float Laughs { get; init; }
+        internal bool Any => Drunk > 0 || High > 0 || Wired > 0 || Laughs > 0;
+        /// <summary>The same one with nothing in them.</summary>
+        internal Level None => this with { Drunk = 0, High = 0, Wired = 0, Laughs = 0 };
     }
 
     private readonly RpTipsy mine = new();
@@ -70,10 +75,10 @@ internal sealed class Tipsiness(Settings config, Dictionary<string, RemotePlayer
         off = here.Away || here.Pvp || here.Fights && !here.Duty;
         (still, swims) = (here.Pvp || here.Cutscene, here.Swims);
         said.Clear();
-        if(around.Me() is not 0 and var me) Shown(me, new(config.RpTipsyBody ? mine.Drunk : 0, config.RpTipsyBody ? mine.High : 0, config.RpCaffeineBody ? caffeine.Level : 0, seed, config.RpTipsyWalk));
-        foreach(var remote in remotes.Values) if(remote.Owner != 0) Shown(remote.Owner, new(remote.Drink.Drunk, remote.Drink.High, remote.Drink.Wired, remote.Drink.TipsySeed, remote.Drink.TipsyWalks));
+        if(around.Me() is not 0 and var me) Shown(me, new(config.RpTipsyBody ? mine.Drunk : 0, config.RpTipsyBody ? mine.High : 0, config.RpCaffeineBody ? caffeine.Level : 0, seed, config.RpTipsyWalk) { Laughs = giggles.Level });
+        foreach(var remote in remotes.Values) if(remote.Owner != 0) Shown(remote.Owner, new(remote.Drink.Drunk, remote.Drink.High, remote.Drink.Wired, remote.Drink.TipsySeed, remote.Drink.TipsyWalks) { Laughs = remote.Consent.Tickle.Laughs });
         // (no pair any more, and still there: it wears off them. In GPose the copies stand in: whoever they stand for is as before once it's over)
-        if(!Client.IsGPosing) foreach(var (who, had) in people) if(!said.Contains(who)) Shown(who, had with { Drunk = 0, High = 0, Wired = 0 });
+        if(!Client.IsGPosing) foreach(var (who, had) in people) if(!said.Contains(who)) Shown(who, had.None);
         List<nint>? gone = null;
         foreach(var (who, level) in people) if(!Presence.Has(who) || !level.Any) (gone ??= new()).Add(who);
         if(gone != null) foreach(var who in gone) people.Remove(who);
@@ -81,11 +86,10 @@ internal sealed class Tipsiness(Settings config, Dictionary<string, RemotePlayer
 
         void Shown(nint who, Level to) {
             said.Add(who);
-            if(!config.Enabled) to = to with { Drunk = 0, High = 0, Wired = 0 };
-            if(!people.TryGetValue(who, out var had) && (to is { Drunk: < .01f, High: < .01f, Wired: < .02f } || people.Count > 64 || !Presence.Has(who))) return;
-            var k = 1 - MathF.Exp(-MathF.Min(dt, .1f) / 1.2f);
-            float Eased(float from, float goes) => from + (goes - from) * k is var its && goes <= 0 && its < .004f ? 0 : its;
-            people[who] = to with { Drunk = Eased(had.Drunk, to.Drunk), High = Eased(had.High, to.High), Wired = Eased(had.Wired, to.Wired) };
+            if(!config.Enabled) to = to.None;
+            if(!people.TryGetValue(who, out var had) && (to is { Drunk: < .01f, High: < .01f, Wired: < .02f, Laughs: < .01f } || people.Count > 64 || !Presence.Has(who))) return;
+            float Eased(float from, float goes, float takes = 1.2f) => from + (goes - from) * (1 - MathF.Exp(-MathF.Min(dt, .1f) / takes)) is var its && goes <= 0 && its < .004f ? 0 : its;
+            people[who] = to with { Drunk = Eased(had.Drunk, to.Drunk), High = Eased(had.High, to.High), Wired = Eased(had.Wired, to.Wired), Laughs = Eased(had.Laughs, to.Laughs, .25f) };
         }
     }
 
@@ -160,6 +164,7 @@ internal sealed class Tipsiness(Settings config, Dictionary<string, RemotePlayer
     /// under them.</summary>
     internal SignExpression FaceOf(nint actor, SignExpression face) {
         var lids = LidsOf(actor);
+        if(LevelOf(actor) is { Laughs: > .02f } gone) face = Laughing.Face(face, sways(), (uint)gone.Seed, gone.Laughs);
         // (caffeine: wide open, one lid jumping)
         var wide = seen.OutLids(actor) == null && LevelOf(actor) is { Wired: > .02f } level ? Jitters(level) : default;
         var top = wide == default ? 0 : seen.Body(actor).Top;

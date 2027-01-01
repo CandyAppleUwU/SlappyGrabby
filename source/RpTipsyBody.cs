@@ -83,7 +83,7 @@ internal sealed partial class StandingBody(Dictionary<string, RemotePlayer> remo
         List<nint>? gone = null;
         foreach(var (who, t) in swaying) {
             // (sober again: they go on from where they were in it, till it's out of them altogether)
-            t.Has = tipsiness.LevelOf(who) is { Any: true } level ? level : t.Has with { Drunk = 0, High = 0, Wired = 0 };
+            t.Has = tipsiness.LevelOf(who) is { Any: true } level ? level : t.Has.None;
             if(!Presence.Has(who) || !t.Has.Any && t.Weight <= 0 && t.Top <= 0 && t.Sat <= 0 && !t.Leant) (gone ??= new()).Add(who);
         }
         if(gone != null) foreach(var who in gone) swaying.Remove(who);
@@ -99,7 +99,7 @@ internal sealed partial class StandingBody(Dictionary<string, RemotePlayer> remo
 
     /// <summary>(Before the hands) whoever's drunk is down first, then sways from there.</summary>
     internal void CrouchFirst() {
-        foreach(var (who, t) in swaying) if((t.Has.Drunk > 0 || t.Has.High > 0 || t.Top > 0) && !On(who)) crouching.FirstIfDown(who);
+        foreach(var (who, t) in swaying) if((t.Has.Drunk > 0 || t.Has.High > 0 || t.Has.Laughs > 0 || t.Top > 0) && !On(who)) crouching.FirstIfDown(who);
     }
 
     /// <summary>(The bone update, before the hands.)</summary>
@@ -290,9 +290,10 @@ internal sealed partial class StandingBody(Dictionary<string, RemotePlayer> remo
     /// <summary>How they sway this moment, all of it; and what caffeine does on top.</summary>
     private RpTipsy.Sway SwayNow(nint who, Swaying t, bool legs, double now, out RpCaffeine.Jitters wired) {
         // (leaning on something, the hips and the legs stay ours in another plugin's animation: only what sways them goes)
-        var has = t.Has with { Drunk = t.Has.Drunk * (1 - t.Calm), High = t.Has.High * (1 - t.Calm), Wired = t.Has.Wired * (1 - t.Calm) };
+        var has = t.Has with { Drunk = t.Has.Drunk * (1 - t.Calm), High = t.Has.High * (1 - t.Calm), Wired = t.Has.Wired * (1 - t.Calm), Laughs = t.Has.Laughs * (1 - t.Calm) };
         var sway = RpTipsy.Body(now, (uint)has.Seed, has.Drunk, has.High);
         t.Lids = sway.Lids;
+        if(has.Laughs > 0) sway = Laughing.Body(sway, now, (uint)has.Seed, has.Laughs);
         // (too much of it: the knees give, the head drops - and up again. RpSleepy.cs)
         var fades = passedOut.Wave(who);
         if(fades > 0) {

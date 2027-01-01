@@ -36,11 +36,18 @@ internal static class Wire {
         yield return ("hand.skin", h => Hands(h, ("Actor", Pal.Address), ("Zone", Zone("Skin"))));
         // (a throat squeezed: how hard goes with the hand; whose is taken and whose isn't, and the breath that's left, on their own)
         yield return ("hand.choke", h => Hands(h, ("Actor", Pal.Address), ("Zone", Zone("Skin")), ("Squeeze", .42f)));
-        yield return ("choke", h => {
+        yield return ("hand.tickle", h => Hands(h, ("Actor", Pal.Address), ("Zone", Zone("Skin")), ("Tickle", .42f)));
+        yield return ("tickled", h => {
+            Hear(h, PalUid, "{\"v\":1,\"h\":[{\"s\":0,\"to\":\"" + Ident(Me) + "\",\"z\":" + Zone("Skin") + ",\"tk\":0.8}]}");
+            h["SyncPairs"] = new[] { Headless.New("SyncPair", ("Uid", PalUid), ("TickleOk", true)) };
+            h.Call("DenyConsent", Enum.Parse(Headless.Kind("ConsentKind")!, "Tickle"), OtherUid);
+            Headless.Set(h.Get("handDeeds.Giggles")!, "Level", .37f);
+        });
+        yield return ("hand deeds", h => {
             Hear(h, PalUid, "{\"v\":1,\"h\":[{\"s\":0,\"to\":\"" + Ident(Me) + "\",\"z\":" + Zone("Skin") + ",\"sq\":0.8}]}");
             h["SyncPairs"] = new[] { Headless.New("SyncPair", ("Uid", PalUid), ("ChokeOk", true)) };
             h.Call("DenyConsent", Enum.Parse(Headless.Kind("ConsentKind")!, "Choke"), OtherUid);
-            Headless.Set(h.Get("chokes.breath")!, "Left", .37f);
+            Headless.Set(h.Get("handDeeds.Breath")!, "Left", .37f);
         });
         yield return ("hand.told", h => {
             Hands(h, ("Actor", Pal.Address), ("Zone", Zone("Breasts")), ("Told", Told("ToldArm")), ("Meet", new Vector3(.1f, .2f, -.05f)), ("Grasp", true), ("GraspTold", Told("ToldGrasp")));

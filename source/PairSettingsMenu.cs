@@ -14,6 +14,7 @@ internal static partial class Look {
         "Undress" => FontAwesomeIcon.Tshirt,
         "DPS" => FontAwesomeIcon.Fire,
         "Choke" => FontAwesomeIcon.HandRock,
+        "Tickle" => FontAwesomeIcon.Feather,
         "Pair Emotes" => FontAwesomeIcon.UserFriends,
         "Animation Sync" => FontAwesomeIcon.Film,
         "Touch" => FontAwesomeIcon.HandPointer,
@@ -97,6 +98,7 @@ internal sealed class PairSettingsMenu(Settings config, PairList pairList, PairS
         changed |= Toggle("Undress", ref choices.Undress);
         changed |= Toggle("DPS", ref choices.Dps);
         changed |= Toggle("Choke", ref choices.Choke);
+        changed |= Toggle("Tickle", ref choices.Tickle);
         ImGui.Separator();
         changed |= Toggle("Touch", ref choices.Touch);
         changed |= Toggle("Thrown items", ref choices.Throws);
