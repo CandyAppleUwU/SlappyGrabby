@@ -203,7 +203,7 @@ This group runs giver, receiver, solo, and shared climaxes, draws the floating h
 | Class | File | Owns |
 |---|---|---|
 | `Climaxes` | `source/Climax.cs`, `source/ReceiverClimax.cs`, `source/SoloClimax.cs` | Giver throb schedules, receiver wave spasms, solo buildup, climax shaft posing, and sync (`cx`, `cl`, `cla`, `cgr`, `ssq`, `rc`). |
-| `HeartSplashes` | `source/HeartSplashes.cs` | Forwards shot and squirt strengths to the playback panel. For the held cast, internal or dry pulses give white drops and body-only waves a lighter clear spray. The panel never starts world fluids. |
+| `HeartSplashes` | `source/HeartSplashes.cs` | Forwards external shots, internal shots and squirts separately for the held cast. Dry shots retain their inside flag and body-only waves give a lighter clear spray. The panel never starts world fluids. |
 | `CameInside` | `source/CameInside.cs` | In whom you or a pair have just come, and in which hole, and what pairs are told of yours (`cli`). `Ipc` passes it on as `Dps.Live.Came`. |
 | `ClimaxTimes` | `source/ClimaxTimes.cs` | Shared timing constants and wave envelope math (`ReceiverWave`). |
 | `ClimaxDice` | `source/ClimaxDice.cs` | Your next climax's number (`cl`), and the dice each throb's shots are rolled with from it: the same on every screen that shows it. |

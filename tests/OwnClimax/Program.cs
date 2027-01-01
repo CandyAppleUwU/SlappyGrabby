@@ -200,6 +200,48 @@ internal static class Program {
             } finally { StandIn.Answers.TryRemove(send, out _); }
         });
 
+        Case("the panel distinguishes simultaneous shots and keeps their direction with world fluids off", (h, wrong) => {
+            var old = new List<(float, float)>();
+            var kinds = new List<(float, float, float)>();
+            const string send = "ICallGateProvider`3.SendMessage", detailed = "ICallGateProvider`4.SendMessage";
+            Headless.Answer(send, args => { old.Add(((float)args[0]!, (float)args[1]!)); return null; });
+            Headless.Answer(detailed, args => { kinds.Add(((float)args[0]!, (float)args[1]!, (float)args[2]!)); return null; });
+            try {
+                (h["Enabled"], h["CumOn"], h["ShowNsfwOptions"], h["ClimaxUi"]) = (true, true, true, false);
+                Headless.Answer("IObjectTable.Length", _ => 5);   // Three people in slots 0, 2 and 4.
+                h.Call("animationSync.IpcAnimHold", new[] { 0, 2, 4 }, true);
+                void Frame(double seconds) {
+                    Later(h, seconds);
+                    h.Call("climaxes.ApplyClimax");
+                    h.Call("hearts.UpdateClimax");
+                }
+                h["climaxes.climaxInside"] = true;
+                h["climaxes.climaxAt"] = Now(h);
+                h.Call("climaxes.StartSolo", Third.Address, Now(h), true);
+                Frame(.4);
+                Is(wrong, "internal alone", kinds.LastOrDefault(), (0f, 1f, 0f));
+                h.Call("shots.Emit", Pal.Address, 0, Now(h));
+                Frame(.8);
+                Is(wrong, "all three strengths", kinds.LastOrDefault(), (1f, .85f, .75f));
+                Is(wrong, "older panels keep the real shot", old.LastOrDefault(), (1f, .75f));
+                Frame(9);
+                h["CumOn"] = false;
+                h["climaxes.climaxAt"] = Now(h);
+                Frame(.4);
+                Is(wrong, "dry internal", kinds.LastOrDefault(), (0f, 1f, 0f));
+                h["climaxes.climaxInside"] = false;
+                Frame(.8);
+                Is(wrong, "dry external", kinds.LastOrDefault(), (.85f, 0f, 0f));
+                var delivered = kinds.Count;
+                h["ShowNsfwOptions"] = false;
+                Frame(.7);
+                h["ShowNsfwOptions"] = true;
+                Frame(.1);
+                Is(wrong, "hidden pulse discarded", kinds.Count, delivered);
+                Is(wrong, "one detailed event per original", kinds.Count, old.Count);
+            } finally { StandIn.Answers.TryRemove(send, out _); StandIn.Answers.TryRemove(detailed, out _); }
+        });
+
         // ---- whose animations go together
         Case("your target: sync with the first partner, pace the whole chain", (h, wrong) => {
             Dps(h, (Third, Pal), (Pal, Me));
