@@ -647,6 +647,18 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `Drips` | `DripTest.cs` | Hole drips: animates cum dripping from an opening into hanging drops and floor puddles on its own stand-in. |
 | `Puddles` | `DripPuddle.cs` | Grows, eases, cleans up, and syncs floor puddles formed by dripping fluids for you and your pairs. |
 
+### Emote
+
+| Class | File | What it is for |
+|---|---|---|
+| `EmoteAs` | `EmoteLoop.cs` | How an emote is done there: up on their feet for it; from the hips up, their legs as they sat; sat, all of it; or over the way they sit, that going on. |
+| `EmoteLoop` | `EmoteLoop.cs` | What an emote plays with all of the body, and whether it goes on till they do something else (a dance) or is over by itself (a wave). |
+| `EmoteOver` | `EmoteLoop.cs` | An emote somebody does over the way they sit: for as long as the game plays it. |
+| `EmoteRecorder` | `EmoteRecord.cs` | /slappy emote record (dev): how far each of your bones turns in the game's own animations - emotes, dances, combat, sitting - noted while it's on ... |
+| `EmoteRun` | `EmoteLoop.cs` | An emote somebody who's sat is doing: till when. |
+| `EmoteSat` | `EmoteLoop.cs` | One of the game's own versions of an emote for somebody who's sat, and which part of them it moves (0: all of them, 1: from the hips up, 3: on top of whatever they do). |
+| `EmoteSeat` | `EmoteLoop.cs` | How somebody is on what they're on, as the game tells emotes apart by it. |
+
 ### Expression
 
 | Class | File | What it is for |
@@ -1253,9 +1265,6 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `DuoRules` | `DuoRules.cs` | Packet parsing, clock synchronization, durations, tie-breaking, and outcomes for synced duo emotes. |
 | `EarsDll` | `Ears/EarsDll.cs` | Loading can outlast the wait for background work. |
 | `ElbowPulls` | `ElbowPulls.cs` | An elbow, or a spot on the forearm, dragged with the mouse: round the line from the shoulder to the hand. |
-| `EmoteLoop` | `EmoteLoop.cs` | What an emote plays with all of the body, and whether it goes on till they do something else (a dance) or is over by itself (a wave). |
-| `EmoteRecorder` | `EmoteRecord.cs` | /slappy emote record (dev): how far each of your bones turns in the game's own animations - emotes, dances, combat, sitting - noted while it's on ... |
-| `EmoteRun` | `EmoteLoop.cs` | An emote somebody who's sat is doing: till when. |
 | `FacePick` | `WornFace.cs` | A line of the face lists: a saved one, or one of the expressions (0: none). |
 | `FillLevels` | `FillLevels.cs` | Tracks the two local reservoirs and the remaining amount in the single outgoing stream. |
 | `FireState` | `FireState.cs` | What a firework or a sparkler is set to do, and what it's at. |
@@ -1837,6 +1846,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `ToySettings` | `Toys.cs` | Draws the Settings window's Devices tab for Intiface Central connection, device routing, and panic-stop controls. |
 | `ToyboxWindow` | `ToyWindow.cs` | The Toys window: a hand and what's in it, the toys, then the picked one's look and how it moves - laid out as Signs and Face are. |
 | `Trays` | `Trays.cs` | What stands on a tray, a plate: each on its place, along with it wherever it's carried. |
+| `TubFloats` | `TubFloats.cs` | A swim ring in the middle of a hot tub or a jacuzzi, in place of its table: the same as one in a pool, put there by the tub's menu or pulled into it. |
 | `TubLook` | `TubLook.cs` | How a tub's set (Prop.Pose): a table in the middle, or none. |
 | `TuningRows` | `TuningWindow.cs` | Shared slider helper with Ctrl-click value entry tooltips for the physics tuning window. |
 | `TuningWindow` | `TuningWindow.cs` | Tuning: every number of every part, live. |
