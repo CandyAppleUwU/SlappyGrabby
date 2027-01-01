@@ -1542,7 +1542,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `DpsReset` | `DpsReset.cs` | The DPS settings' reset buttons: a small reload arrow after a slider or a dropdown (that one back to as it comes), and Reset on each dropdown's bar (everything in it). |
 | `DpsSoundRows` | `DpsSoundRows.cs` | The DPS settings' Sounds: the rows of the DPS's own sounds and of your voice. |
 | `DpsSync` | `DpsSync.cs` | Which spots and links a pair sees, including what was refused and what's still being asked. |
-| `DpsWindow` | `DpsWindows.cs` | The DPS window opens on /slappy dps and can open automatically, but not while Plappy holds you. |
+| `DpsWindow` | `DpsWindows.cs` | The DPS window opens on /slappy dps and can open automatically - not while Plappy holds you, if that's how you want it. |
 | `HoleSeeThrough` | `DpsWindows.cs` | Configure Holes' see-through: the character whose spots are being set (you - in GPose, the actor picked) drawn faded, only here (the game's own fade of the model ... |
 
 ### Game
