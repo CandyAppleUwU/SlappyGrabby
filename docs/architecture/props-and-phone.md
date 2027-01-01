@@ -283,6 +283,7 @@ Props can be put down on any visible flat surface from `PropsWindow`, `PropBubbl
 - `PropOwners.RpCountAbove` makes a new key when the touch count reaches the most a pair can be told (`RpNumbersUnder`).
 - A game (`PropScene.Fixture`) is dragged by its ghost alone (`PlacedProps.OnlyGhost`), so that what's under the mouse can be seen: `SurfaceLook.StandFor` finds housing furniture that has no collision too. A hoop or a dart board dragged onto a wall hangs there at the mouse's height (`BallGame.RpHangs`); a hoop has the pose `BallShapes.Hung` then, which older versions refuse.
 - A pool table put up near a house's own billiard table takes its place (`PoolPlace`, `HouseTables`): as big, let into the floor, and that one isn't drawn meanwhile. Every screen finds that by where the table stands, nothing is sent.
+- Somebody under the mouse comes before what they're in, on or behind (`PeopleFirst`): a pool's box is all round them, and nobody in it could be clicked. The game's own find counts, then who's drawn there, on a float where the game doesn't look. A small thing nearer than they are is what's meant, and Shift means the thing whoever's there.
 - With the mouse only resting on a prop its clicks are kept from the game, the wheel isn't (`MouseOwner.KeepClicks`, `PhoneMouse`). ImGui isn't asked to have the mouse then: Dalamud hooks the game's own message loop, so it would take the wheel before the window, or anything put on it, saw it.
 - `SurfaceLook` rests when the overlay can't look, and collision is used until it can.
 

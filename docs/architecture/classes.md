@@ -1801,6 +1801,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `Owed` | `Owed.cs` | Who owes whom from the tables and how much, till it's paid: only on your own computer, nothing's moved by the plugin. |
 | `OwedWindow` | `OwedWindow.cs` | Who owes whom from the tables, and what's been settled. |
 | `PairList` | `AutoPair.cs` and others | Loads and saves per-character sync keys, direct pair lists, trusted codes, and auto-pair preferences. |
+| `PeopleFirst` | `PeopleFirst.cs` | Somebody under the mouse where something of ours is too, that's big enough to be all round them: they come first, the click is for them. |
 | `PerfWindowView` | `PerfWindow.cs` | /slappy perf: the last few hundred frames as bars - ours in colour at the bottom, the rest grey, spikes in the colour of what they came from - and the last spikes said in words. |
 | `PluginTip` | `PluginTip.cs` | Keep the styling local to the tooltip, including tooltips opened from disabled controls. |
 | `PoolLights` | `RoomView.cs` | What colour a pool's lamps are: its water's. |
