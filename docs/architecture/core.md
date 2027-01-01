@@ -209,7 +209,7 @@ The game gives us addresses. A character that leaves is deleted, and the next on
 
 ### Presence
 
-`Presence` knows who is at which address. In `Presence.cs`, `Occupants` is the list of who is there and `PresenceNotes` what is logged of it. `Presence.Begin` looks through the object table at the start of each of the three moments.
+`Presence` knows who is at which address. In `Presence.cs`, `Occupants` is the list of who is there and `PresenceNotes` what is logged of it. `Presence.Begin` looks through the object table at the start of each of the three moments. `Presence.Seen` is another number once somebody has come or gone: a list of who is around is made again then, not every frame (`Pairs.KeepIdents`).
 
 - `Presence.Has(address)` says whether somebody is there. **Never read a stored address without asking it first**, or go through `ObjectAt` (`PresenceGame.cs`), which does and returns null when nobody is there. `ActorAt` gives a position and does not check.
 - `Presence.Number(address)` tells two characters at one address apart. Keep the number beside the address when what you keep must not pass to the next one.
@@ -238,7 +238,7 @@ The suite Structure finds dictionaries that go round this. The exceptions, with 
 
 - `RotateSubtree` and `MoveSubtree` move a bone with everything under it. They refuse values that are not finite, because one such value in a skeleton makes the whole character disappear or closes the game.
 - `Written` remembers for a bone what was written on it and what was there before. The game doesn't pose a frozen body again, so without it an offset would be added to its own result in every frame.
-- **After you have posed somebody, call `RecordPre(actor)`, then `Follow(actor)`.** Customize+ changes bones after us. `RecordPre` keeps the bones as we leave them, and `Follow` says that this character is to be compared. `UpdateDelta`, in the windows' part, then measures what became of them, and the next frame's hands allow for it. Without this, a hand misses its place on everybody with a scaled body.
+- **After you have posed somebody, call `RecordPre(actor)`, then `Follow(actor)`.** Customize+ changes bones after us. `RecordPre` keeps the bones as we leave them (only a copy: call it whenever you have posed them, the last one in a frame counts), and `Follow` says that this character is to be compared. `UpdateDelta`, in the windows' part, then measures what became of them, and the next frame's hands allow for it. Without this, a hand misses its place on everybody with a scaled body.
 - Who is followed is said anew in every bone update. Steps before "hands" ask `FollowedLast`, since nobody has said it yet.
 
 `FirstTouch` and `Spare` help to avoid work and garbage in a frame: `Spare` lends lists that are given back.
