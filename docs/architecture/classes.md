@@ -636,6 +636,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `CumMatch` | `CumMatch.cs` | Which of the cum on someone here is which of it on another screen: the nearest to each other on the body at rest, each one once. |
 | `CumStrand` | `CumStrands.cs` | One five-point rope of flying and skin-pinning cum fluid emitted from a shaft tip. |
 | `CumStyle` | `CumStyle.cs` | Each one comes their own way: how thick, how much, how far, how thick the ropes, drops or ropes only, how scattered - your Cum settings for yours ... |
+| `CumZones` | `CumZones.cs` | What's on your own body, while you're on the way to another zone or world with it (Cum settings: Stays on you through zone changes). |
 | `Flood` | `CumFlood.cs` | The flood (Cum settings, /slappy flood): the hole opens and it pours out of it - a stream, heavy and slow, in a few gushes, falling under its own weight to the floor ... |
 | `FluidLooks` | `CumStyle.cs` and others | Whose look a liquid has, how much of it there may be, and which stand-ins a look has now (CumLooks.cs). |
 | `FluidTypes` | `CumStyle.cs` | Identifies fluid stand-in model types and distinguishes full cum-skeleton types from simple drips. |
@@ -1804,6 +1805,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `CommandTable` | `CommandTable.cs` | The first match wins. |
 | `CommandWords` | `SupportSettings.cs` | What's told of a command: its first word, if it's one of ours. |
 | `Consents` | `ConsentPrompt.cs` and others | Queues and displays pair permission prompts and stores once, always, or denied consent rules across interactions. |
+| `CumTicks` | `CumTicks.cs` | The ticks under the sliders of the cum settings. |
 | `DangleWindow` | `Dangle.cs` | Window for toggling loose limbs, choosing the dangle physics style, and adjusting per-part limpness. |
 | `DinnerProps` | `DinnerProps.cs` | What the props ask of a dining table. |
 | `FaceCaptureWindow` | `FaceCapture.cs` | Dev window for cycling held face poses on your character and logging captured face deltas. |

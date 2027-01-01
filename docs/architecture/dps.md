@@ -243,6 +243,7 @@ All liquids render on stand-in models via `PropModels` and `StandInLooks` ([prop
 | `FloorDrops` | `source/FloorDrops.cs` | Merges matching shots across adjacent 4 m cells up to a 20 cm base width. |
 | `KeptStore` | `source/KeptStore.cs` | Bounded storage of kept blobs and strands grouped by body owner or floor cell. |
 | `KeptOwners` | `source/KeptOwners.cs` | Stable owner IDs mapping bodies across redraws and `UpdateKeptOwners` lookups. |
+| `CumZones` | `source/CumZones.cs` | What is on your own body on its way to another zone or world with you (`CumThroughZones`, off by default). |
 | `KeptDrawing` | `source/KeptDrawing.cs` | Stand-in allocation, outfit-change re-anchoring, and bone placement for kept cum. |
 | `CumMatch` | `source/CumMatch.cs` | Which kept piece on a body is which on another screen: the nearest to each other at rest (by `KeptAnchor.WireRest`, what's sent), of the same look, each one once. |
 | `KeptSwap` | `source/KeptSwap.cs` | A pair's set going on from where the same pieces landed here: over to theirs in half a second, never both. |
@@ -277,7 +278,7 @@ Hover Push out at the heart to open `FillPanel`. A tap queues 50 units and holdi
 
 **Data flow.** A climax, hand milking (`MilkKey`), push-out button (`Flood.FloodStart`), pull-out (`PullOutRope`), or active face (`Drool.OnFace`) starts a simulation. During `Bones`, each liquid resolves world origins from `ShaftOpening`, `HoleSpots`, `FluidPick.FluidSpotNow`, or `DroolMesh.DroolVertex`, steps its physics, asks `PropModels.StandInFor` for its stand-in, and writes bone transforms via `PutShotBone` and `PutTubeBone`. Settled hits move from `Shots` into `KeptFluid` (`KeptStore`) and sync to pairs via `KeptFluidSync`; a pair's set waits till nothing's landing on them here, then replaces what did, each piece starting out from its match (`KeptFluid.PutSent`, `KeptSwap`); remote cleanups arrive through `ClimaxHearts.ReceiveCleanSync` (`cc`).
 
-**Lifetime.** Constructed in `Plugin.cs`. `FluidLooks` keeps local live slots ready and assigns or reclaims remote live slots as looks appear and finish. `FluidClean.CleanFluids` is called on Clean Up, pair cleanup, disable, and logout so no liquid outlives a reset.
+**Lifetime.** Constructed in `Plugin.cs`. `FluidLooks` keeps local live slots ready and assigns or reclaims remote live slots as looks appear and finish. `FluidClean.CleanFluids` is called on Clean Up, pair cleanup, disable, another zone and logout so no liquid outlives a reset. With `CumThroughZones`, `CumZones` takes the kept cum on your own body out before that and puts it back once it is known who you are there: under your new game id in another world, and only for the same character. `KeptOwners.NewId` tells what is remembered of a pair by their game id that they have another now.
 
 **Guards and failure modes.** `TouchRules.ShotRefusals` prevents shots from landing on pairs whose 18+ fluids are off for the shooter. Remote jets and drool are distance-culled, and `Drool` skips the local player in first person and resets active strands on teleports or redraws so strands never stretch across the scene. `Strings.MakeRoom` caps active string stand-ins, keeping local and nearest actors.
 
