@@ -243,7 +243,7 @@ All liquids render on stand-in models via `PropModels` and `StandInLooks` ([prop
 | `FloorDrops` | `source/FloorDrops.cs` | Merges matching shots across adjacent 4 m cells up to a 20 cm base width. |
 | `KeptStore` | `source/KeptStore.cs` | Bounded storage of kept blobs and strands grouped by body owner or floor cell. |
 | `KeptOwners` | `source/KeptOwners.cs` | Stable owner IDs mapping bodies across redraws and `UpdateKeptOwners` lookups. |
-| `CumZones` | `source/CumZones.cs` | What is on your own body on its way to another zone or world with you (`CumThroughZones`, off by default). |
+| `CumZones` | `source/CumZones.cs` | What is on your own body on its way to another zone or world with you (`CumThroughZones`, on by default). |
 | `KeptDrawing` | `source/KeptDrawing.cs` | Stand-in allocation, outfit-change re-anchoring, and bone placement for kept cum. |
 | `CumMatch` | `source/CumMatch.cs` | Which kept piece on a body is which on another screen: the nearest to each other at rest (by `KeptAnchor.WireRest`, what's sent), of the same look, each one once. |
 | `KeptSwap` | `source/KeptSwap.cs` | A pair's set going on from where the same pieces landed here: over to theirs in half a second, never both. |
