@@ -236,6 +236,8 @@ With dynamic filling on, `GrabbySlappy.Heart.Fill(int spot)` returns (float amou
 
 A pair says in whom and where they came (`cli`, with the number of the climax from `cl`), because only their game knows: here they may have changed the spot by the time it is heard, or be posing in GPose while their link stays. It is believed only for a link that is agreed to and shown here, or was up to a second ago (with no frame drawn since, as with the UI hidden: in the last one that was), and in the long run no more often than one climax lasts. A pair with an older version doesn't say it, so for them there is no event.
 
+`GrabbySlappy.Heart.ActorClimax(int index, bool external)` returns true when one actor starts immediately. The target must be you, a GPose actor or a registered guest. The caller must hold that actor and everyone in their active DPS links. The plugin, DPS and adult UI must be enabled. A busy actor, a running group sequence or a missing link returns false. With `external` false, only eligible DPS spots can receive internal shots. Call on the game thread before switching animations.
+
 - A gate called from another thread than the game's returns its safe answer and does nothing. Only gates added with `anyThread` answer there. They may read only what is safe on any thread.
 - An error in a gate never reaches the caller. It is logged, and the safe answer is given.
 - Characters are named by their index in the object table, never by address, because an address may be stale when it arrives.

@@ -221,6 +221,8 @@ This group runs giver, receiver, solo, and shared climaxes, draws the floating h
 
 Your manual Cum button emits visible shots while another plugin places your actor. The shared climax sequence still uses the DPS spot to decide whether fluid stays inside.
 
+For `Heart.ActorClimax`, `PlaybackClimax` checks the current DPS links before starting one local actor through `Climaxes.HeartCumFor`. Playback has already reached its peak, so this path skips the breast build-up and leaves the group sequence alone. Each real participant controls their own climax. An external request keeps shots outside even in an internal spot.
+
 **Test suites.** `OwnClimax`, `StopAll`, `FrameSteps`.
 
 ---

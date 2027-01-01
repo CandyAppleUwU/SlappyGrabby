@@ -16,6 +16,14 @@ internal sealed partial class ClimaxHearts {
         return QueuePress(what);
     }
 
+    /// <summary>The animation may switch on the next line of the caller. Start this actor now, without a group sequence.</summary>
+    internal bool PlaybackClimax(nint actor, bool external) {
+        if(!config.Enabled || !config.DpsOn || !AdultOptions.AdultShown(config) || SelfLalafell || SelfActor() is not { } me || sequence.SequenceOn) return false;
+        var now = clock.Elapsed.TotalSeconds;
+        if(actor == me.Address && (HeartCumBusy || now < sharedClimax.ReadyAt || (heartPressed & 3) != 0)) return false;
+        return controls.Playback.Start(actor, external, me.Address, scene.Dps, climaxes, now);
+    }
+
     /// <summary>As the heart's Cum with that actor targeted.</summary>
     internal bool GposeActorCum(nint actor) {
         if(actor == 0) return false;
