@@ -228,7 +228,7 @@ They share this:
 
 - **`PlacedHands`** keeps one `ArmGuideDriver` for each hand of each person, blends an arm in and out, eases edits and turns, and tells the elbow and the collarbone how to follow. `Signs`, `PropHands` and `ToyPosing` use it.
 - **`HandPlace`** keeps the shared guide, turns a wrist and palm into the goal, and runs a long search on its worker while the arm shown goes on.
-- **`Arms.PlaceArm`** (in `PosedArm.cs`) is the way to have an arm placed: it takes the wrist and hand, the way of the elbow and what to keep from the last frame. It gathers the obstacles, asks `ArmPlacer` and writes the result. An arm that comes out as no number is left as the game animated it (`Arms.ArmAsAnimated`).
+- **`Arms.PlaceArm`** (in `PosedArm.cs`) is the way to have an arm placed: it takes the wrist and hand, the way of the elbow and what to keep from the last frame. Say `pulled: false` for an arm whose elbow nobody can drag: how far that could go isn't looked for then, which is most of what an arm takes, and it is placed the same. It gathers the obstacles, asks `ArmPlacer` and writes the result. An arm that comes out as no number is left as the game animated it (`Arms.ArmAsAnimated`).
 
 The tables stay in the plugin: every sign's angles and spots, the grips by size, a toy's own bend. A new sign needs no new APE.
 
