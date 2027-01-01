@@ -220,7 +220,7 @@ internal static class Program {
                 h.Call("climaxes.StartSolo", Third.Address, Now(h), true);
                 Frame(.4);
                 Is(wrong, "internal alone", kinds.LastOrDefault(), (0f, 1f, 0f));
-                h.Call("shots.Emit", Pal.Address, 0, Now(h));
+                h.Call("shots.Emit", Pal.Address, 0, Now(h), new Random(1));
                 Frame(.8);
                 Is(wrong, "all three strengths", kinds.LastOrDefault(), (1f, .85f, .75f));
                 Is(wrong, "older panels keep the real shot", old.LastOrDefault(), (1f, .75f));
