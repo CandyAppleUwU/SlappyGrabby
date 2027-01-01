@@ -1802,6 +1802,8 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `CampfireProps` | `Campfires.cs` | What the props ask of a campfire. |
 | `Campfires` | `Campfires.cs` | A campfire: it burns, sparks fly, logs go on it, marshmallows go brown over it. |
 | `CarryWindow` | `CarryWindow.cs` | Whom you carry, in four places: their way of being carried, putting them down, and where they sit off it. |
+| `Changelog` | `Changelog.cs` | Player-facing changes grouped by published build, newest first. |
+| `ChangelogWindow` | `ChangelogWindow.cs` | Shows searchable release notes in the plugin, opening once per update after the introduction. |
 | `CharacterListWindow` | `IdleFace.cs` | Base two-column scrollable list window with fixed width and measured footer height for character pickers. |
 | `CharacterStatus` | `CharacterStatus.cs` | A status over your name, picked from a few (StatusLine.cs): the first line of your name plate, there for your pairs too - and theirs for you, as your settings say. |
 | `ChokeDial` | `ChokeDial.cs` | The dial of a choke: the ring is the breath that's left, the heart fills with how hard it's squeezed. |

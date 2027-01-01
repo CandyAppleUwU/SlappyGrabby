@@ -327,6 +327,7 @@ public sealed class Settings : IPluginConfiguration {
     public int MoanGender;                      // ...which: 0 as your character is, 1 female, 2 male
     public float MoanVolume = 1f;               // ...this loud (up to 2)
     public bool IntroSeen;                      // the introduction (IntroWindow.cs) skipped or done: never shown again
+    public string LastSeenChangelogVersion = string.Empty;
     public HandStroke[] HandStrokes = { new(), new() };
     public bool[] HandAutoGrip = [true, true];   // left, right: choose the side and thumb without changing saved choices
     public bool[] HandFingerCurl = [false, false];   // left, right: curl two fingers from the front

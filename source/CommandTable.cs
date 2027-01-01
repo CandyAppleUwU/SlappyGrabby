@@ -12,7 +12,7 @@ internal static class CommandTable {
         Faces, Signs, Status, StatusName, Props, Games, Bar, BarSettings, Photo, SignsOff, FaceRecord, FaceCapture, Face, PoseRecord, Step, Sign,
         EmoteRecord, Emote, Timeline, DpsDev, Capture, Skeletons, HandDemo, Redress, DressTarget, Toys, Remote, Dps, Fight, Drop, Count,
         PropTest, Throw, Gpose, Hold, Yank, Unleash, Leash, Phone, ChangePose, Carry, Tail, Kiss, Sync, KissTarget, Hug, GrabTits,
-        Balloon, Carries, Leashes, Settings, Intro, Window,
+        Balloon, Carries, Leashes, Settings, Intro, Window, Changelog,
     }
 
     internal enum Gate { Anyone, Dev, Tuning }
@@ -109,6 +109,7 @@ internal static class CommandTable {
         new(Verb.Leashes, ["leashes"]),
         new(Verb.Settings, ["settings", "config"]),
         new(Verb.Intro, ["intro", "introduction"]),
+        new(Verb.Changelog, ["changelog"]),
         new(Verb.Window, [""]),
     ];
 

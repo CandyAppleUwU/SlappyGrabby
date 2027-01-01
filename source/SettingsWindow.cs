@@ -158,7 +158,7 @@ internal sealed class SettingsWindow : Window {
 
 /// <summary>Renders the main window body with zoom scaling, reorderable action cards, active rows, and sync toolbar.</summary>
 internal sealed class MainPanel(Settings config, KeyBindings bindings, MainTiles rows, RightNow rightNow, InteractionStop interactionStop,
-    GhostPicture ghosts, Window introWindow, Window devWindow, Window statsWindow, OptionsWindow optionsWindow,
+    GhostPicture ghosts, Window introWindow, Window devWindow, Window statsWindow, Window changelogWindow, OptionsWindow optionsWindow,
     QuickBarWindow quickBarWindow, QuickBar quickBar,
     DpsButtons dpsButtons, ClimaxHearts hearts, DpsCommands dpsCommands, PluginLinks pluginLinks, AnimationSync animationSync,
     PairListView pairListView, SyncToolbar syncToolbar, Dictionary<string, RemotePlayer>.ValueCollection remotes,
@@ -270,6 +270,7 @@ internal sealed class MainPanel(Settings config, KeyBindings bindings, MainTiles
     }
 
     private readonly record struct Widths(float Layout, float Least, float SideWide, float Together, float Fun);
+    private int ToolbarButtons => devWindow.DrawConditions() ? 7 : 6;
 
     // (as wide as it's dragged - what fits shows more: icons, their names too, then Together and Fun side by side)
     private Widths Measure(float available) {
@@ -277,7 +278,7 @@ internal sealed class MainPanel(Settings config, KeyBindings bindings, MainTiles
         var fun = rows.Fun;
         var togetherWide = TileRowWidth(tiles, true);
         var funWide = TileRowWidth(fun, true);
-        var footer = 56 * Scale + (devWindow.DrawConditions() ? 6 : 5) * 30 * Scale + 70 * Scale + 30 * Scale;
+        var footer = 56 * Scale + ToolbarButtons * 30 * Scale + 70 * Scale + 30 * Scale;
         var least = MathF.Max(MathF.Max(footer, DpsListed ? DpsRowWidth(false) : 0f), MathF.Max(MathF.Max(TileRowWidth(tiles, false), TileRowWidth(fun, false)), 330 * Scale));
 
         var sideWide = MathF.Max(togetherWide + BlockGap + funWide, least);
@@ -644,8 +645,7 @@ internal sealed class MainPanel(Settings config, KeyBindings bindings, MainTiles
         // (the round buttons and the split link at the right)
         var round = 24 * Scale;
         var linkWidth = MathF.Max(ImGui.CalcTextSize("Discord").X, ImGui.CalcTextSize("Ko-Fi").X) + 22 * Scale;
-        var count = devWindow.DrawConditions() ? 6 : 5;
-        ImGui.SetCursorScreenPos(new Vector2(top.X + layout - linkWidth - count * (round + 5 * Scale), top.Y + (height - round) / 2));
+        ImGui.SetCursorScreenPos(new Vector2(top.X + layout - linkWidth - ToolbarButtons * (round + 5 * Scale), top.Y + (height - round) / 2));
         if(devWindow.DrawConditions()) {
             if(RoundIcon("dev", FontAwesomeIcon.Wrench, round)) devWindow.Toggle();
             if(ImGui.IsItemHovered()) PluginTip.Action("Dev tools");
@@ -663,6 +663,9 @@ internal sealed class MainPanel(Settings config, KeyBindings bindings, MainTiles
         ImGui.SameLine(0, 5 * Scale);
         if(RoundIcon("stats", FontAwesomeIcon.ChartBar, round)) statsWindow.Toggle();
         if(ImGui.IsItemHovered()) PluginTip.Action("Your stats");
+        ImGui.SameLine(0, 5 * Scale);
+        if(RoundIcon("changelog", FontAwesomeIcon.BookBookmark, round)) changelogWindow.Toggle();
+        if(ImGui.IsItemHovered()) PluginTip.Action("Changelog (/slappy changelog)");
         ImGui.SameLine(0, 5 * Scale);
         if(RoundIcon("keys", FontAwesomeIcon.Keyboard, round)) optionsWindow.ShowKeys();
         if(ImGui.IsItemHovered()) PluginTip.Action("Keybinds");

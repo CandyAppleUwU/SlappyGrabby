@@ -54,6 +54,7 @@ internal static class Program {
         Catalogue();
         Browser();
         MainWindow();
+        Changelog();
         Menus();
         Titles();
         Requests();
@@ -400,10 +401,67 @@ internal static class Program {
             string.Join(" / ", seen.Split('\n').Except(unseen.Split('\n')).Take(3)));
     }
 
+    private static void Changelog() {
+        var catalog = Headless.Kind("Changelog")!;
+        var releases = ((Array)Headless.Field(catalog, "Releases")!.GetValue(null)!).Cast<object>().ToArray();
+        var versions = releases.Select(r => Version.Parse((string)Of(r, "Version")!)).ToArray();
+        var current = Headless.Dll.GetName().Version!.ToString(3);
+        Check("changelog starts at the installed version", versions.Length > 0 && versions[0].ToString() == current);
+        Check("three-part versions, strictly newest first", versions.All(v => v.Build >= 0 && v.Revision < 0)
+            && versions.Zip(versions.Skip(1)).All(pair => pair.First > pair.Second));
+        object[] Notes(object r) => ((Array)Of(r, "Notes")!).Cast<object>().ToArray();
+        int Category(object n) => Convert.ToInt32(Of(n, "Category"));
+        Check("each release groups its notes by category", releases.All(r => Notes(r).Length > 0
+            && Notes(r).Select(Category).SequenceEqual(Notes(r).Select(Category).Order())));
+        var notes = releases.SelectMany(Notes).ToArray();
+        var matches = catalog.GetNestedType("Note", Headless.Any)!.GetMethod("Matches", Headless.Any)!;
+        bool Found(object note, bool adult, string text, string? tag = null) => matches.Invoke(note, [adult, text, tag]) is true;
+        Check("every note is searchable and hidden notes stay hidden", notes.All(n => Of(n, "Text") is string text
+            && !string.IsNullOrWhiteSpace(text) && Found(n, true, text.ToUpperInvariant())
+            && Found(n, false, "") == (Of(n, "Adult") is false)));
+        Check("search finds DPS only with 18+ shown", notes.Any(n => Found(n, true, "dps")) && !notes.Any(n => Found(n, false, "dps")));
+        string[] Credits(object note) => (string[])Of(note, "Credits")!;
+        var tags = notes.SelectMany(Credits).Distinct().ToArray();
+        Check("each credit has its own searchable @name", notes.Any(n => Credits(n).Length > 1)
+            && notes.All(n => Credits(n).All(tag => tag.StartsWith('@') && tag.Length > 1 && !tag.Contains(" & ")
+                && Found(n, true, tag[1..].ToUpperInvariant()) && Found(n, true, tag)
+                && Found(n, false, tag) == (Of(n, "Adult") is false))));
+        Check("a contributor filter selects only their notes and respects visibility", notes.All(n => tags.All(tag =>
+            Found(n, true, "", tag) == Credits(n).Contains(tag)
+            && Found(n, false, "", tag) == (Credits(n).Contains(tag) && Of(n, "Adult") is false))));
+        Check("contributor and keyword filters work together", notes.All(n => Credits(n).All(tag =>
+            Found(n, true, (string)Of(n, "Text")!, tag) && !Found(n, true, "not-a-changelog-keyword", tag))));
+
+        const string window = "slashCommands.windows.Changelog";
+        const string seen = "LastSeenChangelogVersion";
+        bool Open(Headless h) => Of(h.Get(window)!, "IsOpen") is true;
+        var fresh = Headless.Start();
+        Check("no changelog over the introduction", !Open(fresh));
+        fresh.Call("introWindow.Finish");
+        Check("finishing the introduction covers this version", Equals(Setting(fresh, seen), current));
+        var updated = Headless.Start(Headless.New("Settings", ("IntroSeen", true)));
+        Check("an existing installation opens the new changelog", Open(updated));
+        updated.Call(window + ".OnOpen");
+        Check("opening marks this version seen", Equals(Setting(updated, seen), current));
+        Headless.Set(updated.Get(window)!, "search", "0.2");
+        updated.Call(window + ".ToggleContributor", tags[0]);
+        Check("clicking a contributor keeps the version search", Equals(updated.Get(window + ".contributor"), tags[0])
+            && Equals(updated.Get(window + ".search"), "0.2"));
+        updated.Call(window + ".ToggleContributor", tags[1]);
+        Check("clicking another contributor switches the filter", Equals(updated.Get(window + ".contributor"), tags[1]));
+        updated.Call(window + ".ToggleContributor", tags[1]);
+        Check("clicking again clears only the contributor", updated.Get(window + ".contributor") == null
+            && Equals(updated.Get(window + ".search"), "0.2"));
+        var again = Headless.Start(updated.Settings);
+        Check("no repeat on reload", !Open(again));
+        again.Call("slashCommands.OnCommand", "changelog");
+        Check("the command reopens the changelog", Open(again));
+    }
+
     // ---- who may ask
 
     /// <summary>Windows, menus and Consents: nobody who poses, sends or receives.</summary>
-    private const string MayAsk = "AdultOptions SettingsBrowser OptionsWindow HonorificPage StatsWindow IntroWindow SettingsWindow DpsPanel HeartSplashes QuickBarCatalog LeashWindow ToyWindow Carry CharacterSigns ConsentRules DpsLive";
+    private const string MayAsk = "AdultOptions SettingsBrowser OptionsWindow HonorificPage StatsWindow IntroWindow ChangelogWindow SettingsWindow DpsPanel HeartSplashes QuickBarCatalog LeashWindow ToyWindow Carry CharacterSigns ConsentRules DpsLive";
     private const string MayName = "Settings SettingsCatalog SupportSettings AdultOptions";
 
     private static void WhoAsks() {
