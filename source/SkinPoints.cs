@@ -673,7 +673,7 @@ internal sealed partial class SkinPicker(Settings config, SkinNow skinNow, HandD
         if(pose == null) return;
         var body = BodyFor(who);
         for(var side = 0; side < 2; side++) {
-            var list = cloud.Hand[side];
+            var list = cloud.PickHand[side];
             // no hand points (a glove too rough to read as a hand): its bones stand in - the palm and the fingers
             if(list.Count == 0) {
                 var sn = side == 0 ? "l" : "r";

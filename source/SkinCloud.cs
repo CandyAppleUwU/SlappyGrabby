@@ -99,8 +99,9 @@ internal sealed partial class SkinCloud : KeptSkin {
     public readonly Dictionary<string, string> Parents = new();   // bone -> its parent (for the race reshaping)
     public ushort Race;                                             // the skeleton's race code (1801 = Viera woman...)
     public string RaceFrom = string.Empty;
-    // the character's own hands: each hand / finger skin point in its bone's own space (rest pose), by side
+    // The moving hand uses skin alone. Picking the hand as a target includes the glove.
     public readonly List<HandPoint>[] Hand = { new(), new() };
+    internal List<HandPoint>[] PickHand { get; } = [new(), new()];
     // Full hands before thinning, for choosing a glove when a preview is asked for later.
     internal readonly Dictionary<int, int>[] HandCounts = [new(), new()];
     internal sealed class GhostMeshes {

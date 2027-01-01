@@ -626,7 +626,7 @@ internal sealed unsafe partial class HandPoser {
                 // yourself: the example's palm, mostly flat on the skin; someone else: flat on their skin
                 var face = hold.Actor == actor && !solve.Touch && !solve.CrossingPart ? SafeNormal(Vector3.Lerp(faceWas, -outward, 0.75f), -outward) : -outward;
                 var fingers = fingersWere;
-                if((solve.Touch || rebuilt) && shoulderRead) TouchAim(solve, skinCloud, onSkinAt, shoulderAtNow, outward, ref target, ref face, ref fingers);
+                if((solve.Touch || rebuilt) && shoulderRead) TouchAim(solve, skinCloud, onSkinAt, shoulderAtNow, outward, rebuilt, ref target, ref face, ref fingers);
                 else if(hold.Actor != actor && shoulderRead) {
                     // someone else: the fingers carry on the way your arm reaches (the wrist stays fairly
                     // straight), leaning down or up by where the part is against your own chest
@@ -740,8 +740,8 @@ internal sealed unsafe partial class HandPoser {
         ? landing.SurfaceAnchorNow(solve, out at, out face, spotOnly) : landing.AnchorNow(solve, out at, out face, spotOnly);
 
     /// <summary>Flat on the skin under the whole palm. Put down there: the area's shape, else the arm's way
-    /// (round a rounded part). Slid there: the fingers go on the way they were going, even across areas.</summary>
-    private unsafe void TouchAim(HandSolve solve, SkinCloud skinCloud, Vector3 onSkinAt, Vector3 shoulderAt, Vector3 outward, ref Vector3 target, ref Vector3 face, ref Vector3 fingers) {
+    /// (round a rounded part). Slid there: one continuous direction across areas.</summary>
+    private unsafe void TouchAim(HandSolve solve, SkinCloud skinCloud, Vector3 onSkinAt, Vector3 shoulderAt, Vector3 outward, bool rebuilt, ref Vector3 target, ref Vector3 face, ref Vector3 fingers) {
         var set = solve.Set;
         var (actor, dt, rootScale) = (set.Actor, set.Dt, set.RootScale);
         var (hold, side) = (solve.Hold, solve.Side);
@@ -751,13 +751,11 @@ internal sealed unsafe partial class HandPoser {
         var approach = hold.Actor != actor ? TouchPresets.ApproachOf(actor, hold.Actor, set.Pose.Stance) : 0;
         var clickedHere = hold.Spot.ClickedVertex >= 0 && hold.Spot.ClickedCloud == skinCloud && hold.Spot.ClickedVertex < skinCloud.Vertices.Count;
         if(hold.Spot.PresetVertex != hold.Spot.ClickedVertex || hold.Spot.PresetApproach != approach) {
-            hold.Spot.PresetVertex = hold.Spot.ClickedVertex;
-            hold.Spot.PresetApproach = approach;
+            (hold.Spot.PresetVertex, hold.Spot.PresetApproach) = (hold.Spot.ClickedVertex, approach);
             hold.Spot.Preset = clickedHere
                 ? TouchPresets.PresetFor(skinCloud, skinCloud.Vertices[hold.Spot.ClickedVertex], approach, out hold.Spot.PresetSide, hold.Actor != actor, side) : null;
         }
-        var shape = hold.Spot.Preset;
-        var shapeSide = hold.Spot.PresetSide;
+        var (shape, shapeSide) = (hold.Spot.Preset, hold.Spot.PresetSide);
         var (outwardSpot, reachSpot) = (outward, reachOn);
         var bodyFrame = BodyFrameNow(hold.Actor, out var bodyLeft, out var areaUp, out var bodyForward);
         // (a hand shape's way here, flat on the spot's skin; null: none. Where the shape's way is nearly along
@@ -779,7 +777,7 @@ internal sealed unsafe partial class HandPoser {
         // (on someone else: unless it'd twist the wrist right round)
         var kept = !jumped && choice.Started && choice.Now.Preset == shape && choice.Now.Side == shapeSide ? choice.Now.Gate : (bool?)null;
         var gate = shape != null && (hold.Actor == actor || WayOf(shape, shapeSide) is { } shapeWay &&
-            Vector3.Dot(shapeWay, reachSpot) > (kept is { } wasOn ? (wasOn ? -0.4f : -0.2f) : -0.3f));
+            Vector3.Dot(shapeWay, reachSpot) > TouchPresets.MinAlongReach(shape, rebuilt && solve.Touch, kept));
         HandWay.Step(ref choice, (shape, shape == null ? 0 : shapeSide, gate), at, dt);
         // (a leg with no hand shape of its own: the fingers along the leg - the way the arm reaches, laid on the skin;
         // where that's nearly straight into the skin, hip to knee. Not turned to go round it: on the outside
@@ -818,6 +816,8 @@ internal sealed unsafe partial class HandPoser {
             var first = hold.Arm.SmoothFace == Vector3.Zero || hold.Arm.SmoothFingers == Vector3.Zero;
             var was = first ? ArmPlacer.FingersAcrossPalm(solve.FingerWay, solve.PalmFace, solve.PalmTarget, solve.Shoulder) : hold.Arm.SmoothFingers;
             fingers = HandWay.Carry(was, first ? solve.PalmFace : hold.Arm.SmoothFace, face, reachSpot, dt, ref choice.WristSign);
+            // Carry alone accumulates twist as a partner sways. Keep it where the reach points straight into the skin.
+            if(rebuilt && solve.Touch && hold.Actor != actor) fingers = HandWay.OnSkin(reachSpot, outward, fingers);
             solve.Carried = true;
         } else if(choice.Turned >= 1) fingers = FingersOf(choice.Now);
         else fingers = SafeNormal(HandWay.Blended(FingersOf(choice.From), FingersOf(choice.Now), outward, choice.Turned, ref choice.TurnSign), fingers);

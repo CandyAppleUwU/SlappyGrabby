@@ -1,6 +1,6 @@
 # What source may have at most (Counter.cs says what each one is). A number here only goes down.
 # Below it now: "dotnet run --project tests/Structure -- lower" writes the new one. A step that has to raise one does it in a commit of its own that says why.
-Plugin fields: 350
+Plugin fields: 349
 Plugin fields used in other files: 221
 partial files: 4
 partial files in Forward: 0
@@ -17,7 +17,7 @@ static members of Plugin used outside it: 0
 uses of Plugin by the classes in it: 0
 fields that aren't private: 735
 fields used by another class: 522
-the game's structs in windows: 159
+the game's structs in windows: 155
 methods over 300 lines: 4
 functions handed to a constructor beyond three: 87
 classes that name a higher layer: 49

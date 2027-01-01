@@ -287,12 +287,12 @@ files with several classes of their own, over 60 lines each, and how many:
   RpSync.cs 2
   RpTumble.cs 2
   RpWeapon.cs 2
-  RpWindow.cs 4
+  RpWindow.cs 3
   SelfieStick.cs 2
   SettingsWindow.cs 4
   ShotHits.cs 2
   SignEdit.cs 2
-  SkinPoints.cs 4
+  SkinPoints.cs 3
   SkinSurfaceGame.cs 2
   SoftSpacing.cs 2
   Sync.cs 4
@@ -306,7 +306,7 @@ files with several classes of their own, over 60 lines each, and how many:
 files that are too long, over 500 lines, and how many they may have:
   ArmHold.cs 1100
   BodyView.cs 800
-  Carry.cs 800
+  Carry.cs 700
   CarryPoser.cs 1200
   Climax.cs 600
   ClimaxHeart.cs 600

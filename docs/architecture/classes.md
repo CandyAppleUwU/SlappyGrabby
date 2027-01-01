@@ -362,6 +362,15 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 
 ## 3 Body
 
+### Arm
+
+| Class | File | What it is for |
+|---|---|---|
+| `ArmDemand` | `ArmDemand.cs` | Whose bodies the arms are to have ready: those a hand needs, and the one the mouse rests on, whose making is stopped once it's no longer wanted. |
+| `ArmExclusions` | `ArmExclusions.cs` | Chooses the same obstacles for a hand on skin and its preview. |
+| `ArmNeeds` | `ArmNeeds.cs` | What the arms (Arms) ask about somebody and don't know themselves: what else has hold of them this frame. |
+| `Arms` | `ArmCores.cs` and others | Solves and blends collision-free arm poses, skin holds, grasps, and elbow handles for hands and props. |
+
 ### Hand
 
 | Class | File | What it is for |
@@ -503,10 +512,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 
 | Class | File | What it is for |
 |---|---|---|
-| `ArmDemand` | `ArmDemand.cs` | Whose bodies the arms are to have ready: those a hand needs, and the one the mouse rests on, whose making is stopped once it's no longer wanted. |
 | `ArmJoints` | `ElbowPulls.cs` | An arm as posed (model space), and its elbow's way off the line from the shoulder to the wrist (the chest's frame). |
-| `ArmNeeds` | `ArmNeeds.cs` | What the arms (Arms) ask about somebody and don't know themselves: what else has hold of them this frame. |
-| `Arms` | `ArmCores.cs` and others | Solves and blends collision-free arm poses, skin holds, grasps, and elbow handles for hands and props. |
 | `ArmsHeldBack` | `JointLimits.cs` | The arms as we pose them (hands, carrying, kissing, dangling) never turned further than the game's own animations ever turn them - plus a little. |
 | `AudioSessions` | `AudioSessions.cs` | Which output device the game's own sound is on (Sounds.cs follows it): read straight from Windows' audio - each device's sessions, which process each is and whether it's playing. |
 | `BodyKind` | `BodyKind.cs` and others | What kind a body is, as it's drawn. |

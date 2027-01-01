@@ -100,6 +100,13 @@ internal static class TouchPresets {
         _ => null,
     };
 
+    /// <summary>How far the fingers must point along the reach for a partner's preset to fit, with a margin against flicker.</summary>
+    internal static float MinAlongReach(TouchPreset shape, bool measuredTouch, bool? kept) {
+        // Facing a partner, a backward waist preset can put the elbow across the chest before a drag even starts.
+        if(measuredTouch && (shape == HipPreset || shape == TummyPreset)) return kept switch { true => -.1f, false => .1f, _ => 0 };
+        return kept switch { true => -.4f, false => -.2f, _ => -.3f };
+    }
+
     /// <summary>Where you are against someone: 0 in front of them, 1 behind, 2 beside.</summary>
     internal static unsafe int ApproachOf(nint self, nint other, Stance? stance = null) {
         if(other == self || !Root(self, stance, out var myAt, out _, out _) || !Root(other, out var theirAt, out var theirTurn, out _)) return 0;
