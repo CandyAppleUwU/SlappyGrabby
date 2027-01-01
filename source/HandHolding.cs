@@ -67,6 +67,11 @@ internal sealed partial class HandInHand {
     /// <summary>Holding both hands, face to face: each pair of hands meets between the shoulders on that side, at
     /// about the waist, palm to palm (each palm toward the other one, the fingers down and a little out). The same
     /// spot for both characters.</summary>
+    internal const float PalmOff = .045f;   // (both hands held: each palm off the spot they meet at, in arm lengths)
+
+    /// <summary>Which way the elbow of an arm that holds a hand points: back and a little out, like one hanging relaxed (its own model axes).</summary>
+    internal static Vector3 ElbowHangs(int side) => (side == 0 ? Vector3.UnitX : -Vector3.UnitX) * 0.35f - Vector3.UnitZ - Vector3.UnitY * 0.25f;
+
     internal static unsafe bool FaceMeet(nint me, int mySide, nint other, int otherSide, Stance? stance, out Vector3 palm, out Vector3 face, out Vector3 fingers, out bool lead) {
         palm = face = fingers = default;
         lead = false;
@@ -89,7 +94,7 @@ internal sealed partial class HandInHand {
         outward = SafeNormal(outward, Vector3.Cross(Vector3.UnitY, x) * (mySide == 0 ? 1 : -1));
         var arm = (myArm + otherArm) / 2;
         // (each palm its own side of the meeting spot, by about a hand's thickness - nearer, they sat inside each other)
-        palm = meet - x * 0.045f * arm;
+        palm = meet - x * PalmOff * arm;
         face = SafeNormal(x + Vector3.UnitY * 0.1f, x);
         fingers = SafeNormal(-Vector3.UnitY * 0.8f + outward * 0.5f, -Vector3.UnitY);
         return true;
@@ -110,7 +115,9 @@ internal sealed partial class Leading {
         if(HoldsWith(me, mySide) is not { } mine || HoldsWith(other, otherSide) is not { } theirs) return float.MaxValue;
         // (arms round each other - /slappy cpose: close, as it was solved - HoldPoses.cs)
         var close = holdPoses.Apart(me, other, mine.Length, theirs.Length, holds.FacingPair(me, other));   // (face to face too, its own ways)
-        return close > 0 ? Math.Clamp(close, 0.12f, 0.95f) : Math.Clamp(BodyReach.ApartFor(mine, theirs), 0.4f, 0.95f);
+        if(close > 0) return Math.Clamp(close, 0.12f, 0.95f);
+        var apart = Math.Clamp(BodyReach.ApartFor(mine, theirs), 0.4f, 0.95f);
+        return PinnedHands.High(hands, other) is > 0 and var high ? PinnedHands.Apart(apart, high, mine.Length, theirs.Length) : apart;
     }
 
     private HoldingArm? HoldsWith(nint who, int side) =>
@@ -313,6 +320,7 @@ internal sealed partial class Holds {
                 set.Take(side, HandHold.MeetHand(side, owner, by,
                     held != null && held.Actor == owner ? held.Weight : joined ? busy!.Weight : 0));
             }
+            set[side]!.Joined.PinShown = by.Joined.PinShown;   // (kept as it was once let go)
         }
         foreach(var (who, set) in partners)
             for(var side = 0; side < 2; side++)

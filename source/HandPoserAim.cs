@@ -498,8 +498,9 @@ internal sealed unsafe partial class HandPoser {
         // holding hands: both hands meet between you, as in the example (their arm comes too - see the partners)
         // (holding both hands: face to face - each pair of hands between you on its side)
         // (which way of holding them: /slappy cpose - HoldPoses.cs)
-        var meetFacing = def.Kind == ZoneKind.Hand && holds.FacingPair(actor, hold.Actor);
-        var meetKind = def.Kind == ZoneKind.Hand ? holdPoses.KindFor(actor, hold.Actor, meetFacing) : -1;
+        var pinned = hold.Joined.PinShown;   // (from there up: PinnedHands.cs)
+        var meetFacing = def.Kind == ZoneKind.Hand && (pinned > 0 || holds.FacingPair(actor, hold.Actor));
+        var meetKind = def.Kind == ZoneKind.Hand && !(pinned > 0) ? holdPoses.KindFor(actor, hold.Actor, meetFacing) : -1;
         (string Joint, Quaternion K)[]? meetShape = null;
         Vector3? meetElbow = null;
         Vector3 meetPalm = default, meetFace = default, meetFingers = default;
@@ -513,6 +514,7 @@ internal sealed unsafe partial class HandPoser {
                 solve.Met = meetFacing
                     ? HandInHand.FaceMeet(actor, side, hold.Actor, ZoneDef.HandSideOf(hold.Zone), set.Pose.Stance, out meetPalm, out meetFace, out meetFingers, out meetLead)
                     : HandInHand.HandMeet(actor, side, hold.Actor, ZoneDef.HandSideOf(hold.Zone), out meetPalm, out meetFace, out meetFingers, out meetLead);
+                if(solve.Met) PinnedHands.Raise(pinned, hold.Partner, actor, side, hold.Actor, ZoneDef.HandSideOf(hold.Zone), set.Pose.Stance, ref meetPalm, ref meetFingers, out meetElbow);
             }
         }
         if(solve.Met) {

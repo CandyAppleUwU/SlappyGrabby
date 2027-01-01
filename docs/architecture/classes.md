@@ -743,6 +743,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `HandSlots` | `HandSlots.cs` | Somebody's two hands and what each of them has. |
 | `HandSolve` | `HandSolve.cs` | One hand of a set on its way onto what it holds: what one part of the work finds out and a later one needs. |
 | `HandSpot` | `Hands.cs` | Where a hand landed on the skin and how it slides from there. |
+| `HandYesSaid` | `HandYesSaid.cs` | What a pair says of one thing that hands do to them: whose hands they take, whose they've just refused. |
 | `HeldPart` | `Hands.cs` | Where the hand holds the part and how it was pulled before the hand went away. |
 | `Holds` | `Hands.cs` and others | Who has each hand. |
 | `JoinedHands` | `Hands.cs` | How this hand meets the other person's, including the poses with an arm round them. |
@@ -1331,6 +1332,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PartialUndressing` | `PartialUndress.cs` | Partial undressing (the Undress tab's "Allow partial undressing" - a setting of whoever is being undressed): before they're asked, the piece of gear under the hand is looked up ... |
 | `PerfScene` | `PerfScene.cs` | What's going on while times are taken: what you're doing, and how much there is of everything. |
 | `PhotoKey` | `PhotoKey.cs` | Space held with the phone out: a photo. |
+| `PinnedHands` | `PinnedHands.cs` | Where a pair of joined hands goes as whoever's held by it is pinned: up from between the two, beside their head, then over it. |
 | `PlaceByGrab` | `PlaceByGrab.cs` | The grab key, and a click where a prop's to stand. |
 | `PlacedProps` | `PlacedProps.cs` | Tracks prop placement, sliding, distance timeouts, and rest expiry for props set down in the world. |
 | `Plaps` | `Plaps.cs` | The sound of a DPS impact: one of a set of takes, at random each time, played at the opening - the one being entered's: their set, their loudness, or none if their tick's off ... |
@@ -1518,8 +1520,12 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | Class | File | What it is for |
 |---|---|---|
 | `HandAsking` | `HandAsking.cs` | Holding hands with a pair is asked for: what the two of you tell each other about it, and your hands going off whoever doesn't want them (any more). |
+| `HandDeeds` | `HandDeeds.cs` | All that a resting hand can do to somebody who's said yes, seen to together: each a kind of AskedHands. |
 | `HandDemoWindow` | `HandDemo.cs` | Dev window for testing skin-picking modes, area finger poses, thumb placement, and hand turn speed. |
+| `HandDial` | `HandDial.cs` | The dial beside a hand that does more than rest, and the one of whoever it's done to, with the way out. |
+| `HandDials` | `HandDials.cs` | The dials of all that hands do to somebody who's said yes: one for each kind. |
 | `HandDpsEdit` | `HandDpsEdit.cs` and others | Hand DPS edit mode (the DPS window's Hands: Edit): a handle on each of your hands that's stroking, tapping or fingering. |
+| `HandYes` | `HandYes.cs` | Whose hands may do one thing to you: those you've ticked, and whoever you've said yes to for this once. |
 | `HandsSync` | `HandsSync.cs` | What hands hold, as pairs tell each other: yours in your state, theirs out of it (RemoteHands puts them there). |
 
 ### Leash
@@ -1737,6 +1743,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 |---|---|---|
 | `Around` | `Around.cs` | What stands about that isn't a game, but takes more of somebody than a hand: to ride, to sit on, to cook at. |
 | `AroundHud` | `AroundHud.cs` | What there's to do about what has all of you, at the top of the screen - or where you've pulled it to - for as long as it does: off a ride, up from a seat, out of handcuffs. |
+| `AskedHands` | `AskedHands.cs` | Hands that do more than rest where they lie, once whoever they lie on has said yes: yours on others, pairs' on you, and what's told about it. |
 | `BallKeys` | `BallKeys.cs` | The little panel with the keys while a ball or a dart is aimed. |
 | `BalloonProps` | `PartyBalloons.cs` | What the props ask of a balloon on a string. |
 | `BodyCommands` | `BodyCommands.cs` | What's typed about your body: hard or soft, cum and what else runs, how full your belly is. |
@@ -1747,8 +1754,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `CharacterListWindow` | `IdleFace.cs` | Base two-column scrollable list window with fixed width and measured footer height for character pickers. |
 | `CharacterStatus` | `CharacterStatus.cs` | A status over your name, picked from a few (StatusLine.cs): the first line of your name plate, there for your pairs too - and theirs for you, as your settings say. |
 | `ChokeDial` | `ChokeDial.cs` | The dial of a choke: the ring is the breath that's left, the heart fills with how hard it's squeezed. |
-| `ChokeRules` | `ChokeRules.cs` | Whose hand may squeeze your throat: those you've ticked, and whoever you've said yes to for this once. |
-| `Chokes` | `Chokes.cs` | Hands that squeeze the throat they rest on: yours on others, pairs' on you, and what's told about it. |
+| `Chokes` | `Chokes.cs` | Hands that squeeze the throat they rest on, and what that takes of your breath. |
 | `ClimaxHearts` | `ClimaxHeart.cs` and others | The climax heart: a big glass button with a heart in it - the heart grows as you hover it, beats while it's going. |
 | `CommandTable` | `CommandTable.cs` | The first match wins. |
 | `CommandWords` | `SupportSettings.cs` | What's told of a command: its first word, if it's one of ours. |
@@ -1802,6 +1808,8 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `OwedWindow` | `OwedWindow.cs` | Who owes whom from the tables, and what's been settled. |
 | `PairList` | `AutoPair.cs` and others | Loads and saves per-character sync keys, direct pair lists, trusted codes, and auto-pair preferences. |
 | `PerfWindowView` | `PerfWindow.cs` | /slappy perf: the last few hundred frames as bars - ours in colour at the bottom, the rest grey, spikes in the colour of what they came from - and the last spikes said in words. |
+| `PinDial` | `PinDial.cs` | The dial of a pin: the ring is how high the hands are held, and so are the two beside the head in it. |
+| `Pins` | `Pins.cs` | Hands that hold both of somebody's and pin them, as high as they're held. |
 | `PluginTip` | `PluginTip.cs` | Keep the styling local to the tooltip, including tooltips opened from disabled controls. |
 | `PoolLights` | `RoomView.cs` | What colour a pool's lamps are: its water's. |
 | `RoomView` | `RoomView.cs` | What your camera's in: under a pool's water or a tub's, or in a sauna full of steam; and the water of one near you. |

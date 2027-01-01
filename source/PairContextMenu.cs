@@ -153,6 +153,7 @@ internal sealed class PairPermissionsWindow(Settings config, PairRoster pairRost
         Option("Undress", ref draft.Undress);
         Option("DPS", ref draft.Dps);
         Option("Choke", ref draft.Choke);
+        Option("Pin", ref draft.Pin);
         ImGui.Separator();
         Option("Touch", ref draft.Touch);
         Option("Thrown items", ref draft.Throws);

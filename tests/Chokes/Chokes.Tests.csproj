@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-	<!-- A throat squeezed (source/Chokes.cs, ChokeRules.cs, Breath.cs): the built dll outside the game (tests/Contracts/Headless.cs), on people made up in
+	<!-- A throat squeezed (source/Chokes.cs, HandYes.cs, Breath.cs): the built dll outside the game (tests/Contracts/Headless.cs), on people made up in
 	     tests/Leaning. dotnet run, after a Debug build of source. No game. -->
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>

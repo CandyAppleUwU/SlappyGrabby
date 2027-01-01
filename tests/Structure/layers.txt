@@ -638,6 +638,7 @@
   HandSlots
   HandSolve
   HandSpot
+  HandYesSaid
   HeadWatch
   HeartArt
   HeldFaces
@@ -804,6 +805,7 @@
   PhoneShot
   PhoneSnap
   PhotoKey
+  PinnedHands
   PlaceByGrab
   PlacedBoxes
   PlacedHand
@@ -1109,6 +1111,7 @@
   ArmSync
   Around
   AroundHud
+  AskedHands
   CuffHandle
   BallKeys
   BalloonProps
@@ -1144,7 +1147,6 @@
   CharacterListWindow
   CharacterStatus
   ChokeDial
-  ChokeRules
   Chokes
   ClimaxHearts
   CommandTable
@@ -1207,9 +1209,13 @@
   Grills
   HandAsking
   HandDemoWindow
+  HandDeeds
+  HandDial
+  HandDials
   HandDpsEdit
   HandsSync
   HandTuning
+  HandYes
   HeartSplashes
   HiddenNamePlates
   HoldHandsWindow
@@ -1251,6 +1257,8 @@
   PhonePoseBar
   PhoneToolbar
   PickList
+  PinDial
+  Pins
   KeyBindings
   KeyConditions
   PoolAim
