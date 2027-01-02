@@ -45,6 +45,17 @@ internal sealed class StatCounts(Settings yours, Tally tally, FilesAhead filesAh
         return new(yours.CountsReset, counts);
     }
 
+    /// <summary>A caller's own copy, including counts still waiting to be written and the reset number for comparing two readings.</summary>
+    internal Dictionary<string, int> Snapshot(bool showAdult) {
+        if(!yours.StatsOn) return new();
+        // Only publish counters classified for display. A new saved field stays private by default.
+        var stats = HonorificTitle.TitleStats;
+        var counts = new Dictionary<string, int>(stats.Length + 1) { [nameof(Settings.CountsReset)] = yours.CountsReset };
+        foreach(ref readonly var stat in stats)
+            if(showAdult || !stat.Adult) counts["Stat" + stat.Key] = stat.Read(yours);
+        return counts;
+    }
+
     /// <summary>(Loading) as many as the settings or the file have.</summary>
     internal void Load() {
         var kept = CountsFile.Together(Now(), CountsFile.Read(StatsFile));

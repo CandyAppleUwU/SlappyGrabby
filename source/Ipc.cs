@@ -24,7 +24,7 @@ internal static class IpcObjects {
 // 2, everything the DPS tab does in GPose: IpcGpose.cs, IpcFields.cs, IpcAlign.cs.)
 internal sealed partial class Ipc(ActorSettings actorSettings, IpcSettingsChanges ipcSettingsChanges, GposeActors gposeActors, GuestActors guestActors, GposeLinks gposeLinks,
     PosedDps posedDps, ExternalTiming externalTiming, AnimationSync animationSync, DpsPresets dpsPresets, SceneAligns sceneAligns, Crouching crouching,
-    ClimaxHearts hearts, DpsCommands dpsCommands, DpsFrame dpsFrame, CameInside cameInside, Action save) {
+    ClimaxHearts hearts, DpsCommands dpsCommands, DpsFrame dpsFrame, CameInside cameInside, StatCounts statCounts, Action save) {
     private readonly IpcGates ipcGates = new();
 
     internal void StartIpc() {
@@ -49,6 +49,7 @@ internal sealed partial class Ipc(ActorSettings actorSettings, IpcSettingsChange
         RegisterGposeIpc();
         animationSync.RegisterAnimIpc(ipcGates);
         RegisterLiveIpc();
+        ipcGates.AddCollection("Stats.Snapshot", () => statCounts.Snapshot(StatsWindow.ShowsAdultStats(actorSettings.Yours())));
     }
 
     internal void StopIpc() {

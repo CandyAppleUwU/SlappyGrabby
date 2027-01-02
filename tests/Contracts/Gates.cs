@@ -106,6 +106,30 @@ internal static class Gates {
                 wrong.Add($"posed {posed}, timed {timed} gave {by}");
         }
 
+        void Statistics() {
+            var read = (Func<Dictionary<string, int>>)h.Ipc["GrabbySlappy.Stats.Snapshot"].Answers!;
+            h.Setting("StatSlapsGiven", 4);
+            h.Setting("StatImpactsTaken", 5);
+            h.Setting("CountsReset", 2);
+            var first = read();
+            if(first.GetValueOrDefault("StatSlapsGiven") != 4 || first.GetValueOrDefault("StatImpactsTaken") != 5 || first.GetValueOrDefault("CountsReset") != 2)
+                wrong.Add("missing live counters or reset number");
+            first.Clear();
+            h.Setting("ShowNsfwOptions", false);
+            var visible = read();
+            if(visible.GetValueOrDefault("StatSlapsGiven") != 4 || visible.Count != 12 || visible.ContainsKey("StatImpactsTaken"))
+                wrong.Add("hidden counters or shared copy");
+            h.Setting("ShowNsfwOptions", true);
+            h.Setting("StatsOn", false);
+            if(read().Count != 0) wrong.Add("tracking off");
+            h.Setting("StatsOn", true);
+            Headless.Answer(Thread, _ => false);
+            read()["StatSlapsGiven"] = 42;
+            if(read().Count != 0) wrong.Add("shared fallback");
+            Headless.Answer(Thread, _ => true);
+            Check("IPC gives each caller a copy of only the visible, tracked statistics");
+        }
+
         void Poses() {
             // (both hands on one actor: the pair stays marked until the last goes)
             Expect("Dps.Pose.Add", true, 202, 201, 3);
@@ -263,6 +287,7 @@ internal static class Gates {
             Changes();
             Headless.Answer(Posing, _ => false);
             Live();
+            Statistics();
         } finally {
             Headless.Answer(Thread, _ => false);
             Headless.Answer(Posing, _ => false);
