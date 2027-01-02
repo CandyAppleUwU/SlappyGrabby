@@ -1,0 +1,13 @@
+# Anim.Hold and Anim.HoldPlace already held actor 1 on the game thread, without a measured link.
+another thread | GrabbySlappy.Dps.CanShowDepth = false
+another thread, GPose | GrabbySlappy.Dps.CanShowDepth = false
+game's thread | GrabbySlappy.Dps.CanShowDepth = true
+game's thread, GPose | GrabbySlappy.Dps.CanShowDepth = true
+which thread fails | GrabbySlappy.Dps.CanShowDepth = false
+who's there fails | GrabbySlappy.Dps.CanShowDepth = false
+another thread | GrabbySlappy.Dps.Depth = (Item1=0, Item2=0)
+another thread, GPose | GrabbySlappy.Dps.Depth = (Item1=0, Item2=0)
+game's thread | GrabbySlappy.Dps.Depth = (Item1=0, Item2=0)
+game's thread, GPose | GrabbySlappy.Dps.Depth = (Item1=0, Item2=0)
+which thread fails | GrabbySlappy.Dps.Depth = (Item1=0, Item2=0)
+who's there fails | GrabbySlappy.Dps.Depth = (Item1=0, Item2=0)

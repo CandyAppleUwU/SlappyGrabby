@@ -51,6 +51,7 @@ internal sealed partial class Arms {
         public GraspTube Tube { get; } = new(MeasuredRingsMost + 2) { Sliding = true };
         public ArmState State => grasp.State;
         public bool Shown => grasp.Driver.Shown.Reaches;
+        public (float Along, float Length) Contact => there && State == ArmState.Held ? (grasp.Along, Tube.Length) : default;
         public bool GoingPlain { get; private set; }
         public bool Missed(int through) => seen >= 0 && seen < through;
 
@@ -142,10 +143,8 @@ internal sealed partial class Arms {
             // Weight still eases what goes with the hand. Only the driver knows when the arm is back.
             if(!Shown) hold.Weight = 0;
             else if(progress == ArmProgress.There) hold.Weight = 1;
-            if(hold.Finger) {
-                there = FingerThere(grasp.Driver, progress, there && State == ArmState.Held);
-                GraspFingerNote(hold, grasp.Along, depth, there);
-            }
+            there = GraspThere(grasp.Driver, progress, there && State == ArmState.Held);
+            if(hold.Finger) GraspFingerNote(hold, grasp.Along, depth, there);
             if(back && progress == ArmProgress.Home) (hold.Arm.Grasp, hold.Arm.GraspTold) = (null, null);
             return progress;
         }
@@ -215,7 +214,8 @@ internal sealed partial class Arms {
     /// <param name="fit">How close round a shaft it goes (the PenisFit setting).</param>
     /// <param name="aim">Where the palm faces in your model, null to leave the choice to the arm.</param>
     internal unsafe bool PoseGrasp(HandHold hold, int side, bool otherToCome, nint actor, Body body, hkaPose* pose, GraspOpening? opening, float depth, float deepest, float fit, Vector3 shift, IGraspAim? aim,
-        Vector3 rootAt, Quaternion rootTurn, Vector3 rootScale, Dictionary<int, hkQsTransformf> blendFrom, HashSet<int> touched, float dt) {
+        Vector3 rootAt, Quaternion rootTurn, Vector3 rootScale, Dictionary<int, hkQsTransformf> blendFrom, HashSet<int> touched, float dt, out (float Along, float Length) contact) {
+        contact = default;
         var tree = Subtree(body, pose, ArmRoot(body, pose, side));
         var mine = graspHands[side];
         if(mine == null || mine.Hold != hold || mine.Missed(renderFrame - 1) || !SkeletonOf(mine.Scene.Mine, pose))
@@ -246,6 +246,7 @@ internal sealed partial class Arms {
             return GraspWaits(hold, side, pose, tree, blendFrom, dt, !ready ? "the bodies aren't prepared" : measured ? "still looking" :
                 hold.Finger ? "her opening isn't measured" : "the shaft isn't measured", !ready && ArmsComing);
         if(mine.Shown) WriteArmBones(made, pose, tree, touched);
+        if(measured && frame.IsValid && !hold.Finger && !back) contact = mine.Contact;
         return true;
     }
 
@@ -301,7 +302,7 @@ internal sealed partial class Arms {
     }
 
     // Moving also covers easing a stroke. Once there, only a new way over sets the hand off again.
-    private static bool FingerThere(ArmDriver driver, ArmProgress progress, bool stayed) {
+    private static bool GraspThere(ArmDriver driver, ArmProgress progress, bool stayed) {
         if(!stayed || progress != ArmProgress.Moving) return progress == ArmProgress.There;
         driver.Request(out var from, out _);
         return !from.Reaches;
@@ -330,6 +331,7 @@ internal sealed partial class Arms {
         public GraspTube Tube { get; } = new(MeasuredRingsMost + 2) { Sliding = true };
         public bool Missed => seen >= 0 && seen < renderFrame - 1;
         public bool Shown => driver.Shown.Reaches;
+        public bool Holding => there && last != null;
         public bool NeedsWay => !Shown && !off || driver.Request(out _, out _) != 0 ||
             (hold.Releasing || hold.OwnerOut ? last != null : !off && last != hold.Arm.GraspTold);
 
@@ -388,8 +390,8 @@ internal sealed partial class Arms {
                 if(!was || !Shown) hold.Weight = 0;
                 if(progress == ArmProgress.There) hold.Weight = 1;
             }
+            there = GraspThere(driver, progress, there && goal.Reaches && !changed);
             if(hold.Finger) {
-                there = FingerThere(driver, progress, there && goal.Reaches && !changed);
                 if(told != null) GraspFingerNote(hold, depth, depth, there);
             }
             return waiting ? ArmProgress.Moving : progress;   // (Home would set the plain arm off)
@@ -409,7 +411,8 @@ internal sealed partial class Arms {
 
     /// <summary>A pair's grasp, made on their bones with this screen's own measure and stroke. False: the plain way shows it.</summary>
     internal unsafe bool PoseToldGrasp(HandHold hold, int side, nint actor, Body body, hkaPose* pose, GraspOpening? opening, float depth, float deepest, float fit, Vector3 shift,
-        Vector3 rootAt, Quaternion rootTurn, Vector3 rootScale, Dictionary<int, hkQsTransformf> blendFrom, HashSet<int> touched, float dt) {
+        Vector3 rootAt, Quaternion rootTurn, Vector3 rootScale, Dictionary<int, hkQsTransformf> blendFrom, HashSet<int> touched, float dt, out (float Along, float Length) contact) {
+        contact = default;
         if(ToldGripFor(hold, side, actor, pose) is not var (made, grip)) {
             // Even the finished grip can get here before their arm is ready.
             if(hold.Releasing || hold.OwnerOut || (hold.Arm.ToldWaited += dt) > ToldWait) return false;
@@ -435,6 +438,7 @@ internal sealed partial class Arms {
         var progress = grip.Show(measured || back ? frame : default, made.Model, metres, share, opening.GetValueOrDefault(), depth, deepest, dt, waiting && !grip.Shown ? 0 : ToldQueries(grip));
         if(progress == ArmProgress.Home && !back) return false;
         if(grip.Shown) WriteArmBones(made, pose, tree, touched);
+        if(measured && grip.Holding && !hold.Finger && !back) contact = (share, grip.Tube.Length);
         return true;
     }
 

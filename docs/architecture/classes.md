@@ -654,6 +654,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 |---|---|---|
 | `DpsActors` | `Dps.cs` | Lists, names, and targets local and GPose characters for the DPS scene and dropdowns. |
 | `DpsBender` | `DpsBend.cs` | DPS: the shaft's bones bent into the spot it's in, each frame (Dps.cs has who's with whom), and what's learnt of the shaft for it: how long it is ... |
+| `DpsDepth` | `DpsDepth.cs` | The latest bone pass's shaft measurements for the exact links that produced them, in metres. |
 | `DpsRates` | `DpsRates.cs` | The DPS window's rows, each with a slider of its own: how fast a hand strokes or fingers, a mouth bobs or licks - while it's going. |
 | `DpsRecording` | `DpsRecording.cs` | What the bend does, frame by frame, for a few seconds (/slappy dps log): off unless asked for. |
 | `DpsSession` | `Dps.cs` | DPS - the dynamic penetration system: the shaft's bones bent, each frame, so it goes in at a spot on someone and on along the way in there - instead of straight through them. |
