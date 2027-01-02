@@ -503,6 +503,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 
 | Class | File | What it is for |
 |---|---|---|
+| `AnimationTurns` | `AnimationTurns.cs` | Temporary turns over the animated pose, before hands and physics take it as their starting point. |
 | `ArmDemand` | `ArmDemand.cs` | Whose bodies the arms are to have ready: those a hand needs, and the one the mouse rests on, whose making is stopped once it's no longer wanted. |
 | `ArmJoints` | `ElbowPulls.cs` | An arm as posed (model space), and its elbow's way off the line from the shoulder to the wrist (the chest's frame). |
 | `ArmNeeds` | `ArmNeeds.cs` | What the arms (Arms) ask about somebody and don't know themselves: what else has hold of them this frame. |
@@ -1576,6 +1577,15 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `HandDpsEdit` | `HandDpsEdit.cs` and others | Hand DPS edit mode (the DPS window's Hands: Edit): a handle on each of your hands that's stroking, tapping or fingering. |
 | `HandsSync` | `HandsSync.cs` | What hands hold, as pairs tell each other: yours in your state, theirs out of it (RemoteHands puts them there). |
 
+### Ipc
+
+| Class | File | What it is for |
+|---|---|---|
+| `Ipc` | `Ipc.cs` and others | IPC: another plugin (a timeline, say) sets who's posed into whom in GPose - as the DPS tab does by hand. |
+| `IpcFields` | `IpcFields.cs` | IPC: what can be set over it - an actor's GPose settings, a carry's, a leash's... |
+| `IpcPose` | `IpcPose.cs` | Accepts temporary animation turns from subscribers during the bone update only. |
+| `IpcSettingsChanges` | `IpcGpose.cs` | Saves and actor edits can come before the gates are set up. |
+
 ### Leash
 
 | Class | File | What it is for |
@@ -1841,9 +1851,6 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `IdleFaceWindow` | `IdleFace.cs` | The Face window: your idle face (main window: Character, Face). |
 | `Interaction` | `Interaction.cs` | The grab keys and the mouse: what they do now to whoever's near you - or to whoever's near the actor whose hands the mouse has. |
 | `IntroWindow` | `IntroWindow.cs` | The first time the main window opens: a short introduction, page by page - what it is, consent, keybinds, the commands, the Discord. |
-| `Ipc` | `Ipc.cs` and others | IPC: another plugin (a timeline, say) sets who's posed into whom in GPose - as the DPS tab does by hand. |
-| `IpcFields` | `IpcFields.cs` | IPC: what can be set over it - an actor's GPose settings, a carry's, a leash's... |
-| `IpcSettingsChanges` | `IpcGpose.cs` | Saves and actor edits can come before the gates are set up. |
 | `JiggleSync` | `Jiggle.cs` and others | What pairs send of their jiggle and reactions. |
 | `KeyConditions` | `KeyConditions.cs` | Draws job, HUD layout, sheathed-weapon, and game-override filters controlling when plugin keybinds fire. |
 | `KissControls` | `Kiss.cs` | Kissing: like a grab, with the mouth for a hand. |

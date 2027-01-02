@@ -189,6 +189,8 @@ There are two `HandPoser`s, one for the live pose and one for the ghost preview.
 
 `PosedBones` is the same idea for bones posed over the game every frame, such as an open mouth: `PosedBones.Start`, `PosedBones.PutBack`, `PosedBones.Write`.
 
+The `animation turns` step lets `IpcPose` supply solved joint rotations to `AnimationTurns` over the base animation. These are part of the starting pose for subsequent grips, finger shapes and body motion. The `faces as drawn` step records their final result alongside other temporary bone changes. On a frozen pose, the next frame restores only the joints that still match the last write or its drawn result. The request itself lives only during the current bone update.
+
 Fingers are written only through the finger classes (`FingerBones`, `FingerShape`). A finger joint is not turned with `RotateSubtree`, because the saved shapes and the ways they are eased would not see the change.
 
 ### What is put on late

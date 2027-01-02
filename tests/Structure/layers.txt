@@ -279,6 +279,7 @@
   Stroke
   Strokes
 3 Body:
+  AnimationTurns
   ArmJoints
   ArmNeeds
   Arms
@@ -1259,6 +1260,7 @@
   IntroWindow
   Ipc
   IpcFields
+  IpcPose
   IpcSettingsChanges
   JiggleSync
   KissControls
