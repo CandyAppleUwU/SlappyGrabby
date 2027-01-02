@@ -332,8 +332,24 @@ internal static class Program {
         });
         const string thread = "IFramework.IsInFrameworkUpdateThread";
         const string gate = "GrabbySlappy.Heart.ActorClimax";
+        const string automatic = "GrabbySlappy.Heart.AutoClimax";
         Headless.Answer(thread, _ => true);
         foreach(var outside in new[] { false, true }) {
+            Case($"automatic playback falls back without a controllable timeline, external={outside}", (h, wrong) => {
+                var poll = (Func<int, bool, int>)h.Ipc[automatic].Answers!;
+                (h["Enabled"], h["DpsOn"], h["ShowNsfwOptions"]) = (true, true, true);
+                Dps(h, (Me, Pal), (Pal, Third));
+                Headless.Answer("IObjectTable.Length", _ => 5);
+                h.Call("animationSync.IpcAnimHold", new[] { 0, 2 }, true);
+                Is(wrong, "unheld end of chain", poll(0, outside), -1);
+                h.Call("animationSync.IpcAnimHold", new[] { 0, 2, 4 }, !outside);
+                Is(wrong, "live partner refused", poll(2, outside), -1);
+                Is(wrong, "immediate", poll(0, outside), 1);
+                Is(wrong, "no repeat", poll(0, outside), -1);
+                Is(wrong, "sent inside", h.Get("climaxStartInside"), !outside);
+                Is(wrong, "no stale sequence", On(h), false);
+                OthersDont(h, wrong);
+            });
             Case($"playback starts your own climax immediately, external={outside}", (h, wrong) => {
                 var start = (Func<int, bool, bool>)h.Ipc[gate].Answers!;
                 (h["Enabled"], h["DpsOn"], h["ShowNsfwOptions"]) = (true, true, true);

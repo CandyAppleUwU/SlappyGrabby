@@ -16,12 +16,19 @@ internal sealed partial class ClimaxHearts {
         return QueuePress(what);
     }
 
-    /// <summary>The animation may switch on the next line of the caller. Start this actor now, without a group sequence.</summary>
-    internal bool PlaybackClimax(nint actor, bool external) {
-        if(!config.Enabled || !config.DpsOn || !AdultOptions.AdultShown(config) || SelfLalafell || SelfActor() is not { } me || sequence.SequenceOn) return false;
+    /// <summary>Check again on every poll. Only the call that starts this actor may switch the animation.</summary>
+    internal int PlaybackClimax(nint actor, bool external, bool automatic) {
+        if(!config.Enabled || !config.DpsOn || !AdultOptions.AdultShown(config) || SelfLalafell || SelfActor() is not { } me) return -1;
         var now = clock.Elapsed.TotalSeconds;
-        if(actor == me.Address && (HeartCumBusy || now < sharedClimax.ReadyAt || (heartPressed & 3) != 0)) return false;
-        return controls.Playback.Start(actor, external, me.Address, scene.Dps, climaxes, now);
+        if(actor == me.Address && (HeartCumBusy || now < sharedClimax.ReadyAt || (heartPressed & 3) != 0)) return -1;
+        if(!controls.Playback.Ready(actor, me.Address, scene.Dps, climaxes, now)) return -1;
+        if(automatic) {
+            var ready = sequence.PlaybackPeak(actor, now);
+            if(ready != 1) return ready;
+        } else if(sequence.GroupSequence) return -1;
+        if(!controls.Playback.Start(actor, external, me.Address, climaxes, now)) return -1;
+        if(automatic) sequence.PlaybackStarted(actor);
+        return 1;
     }
 
     /// <summary>As the heart's Cum with that actor targeted.</summary>

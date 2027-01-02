@@ -416,6 +416,6 @@ internal static class Program {
         // The playback panel's heart button must refuse a hidden action (also exercised by OwnClimax).
         var heart = File.ReadAllText(Path.Combine(source, "HeartRequests.cs"));
         Check("...the heart only for playback requests", Regex.Matches(heart, "AdultShown").Count == 1
-            && Regex.IsMatch(heart, @"bool PlaybackClimax\([^)]*\)\s*\{[^}]*!AdultOptions\.AdultShown\(config\)"));
+            && Regex.IsMatch(heart, @"int PlaybackClimax\([^)]*\)\s*\{[^}]*!AdultOptions\.AdultShown\(config\)"));
     }
 }

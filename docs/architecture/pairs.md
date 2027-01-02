@@ -242,6 +242,8 @@ A pair says in whom and where they came (`cli`, with the number of the climax fr
 
 `GrabbySlappy.Heart.ActorClimax(int index, bool external)` returns true when one actor starts immediately. The target must be you, a GPose actor or a registered guest. The caller must hold that actor and everyone in their active DPS links. The plugin, DPS and adult UI must be enabled. A busy actor, a running group sequence or a missing link returns false. With `external` false, only eligible DPS spots can receive internal shots. Call on the game thread before switching animations.
 
+`GrabbySlappy.Heart.AutoClimax(int index, bool external)` has the same actor checks and needs the whole DPS chain held. Poll on the game thread about every 100 ms. It returns 0 during the speed buildup, 1 when this actor starts, or -1 on refusal. A gap over one second cancels the buildup. Only switch animations after 1. Use `Anim.HoldPlace` for the local speed sequence. Eligible actors on one chain share its peak. With no controllable timeline, or another chain already paced, the actor starts immediately. No group heart is sent.
+
 - A gate called from another thread than the game's returns its safe answer and does nothing. Only gates added with `anyThread` answer there. They may read only what is safe on any thread.
 - An error in a gate never reaches the caller. It is logged, and the safe answer is given.
 - Characters are named by their index in the object table, never by address, because an address may be stale when it arrives.

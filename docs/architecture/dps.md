@@ -224,6 +224,8 @@ Your manual Cum button emits visible shots while another plugin places your acto
 
 For `Heart.ActorClimax`, `PlaybackClimax` checks the current DPS links before starting one local actor through `Climaxes.HeartCumFor`. Playback has already reached its peak, so this path skips the breast build-up and leaves the group sequence alone. Each real participant controls their own climax. An external request keeps shots outside even in an internal spot.
 
+`Heart.AutoClimax` uses the normal speed curve for the held DPS chain. The caller polls during the build and triggers only the chosen actor at the peak. The sequence skips group climax effects. Rest and return to speed continue while the same chain stays held.
+
 **Test suites.** `OwnClimax`, `StopAll`, `FrameSteps`.
 
 ---
