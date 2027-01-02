@@ -32,6 +32,8 @@ internal sealed unsafe class FaceWork {
     private float gazeLeft;        // (what the expression's own eyes leave of that)
     private HashSet<string>? skip; // (bones a layer leaves alone)
     private IdleLook? mouthLook, upperLook;
+    private float talk;            // (how far they're talking)
+    private (Vector3 At, Quaternion Turn, Vector3 Size)[] quiet = null!;   // (as the game had it before that)
 
     private hkQsTransformf Rest(int i) => pose->Skeleton->ReferencePose[i];
     private int Parent(int i) => pose->Skeleton->ParentIndices[i];
@@ -69,7 +71,8 @@ internal sealed unsafe class FaceWork {
     }
 
     /// <summary>What the game has it doing: our last write undone if nothing's posed it since.</summary>
-    internal void Read(FaceWrite last) {
+    /// <param name="talks">It moves the mouth for something they've said.</param>
+    internal void Read(FaceWrite last, bool talks) {
         // (...or still as it was drawn: not posed again by the game, but changed after us - Customize+ & co. Taken as a
         // new pose, their change went on twice: the face's C+ sizes doubled on every frame the game left the face be)
         var drawn = last.Drawn is { } wasDrawn && wasDrawn.Length == count ? wasDrawn : null;
@@ -83,10 +86,13 @@ internal sealed unsafe class FaceWork {
             local[i] = p >= 0 && p < i ? Relative(game[p], game[i]) : (ToVector(game[i].Translation), TurnOf(game[i]), ToVector(game[i].Scale));
             sizes[i] = local[i].Size;
         }
+        talk = last.Talk = talks ? 1 : last.Talk * MathF.Exp(-lastDt / .08f);   // (the game eases it out)
+        if(talk < .01f || last.Quiet == null) Array.Copy(local, last.Quiet ??= new (Vector3, Quaternion, Vector3)[count], count);
+        quiet = last.Quiet;
     }
 
     /// <summary>How far the game's own face is off its rest: the brows, cheeks and lips - not the lids (blinks) nor the eyes. 1: a few
-    /// degrees or a millimetre and a half on any of them, an expression's playing.</summary>
+    /// degrees or a millimetre and a half on any of them, an expression's playing. Talking isn't one: as it was before that.</summary>
     internal float GameFace() {
         var tells = FaceTells(pose);
         var seen = 0f;
@@ -94,8 +100,9 @@ internal sealed unsafe class FaceWork {
             var p = Parent(i);
             if(!tells[i] || p < 0 || p >= i) continue;
             var rest = Rest(i);
-            var turned = 2 * MathF.Acos(Math.Clamp(MathF.Abs(Quaternion.Dot(Quaternion.Normalize(local[i].Turn), Quaternion.Normalize(TurnOf(rest)))), 0, 1));
-            var moved = Vector3.Distance(local[i].At, ToVector(rest.Translation));
+            var its = talk < .01f ? local[i] : quiet[i];
+            var turned = 2 * MathF.Acos(Math.Clamp(MathF.Abs(Quaternion.Dot(Quaternion.Normalize(its.Turn), Quaternion.Normalize(TurnOf(rest)))), 0, 1));
+            var moved = Vector3.Distance(its.At, ToVector(rest.Translation));
             seen = MathF.Max(seen, MathF.Max(turned / (3.5f * MathF.PI / 180), moved / 0.0015f));
         }
         return seen;
@@ -267,6 +274,23 @@ internal sealed unsafe class FaceWork {
         foreach(var name in EyeBones) {
             if(!Has(name, out var i)) continue;
             local[i].Turn = m.Motion.TurnEye(local[i].Turn, RestTurn(pose, i), amount * (1f - eyesFree));
+        }
+    }
+
+    /// <summary>Talking, on top of ours as the game has it on top of its own: what it moves the mouth by, from how that was before they began. (Its loops for that go from
+    /// rest to rest, but the face they were on went with TakeOff: nobody with an expression on moved their lips.)</summary>
+    internal void Talk() {
+        var much = talk * MathF.Min(show, 1);
+        if(much < .01f) return;
+        var moves = FaceTalks(pose);
+        for(var i = 0; i < count; i++) {
+            var p = Parent(i);
+            if(!moves[i] || p < 0 || p >= i) continue;
+            var now = Relative(game[p], game[i]);
+            var turn = Quaternion.Normalize(now.Turn * Quaternion.Conjugate(quiet[i].Turn));
+            var by = now.At - Vector3.Transform(quiet[i].At, turn);
+            turn = Quaternion.Slerp(Quaternion.Identity, turn, much);
+            (local[i].At, local[i].Turn) = (Vector3.Transform(local[i].At, turn) + by * much, Quaternion.Normalize(turn * local[i].Turn));
         }
     }
 

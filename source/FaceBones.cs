@@ -23,6 +23,16 @@ internal static class FaceBones {
         return rig.FaceTells = tells;
     }
 
+    /// <summary>The ones talking moves: jaw, lips and cheeks.</summary>
+    internal static unsafe bool[] FaceTalks(hkaPose* pose) {
+        var rig = Skeletons.Of(pose);
+        if(rig.FaceTalks is { } known) return known;
+        var bones = pose->Skeleton->Bones;
+        var talks = new bool[bones.Length];
+        for(var i = 0; i < bones.Length; i++) talks[i] = bones[i].Name.String is { } n && FacePartOf(n) != FaceUpper;
+        return rig.FaceTalks = talks;
+    }
+
     internal static unsafe bool KeepFaceBone(hkaPose* pose, int index) {
         var rig = Skeletons.Of(pose);
         if(rig.FaceKept is not { } kept) {
@@ -154,6 +164,6 @@ internal static class FaceBones {
 
 internal sealed partial class Rig {
     internal (int Head, int Left, int Right)? EyeBones;
-    internal bool[]? FaceKept, FaceTells;
+    internal bool[]? FaceKept, FaceTells, FaceTalks;
     internal Dictionary<string, int>? FaceNames;                            // (FaceBoneIndex)
 }

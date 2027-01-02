@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace GrabbySlappy;
 
-/// <summary>What the game says somebody is doing with all of them: swimming, jumping, running fast, stood in high shoes.</summary>
+/// <summary>What the game says somebody is doing with all of them: swimming, jumping, running fast, talking, stood in high shoes.</summary>
 internal static unsafe class BodyState {
     /// <summary>Whoever we've put up on a prop's floor (PropFloors), and how far: that's none of their shoes' doing.</summary>
     internal static System.Collections.Generic.Dictionary<nint, float> Raised { get; } = ByAddress.Map<float>();
@@ -18,6 +18,9 @@ internal static unsafe class BodyState {
     }
     internal static bool Swims(nint who) { var c = CharacterAt(who); return c != null && c->IsSwimming; }
     internal static bool Jumps(nint who) { var c = CharacterAt(who); return c != null && c->IsJumping(); }
+    /// <summary>The game moves their mouth for something they've said in chat: what it plays for that has two places of its own.</summary>
+    internal static bool Talks(nint who) { var c = CharacterAt(who); return c != null && (c->Timeline.TimelineSequencer.GetSlotTimeline(TalkSlot) != 0 || c->Timeline.TimelineSequencer.GetSlotTimeline(TalkSlotToo) != 0); }
+    internal const int TalkSlot = 7, TalkSlotToo = 8;
     /// <summary>How wet they're drawn whatever the weather: somebody else's plugin may have set that. NaN: they aren't drawn.</summary>
     internal static float Soaked(nint who) => Drawn(who) is var body && body != null ? body->ForcedWetness : float.NaN;
     /// <summary>So wet, as the game draws rain and sea on them.</summary>
