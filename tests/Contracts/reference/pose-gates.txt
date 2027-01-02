@@ -1,0 +1,7 @@
+# A rotation is accepted only during the synchronous Anim.PoseFrame callback.
+another thread | GrabbySlappy.Anim.Rotate = false
+another thread, GPose | GrabbySlappy.Anim.Rotate = false
+game's thread | GrabbySlappy.Anim.Rotate = false
+game's thread, GPose | GrabbySlappy.Anim.Rotate = false
+which thread fails | GrabbySlappy.Anim.Rotate = false
+who's there fails | GrabbySlappy.Anim.Rotate = false

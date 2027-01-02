@@ -40,7 +40,7 @@ public sealed partial class Plugin {
                 new("trace: start", () => { jitterWatch.LegTrace("start"); headWatch.Trace("start"); }),
                 new("hair start", hairFalls.HairStart),      // (first: the hair as the game left it)
                 new("test copy", copyForTests.Lay),
-                new("actors", ownActors.LayActors),
+                new("actors", ownActors.LayActors), new("animation turns", ipc.Adjustments.Frame),   // (the base pose for this frame's hands and physics)
                 new("trace: lay", () => headWatch.Trace("lay")),
                 new("balloon", balloons.ApplyBalloons),      // (first: everything after poses the body where it's drawn)
                 new("lineup: bodies", () => { lineUps.Render(); sceneAligns.Render(); sceneAligns.RenderLinkPoints(); }),
@@ -164,7 +164,7 @@ public sealed partial class Plugin {
                 new("games: small", games.Shrink)),          // (whoever's in a kart, for the picture alone: raised again before anything looks at them)
             Drawn: List(CrashNote.Phase.Bones, false,   // Measure the final pose after Customize+ and before removing any actors.
                 new("soft spacing as drawn", shafts.SoftSpacingAsDrawn, shafts.SoftSpacingOver),
-                new("faces as drawn", () => { faces.Record(); PosedBones.Drawn(); }, () => { faces.ForgetDrawn(); PosedBones.ForgetDrawn(); }),
+                new("faces as drawn", () => { faces.Record(); PosedBones.Drawn(); ipc.Adjustments.Drawn(); }, () => { faces.ForgetDrawn(); PosedBones.ForgetDrawn(); }),
                 new("prop hands as drawn", () => { propHands.RecordRpHeads(); propHands.RecordRpHands(); }),
                 new("handle ghost", () => {
                     try { overlay.Follow(); } catch(Exception ex) { Ghosts.OverlayFollowFailed(ex); }

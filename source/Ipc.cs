@@ -26,6 +26,7 @@ internal sealed partial class Ipc(ActorSettings actorSettings, IpcSettingsChange
     PosedDps posedDps, ExternalTiming externalTiming, AnimationSync animationSync, DpsPresets dpsPresets, SceneAligns sceneAligns, Crouching crouching,
     ClimaxHearts hearts, DpsCommands dpsCommands, DpsFrame dpsFrame, CameInside cameInside, Action save) {
     private readonly IpcGates ipcGates = new();
+    internal IpcPose Adjustments { get; } = new(actorSettings, animationSync);
 
     internal void StartIpc() {
         // (it failing: the plugin still loads - only the other plugin can't reach it)
@@ -48,11 +49,13 @@ internal sealed partial class Ipc(ActorSettings actorSettings, IpcSettingsChange
         ipcGates.AddAction<int[]>("Actors.Guests", guestActors.Take);
         RegisterGposeIpc();
         animationSync.RegisterAnimIpc(ipcGates);
+        Adjustments.Register(ipcGates);
         RegisterLiveIpc();
     }
 
     internal void StopIpc() {
         ipcGates.Stop();
+        Adjustments.Stop();
         cameInside.Came -= IpcDpsLiveCame;
         externalTiming.SetExternalTiming(false);
         if(ipcSaveAt >= 0) { ipcSaveAt = -1; save(); }

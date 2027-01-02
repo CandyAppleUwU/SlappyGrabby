@@ -551,6 +551,7 @@ internal static unsafe partial class Program {
 
         // ---- where a skin is now (source/SkinNow.cs). Its bones rest at 0, so a point on one is where the bone is
         Headless.Asked(typeof(hkaPose), "GetSyncedPoseModelSpace", (nint)(delegate* unmanaged<hkaPose*, nint>)&ModelBones);
+        AnimationTurns();
         ChainConstraints();
         var at = Vector3.Zero;
         (nint Who, Place Body, Place Hung, object Skin) Skinned() {

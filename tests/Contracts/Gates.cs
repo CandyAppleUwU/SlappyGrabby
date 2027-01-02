@@ -46,6 +46,7 @@ internal static class Gates {
     }
 
     private static object Given(Type type) => type == typeof(int) ? 1 : type == typeof(float) ? 1.5f : type == typeof(bool) ? true : type == typeof(string) ? "{}"
+        : type == typeof(ulong) ? 41UL : type == typeof((int, int, System.Numerics.Quaternion)[]) ? new[] { (0, 1, System.Numerics.Quaternion.Identity) }
         : type == typeof(int[]) ? new[] { 0, 1 } : type == typeof(string[]) ? new[] { "TESTAPAL22" } : throw new NotSupportedException(type.Name);
 
     public static void Run(Action<string, IReadOnlyList<string>, string> check, IReadOnlyDictionary<string, string> before, IReadOnlyDictionary<string, string> ipc) {

@@ -226,7 +226,10 @@ Say a feature `Glow` wants pairs to see its colour.
 | `Dps.Live.…` | A DPS between real players, with their consent, and the event `Dps.Live.Came` | `Consents`, the DPS classes, `CameInside` |
 | `Gpose.…` | Links, actors and settings of a posed scene, and the event `Gpose.Changed` | `GposeLinks`, `GposeActors`, `ActorSettings` |
 | `Anim.…` | Animations started together with pairs | `AnimationSync` |
+| `Anim.PoseFrame`, `Anim.Rotate` | Turns over a live animation before hands and physics, on this screen | `IpcPose` |
 | `Heart.…` | The climax heart | The hearts |
+
+During the no-argument `GrabbySlappy.Anim.PoseFrame` event, a subscriber can call `GrabbySlappy.Anim.Rotate(int index, ulong gameObjectId, (int partial, int bone, Quaternion turn)[] turns, int count)`. Send 1 to 4096 unique joints in ascending partial and bone order. Each turn is a local rotation over the pose so far. The call returns false outside the event, for invalid input or for an unavailable actor. Only the player and animation participants held by the caller are eligible outside GPose and combat. Re-read the current skeleton in each callback. Plappy sends manual turns first, then solves hand contact against that pose. It owns any saved rotations and contact sharing. The event retains no requests.
 
 With dynamic filling on, `GrabbySlappy.Heart.Fill(int spot)` returns (float amount, float capacity, bool draining) for 0 (front) or 1 (rear). Amount includes the reserve. Capacity excludes it. An unavailable query returns the default tuple. `GrabbySlappy.Heart.PushOut(int spot, float amount)` accepts either spot or −1 for automatic selection. Positive values queue units, −1 drains the spot and 0 stops. The result describes acceptance. Both calls run on the game thread outside GPose. `Heart.Press(3)` keeps its original full release.
 

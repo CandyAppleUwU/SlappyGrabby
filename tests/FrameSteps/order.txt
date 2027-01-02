@@ -22,6 +22,7 @@ Bones | trace: start | () => { jitterWatch.LegTrace("start"); headWatch.Trace("s
 Bones | hair start | hairFalls.HairStart
 Bones | test copy | copyForTests.Lay
 Bones | actors | ownActors.LayActors
+Bones | animation turns | ipc.Adjustments.Frame
 Bones | trace: lay | () => headWatch.Trace("lay")
 Bones | balloon | balloons.ApplyBalloons
 Bones | lineup: bodies | () => { lineUps.Render(); sceneAligns.Render(); sceneAligns.RenderLinkPoints(); }
@@ -124,7 +125,7 @@ Bones | shafts as left | shafts.ShaftsLeft
 Bones | soft spacing off | shafts.SoftSpacingTakeOff
 Bones | games: small | games.Shrink
 Drawn | soft spacing as drawn | shafts.SoftSpacingAsDrawn | shafts.SoftSpacingOver
-Drawn | faces as drawn | () => { faces.Record(); PosedBones.Drawn(); } | () => { faces.ForgetDrawn(); PosedBones.ForgetDrawn(); }
+Drawn | faces as drawn | () => { faces.Record(); PosedBones.Drawn(); ipc.Adjustments.Drawn(); } | () => { faces.ForgetDrawn(); PosedBones.ForgetDrawn(); }
 Drawn | prop hands as drawn | () => { propHands.RecordRpHeads(); propHands.RecordRpHands(); }
 Drawn | handle ghost | () => { try { overlay.Follow(); } catch(Exception ex) { Ghosts.OverlayFollowFailed(ex); } handleGhost.RecordHandleGhost(); } | handleGhost.DropHandleGhost
 Drawn | shafts as drawn | shafts.RecordShaftsDrawn | shafts.ForgetDrawn
