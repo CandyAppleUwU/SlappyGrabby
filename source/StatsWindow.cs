@@ -34,6 +34,8 @@ internal sealed class StatsWindow(Settings config)
 
     private bool? requestedStatsTab;   // (true: NSFW)
 
+    internal static bool ShowsAdultStats(Settings settings) => AdultOptions.AdultShown(settings);
+
     internal void OpenOn(bool adult) {
         requestedStatsTab = adult;
         IsOpen = true;
@@ -42,7 +44,7 @@ internal sealed class StatsWindow(Settings config)
     protected override void DrawBody() {
         var s = T.Scale;
         var rows = sfw;
-        if(!AdultOptions.AdultShown(config)) requestedStatsTab = null;
+        if(!ShowsAdultStats(config)) requestedStatsTab = null;
         else if(ImGui.BeginTabBar("##statstabs")) {
             if(ImGui.BeginTabItem("SFW##statssfw", requestedStatsTab == false ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None)) { rows = sfw; ImGui.EndTabItem(); }
             if(ImGui.BeginTabItem("NSFW##statsnsfw", requestedStatsTab == true ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None)) { rows = nsfw; ImGui.EndTabItem(); }

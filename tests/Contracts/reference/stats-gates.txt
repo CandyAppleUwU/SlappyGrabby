@@ -1,0 +1,7 @@
+# All 21 counters and CountsReset start at zero. Reading the local counts needs the game thread, not the object table.
+another thread | GrabbySlappy.Stats.Snapshot = {}
+another thread, GPose | GrabbySlappy.Stats.Snapshot = {}
+game's thread | GrabbySlappy.Stats.Snapshot = {"CountsReset": 0, "StatCame": 0, "StatClimaxes": 0, "StatDe... 4566B485056D9457
+game's thread, GPose | GrabbySlappy.Stats.Snapshot = {"CountsReset": 0, "StatCame": 0, "StatClimaxes": 0, "StatDe... 4566B485056D9457
+which thread fails | GrabbySlappy.Stats.Snapshot = {}
+who's there fails | GrabbySlappy.Stats.Snapshot = {"CountsReset": 0, "StatCame": 0, "StatClimaxes": 0, "StatDe... 4566B485056D9457

@@ -40,9 +40,11 @@ internal sealed class IpcGates {
         there.Add((name, gate.UnregisterFunc));
     }
 
-    /// <summary>One that answers with a list - otherwise an empty one, the caller's own each time: it's handed over as it is.</summary>
-    internal void AddList<T>(string name, Func<List<T>> answer, bool anyThread = false) {
-        var gate = Interface.GetIpcProvider<List<T>>(Ours + name);
+    internal void AddList<T>(string name, Func<List<T>> answer, bool anyThread = false) => AddCollection(name, answer, anyThread);
+
+    /// <summary>One that answers with a collection - otherwise an empty one, the caller's own each time: it's handed over as it is.</summary>
+    internal void AddCollection<T>(string name, Func<T> answer, bool anyThread = false) where T : new() {
+        var gate = Interface.GetIpcProvider<T>(Ours + name);
         gate.RegisterFunc(() => { try { return anyThread || Here ? answer() : new(); } catch(Exception ex) { Failed(name, ex); return new(); } });
         there.Add((name, gate.UnregisterFunc));
     }

@@ -1009,7 +1009,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         dpsFrame = new DpsFrame(scene, actorSettings, dps, posedDps, dpsCommands, consents, dpsPick, dpsBender, openMouths, dpsRecording, shafts, breastShape,
             pairs, dpsBody, dpsWindow, dpsProfiles, new(gposeSession.RememberDpsBeforeGpose, phone));
         ipc = new Ipc(actorSettings, ipcSettingsChanges, gposeActors, ownActors.Guests, gposeLinks, posedDps, externalTiming, animationSync, dpsPresets,
-            sceneAligns, crouching, hearts, dpsCommands, dpsFrame, climaxes.CameInside, Save);
+            sceneAligns, crouching, hearts, dpsCommands, dpsFrame, climaxes.CameInside, statCounts, Save);
         windows.AddWindow(remoteToyWindow = new RemoteToyWindow(toyRemote, mainConfig, consents, pairs, phonePoser.RemoteAt, Save));
         windows.AddWindow(timelineWindow = new TimelineWindow(timeline, sequence, copyForTests, playing));
         windows.AddWindow(dpsDevWindow = new DpsDevWindow(actorSettings, faces, expressionCapture, drips, flood, strings, jets, fluidPick, copyForTests, () => climaxes.ClimaxOn, Save));

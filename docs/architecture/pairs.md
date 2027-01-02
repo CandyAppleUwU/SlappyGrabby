@@ -227,6 +227,9 @@ Say a feature `Glow` wants pairs to see its colour.
 | `Gpose.…` | Links, actors and settings of a posed scene, and the event `Gpose.Changed` | `GposeLinks`, `GposeActors`, `ActorSettings` |
 | `Anim.…` | Animations started together with pairs | `AnimationSync` |
 | `Heart.…` | The climax heart | The hearts |
+| `Stats.Snapshot` | Current local counters and reset number | `StatCounts` |
+
+`GrabbySlappy.Stats.Snapshot()` returns a fresh `Dictionary<string, int>` with the player's current `Stat…` counters and `CountsReset`. Call on the game thread at playback boundaries. Compare only readings with the same reset number and keys present in both. Hidden adult counters are omitted. Tracking off, a failed call or another thread gives an empty dictionary. No pair receives these readings.
 
 With dynamic filling on, `GrabbySlappy.Heart.Fill(int spot)` returns (float amount, float capacity, bool draining) for 0 (front) or 1 (rear). Amount includes the reserve. Capacity excludes it. An unavailable query returns the default tuple. `GrabbySlappy.Heart.PushOut(int spot, float amount)` accepts either spot or −1 for automatic selection. Positive values queue units, −1 drains the spot and 0 stops. The result describes acceptance. Both calls run on the game thread outside GPose. `Heart.Press(3)` keeps its original full release.
 
