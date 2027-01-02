@@ -654,6 +654,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 |---|---|---|
 | `DpsActors` | `Dps.cs` | Lists, names, and targets local and GPose characters for the DPS scene and dropdowns. |
 | `DpsBender` | `DpsBend.cs` | DPS: the shaft's bones bent into the spot it's in, each frame (Dps.cs has who's with whom), and what's learnt of the shaft for it: how long it is ... |
+| `DpsDepth` | `DpsDepth.cs` | The latest bone pass's shaft measurements for the exact links that produced them, in metres. |
 | `DpsRates` | `DpsRates.cs` | The DPS window's rows, each with a slider of its own: how fast a hand strokes or fingers, a mouth bobs or licks - while it's going. |
 | `DpsRecording` | `DpsRecording.cs` | What the bend does, frame by frame, for a few seconds (/slappy dps log): off unless asked for. |
 | `DpsSession` | `Dps.cs` | DPS - the dynamic penetration system: the shaft's bones bent, each frame, so it goes in at a spot on someone and on along the way in there - instead of straight through them. |
@@ -1862,6 +1863,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `PairList` | `AutoPair.cs` and others | Loads and saves per-character sync keys, direct pair lists, trusted codes, and auto-pair preferences. |
 | `PeopleFirst` | `PeopleFirst.cs` | Somebody under the mouse where something of ours is too, that's big enough to be all round them: they come first, the click is for them. |
 | `PerfWindowView` | `PerfWindow.cs` | /slappy perf: the last few hundred frames as bars - ours in colour at the bottom, the rest grey, spikes in the colour of what they came from - and the last spikes said in words. |
+| `PlaybackClimax` | `PlaybackClimax.cs` | Starts one held actor's own climax while the DPS that prompted it still runs. |
 | `PluginTip` | `PluginTip.cs` | Keep the styling local to the tooltip, including tooltips opened from disabled controls. |
 | `PoolLights` | `RoomView.cs` | What colour a pool's lamps are: its water's. |
 | `RoomView` | `RoomView.cs` | What your camera's in: under a pool's water or a tub's, or in a sauna full of steam; and the water of one near you. |

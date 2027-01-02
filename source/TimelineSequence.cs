@@ -61,6 +61,7 @@ internal sealed class Sequence(Settings config, Scene scene, TimelineRecorder ti
     private double seqCameAt = -1;
     private int seqBeatTaker, seqBeatGiver;
     private double seqStrainAt;
+    private double? playbackUntil;
 
     internal double StartedAt => Now?.StartedAt ?? -1;
     internal nint WatchedLead => Now?.WatchedLead ?? 0;
@@ -91,9 +92,47 @@ internal sealed class Sequence(Settings config, Scene scene, TimelineRecorder ti
         if(devKey.IsDev() && LoggingOn) captureStart(total + 2);   // (the dev's, logging on: every frame of it written down - to see what went wrong)
     }
 
+    // The animation plugin owns the peak. Pace just this actor's chain and never send a group heart.
+    // A missed poll cancels the build. After a successful peak the rest runs without further calls.
+    internal bool GroupSequence => SequenceOn && playbackUntil == null;
+
+    internal unsafe int PlaybackPeak(nint actor, double now) {
+        if(GroupSequence) return -1;
+        if(Now is not { } playing || !playing.Group.Contains(actor)) {
+            var group = DpsSpeeds.ChainOf(scene, actor, withSelf: true);
+            foreach(var who in group) if(!animationSync.AnimHeld(who)) return -1;
+            // A separate held chain can finish immediately without taking over the current sequence.
+            if(SequenceOn) return 1;
+            // No controllable timeline: the same accepted actor can still come immediately.
+            foreach(var who in group) if(animationSync.HoldsSpeed(who)) return 1;
+            if(TimelineBase(actor, out _, out var length) == null || length <= 0) return 1;
+            SequenceStart(actor, watch: true);
+            seqBase = dpsSpeeds.Now(group, config);
+        } else {
+            if(playbackUntil is not { } until) return -1;
+            if(now > until || !playing.Group.SequenceEqual(DpsSpeeds.ChainOf(scene, playing.Lead, withSelf: true)) ||
+                !PlaybackHeld(playing.Group)) { SequenceStop(); return -1; }
+            if(now - playing.StartedAt >= SequenceBuild()) return 1;
+        }
+        playbackUntil = now + 1;
+        return 0;
+    }
+
+    internal void PlaybackStarted(nint actor) {
+        if(playbackUntil != null && Now is { } playing && playing.Group.Contains(actor))
+            playbackUntil = double.PositiveInfinity;
+    }
+
+    private bool PlaybackHeld(IReadOnlyList<nint> group) {
+        for(var i = 0; i < group.Count; i++)
+            if(!animationSync.AnimHeld(group[i]) || animationSync.HoldsSpeed(group[i])) return false;
+        return true;
+    }
+
     internal void SequenceStop() {
         if(!SequenceOn) return;
         current = null;
+        playbackUntil = null;
         seqCameAt = -1;
         voices.Unpace();
         foreach(var (pointer, saved) in seqSpeeds) Release(pointer, saved);
@@ -227,11 +266,19 @@ internal sealed class Sequence(Settings config, Scene scene, TimelineRecorder ti
         var (part, into, speed) = SequencePosition(now - last.StartedAt, seqBase);
         if(part < 0) { SequenceStop(); if(LoggingOn) Log.Debug("[climax] sequence done"); return; }
         var playing = PlayingAt(last, now, part, who, speed);
+        if(playbackUntil is { } until) {
+            if(now > until || !config.Enabled || !config.DpsOn || !scene.Dps.Has(who) || playing.Group != last.Group || !PlaybackHeld(playing.Group)) {
+                SequenceStop();
+                return;
+            }
+        }
         var p = TestSequence[part];
         foreach(var (pointer, saved) in seqSpeeds)
             if(!playing.Group.Contains(saved.Actor)) Release(pointer, saved);
-        voices.Pace(playing.Group, p.Moans, p.Name == "About to come" ? now + p.Length - into : double.PositiveInfinity);
-        SequenceMood(playing, now);
+        if(playbackUntil == null) {
+            voices.Pace(playing.Group, p.Moans, p.Name == "About to come" ? now + p.Length - into : double.PositiveInfinity);
+            SequenceMood(playing, now);
+        }
         var controls = Controls(playing.Group);
         if(p.Mode is 0 or 1) {
             if(!ReferenceEquals(playing, last)) current = playing;
@@ -247,7 +294,7 @@ internal sealed class Sequence(Settings config, Scene scene, TimelineRecorder ti
             seqHoldFrom = time * TimelineFps;
             seqHoldTo = SequenceTarget(timeline.SequenceRecording(who, frames), seqHoldFrom, frames, p.Mode == 2);
             current = playing;   // (first: a peak that fails isn't come to again the next frame)
-            if(p.Mode == 2) Peak(playing.Group, playing.Since);
+            if(p.Mode == 2 && playbackUntil == null) Peak(playing.Group, playing.Since);
         }
         var (at, seconds) = SequenceHold(part, into, seqHoldFrom, seqHoldTo, frames, climaxes.Mine.ReceiverT(clock.Elapsed.TotalSeconds));
         seqFrame = at;

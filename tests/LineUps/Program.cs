@@ -264,6 +264,56 @@ internal static unsafe class Program {
     // ---- how fast
 
     private static void Speed() {
+        Case("automatic playback builds, holds at one actor's peak, rests and restores the chain", (h, wrong) => {
+            Headless.Answer("IFramework.IsInFrameworkUpdateThread", _ => true);
+            h.Setting("ShowNsfwOptions", true);
+            Dps(h, (me, pal, Pussy));
+            h.Call("animationSync.IpcAnimHold", new[] { 0, 2 }, true);
+            var poll = (Func<int, bool, int>)h.Ipc["GrabbySlappy.Heart.AutoClimax"].Answers!;
+            Is(wrong, "building", poll(0, false), 0);
+            for(var i = 0; i < 25; i++) {
+                Later(h, 0.5);
+                Step(h, "UiOn", "timeline sequence");
+                Is(wrong, "still building", poll(0, false), 0);
+            }
+            if(me.Body->PlaybackSpeed < 1.65f) wrong.Add("no speed-up");
+            Near(wrong, "partner keeps pace", pal.Body->PlaybackSpeed, me.Body->PlaybackSpeed);
+            Later(h, 0.6);
+            Is(wrong, "near peak", poll(0, false), 0);
+            Later(h, 0.6);
+            Step(h, "UiOn", "timeline sequence");
+            Near(wrong, "held", me.Body->PlaybackSpeed, 0);
+            Is(wrong, "only the poll fires", poll(0, false), 1);
+            Is(wrong, "no repeat", poll(0, false), -1);
+            Later(h, 7);
+            Step(h, "UiOn", "timeline sequence");
+            Near(wrong, "rest", pal.Body->PlaybackSpeed, .75f);
+            Later(h, 10);
+            Step(h, "UiOn", "timeline sequence");
+            Near(wrong, "restored", me.Body->PlaybackSpeed, 1);
+            Near(wrong, "partner restored", pal.Body->PlaybackSpeed, 1);
+        });
+        Case("automatic playback cancels if polling stops or the chain leaves", (h, wrong) => {
+            Headless.Answer("IFramework.IsInFrameworkUpdateThread", _ => true);
+            h.Setting("ShowNsfwOptions", true);
+            Dps(h, (me, pal, Pussy));
+            h.Call("animationSync.IpcAnimHold", new[] { 0, 2 }, true);
+            var poll = (Func<int, bool, int>)h.Ipc["GrabbySlappy.Heart.AutoClimax"].Answers!;
+            Is(wrong, "building", poll(0, false), 0);
+            Is(wrong, "unheld actor cannot use the separate-chain fallback", h.Call("sequence.PlaybackPeak", third.At, 0d), -1);
+            Later(h, 14);
+            Is(wrong, "expired", poll(0, false), -1);
+            Is(wrong, "new build", poll(0, false), 0);
+            var began = (double)h.Call("sequence.get_StartedAt")!;
+            for(var i = 1; i <= 27; i++)
+                Is(wrong, "poll to peak", h.Call("sequence.PlaybackPeak", me.At, began + i * .5), i == 27 ? 1 : 0);
+            Is(wrong, "an unconfirmed peak still expires", h.Call("sequence.PlaybackPeak", me.At, began + 15), -1);
+            Is(wrong, "rebuild after refusal", poll(0, false), 0);
+            Dps(h);
+            Step(h, "UiOn", "timeline sequence");
+            Is(wrong, "stopped", h.Call("sequence.get_SequenceOn"), false);
+            Is(wrong, "missing link", poll(0, false), -1);
+        });
         Case("timeline closed after dropping the partner: play on, leaving a replacement animation alone", (h, wrong) => {
             Dps(h, (pal, me, Pussy));
             pal.Body->PlaybackSpeed = 1.5f;

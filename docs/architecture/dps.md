@@ -113,6 +113,7 @@ This group measures penis chains, simulates softness and ball physics, bends liv
 | `ShaftOpening` | `source/Climax.cs` | World-space tip position and shot direction (`PenisTipWorld`, `ShotTip`). |
 | `ShaftTipPick` | `source/PenisTipPick.cs` | Interactive mouse picking of the shaft tip on `SkinCloud`. |
 | `DpsBender`, `ShaftNotes` | `source/DpsBend.cs` | Live shaft bending into holes, mouths, and cleavage; forwards depth and impacts to `Jiggles`, `OpenHoles`, and `OpenMouths`. |
+| `DpsDepth` | `source/DpsDepth.cs` | Keeps shaft length and insertion in metres for each giver, receiver and spot. `DpsBender.InIt` supplies the openings and the active cleavage bend. `StrokeFollow.MeasureGrips` uses this frame's contact on the measured tube once the arm arrives, or the drawn joint chain up to `StrokeSums.Top` for a plain grip. The next bone pass clears the measurements. `DpsFrame.CanShowDepth` gates each actor's cutaway even between links. Reading a measurement also requires an active link. |
 | `ShaftPath`, `ShaftRoute` | `source/ShaftPath.cs` | Shared path-following and interior compression math (`DpsPastStop`, `DpsSmallest`). |
 | `ShaftAfter` | `source/ShaftAfter.cs` | Post-draw Customize+ joint change learning so bending lands where bones actually draw. |
 | `ShaftsDrawn` | `source/ShaftsDrawn.cs` | Post-draw stretch and bone-offset measurement for soft shafts and hand grips. |
@@ -220,6 +221,10 @@ This group runs giver, receiver, solo, and shared climaxes, draws the floating h
 **Guards and failure modes.** `HeartCumBusy` prevents overlapping climaxes from restarting an in-progress wave. Outside GPose, `HeartGposeActor` redirects heart actions to an Actor Control character (`Actors.Controlled` in `source/Actors.cs`) without syncing personal climax state. `ClimaxHearts.HeartCan` masks queued IPC presses against currently valid actions before running them.
 
 Your manual Cum button emits visible shots while another plugin places your actor. The shared climax sequence still uses the DPS spot to decide whether fluid stays inside.
+
+For `Heart.ActorClimax`, `PlaybackClimax` checks the current DPS links before starting one local actor through `Climaxes.HeartCumFor`. Playback has already reached its peak, so this path skips the breast build-up and leaves the group sequence alone. Each real participant controls their own climax. An external request keeps shots outside even in an internal spot.
+
+`Heart.AutoClimax` uses the normal speed curve for the held DPS chain. The caller polls during the build and triggers only the chosen actor at the peak. The sequence skips group climax effects. Rest and return to speed continue while the same chain stays held.
 
 **Test suites.** `OwnClimax`, `StopAll`, `FrameSteps`.
 

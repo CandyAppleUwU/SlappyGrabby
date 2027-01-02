@@ -1,0 +1,14 @@
+# Without a held DPS the actor climax must refuse every probe, on any thread.
+another thread | GrabbySlappy.Heart.ActorClimax = false
+another thread, GPose | GrabbySlappy.Heart.ActorClimax = false
+game's thread | GrabbySlappy.Heart.ActorClimax = false
+game's thread, GPose | GrabbySlappy.Heart.ActorClimax = false
+which thread fails | GrabbySlappy.Heart.ActorClimax = false
+who's there fails | GrabbySlappy.Heart.ActorClimax = false
+# Automatic pacing must refuse (-1), never start or report a pending buildup without a valid held actor.
+another thread | GrabbySlappy.Heart.AutoClimax = -1
+another thread, GPose | GrabbySlappy.Heart.AutoClimax = -1
+game's thread | GrabbySlappy.Heart.AutoClimax = -1
+game's thread, GPose | GrabbySlappy.Heart.AutoClimax = -1
+which thread fails | GrabbySlappy.Heart.AutoClimax = -1
+who's there fails | GrabbySlappy.Heart.AutoClimax = -1

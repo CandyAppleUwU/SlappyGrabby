@@ -6,13 +6,15 @@ using Ape.Posing;
 namespace GrabbySlappy;
 
 /// <summary>Adjusts held shafts and gripping arms during climax leans so hands stay locked onto the moving shaft.</summary>
-internal sealed class StrokeFollow(Scene scene, CumAim cumAim, Oral oral, Shafts shafts, SkinNow skinNow, StrokeFollow.ShaftNow StrokeShaftNow) {
+internal sealed class StrokeFollow(Scene scene, CumAim cumAim, Oral oral, Shafts shafts, SkinNow skinNow, DpsDepth depth, StrokeFollow.ShaftNow StrokeShaftNow) {
     internal delegate bool ShaftNow(nint actor, int chain, float grip, out Vector3 at, out Vector3 dir, out int used);
 
     // Capture the actual wrist after the hand solver has fitted the fingers.
     // The local contact includes the user's grip angle, radius and nudges.
     internal readonly record struct StrokeLink(HandHold Hold, nint Holder, int Side, nint Shaft, int Chain, float T,
         Vector3 Point, Vector3 Direction, Vector3 Wrist, Quaternion Turn, float Weight, bool ByGrasp) {
+        public (float Along, float Length) Contact { get; init; }
+
         public (Vector3 At, Vector3 Dir) Carried(Vector3 wrist, Quaternion turn) {
             var change = turn * Quaternion.Inverse(Turn);
             return (wrist + Vector3.Transform(Point - Wrist, change), Vector3.Transform(Direction, change));
@@ -30,6 +32,31 @@ internal sealed class StrokeFollow(Scene scene, CumAim cumAim, Oral oral, Shafts
 
     internal void Add(StrokeLink link) => strokeLinks.Add(link);
     internal void Clear() => strokeLinks.Clear();
+
+    /// <summary>Metres from each hand's fitted grip to the tip, along the chain this hand used.</summary>
+    private unsafe void MeasureGrips() {
+        if(strokeLinks.Count == 0 || PenisZone < 0 || ZoneDef.All[PenisZone].Chains is not { } chains) return;
+        foreach(var link in strokeLinks) {
+            var actor = link.Shaft;
+            if(actor == link.Holder || link.Side is < 0 or > 1 || (uint)link.Chain >= chains.Length ||
+               !link.Hold.Stroking || link.Hold.Finger || link.Hold.Pat || link.Hold.GoesBack ||
+               !ObjectAlive(actor) || !ObjectAlive(link.Holder) || LalaGuard(actor) || LalaGuard(link.Holder)) continue;
+            var which = link.Side == 0 ? DpsLink.LeftHand : DpsLink.RightHand;
+            if(link.ByGrasp) {
+                // A captured wrist can still be reaching, holding a lost pose or returning to the plain grip.
+                var (along, total) = link.Contact;
+                if(total > 0) depth.Note(actor, link.Holder, which, (1 - along) * total, total);
+                continue;
+            }
+            var pose = Pose(actor, out _);
+            if(pose == null || pose->ModelInSync == 0 || !Root(actor, out var root, out var turn, out var scale)) continue;
+            if(shafts.ShaftJoints(actor, link.Chain, chains[link.Chain], HandBody(actor), pose, root, turn, scale) is not { } joints) continue;
+            // ShaftCurve.At measures T along the joints, with 1 at the last one. Strokes go a little beyond.
+            var length = 0f;
+            for(var i = 1; i < joints.Length; i++) length += Vector3.Distance(joints[i - 1], joints[i]);
+            depth.Note(actor, link.Holder, which, (StrokeSums.Top - link.T) * length, StrokeSums.Top * length);
+        }
+    }
 
     private bool StrokeCanLift(nint actor) {
         if(cumAim.Aiming(actor)) return false;
@@ -98,6 +125,7 @@ internal sealed class StrokeFollow(Scene scene, CumAim cumAim, Oral oral, Shafts
     /// <summary>After the lean and pulse, reach the grip captured this frame. Keep the elbow's plane
     /// and carry the fingers with the wrist. The paused pose remembers the result.</summary>
     internal unsafe void FollowStrokeGrips(Climaxes climaxes) {
+        MeasureGrips();
         var climaxMoved = climaxes.Touched();
         if(climaxMoved.Count == 0) return;
         strokeAdjusted.Clear();

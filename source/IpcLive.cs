@@ -16,6 +16,10 @@ internal sealed partial class Ipc {
         ipcGates.Add<int, int, bool, bool, string>("Dps.Live.Start", IpcDpsLiveStart, "Slappy & Grabby couldn't start it.", anyThread: true);
         ipcGates.AddAction("Dps.Live.Stop", dpsCommands.DpsLiveStop);
         ipcGates.AddList("Dps.Live.Pairs", IpcDpsLivePairs);
+        ipcGates.Add<int, bool>("Dps.CanShowDepth", index => dpsFrame.CanShowDepth(IpcCharacterAt(index), animationSync), false);
+        ipcGates.Add<int, bool>("Dps.CanGiveDepth", index => dpsFrame.CanGiveDepth(IpcCharacterAt(index), animationSync), false);
+        ipcGates.Add<int, int, int, (float, float)>("Dps.Depth", (giver, receiver, spot) =>
+            dpsFrame.PlaybackDepth(IpcCharacterAt(giver), IpcCharacterAt(receiver), spot, animationSync), default);
         // (which way: receive as Start has it - both can run at one spot)
         ipcGates.Add<int, int, bool, bool>("Dps.Live.End", IpcDpsLiveEnd, false);
         ipcCame = IpcGates.Event<int, int, int>("Dps.Live.Came");
@@ -27,9 +31,17 @@ internal sealed partial class Ipc {
         // (asked again after a while: nothing till the next frame's worked it out)
         ipcGates.Add("Heart.State", hearts.Ask, 0, anyThread: true);
         ipcGates.Add<int, bool>("Heart.Press", hearts.Press, false);
+        ipcGates.Add<int, bool, bool>("Heart.ActorClimax", (index, external) => IpcActorClimax(index, external, false) == 1, false);
+        ipcGates.Add<int, bool, int>("Heart.AutoClimax", (index, external) => IpcActorClimax(index, external, true), -1);
         ipcGates.Add<int, float, bool>("Heart.PushOut", hearts.PushOut, false);
         ipcGates.Add<int, (float, float, bool)>("Heart.Fill", hearts.Fill, default);
         hearts.RegisterSplashes();
+    }
+
+    private int IpcActorClimax(int index, bool external, bool automatic) {
+        var actor = IpcCharacterAt(index);
+        if(actor == 0 || (actor != dpsFrame.DpsLiveSelf && actor != IpcActorOrGuest(index))) return -1;
+        return hearts.PlaybackClimax(actor, external, automatic);
     }
 
     /// <summary>With the pair at that object table index: theirs into your spot (<paramref name="receive"/>), or yours into
