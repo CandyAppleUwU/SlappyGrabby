@@ -23,7 +23,7 @@ internal sealed class RoomView(GameParts parts, GameHub games) : Game(parts, gam
     private bool Look(Vector3 eye, float dt, out RoomSight room) {
         room = default!; RpItem? top = null; var nearest = SeesTop; RpItem? steams = null; var most = .02f; var rate = MathF.Min(dt, .1f);
         foreach(var item in props.All) {
-            var p = item.P; if(item.Going || item.Hidden || !p.Placed || !item.Shown) continue; var far = Vector3.Distance(eye, p.Grip.At); if(far > Sees) continue; var rig = p.Rig; if(!(rig.Wet > 0) && rig.Kind != "sauna" || !There(item)) continue;
+            var p = item.P; if(item.Going || item.Hidden || !p.Placed || !item.Shown) continue; var far = Vector3.Distance(eye, p.Grip.At); if(far > Sees) continue; var rig = p.Rig; if(!(rig.Wet > 0) && rig.Kind != "sauna" || !its.Models.Seen(item)) continue;
             if(rig.Wet > 0) {
                 var own = Vector3.Transform(eye - p.Grip.At, Quaternion.Inverse(p.Grip.Turn)) / p.Size;
                 // (its water's at the lens, or over it: a hand's breadth before the eye some of the glass may be under already)
@@ -42,8 +42,6 @@ internal sealed class RoomView(GameParts parts, GameHub games) : Game(parts, gam
         if(wet > .01f) { room = new(eye - Vector3.UnitY * 50, Quaternion.Identity, 1, false, new(1, 1, 1, 0), new(-1e3f, -1e3f, 0, 0), new(1, 1, 1, 0), default, wet, Calm, Pools.Tide, 0, null) { In = true }; return true; }
         return false;
     }
-    /// <summary>It's seen. (A pair's whose model isn't here yet, one there's no room for: its place alone put the picture under water, with no pool anywhere)</summary>
-    private bool There(RpItem item) => its.Models.ModelOf((nint)item.P.Owner, item.Slot) is not 0 and var model && ModelShown(model);
     private float Calm => config.RpScreenCalm ? 1 : 0;
     /// <summary>How far outside a tub's or a pool's water that is.</summary>
     private static float Off(PropRig rig, Vector2 at) { if(BasinShape.Of(rig) is { Is: true } pool) return pool.Off(at); var tub = TubShape.Of(rig); return at.Length() - tub.Edge * tub.Far(MathF.Atan2(at.Y, at.X)); }

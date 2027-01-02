@@ -37,6 +37,8 @@ internal sealed class PropModels(Settings config, OwnObjects ownObjects, LooseMo
         return standIns.Of(holder, leashed);
     }
 
+    /// <summary>It's seen. (A pair's whose model isn't here yet, one there's no room for: its place alone put the picture under water, with no pool anywhere)</summary>
+    internal bool Seen(RpItem item) => ModelOf((nint)item.P.Owner, item.Slot) is not 0 and var model && ModelShown(model);
     /// <summary>What a prop's drawn with now: the loose weapon, or its stand-in's model. 0: nothing yet.</summary>
     internal unsafe nint ModelOf(nint owner, nint slot) {
         if(looseModels.LooseOf(owner, slot) is { } one) return LooseModels.LooseIsIt(one) ? one.Now!.Model : 0;
