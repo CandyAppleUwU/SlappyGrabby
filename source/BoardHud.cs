@@ -55,7 +55,7 @@ internal sealed class BoardHud(GameParts parts, GameHub games) : Game(parts, gam
     private float BoardSeen(BoardTables.BoardLive live) => (live.Game is { On: true } g && g.SeatOf(Games.People.Me) < 0 ? BoardTables.BoardLooks : BoardTables.BoardSees) * (live.Pose == 2 ? 2.2f : 1);
     /// <summary>Over one you're near: what's played, who plays; a click and you sit down to it.</summary>
     private void BoardOver(ImDrawListPtr draw, BoardTables.BoardLive live, RpItem item, float k) {
-        var g = live.Game!; var garden = BoardTables.BoardGarden(item.P); if(boardAsks == live.Key || !GameGui.WorldToScreen(BoardTables.BoardFrameOf(item.P).World(Vector2.Zero, garden ? 1.25f : .42f), out var on)) return; var a = Math.Clamp((BoardSeen(live) - live.Off) * 1.4f, 0, 1); var near = live.Off < BoardTables.BoardJoins * (garden ? 2.2f : 1); var back = g.SeatOf(Games.People.Me) >= 0; var free = back || !g.On && !(g.Seats[0].Who.Length > 0 && g.Seats[1].Who.Length > 0); var can = near && free && Games.Boards.boardMine.Length == 0 && Games.Cards.cardMine.Length == 0;
+        var g = live.Game!; var garden = BoardTables.BoardGarden(item.P); if(boardAsks == live.Key || !LabelSpot.Of(BoardTables.BoardFrameOf(item.P).World(Vector2.Zero, garden ? 1.25f : .42f), out var on)) return; var a = Math.Clamp((BoardSeen(live) - live.Off) * 1.4f, 0, 1); var near = live.Off < BoardTables.BoardJoins * (garden ? 2.2f : 1); var back = g.SeatOf(Games.People.Me) >= 0; var free = back || !g.On && !(g.Seats[0].Who.Length > 0 && g.Seats[1].Who.Length > 0); var can = near && free && Games.Boards.boardMine.Length == 0 && Games.Cards.cardMine.Length == 0;
         var title = BoardCalled(g);
         var details = BoardFor(g);
         if(g.Seats.Any(s => s.There)) {

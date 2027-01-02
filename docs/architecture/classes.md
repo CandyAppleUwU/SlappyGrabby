@@ -268,6 +268,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `JsonNumbers` | `JsonNumbers.cs` | A number a pair sent, read without throwing. |
 | `KeyList` | `KeyCombos.cs` | The number follows a binding between windows, even when they give it different names. |
 | `KissShape` | `KissLegs.cs` | The stance and the lean use the same heights and joint angles. |
+| `LabelSpot` | `LabelSpot.cs` | Where a place in the world is on the screen, for what's written there: it stays still while the camera does. |
 | `LeanHop` | `LeanHop.cs` | A small hop up onto what somebody needs to stand on, and one down again, their head round to what they're at. |
 | `Logging` | `Services.cs` | Global gated plugin logger and debug-logging flag shared across game and worker threads. |
 | `LookKeys` | `LookKeys.cs` | What a look's key says, and the names of the files every one of them has. |

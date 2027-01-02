@@ -37,7 +37,7 @@ internal sealed partial class Fight {
         if(now - side.HeadAt < 0.5) head = side.Head;
         else if(Root(actor, out var root, out _, out var size)) head = root + Vector3.UnitY * 1.6f * size.Y;
         else return false;
-        return GameGui.WorldToScreen(head + Vector3.UnitY * above, out at);
+        return LabelSpot.Of(head + Vector3.UnitY * above, out at);
     }
 
     private void DrawFightBarOver(nint actor, FightSide side, double now, bool mine, float scale) {

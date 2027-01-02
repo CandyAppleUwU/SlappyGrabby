@@ -17,7 +17,7 @@ internal static class GamePanels {
     /// <summary>at: its middle up and down; side: below 0 it begins there, 0 its middle's there, above 0 it ends there.</summary>
     internal static void Text(ImDrawListPtr draw, string text, Vector2 at, float size, Vector4 ink, float a, int side = 0) {
         if(text.Length == 0 || a <= .004f) return;
-        var wide = Wide(text, size); var min = at - new Vector2(side < 0 ? 0 : side > 0 ? wide : wide / 2, size / 2); min = new(MathF.Round(min.X), MathF.Round(min.Y)); var font = SharpFonts.For(size);
+        var wide = Wide(text, size); var min = at - new Vector2(side < 0 ? 0 : side > 0 ? wide : wide / 2, size / 2); min = new(MathF.Floor(min.X + .5f), MathF.Floor(min.Y + .5f)); var font = SharpFonts.For(size);   // (not Round: that takes a half to the even one, so a panel a pixel on had its text stay or go two)
         draw.AddText(font, size, min + Vector2.One, ImGui.GetColorU32(new Vector4(0, 0, 0, .7f * ink.W * a)), text); draw.AddText(font, size, min, Ink(ink, a), text);
     }
     /// <summary>In as many lines as it takes. Returns how high it came to.</summary>

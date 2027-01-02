@@ -66,7 +66,7 @@ internal sealed class CardHud(GameParts parts, GameHub games) : Game(parts, game
 
     /// <summary>Over a table you're near: what it is, what you need for it, who's at it.</summary>
     private void CardPillOver(ImDrawListPtr draw, CardTables.CardLive live, float k) {
-        if(!props.Find(live.Item, out var item) || !GameGui.WorldToScreen(CardTables.CardFrameOf(item.P).World(Vector2.Zero, .62f), out var on)) return; var a = Math.Clamp((CardTables.CardSees - live.Off) * 1.6f, 0, 1); var g = live.Game is { Closed: false } open ? open : null; var near = live.Off <= CardTables.CardJoins; if(cardAsks == live.Key) return;
+        if(!props.Find(live.Item, out var item) || !LabelSpot.Of(CardTables.CardFrameOf(item.P).World(Vector2.Zero, .62f), out var on)) return; var a = Math.Clamp((CardTables.CardSees - live.Off) * 1.6f, 0, 1); var g = live.Game is { Closed: false } open ? open : null; var near = live.Off <= CardTables.CardJoins; if(cardAsks == live.Key) return;
         if(g == null) {
             var can = live.Mine && near;
             var hintText = !live.Mine ? "Table closed" : near ? "Open table" : "Move closer to open";
@@ -116,7 +116,7 @@ internal sealed class CardHud(GameParts parts, GameHub games) : Game(parts, game
         for(var i = g.Hosted || g.AutomaticWheel ? -1 : 0; i < g.Seats.Length; i++) {
             var s = i < 0 ? null : g.Seats[i]; if(i >= 0 && !s!.There) continue; var who = i < 0 ? g.Host : s!.Who; var mine = who == Games.Cards.CardMe; if(mine && Games.Cards.Camera.cardEye) continue; CardBodies.CardSitter? sits = null; foreach(var o in Games.Cards.Bodies.cardSits.Values) if(o.Key == live.Key && o.Seat == i) sits = o; var place = CardTable.At(g.Kind, g.Hosted, i);
             if(i < 0 && g.AutomaticWheel && sits is not { W: > .5f }) continue;
-            var over = sits is { Eye: var eye, W: > .5f } && eye != default ? eye + Vector3.UnitY * (.20f * sits.Body.Hips + .04f) : table.World(place.Seat, .75f); if(!GameGui.WorldToScreen(over, out var on)) continue; on.Y -= 12 * k; var turn = i >= 0 && g.Turn == i; var name = Games.Cards.CardNamed(who); var holds = i < 0 ? g.Banked ? CardRules.Short(g.Bank) : "Dealer" : CardRules.Short(s!.Money);
+            var over = sits is { Eye: var eye, W: > .5f } && eye != default ? eye + Vector3.UnitY * (.20f * sits.Body.Hips + .04f) : table.World(place.Seat, .75f); if(!LabelSpot.Of(over, out var on)) continue; on.Y -= 12 * k; var turn = i >= 0 && g.Turn == i; var name = Games.Cards.CardNamed(who); var holds = i < 0 ? g.Banked ? CardRules.Short(g.Bank) : "Dealer" : CardRules.Short(s!.Money);
             var gone = live.Care?.Of(who);
             var away = s is { Gone: true } || gone != null;
             var dim = away ? .55f : s is { In: false } && g.Stage is > CardStage.Shuffle and not CardStage.Bets || s is { Folded: true } ? .60f : 1;
@@ -132,10 +132,10 @@ internal sealed class CardHud(GameParts parts, GameHub games) : Game(parts, game
         Games.Cards.Moves.CardTurnIs(g, now);
         if(live.Scene == null) return;
         // how much lies where
-        void Much(Vector2 at, long much, string before = "") { if(much > 0 && GameGui.WorldToScreen(table.World(at, .055f), out var on)) GamePanels.Nameplate(draw, on + new Vector2(0, -8 * k), before + CardRules.Short(much), 12 * k, k, a, CardWarm); }
+        void Much(Vector2 at, long much, string before = "") { if(much > 0 && LabelSpot.Of(table.World(at, .055f), out var on)) GamePanels.Nameplate(draw, on + new Vector2(0, -8 * k), before + CardRules.Short(much), 12 * k, k, a, CardWarm); }
         for(var i = 0; i < g.Seats.Length; i++) if(!live.Scene.Chips[6 + i].Flies) Much(CardTable.BetAt(CardTable.At(g.Kind, g.Hosted, i), g.Kind, live.Nears[i]), live.Scene.Chips[6 + i].Shows); Much(CardTable.PotAt, live.Scene.Chips[CardScene.Pot].Shows, "Pot ");
         if(g.Kind == CardKind.Blackjack) { for(var i = 0; i < g.Seats.Length; i++) for(var h = 0; h < 2; h++) if(g.Seats[i].Hands[h].Count > 0 && (g.Seats[i].Who != Games.Cards.CardMe || g.Seats[i].Hands[1].Count > 0)) { var (at, _) = CardTable.JackAt(CardTable.At(g.Kind, true, i), h, g.Seats[i].Hands[h].Count - 1, g.Seats[i].Hands[1].Count > 0); Total(at, g.Seats[i].Hands[h], g.Turn == i && g.Which == h); } if(g.Table.Count > 0) Total(CardTable.DealersAt(g.Table.Count - 1).At, g.Table, false); }
-        void Total(Vector2 at, List<int> cards, bool turn) { if(!GameGui.WorldToScreen(table.World(at, .03f), out var on)) return; var (t, soft) = CardRules.Total(cards); var known = cards.Count(c => c >= 0); if(known == 0) return; var says = known == cards.Count && CardRules.Natural(cards) ? "Blackjack" : t > 21 ? $"{t} bust" : soft && t < 21 ? $"{t - 10}/{t}" : t.ToString(); GamePanels.Nameplate(draw, on + new Vector2(0, -17 * k), says, 13 * k, k, a, t > 21 ? CardBad : turn ? CardWarm : CardWhite); }
+        void Total(Vector2 at, List<int> cards, bool turn) { if(!LabelSpot.Of(table.World(at, .03f), out var on)) return; var (t, soft) = CardRules.Total(cards); var known = cards.Count(c => c >= 0); if(known == 0) return; var says = known == cards.Count && CardRules.Natural(cards) ? "Blackjack" : t > 21 ? $"{t} bust" : soft && t < 21 ? $"{t - 10}/{t}" : t.ToString(); GamePanels.Nameplate(draw, on + new Vector2(0, -17 * k), says, 13 * k, k, a, t > 21 ? CardBad : turn ? CardWarm : CardWhite); }
     }
     private readonly Dictionary<string, (int No, double At)> cardDone = new(); 
 

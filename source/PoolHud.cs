@@ -54,7 +54,7 @@ internal sealed class PoolHud(GameParts parts, GameHub games) : Game(parts, game
 
     private void PoolJoinPill(ImDrawListPtr draw, nint me, float k) {
         var gone = RpClock - poolAskedAt; if(gone > 12 || Games.Pool.PoolItem(poolAsked) is not { } item || !Root(me, out var at, out _, out _)) { poolAsked = string.Empty; return; }
-        var table = PoolBodies.PoolFrameOf(item.P); if(!GameGui.WorldToScreen(table.World(Vector2.Zero, .34f * MathF.Max(item.P.Size, .5f)), out var on)) return;
+        var table = PoolBodies.PoolFrameOf(item.P); if(!LabelSpot.Of(table.World(Vector2.Zero, .34f * MathF.Max(item.P.Size, .5f)), out var on)) return;
         var g = Games.Pool.PoolLiveOf(poolAsked).Game; var near = PoolTables.PoolOff(item.P, at) <= PoolTables.PoolJoins; var (says, can) = PoolTables.PoolJoinSays(g, near, false); var fade = (float)Math.Clamp((12 - gone) * 2, 0, 1);
         var half = GamePanels.TableHalf("Pool", says, "", k);
         var pressed = PoolButton(on, half, can, out var over);
