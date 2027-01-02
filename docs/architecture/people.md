@@ -302,7 +302,7 @@ The face pipeline drives reactive DPS expressions, idle expressions (including c
 | Class | File | Role |
 |---|---|---|
 | `FaceReasons`, `FaceFacts` | `source/FaceFacts.cs` | Collects all per-frame face inputs (DPS roles, toy buzz, climaxes, voices, props, kissing, idle face, gaze) before `Faces.Step`. |
-| `Faces`, `FaceMood`, `FaceWrite` | `source/Faces.cs` | Manages per-actor moods, queues impacts/drives/voices, composes faces (`Wear`), and records post-render head shift (`Record`). |
+| `Faces`, `FaceMood`, `FaceWrite` | `source/Faces.cs`, `source/FaceWrite.cs` | Manages per-actor moods, queues impacts/drives/voices, composes faces (`Wear`), and records post-render head shift (`Record`). |
 | `FaceWork`, `FaceMotion`, `FaceBones`, `FaceMath` | `source/FaceWork.cs`, `source/FaceDynamics.cs`, `source/FaceBones.cs`, `source/FaceMath.cs` | Ordered single-frame compositor, bone maps (including alternate Hrothgar jaw), and mouth fitting. |
 | `GameLids` | `source/GameLids.cs` | Turns the lids after eyes that were turned, by running the game's own driver for that face on a copy of the pose. |
 | `FacePoses`, `IdlePose`, `ExpressionStyles`, `MovingStyles`, `ExpressionPreviews`, `FaceDemo` | `source/FacePoses.cs`, `source/IdleFacePoses.cs`, `source/ExpressionStyles.cs`, `source/ExpressionPreviews.cs` | Static `FaceDelta[]` pose tables, reactive styles (`ExprStyle`), per-frame style animation, and dev style demo. |
