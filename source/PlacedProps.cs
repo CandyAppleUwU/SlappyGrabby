@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Dalamud.Bindings.ImGui;
 using SlappyProps;
 
 namespace GrabbySlappy;
@@ -24,6 +25,8 @@ internal sealed class PlacedProps(Props props, Func<long> lifted, Func<long, boo
     internal void Forget(long id) { StopPlacing(id); left.Remove(id); }
     internal Prop? PuttingDown(PropScene scene) => scene.Props.GetValueOrDefault(rpPlacing);
     internal float TurnBy(float radians) => rpPlaceYaw += radians;
+    /// <summary>How far something's turned by so much of the mouse wheel: fifteen degrees a notch, one with Ctrl held.</summary>
+    internal static float Turned(float wheel) => wheel * (ImGui.GetIO().KeyCtrl ? 1 : 15) * MathF.PI / 180;
 
     internal bool Lifting => lifted() != 0;
     internal bool IsSliding => rpSliding != 0;

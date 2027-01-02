@@ -102,6 +102,7 @@ Props | prop:rp_cardtable | Poker
 Props | prop:rp_blackjack | Blackjack
 Props | prop:rp_roulette | Roulette
 Props | prop:rp_pooltable | Pool table
+Props | prop:rp_spinwheel | Spin the wheel
 Props | prop:rp_sparkler | Sparkler
 Props | prop:rp_rocket | Rocket
 Props | prop:rp_cake | Battery

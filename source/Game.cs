@@ -68,6 +68,6 @@ internal abstract class Game(GameParts parts, GameHub games) {
     }
     internal static string PoolKey(RpItem item) => item.Key.Length > 0 ? item.Key : "#" + item.P.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>Whose keys those are (GamePanels.AllControls), by what it's played on.</summary>
-    internal static string KeysOf(Prop p) => p.Rig.Kind switch { "race" => "racehelp", "pool" => "poolhelp", "hoop" => "ballhelp", "dartboard" => "darthelp", "board" => p.Pose == 1 ? "checkershelp" : "chesshelp", _ => CardTables.CardKindOf(p) switch { CardKind.Roulette => "roulettehelp", CardKind.Blackjack => "blackjackhelp", _ => "pokerhelp" } };
+    /// <summary>Whose keys those are (GamePanels.AllControls), by what it's played on. Empty: it has none.</summary>
+    internal static string KeysOf(Prop p) => p.Rig.Kind switch { "race" => "racehelp", "pool" => "poolhelp", "hoop" => "ballhelp", "dartboard" => "darthelp", "wheel" => string.Empty, "board" => p.Pose == 1 ? "checkershelp" : "chesshelp", _ => CardTables.CardKindOf(p) switch { CardKind.Roulette => "roulettehelp", CardKind.Blackjack => "blackjackhelp", _ => "pokerhelp" } };
 }

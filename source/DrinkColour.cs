@@ -141,7 +141,7 @@ internal sealed partial class DrinkColour(Props props, Func<double> clock, Func<
     private static bool? MaterialOf(string file, string type) {
         var name = file[(file.LastIndexOfAny(new[] { '/', '\\' }) + 1)..];
         if(!name.EndsWith(".mtrl", StringComparison.OrdinalIgnoreCase)) return null;
-        foreach(var skin in new[] { LeashSkinClassic, "milky" }) if(name.StartsWith($"skin_{type}_{skin}_", StringComparison.OrdinalIgnoreCase)) return name.EndsWith("_b.mtrl", StringComparison.OrdinalIgnoreCase);
+        foreach(var skin in new[] { LeashSkinClassic + "_", "milky_", "face" }) if(name.StartsWith($"skin_{type}_{skin}", StringComparison.OrdinalIgnoreCase)) return name.EndsWith("_b.mtrl", StringComparison.OrdinalIgnoreCase);
         return null;
     }
 
@@ -197,7 +197,8 @@ internal sealed partial class DrinkColour(Props props, Func<double> clock, Func<
         var file = Path.Combine(folderOf(type), "assets", type, $"skin_rp_{key}.mtrl");
         if(File.Exists(file)) {
             var data = File.ReadAllBytes(file);
-            var at = 40 + BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(8));
+            // (after what it begins with, a word for each picture, each set of places and colours it has - one with four pictures began to glow when that was taken for three -, their names, a word more)
+            var at = 16 + 4 * (data[12] + data[13] + data[14]) + BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(8)) + data[15];
             if(at + 2048 <= data.Length) table = data.AsSpan(at, 2048).ToArray();
         }
         return tables[key] = table;
@@ -207,6 +208,7 @@ internal sealed partial class DrinkColour(Props props, Func<double> clock, Func<
     /// yet, one whose colour can't be changed on it (Step), or one that's to be seen through now, or not any more.</summary>
     internal void Look(RpItem item, double now = -1) {
         var p = item.P;
+        if(p.Rig.Faces > 0 && item.Look.Length > 0) return;   // (the picture it was given is its own as long as it's there)
         Vector3? tint = null;
         if(p.Rig.Kind == "drink" && !p.Rig.Can && p.Fill > 0) {   // (a can: its drink's not to be seen)
             var own = Convert.FromHexString(p.Rig.Looks[..6]);
@@ -214,7 +216,7 @@ internal sealed partial class DrinkColour(Props props, Func<double> clock, Func<
             shown = new Vector3(MathF.Round(shown.X * 24), MathF.Round(shown.Y * 24), MathF.Round(shown.Z * 24)) / 24;
             if(Vector3.Distance(shown, new Vector3(own[0], own[1], own[2]) / 255f) > .07f) tint = Vector3.Clamp(shown, Vector3.Zero, Vector3.One);
         }
-        var skin = p.Clouded ? "milky" : LeashSkinClassic;
+        var skin = p.Clouded ? "milky" : p.Rig.Faces > 0 ? PaintedLooks.Skin(item, props.All) : LeashSkinClassic;
         var look = LookKey(p.Type, skin, tint);
         if(item.Look.Length == 0 || !known.TryGetValue(p.Id, out var its) || its.On == 0) { if(item.Look.Length == 0 || !p.Busy) item.Look = look; return; }
         if(item.Look == look || SkinPart(item.Look) == skin) its.ThickFrom = -1;

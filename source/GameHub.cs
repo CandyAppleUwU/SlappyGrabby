@@ -21,6 +21,7 @@ internal sealed class GameHub : IEveryGame, IPlayersStand {
     internal BoardTables Boards { get; }
     internal Races Races { get; }
     internal Fireworks Fire { get; }
+    internal SpinWheels Spins { get; }
     /// <summary>What's to ride, to sit on.</summary>
     internal Around Around { get; }
     internal TablePeople People { get; }
@@ -30,7 +31,7 @@ internal sealed class GameHub : IEveryGame, IPlayersStand {
         its = parts;
         screen = new(parts.Config, parts.Phone);
         Owes = new(parts.Config, parts.Save, parts.Pairs, People = new(parts.Pairs));
-        moved = new(parts.KissBones, parts.Scene); (Pool, Cards, Boards, Races, Fire) = (new(parts, this), new(parts, this), new(parts, this), new(parts, this), new(parts, this)); Around = new(parts, this);
+        moved = new(parts.KissBones, parts.Scene); (Pool, Cards, Boards, Races, Fire) = (new(parts, this), new(parts, this), new(parts, this), new(parts, this), new(parts, this)); Around = new(parts, this); Spins = new(parts, this);
     }
 
     private Settings config => its.Config;
@@ -41,7 +42,7 @@ internal sealed class GameHub : IEveryGame, IPlayersStand {
     /// <summary>All of them, to those who ask. (Once, as everything's there.)</summary>
     internal void Join() {
         var games = its.Props.Games;
-        games.Are([new PoolProps(its, this), new CardProps(its, this), new BoardProps(its, this), new RaceProps(its, this), new FireProps(its, this), .. Around.Props]);
+        games.Are([new PoolProps(its, this), new CardProps(its, this), new BoardProps(its, this), new RaceProps(its, this), new FireProps(its, this), new SpinWheelProps(its, this), .. Around.Props]);
         games.Do(this);
         its.Standing.Also(this);
         its.Effects.Also(() => Fire.rpTrails, Fire.RpFireTrails);
@@ -59,7 +60,7 @@ internal sealed class GameHub : IEveryGame, IPlayersStand {
         its.Server.Quick += Pool.Near.Hears;
         its.Server.Moved += People.WentOff;
     }
-    bool IEveryGame.Any() => GamesOn || Fire.RpSkyAny || Around.On;
+    bool IEveryGame.Any() => GamesOn || Fire.RpSkyAny || Around.On || Spins.Any;
     void IEveryGame.Before() => Pool.Bodies.PoolCues();
     void IEveryGame.After(PropScene scene) => Fire.RpFireStep(scene);
     float? IEveryGame.Water(nint who) => Around.Seats.Water(who) ?? Around.Swimmers.Water(who);
@@ -85,7 +86,7 @@ internal sealed class GameHub : IEveryGame, IPlayersStand {
     internal void Shrink() { moved.Round(Around.Floors); Races.Riders.RaceShrinks(); Pool.Hide.PoolLowers(); }
 
     /// <summary>(The UI, every frame) all of it that's on the screen.</summary>
-    internal void Draw() { Races.Hud.DrawRaces(); Cards.Camera.CardCameraHeld(); Cards.Hud.DrawCards(); Boards.Hud.DrawBoards(); Pool.Camera.PoolCameraHeld(); Pool.Hide.PoolHides(); Pool.Place.PoolTheirs(); Pool.Hud.DrawPool(); Around.Hud.Draw(); }
+    internal void Draw() { Races.Hud.DrawRaces(); Cards.Camera.CardCameraHeld(); Cards.Hud.DrawCards(); Boards.Hud.DrawBoards(); Pool.Camera.PoolCameraHeld(); Pool.Hide.PoolHides(); Pool.Place.PoolTheirs(); Pool.Hud.DrawPool(); Around.Hud.Draw(); Spins.Hud.Draw(); }
     private bool GameOnScreen => Races.raceMine.Length > 0 && Races.Camera.RaceSits || Pool.poolMine.Length > 0 && Pool.Camera.PoolCamHeld || Boards.boardMine.Length > 0 && Boards.boardSat || Cards.cardMine.Length > 0 && Cards.cardSat;
     /// <summary>(The UI, before the props) the game's bars.</summary>
     internal void Bars() => screen.Step(GameOnScreen);
@@ -109,13 +110,13 @@ internal sealed class GameHub : IEveryGame, IPlayersStand {
 
     /// <summary>(Unloaded, turned off, logged out) everybody up, every camera back, the bars there again.</summary>
     internal void Off() {
-        foreach(var end in new Action[] { Pool.Camera.PoolCameraBack, Races.Camera.RaceCameraBack, Raise, Pool.Place.PoolTheirsBack, Cards.Bodies.CardsOff, screen.Back, Fire.RpFireClear, Around.Off }) try { end(); } catch(Exception ex) { Log.Warning(ex, "[games] one of them couldn't be let go of"); }
+        foreach(var end in new Action[] { Pool.Camera.PoolCameraBack, Races.Camera.RaceCameraBack, Raise, Pool.Place.PoolTheirsBack, Cards.Bodies.CardsOff, screen.Back, Fire.RpFireClear, Around.Off, Spins.Off }) try { end(); } catch(Exception ex) { Log.Warning(ex, "[games] one of them couldn't be let go of"); }
     }
 
     // ---- pairs
     /// <summary>What pairs are told of what's on: a word each, only while there's something.</summary>
-    internal string Say() { var games = Races.RaceSay() + Boards.BoardSay() + Cards.Wire.CardSay() + Pool.PoolSay(); return games + Around.Say(); }   // (in two: five at once leaves something behind every frame)
-    internal static void Hear(RemotePlayer remote, JsonElement d) { Races.RaceHeardFrom(remote, d); BoardTables.BoardHeardFrom(remote, d); CardWire.CardHeardFrom(remote, d); PoolTables.PoolHeardFrom(remote, d); Around.Hear(remote, d); }
+    internal string Say() { var games = Races.RaceSay() + Boards.BoardSay() + Cards.Wire.CardSay() + Pool.PoolSay(); var rest = Around.Say() + Spins.Say(); return games + rest; }   // (in two: five at once leaves something behind every frame)
+    internal static void Hear(RemotePlayer remote, JsonElement d) { Races.RaceHeardFrom(remote, d); BoardTables.BoardHeardFrom(remote, d); CardWire.CardHeardFrom(remote, d); PoolTables.PoolHeardFrom(remote, d); Around.Hear(remote, d); SpinWheels.Hear(remote, d); }
 
     // ---- in common: they go on, and let go of you, whatever becomes of what they stood on; sat at one your feet stay where they are; and a click on
     // one of their windows is never one on the table under it
@@ -127,12 +128,13 @@ internal sealed class GameHub : IEveryGame, IPlayersStand {
         Fire.FireStoops();
         Around.Step(dt);
         // (nothing of the sort about, nobody at one: nothing to do there. The cards always: what's owed is heard of, and a table you were at comes again)
-        bool board = Boards.boardLives.Count + Boards.boardMine.Length > 0, pool = Pool.poolLives.Count + Pool.poolMine.Length + Pool.Bodies.poolActs.Count > 0, race = Races.raceLives.Count + Races.raceMine.Length + Races.Riders.raceActs.Count > 0;
-        foreach(var item in its.Props.All) { var kind = item.P.Rig.Kind; board |= kind == "board"; pool |= kind == "pool"; race |= kind == "race"; }
+        bool spins = Spins.Any, board = Boards.boardLives.Count + Boards.boardMine.Length > 0, pool = Pool.poolLives.Count + Pool.poolMine.Length + Pool.Bodies.poolActs.Count > 0, race = Races.raceLives.Count + Races.raceMine.Length + Races.Riders.raceActs.Count > 0;
+        foreach(var item in its.Props.All) { var kind = item.P.Rig.Kind; board |= kind == "board"; pool |= kind == "pool"; race |= kind == "race"; spins |= kind == "wheel"; }
         if(board) Boards.BoardStep(dt);
         Cards.CardStep(dt);
         if(pool) Pool.PoolStep(dt);
         if(race) Races.RaceStep(dt);
+        if(spins) Spins.Step();
     }
 
     /// <summary>One of their windows is up, or the mouse is on something of theirs: what lies under it isn't clicked, and not dragged about.</summary>
@@ -152,15 +154,15 @@ internal sealed class GameHub : IEveryGame, IPlayersStand {
     // ---- the windows: each there for as long as there's something to say in it
 
     private GamesWindow gamesWindow = null!;
-    private CardMenuWindow cardMenu = null!; private BoardMenuWindow boardMenu = null!; private OwedWindow owedMenu = null!; private RaceMenuWindow raceMenu = null!; private FireMenuWindow fireMenu = null!; private PoolMenuWindow poolMenu = null!;
+    private CardMenuWindow cardMenu = null!; private BoardMenuWindow boardMenu = null!; private OwedWindow owedMenu = null!; private RaceMenuWindow raceMenu = null!; private FireMenuWindow fireMenu = null!; private PoolMenuWindow poolMenu = null!; private SpinWheelWindow spinMenu = null!; private Action? spinShut;
     /// <summary>The window it's all started from.</summary>
     internal ZoomWindow Window => gamesWindow;
     internal void AddWindows(Dalamud.Interface.Windowing.WindowSystem windows) {
-        foreach(var w in new FitWindow[] { gamesWindow = new GamesWindow(its, Pool), cardMenu = new CardMenuWindow(its, Cards, People), boardMenu = new BoardMenuWindow(its, Boards), owedMenu = new OwedWindow(its, Cards, People, Owes), raceMenu = new RaceMenuWindow(its, Races), fireMenu = new FireMenuWindow(its, Fire), poolMenu = new PoolMenuWindow(its, Pool) }) windows.AddWindow(w);
+        foreach(var w in new FitWindow[] { gamesWindow = new GamesWindow(its, Pool), cardMenu = new CardMenuWindow(its, Cards, People), boardMenu = new BoardMenuWindow(its, Boards), owedMenu = new OwedWindow(its, Cards, People, Owes), raceMenu = new RaceMenuWindow(its, Races), fireMenu = new FireMenuWindow(its, Fire), poolMenu = new PoolMenuWindow(its, Pool), spinMenu = new SpinWheelWindow(its, Spins) }) windows.AddWindow(w);
     }
     /// <summary>(The UI, every frame, before the windows) there while they're needed, gone when not.</summary>
     private void GameMenusStep() {
-        var on = config.Enabled && !phone.IsOut; cardMenu.Up(on && Cards.Hud.cardAsks.Length > 0, () => Cards.Hud.CardAsksNoMore()); boardMenu.Up(on && Boards.Hud.boardAsks.Length > 0, () => Boards.Hud.BoardAsksNoMore()); owedMenu.Up(on && Cards.Hud.cardOwesOpen && Owes.Any, () => Cards.Hud.CardOwesShut()); poolMenu.Up(on && Pool.Hud.poolSets.Length > 0, () => Pool.Hud.PoolSetsNoMore()); raceMenu.Up(on && raceMenu.Live() != null, static () => { }); fireMenu.Up(on && Fire.fireAsks != 0, () => Fire.FireAsksNoMore());
+        var on = config.Enabled && !phone.IsOut; cardMenu.Up(on && Cards.Hud.cardAsks.Length > 0, () => Cards.Hud.CardAsksNoMore()); boardMenu.Up(on && Boards.Hud.boardAsks.Length > 0, () => Boards.Hud.BoardAsksNoMore()); owedMenu.Up(on && Cards.Hud.cardOwesOpen && Owes.Any, () => Cards.Hud.CardOwesShut()); poolMenu.Up(on && Pool.Hud.poolSets.Length > 0, () => Pool.Hud.PoolSetsNoMore()); raceMenu.Up(on && raceMenu.Live() != null, static () => { }); fireMenu.Up(on && Fire.fireAsks != 0, () => Fire.FireAsksNoMore()); spinMenu.Up(on && spinMenu.Item != null, spinShut ??= Spins.Hud.AsksNoMore);
     }
     /// <summary>One of them's out, or there's a fight on.</summary>
     internal bool GamesAny { get { if(its.Fight.On) return true; foreach(var i in props.All) if(i.From.Length == 0 && !i.Going && !i.Test && GamesWindow.RpIsGame(i.P.Type)) return true; return false; } }

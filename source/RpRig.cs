@@ -13,6 +13,7 @@ public readonly record struct Part(Vector3 Offset, Quaternion Turn, Vector3 Scal
 {
     public static Part Identity => new(Vector3.Zero, Quaternion.Identity, Vector3.One);
     public Vector3 Apply(Vector3 p) => Offset + Vector3.Transform(p * Scale, Turn);
+    public Matrix4x4 Matrix => Matrix4x4.CreateScale(Scale) * Matrix4x4.CreateFromQuaternion(Turn) * Matrix4x4.CreateTranslation(Offset);
     public static Part Map(Vector3 pivot, Vector3 target, Quaternion rotation, Vector3 scale)
         => new(target - Vector3.Transform(pivot * scale, rotation), rotation, scale);
     public static Part Move(Vector3 delta) => Identity with { Offset = delta };
@@ -81,6 +82,7 @@ public sealed class PropRig
     public int Quartz { get; set; }
     public float[] Jet { get; set; } = [];         // a torch: which way its flame goes
     public int Many { get; set; }                  // more bones than sixteen, though it's no drink
+    public int Faces { get; set; }                 // its second material's picture is one of ours: how many names there are for that (FaceLooks.cs)
     public int Solid { get; set; }                 // china, steel: what's in it is only seen from above
     public string[] Tops { get; set; } = [];       // what it can have on it (RpTops.cs)
     public string[] Usual { get; set; } = [];      // ...and has from the start
@@ -233,7 +235,7 @@ public sealed class PropRig
         float t=MathF.Max(0,seconds), a=Ease(action), o=Ease(open);
         switch(Kind)
         {
-            case "firework" or "sparkler" or "purse" or "pistol" or "ball" or "dart" or "hoop" or "dartboard" or "race" or "board" or "cards" or "pool" or "book" or "bubbles" or "dumbbell" or "fan" or "towel" or "match" or "cutter" or "matchbox" or "box" or "crate" or "sweet" or "ashtray" or "hookah" or "hose" or "bong" or "toss" or "spoon" or "food" or "bag" or "console" or "dish" or "cutlery" or "tray" or "candle" or "flower" or "balloon" or "cuffs" or "phone" or "laptop" or "grill" or "ride" or "seat" or "backdrop":break;
+            case "firework" or "sparkler" or "purse" or "pistol" or "ball" or "dart" or "hoop" or "dartboard" or "race" or "board" or "cards" or "pool" or "book" or "bubbles" or "dumbbell" or "fan" or "towel" or "match" or "cutter" or "matchbox" or "box" or "crate" or "sweet" or "ashtray" or "hookah" or "hose" or "bong" or "toss" or "spoon" or "food" or "bag" or "console" or "dish" or "cutlery" or "tray" or "candle" or "flower" or "balloon" or "cuffs" or "phone" or "laptop" or "grill" or "ride" or "seat" or "backdrop" or "wheel":break;
             case var its when GardenRig.Fixture(its):break;   // (SampleMore)
             case "drink":
                 // (the drink itself: DrinkLevel. Here: what floats in it)

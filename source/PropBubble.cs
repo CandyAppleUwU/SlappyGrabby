@@ -704,7 +704,7 @@ internal static class BubbleArt {
         var most = MathF.Max(c.X, MathF.Max(c.Y, c.Z));
         if(most < .80f) c *= .80f / MathF.Max(most, .004f);
         c = Vector3.Min(c, Vector3.One);
-        var light = .30f * c.X + .59f * c.Y + .11f * c.Z;
+        var light = PlainMath.Light(c);
         return light < .37f ? c + (Vector3.One - c) * ((.37f - light) / (1 - light)) : c;
     }
 

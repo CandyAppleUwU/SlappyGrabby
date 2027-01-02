@@ -184,6 +184,8 @@ internal sealed class LooseLooks(Settings config, FilesAhead filesAhead, PropPac
                 to[game] = Path.GetFullPath(Path.Combine(folderOf(type), "assets", type, file));
                 // (the same with a drink that can't be seen through, for the glasses that have one: SlappyProps.PropFiles)
                 if(rig.Strips != 0 && file == $"rp_{type}_n.tex") to[game.Replace($"rp_{type}_n.tex", $"rp_{type}_k.tex")] = Path.GetFullPath(Path.Combine(folderOf(type), "assets", type, $"rp_{type}_c_n.tex"));
+                // (one with a picture of our own: by every name that can have, PaintedLooks)
+                if(rig.Faces > 0 && file == $"rp_{type}_b_id.tex") for(var i = 0; i < rig.Faces; i++) if($"rp_{type}_b_{SlappyProps.PropFiles.Face(i)}.tex" is var name) to[game.Replace(file, name)] = Path.GetFullPath(Path.Combine(folderOf(type), "assets", type, name));
             }
         return to;
     }

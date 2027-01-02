@@ -216,6 +216,19 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `TripTook` | `TripTook.cs` | Told by where you stood and where you've come out: which door you took. |
 | `TripWords` | `TripWords.cs` | A trip as it's told to the one who's led, and to nobody else: one of the server's small messages (letters, numbers, no quotes). |
 
+### Wheel
+
+| Class | File | What it is for |
+|---|---|---|
+| `Wheel` | `Wheel.cs` | A roulette table's own: the numbers round its wheel, everything there's to bet on and where on the cloth that is, how the ball runs. |
+| `WheelBet` | `Wheel.cs` | A bet at roulette: on which of the wheel's spots, how much. |
+| `WheelColours` | `WheelColours.cs` | Colours for the slices of a wheel to spin: a new one is unlike any that's on it already, as far as there are that many, and well apart from the two it comes between. |
+| `WheelFace` | `WheelFace.cs` | The picture on a wheel to spin: a part for each slice, its name from the rim inwards. |
+| `WheelMenu` | `WheelMenu.cs` | What's written on a wheel of yours, as it is in its menu: a row for each slice, empty ones too, how often each is on it, and whether others may spin it. |
+| `WheelRoll` | `WheelRoll.cs` | How a wheel to spin turns: off fast, slower and slower, and to a stop at the part it was told. |
+| `WheelSlice` | `WheelSlice.cs` | One slice of a wheel to spin: what's written on it, in which colour (0xrrggbb). |
+| `WheelText` | `WheelText.cs` | A word as a picture: how much ink there is on each point of it. |
+
 ### Others
 
 | Class | File | What it is for |
@@ -228,6 +241,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `AroundSaid` | `AroundSaid.cs` | What a pair rides, sits on, has on a tray, turns on a grill, types at, has on; how they're in a pool, what they hold over a fire, what they've just done. |
 | `AskedAhead` | `FilesAhead.cs` | What's asked for every frame till it's there, by name. |
 | `Background` | `Background.cs` | All that's worked on off the game's thread: begun here and nowhere else (tests/Structure), kept while it runs, what it throws said once a name. |
+| `Bc1` | `Bc1.cs` | A picture made an eighth as big for the graphics card, which reads it like that (BC1): for each four points by four, two colours and which of them, or of two between ... |
 | `BlackjackRules` | `BlackjackRules.cs` | What may be done at a blackjack table, and what a round pays. |
 | `BoneName` | `BoneName.cs` | A bone's name as the game keeps it, compared where it is: it's asked for every bone, every frame - nothing's made for it. |
 | `ByAddress` | `ByAddress.cs` | What's kept by somebody's address, dropped once they've gone: the game gives the address to somebody else, who'd have it from then on. |
@@ -309,6 +323,8 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `Sights` | `Sights.cs` | Whether a model's drawn at all goes by a round the game keeps for each: where it is, how far it reaches. |
 | `SignPlace` | `HandSigns.cs` | Where a sign's held (the flex: Side - out along the upper arm, Up - up along the forearm, Dist - forward). |
 | `Spare` | `Spare.cs` | Lists, sets, maps and arrays lent for the length of a block, empty, and lent again after it: what's worked out every frame needs them for a moment only ... |
+| `SpinWheel` | `SpinWheel.cs` | A wheel to spin as everybody knows it: its slices, who may spin it, how often it's been spun, where it stopped. |
+| `SteadySpot` | `SteadySpot.cs` | A spot on the screen held still for something that's written there: with the smoother edges the game can have, its picture is a bit off another way each frame ... |
 | `SupportLog` | `SupportLog.cs` | What happened in the last sessions, always kept, for a bug report: a file for each time the plugin is loaded or a character logs in, the newest three. |
 | `SwimDoes` | `Swimmers.cs` | How they got in, or out; what they've done there. |
 | `SwimSaid` | `Swimmers.cs` | What a pair says of themselves in a pool: how, how much they've done there, what that was last. |
@@ -316,11 +332,10 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `TinyNumbers` | `TinyNumbers.cs` | Numbers too small to matter (under 1e-38) count as none while our code runs: a processor can take a hundred times as long for each of them. |
 | `TipSettings` | `TipSync.cs` | The shaft's tip as its owner set it up (sent to pairs): the clicked tip (erect, soft), where the fluid comes out and which way it shoots (erect, soft) ... |
 | `ToyRoute` | `ToyLink.cs` | (Settings.ToysRoutes, by the device's name) what one device takes of the Devices tab's rows - a device with none: all of it. |
+| `TurningWheel` | `TurningWheel.cs` | A wheel to spin that's out, as it is on this screen just now: how far round it is, what it has picked, how it's painted. |
 | `Turns` | `LessGarbage.cs` | A few arrays taken in turn: what was given out the last few times is left as it is (last frame's is still read while this frame's is written), an older one is written over. |
 | `UndressPiece` | `Undress.cs` | What a piece of clothing turns into when it's taken off (nothing, unless picked) - and its dyes. |
 | `WarmList` | `WarmList.cs` | What there is to compile ahead (Warm.cs): ours, and a library's. |
-| `Wheel` | `Wheel.cs` | A roulette table's own: the numbers round its wheel, everything there's to bet on and where on the cloth that is, how the ball runs. |
-| `WheelBet` | `Wheel.cs` | A bet at roulette: on which of the wheel's spots, how much. |
 | `WhenLogging` | `GatedLog.cs` | Log gate that enables interpolated log formatting only when debug logging is turned on. |
 | `Whereabouts` | `Whereabouts.cs` | Where you are, as far as it says what may go on: a duty, a match, a cutscene, between two areas. |
 | `WrittenFiles` | `WrittenFiles.cs` | Files of ours that the game loads: each is there as it should be, or it isn't there. |
@@ -1377,6 +1392,8 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `Oral` | `Oral.cs` | DPS into the mouth, the mouth's own part of it - as the one whose mouth it is has it set (their settings, sent to their pairs). |
 | `OralPace` | `Oral.cs` | The sequence makes a fresh group each time. |
 | `OralTrace` | `Oral.cs` | What HeadWatch needs at the start and end of the bone update. |
+| `PaintedLooks` | `PaintedLooks.cs` | Whose picture is whose, of props that have one of our own on them (PropRig.Faces): the game has each picture once for everybody, by its name ... |
+| `PaintedProp` | `PaintedProp.cs` | A picture painted by us on a prop's model, in place of the one its material came with. |
 | `PairRoster` | `AutoPair.cs` and others | Tracks your own sync code, direct and auto-paired peers, online status, and live actor resolution. |
 | `PartialLookup` | `PartialUndress.cs` | In-flight background lookup state searching for a Penumbra option that hides the gear piece under a hand. |
 | `PartialOption` | `PartialUndress.cs` | A mod option that hides the piece under the hand: switched on (or off) as a temporary setting. |
@@ -1741,6 +1758,15 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `RightNow` | `SettingsWindow.cs` | Builds the list of currently active hands, kisses, hugs, carries, leashes, props, toys, and animations. |
 | `SettingsConnection` | `SettingsOverview.cs` | Gathers sync status, online count, auto-pair reports, nearby pairs, and support headers for the overview UI. |
 | `SettingsWindow` | `SettingsWindow.cs` | Main Slappy & Grabby window hosting the collapsible action cards, active status list, and sync panel. |
+
+### Spin
+
+| Class | File | What it is for |
+|---|---|---|
+| `SpinWheelHud` | `SpinWheelHud.cs` | What a wheel picked, over the wheel, in letters nobody has to make out on it: in big ones as it stops, in small ones till it's spun again. |
+| `SpinWheelProps` | `SpinWheelProps.cs` | What the props ask of a wheel to spin. |
+| `SpinWheelWindow` | `SpinWheelWindow.cs` | The menu of your wheel, beside it: a row for each slice, its colour, its name, off with it. |
+| `SpinWheels` | `SpinWheels.cs` | The wheels to spin that are out: each turns, stops, and shows what it picked. |
 
 ### State
 

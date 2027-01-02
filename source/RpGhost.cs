@@ -22,7 +22,7 @@ internal sealed class PropGhost(Settings config, PropPack propPack, GhostPicture
         if(Environment.TickCount64 - leanView.LastLook > 200) surfaceLook.Drop();
     }
 
-    /// <summary>A prop's own shape as a ghost's - as it is shut and full, one bone to it.</summary>
+    /// <summary>A prop's own shape as a ghost's - as it is shut and full, one bone to it. (A wheel to spin has all of its own: it's seldom as it's made)</summary>
     internal static unsafe GhostSkinMesh? RpGhostFrom(byte[] data, PropRig rig, float grow = .0008f, bool open = false) {
         int declarations = BitConverter.ToUInt16(data, 12), strings = 68 + 136 * declarations;
         var head = strings + 8 + BitConverter.ToInt32(data, strings + 4);
@@ -34,7 +34,8 @@ internal sealed class PropGhost(Settings config, PropPack propPack, GhostPicture
         var parts = new Part[16];
         rig.Sample(parts, 0, 1);
         if(rig.Kind == "book") parts = PropScene.BookParts(rig, open);   // (its model's made lying open)
-        var many = rig.Kind is "drink" or "book";   // (its bones as they're numbered; the drink's own left as it's made)
+        var turns = rig.Kind == "wheel"; var bones = 1;
+        var many = turns || rig.Kind is "drink" or "book";   // (its bones as they're numbered; the drink's own left as it's made)
         var points = new List<GhostSkinVertex>();
         var triangles = new List<int>();
         Vector3 least = new(float.MaxValue), most = new(float.MinValue);
@@ -55,6 +56,7 @@ internal sealed class PropGhost(Settings config, PropPack propPack, GhostPicture
                 sum += new Vector3(F(two + 28 * i), F(two + 28 * i + 4), F(two + 28 * i + 8)) * grow;
                 var made = new GhostSkinVertex { RestA = sum, Opacity = 1 };
                 made.WeightsA[0] = 1;
+                if(turns) { made.BonesA[0] = (byte)U(table + 2 * data[one + 28 * i + 20]); bones = Math.Max(bones, made.BonesA[0] + 1); }
                 points.Add(made);
                 least = Vector3.Min(least, sum);
                 most = Vector3.Max(most, sum);
@@ -68,7 +70,7 @@ internal sealed class PropGhost(Settings config, PropPack propPack, GhostPicture
             for(var i = 0; i + 2 < corners; i += 3) if(!Aside(i)) for(var k = 0; k < 3; k++) triangles.Add(from + BitConverter.ToUInt16(data, indices + 2 * (start + i + k)));
         }
         if(triangles.Count == 0 || !float.IsFinite(least.LengthSquared() + most.LengthSquared())) return null;
-        return new GhostSkinMesh { Bones = new[] { (0, "prop", Matrix4x4.Identity) }, BonesKnown = new[] { 1 },
+        return new GhostSkinMesh { Bones = Enumerable.Repeat((0, "prop", Matrix4x4.Identity), bones).ToArray(), BonesKnown = new[] { bones },
             Vertices = points.ToArray(), Indices = triangles.ToArray() };
     }
 
@@ -84,11 +86,15 @@ internal sealed class PropGhost(Settings config, PropPack propPack, GhostPicture
     }
 
     /// <summary>The ghost where the prop would be. False: it can't be drawn (yet) - a ring, then.</summary>
-    internal bool Show(Prop p, Pose at, bool can) {
+    /// <param name="parts">How its bones are, if it's there already. Null: as it's made.</param>
+    internal bool Show(Prop p, Pose at, bool can, Part[]? parts = null) {
         var now = Environment.TickCount64;
         if(!(config.ShowPosePreview || config.ShowHandPreview) || !ghosts.GhostHostReady(now, PictureFor.Preview) || RpGhostOf(p.Type, OnWalls.Hangs(p) || p.Rig.Kind == "book" && p.Pose == 2 || p.Rig.Kind == "cards" && p.Pose == 1 && p.Type == "rp_cardtable" || p.Rig.Kind == "board" && p.Pose > 0) is not { } shape) return false;
         var bone = Matrix4x4.CreateTranslation(-p.Rig.Anchor + (p.Rig.Kind == "pool" && p.Pose == 1 ? new Vector3(0, 0, (float)(PoolTable.Thick - PoolTable.Bed)) : default)) * Matrix4x4.CreateScale(p.Size) * Matrix4x4.CreateFromQuaternion(at.Turn);
-        if(shape.OnBone(bone) is not { } skin) return false;
+        // (those that turn by themselves; of all the others the ghost has one bone)
+        var own = p.Rig.Kind == "wheel" ? parts : null; Span<Matrix4x4> bones = stackalloc Matrix4x4[own?.Length ?? 1]; bones[0] = bone;
+        for(var i = 0; i < own?.Length; i++) bones[i] = own[i].Matrix * bone;
+        if(shape.OnBones(bones) is not { } skin) return false;
         if(rpGhostSince == 0) rpGhostSince = now;
         var colour = can ? config.HandPreviewColor : new Vector3(1, .32f, .28f);
         ghosts.ShowGhost(OverlayLayer.Prop, new NativeGhostGeometry(-1, skin), at.At, new Vector4(colour, .62f), now, atOnce: true);
@@ -156,7 +162,7 @@ internal sealed partial class PropHandles {
         if(mouse.Cancel || ImGui.IsKeyPressed(ImGuiKey.Escape)) { placedProps.StopPlacing(); propDoings.Say(string.Empty); propGhost.Drop(); return; }
         if(!mouse.Over) { propGhost.Drop(); return; }
         if(io.KeyShift && throwing.RpThrowAim(me, p, mouse.Click)) return;   // (thrown there instead: RpTumble.cs)
-        var rpPlaceYaw = placedProps.TurnBy(mouse.Wheel * 15 * MathF.PI / 180);
+        var rpPlaceYaw = placedProps.TurnBy(PlacedProps.Turned(mouse.Wheel));
         mouseOwner.BlockGrab();
         if(!Root(me, out var rootAt, out _, out _)) return;
         var why = string.Empty; var flat = PropGhost.SeatUnder(tipsyScreen.Mouse(io.MousePos), p, out var spot) || surfaceLook.SpotFor(tipsyScreen.Mouse(io.MousePos), rootAt, p, false, out spot, out why);

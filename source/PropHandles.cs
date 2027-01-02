@@ -43,9 +43,10 @@ internal sealed partial class PropHandles(Settings config, Keys keys, Props prop
     }
 
     private static readonly (string Label, string Key)[] PourActions = { ("Pour into it", "Hold LMB"), ("More", "RMB") };
-    private static readonly (string Label, string Key)[] MoveActions = { ("Move", "Shift + drag"), ("Turn", "Wheel while moving"), ("More", "RMB") };
+    private static readonly (string Label, string Key)[] MoveActions = { ("Move", "Shift + drag"), ("Turn", "Scroll while moving"), ("Turn a little", "Ctrl + scroll"), ("More", "RMB") };
     private static readonly (string Label, string Key)[] TakeActions = { ("Take", "LMB"), ("Slide", "LMB + drag"), ("Lift", "Shift + drag"), ("More", "RMB") };
     private readonly (string Label, string Key)[] firstActions = { (string.Empty, "LMB"), ("Slide", "LMB + drag"), ("More", "RMB") };
+    private readonly (string Label, string Key)[] standActions = { (string.Empty, "LMB"), ("Move", "Shift + drag"), ("Turn", "Scroll while moving"), ("Turn a little", "Ctrl + scroll"), ("More", "RMB") };
     private static readonly (string Label, string Key)[] MoreActions = { ("More", "RMB") };
     private readonly (string Label, string Key)[] gameActions = { (string.Empty, "LMB"), ("More", "RMB") };
     private (string Name, float? Fill, string Text) lastTitle;
@@ -78,7 +79,7 @@ internal sealed partial class PropHandles(Settings config, Keys keys, Props prop
             if(PropScene.Fixture(slid.P.Rig.Kind)) {
                 // (its ghost there for it, it isn't drawn itself: what's under the mouse can be seen then, not itself)
                 var gone = slid.Hidden && placedProps.OnlyGhost(slid.P.Id);
-                if(propGhost.Show(slid.P, slid.P.Grip, true) && !surfaceLook.Rests) placedProps.Ghosted();
+                if(propGhost.Show(slid.P, slid.P.Grip, true, slid.DrinkParts) && !surfaceLook.Rests) placedProps.Ghosted();
                 var stands = gone ? surfaceLook.StandFor(mouse, rootAt, slid.P, out var under) : PropGhost.RpSpotUnder(mouse, out under);
                 ballGame.RpSlideStand(scene, slid, mouse, rootAt, stands ? under : null, gone);
                 propFaces.Heads.LookAt(me.Address, slid.P.PutAt, .25f);
@@ -86,15 +87,15 @@ internal sealed partial class PropHandles(Settings config, Keys keys, Props prop
             }
             var flat = PropGhost.SeatUnder(mouse, slid.P, out var spot) || surfaceLook.SpotFor(mouse, rootAt, slid.P, true, out spot, out _);
             var can = flat && Vector3.Distance(spot, rootAt) < PropScene.PutReach - .6f && MathF.Abs(spot.Y - slid.P.PutAt.Y) < .12f;
-            if(can) scene.Put(slid.P.Id, Vector3.Lerp(slid.P.PutAt, spot, 1 - MathF.Exp(-Math.Clamp(lastDt, 0, .1f) * 16)), slid.P.PutYaw + io.MouseWheel * 15 * MathF.PI / 180);
-            propGhost.Show(slid.P, slid.P.Grip, can);
+            if(can) scene.Put(slid.P.Id, Vector3.Lerp(slid.P.PutAt, spot, 1 - MathF.Exp(-Math.Clamp(lastDt, 0, .1f) * 16)), slid.P.PutYaw + PlacedProps.Turned(io.MouseWheel));
+            propGhost.Show(slid.P, slid.P.Grip, can, slid.DrinkParts);
             propFaces.Heads.LookAt(me.Address, slid.P.PutAt, .25f);
             return;
         }
         if(!Answers && rpPressed == 0 || props.Games.Over() || ImGui.IsWindowHovered(ImGuiHoveredFlags.AnyWindow | ImGuiHoveredFlags.AllowWhenBlockedByPopup | ImGuiHoveredFlags.AllowWhenBlockedByActiveItem) || grabbing.GrabPressed && rpPressed == 0 || !LeanPicker.MouseRay(mouse, out _, out var way)) { RpPlacedNone(); return; }
         if(UnderMouse(rootAt, camera, way) is not { } here || Behind(camera, here.P)) { if(!ImGui.IsMouseDown(ImGuiMouseButton.Left)) RpPlacedNone(); return; }
-        // (somebody in it, on it, behind it: the click's for them. Behind a glass, a pack: that's what's meant. Shift, or the key for props held: the thing, whoever's there)
-        if(rpPressed == 0 && !io.KeyShift && config.PropKey == 0 && PeopleFirst.Under(mouse, camera, way, me.Address, PropScene.Fixture(here.P.Rig.Kind) ? float.MaxValue : Vector3.Distance(camera, here.P.Grip.At) - .3f) is not 0 and var who) {
+        // (somebody in it, on it, behind it: the click's for them. Behind a glass, a pack, a wheel, which nobody's ever in: that's what's meant. Shift, or the key for props held: the thing, whoever's there)
+        if(rpPressed == 0 && !io.KeyShift && config.PropKey == 0 && PeopleFirst.Under(mouse, camera, way, me.Address, PropScene.Fixture(here.P.Rig.Kind) ? props.Games.Of(here)?.PeopleBefore(here, camera) ?? float.MaxValue : Vector3.Distance(camera, here.P.Grip.At) - .3f) is not 0 and var who) {
             people.Clicks(who, io.MousePos, ImGui.GetFrameCount());
             RpPlacedNone();
             return;
@@ -110,14 +111,14 @@ internal sealed partial class PropHandles(Settings config, Keys keys, Props prop
             for(var side = 0; side < 2; side++) if(props.Has(me.Address, side) is { P: { Busy: false } } held && PropScene.Actions(held.P).Contains(Use.Pour)) pours = held;
         var hand = propDoings.RpHandFor(me.Address, here.P.Grip.At);
         var first = pours == null ? RpPlacedFirst(here, me.Address, hand) : null;
-        propGhost.Show(here.P, here.P.Grip, pours != null || hand >= 0 || first != null);
+        propGhost.Show(here.P, here.P.Grip, pours != null || hand >= 0 || first != null, here.DrinkParts);
         var name = PlacedTitle(here.P);
         if(pours != null) PluginTip.Show(name, null, PourActions);
         else if(GameList.NotYours(here) || props.Games.HeldFast(here)) {
             var stays = GameList.NotYours(here) ? $"{propOffers.FirstNameOf((nint)here.P.Owner)}'s. Only they can move it." : props.Games.Played(here) ? "Locked while there's a game on." : "Locked.";
             if(first is { } can) { gameActions[0].Label = can.Name; PluginTip.Show(name, stays, gameActions); } else PluginTip.Show(name, stays, MoreActions);
         }
-        else if(first is { } does) { firstActions[0].Label = does.Name; PluginTip.Show(name, null, firstActions); }
+        else if(first is { } does) { var actions = PropScene.Fixture(here.P.Rig.Kind) ? standActions : firstActions; actions[0].Label = does.Name; PluginTip.Show(name, null, actions); }
         else if(PropScene.Fixture(here.P.Rig.Kind)) PluginTip.Show(name, null, MoveActions);
         else PluginTip.Show(name, hand < 0 ? "Your hands are full." : null, TakeActions);
         if(ImGui.IsMouseClicked(ImGuiMouseButton.Right)) { rpMenuFor = here.P.Id; rpMenuOpens = true; return; }
@@ -203,7 +204,7 @@ internal sealed partial class PropHandles(Settings config, Keys keys, Props prop
                     }
                     var keys = Game.KeysOf(item.P);
                     var shown = GamePanels.ControlsShown(config, keys);
-                    if(UiToggle("Show controls", ref shown)) { GamePanels.ShowControls(config, keys, shown); Save(); }
+                    if(keys.Length > 0 && UiToggle("Show controls", ref shown)) { GamePanels.ShowControls(config, keys, shown); Save(); }
                     RpPlacedMore(item, me);
                     if(!GameList.NotYours(item)) {
                         ImGui.Separator();
