@@ -52,7 +52,8 @@ internal sealed partial class OptionsWindow {
 
     private static Option PreviewColour(string id, string label, string description, Tint field) =>
         new(Page.Grab, "Preview", id, label, description, "hand preview ghost color hue red blue", Kind: Control.Colour,
-            Requires: c => !c.DrawInPicture ? PictureNeeded : c.ShowHandPreview || c.ShowPosePreview ? null : "Enable a hand preview.", Colour: field);
+            Requires: PreviewNeeded, Colour: field);
+    private static Func<Settings, string?> PreviewNeeded => static c => !c.DrawInPicture ? PictureNeeded : c.ShowHandPreview || c.ShowPosePreview ? null : "Enable a hand preview.";
 
     private const string PictureNeeded = "Enable Draw in the game's picture.";
 
@@ -194,6 +195,11 @@ internal sealed partial class OptionsWindow {
             warning:"Still in development.",requires:c=>c.DrawInPicture ? null : PictureNeeded),
         PreviewColour("HandPreviewColor","Preview color","",c=>ref c.HandPreviewColor),
         PreviewColour("HandPreviewFarColor","Out of reach color","The preview pulses in this color.",c=>ref c.HandPreviewFarColor),
+        new(Page.Grab,"Preview","PropLine","Props under the mouse","Light up the whole prop, or only draw a line around it.","prop game glow outline highlight hover line lit",c=>c.PropLine ? 1 : 0,(c,v)=>c.PropLine=v!=0,
+            Control.Choice,Choices:new[]{"Glow","Outline"},Requires:PreviewNeeded),
+        new(Page.Grab,"Preview","PropColor","Prop color","Red means you can't use that prop right now.","prop game glow outline highlight hover line color",Kind:Control.Colour,Requires:PreviewNeeded,Colour:c=>ref c.PropColor),
+        new(Page.Grab,"Preview","PropLineWidth","Outline thickness","","prop game outline highlight hover line width thick thin",c=>c.PropLineWidth,(c,v)=>c.PropLineWidth=v,
+            Control.Slider,1,10,"%.0f px",Requires:PreviewNeeded,Shown:c=>c.PropLine),
         Toggle(Page.Grab,"Movement","GrabCrouchOn","Crouch to reach","Crouch or kneel when a grab is out of reach.", "kneel",c=>ref c.GrabCrouchOn,warning:"Experimental. Your character may step closer."),
         Toggle(Page.Grab,"Movement","KissCrouch","Crouch to kiss","Adjust your height to reach a kiss.", "kneel",c=>ref c.KissCrouch),
         Toggle(Page.Grab,"Movement","GrabObjects","Hands on objects","Grab walls, tables and other things around you. Crouch key + scroll wheel: bend over it. Hover your feet or knees there to pose your legs.", "surface wall table furniture lean touch rail",c=>ref c.GrabObjects),

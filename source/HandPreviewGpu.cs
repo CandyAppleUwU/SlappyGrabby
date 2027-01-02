@@ -112,7 +112,7 @@ internal sealed unsafe class NativeGhostGpu : IDisposable {
             if((mesh = OnCard(geometry.Skin.Mesh)) == null) return false;
         }
         if(!overlay.Draw(immediate, backbuffer, sceneDepth, sceneSize, new OverlayFrame {
-            Mesh = mesh, Bones = geometry.Skin.Bones, Generation = geometry.Generation, AtOnce = frame.AtOnce, Anchor = frame.Anchor, Tint = frame.Tint,
+            Mesh = mesh, Bones = geometry.Skin.Bones, Generation = geometry.Generation, AtOnce = frame.AtOnce, Anchor = frame.Anchor, Tint = frame.Tint, Line = frame.Line,
             ViewProjection = through, Camera = frame.Eye, Time = Stopwatch.GetTimestamp(),
         })) return false;
         if(ReferenceEquals(geometry, frame.Geometry)) shown = frame;

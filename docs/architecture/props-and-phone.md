@@ -258,7 +258,7 @@ Props can be put down on any visible flat surface from `PropsWindow`, `PropBubbl
 | Class | File | What |
 |---|---|---|
 | `PlacedProps` | `source/PlacedProps.cs` | Placing and sliding modes, and how long placed props stay. |
-| `PropGhost` | `source/RpGhost.cs` | The preview of a prop being placed, from its model, with a ray cast as fallback. |
+| `PropGhost` | `source/RpGhost.cs` | The preview of a prop being placed, from its model, with a ray cast as fallback. Lights up the one under the mouse (`LightUp`). |
 | `SurfaceLook` | `source/RpSurface.cs` | Looks at the depth round the mouse through Aftertouch's `DepthProbe`, fits a plane, checks the edges and refuses actors. |
 | `SurfaceSpots` | `source/RpSurface.cs` | Judges a spot by what was seen: flat, roomy and going on far enough. |
 | `OnWalls` | `source/OnWalls.cs` | A hoop and a dart board on a wall: which hang, and what there is of them then. |
@@ -287,7 +287,9 @@ Props can be put down on any visible flat surface from `PropsWindow`, `PropBubbl
 - With the mouse only resting on a prop its clicks are kept from the game, the wheel isn't (`MouseOwner.KeepClicks`, `PhoneMouse`). ImGui isn't asked to have the mouse then: Dalamud hooks the game's own message loop, so it would take the wheel before the window, or anything put on it, saw it.
 - `SurfaceLook` rests when the overlay can't look, and collision is used until it can.
 
-**Test suites:** `SurfaceLook`, `Props`, `Gone`.
+**Lit up under the mouse.** `PropHandles` calls `PropGhost.LightUp` in every frame: the same ghost over the prop, or only a line round it (`Settings.PropLine`, `PropLineWidth`), in the props' own colour (`PropColor`). Red says it can't be used. The line is Aftertouch's (`OverlayFrame.Line`): on the prop's own pixels, along the edge of its shape, so there's none where something stands in front of it.
+
+**Test suites:** `SurfaceLook`, `Props`, `Gone`, `Games` ("lit-up").
 
 ---
 

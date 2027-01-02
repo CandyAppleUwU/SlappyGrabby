@@ -8,7 +8,8 @@ namespace GrabbySlappy;
 /// <summary>Versioned GPU-skinned ghost mesh snapshot and reach flag passed to the native overlay renderer.</summary>
 internal sealed record NativeGhostGeometry(int Generation, GhostSkinPose Skin, long At = 0, bool OutOfReach = false);
 /// <summary>One frame of native ghost preview overlay data including geometry, anchor, tint, and camera transform.</summary>
-internal sealed record NativeGhostFrame(NativeGhostGeometry Geometry, Vector3 Anchor, Vector4 Tint, long At, Matrix4x4? Through, Vector3 Eye, bool AtOnce = false) : IOverlayFrame {
+/// <param name="Line">Above 0: only a line round it, this many pixels wide.</param>
+internal sealed record NativeGhostFrame(NativeGhostGeometry Geometry, Vector3 Anchor, Vector4 Tint, long At, Matrix4x4? Through, Vector3 Eye, bool AtOnce = false, float Line = 0) : IOverlayFrame {
     internal const string GhostNoSmoothing = "the game's picture is drawn in a way it can't be put into (multisampled).";
     IOverlayFrame IOverlayFrame.Seen(Matrix4x4 through, Vector3 eye) => this with { Through = through, Eye = eye };
 }
@@ -81,8 +82,8 @@ internal sealed class GhostPicture(Settings mainConfig, OverlayGate picture, Ove
     }
 
     /// <summary>That's the ghost there from now on, with the camera it's seen through.</summary>
-    internal void ShowGhost(OverlayLayer layer, NativeGhostGeometry geometry, Vector3 anchor, Vector4 tint, long now, bool atOnce = false) {
-        if(CameraPosition(out var eye)) overlay.Show(layer, new NativeGhostFrame(geometry, anchor, tint, now, OverlayView(), eye, atOnce));
+    internal void ShowGhost(OverlayLayer layer, NativeGhostGeometry geometry, Vector3 anchor, Vector4 tint, long now, bool atOnce = false, float line = 0) {
+        if(CameraPosition(out var eye)) overlay.Show(layer, new NativeGhostFrame(geometry, anchor, tint, now, OverlayView(), eye, atOnce, line));
         else overlay.Hide(layer);
     }
 

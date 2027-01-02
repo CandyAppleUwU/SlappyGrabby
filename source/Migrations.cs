@@ -13,6 +13,8 @@ internal static class Migrations {
     private static readonly (string Name, Action<Settings> Do)[] Named = [
         // (it was put back to 1 at every start, whatever they had set: nobody has picked that)
         ("puffs half as often", static c => { if(c.RpPuffs == 1) c.RpPuffs = .5f; }),
+        // (props had the hand preview's colour: whoever picked one keeps it)
+        ("props have a colour of their own", static c => { if(c.PropColor == new Settings().PropColor) c.PropColor = c.HandPreviewColor; }),
     ];
 
     /// <summary>All of them. True: something was done for good, to be saved.</summary>

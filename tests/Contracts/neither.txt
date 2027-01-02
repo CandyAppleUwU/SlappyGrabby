@@ -94,7 +94,7 @@ Enabled InGpose InDuty ChatMuted DebugLog PerfLog SkipHidden UndressAs UndressWi
 UnderwearOn UnderwearAs UnderwearWith PartialUndress ReachTo8 MaxDistance Strength PullLimit
 Bounce Butt Breasts Belly Thighs Penis Balls Ears
 Tail Hair Self Others RueBelly ThighJiggleBones ShowCircles ShowHandPreview
-ShowPosePreview DrawInPicture HandPreviewColor HandPreviewFarColor MeshPick SurfaceSkin ArmRebuild MeasuredSpots
+ShowPosePreview DrawInPicture HandPreviewColor HandPreviewFarColor PropColor PropLine PropLineWidth MeshPick SurfaceSkin ArmRebuild MeasuredSpots
 PickDistance UseHands GrabApproach GposePuppet GposeWindowOpens GrabObjects GrabTwist HairOff
 HandSlaps HandDistance FingerCurl ThumbCurl PalmTurn ElbowDrop ElbowOut ElbowDown
 ElbowBack ElbowTurn AvoidBody ElbowFlip FlipHeightButt FlipHeightBreasts FlipBlend LetGoPast

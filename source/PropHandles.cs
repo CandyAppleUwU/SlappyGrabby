@@ -87,7 +87,7 @@ internal sealed partial class PropHandles(Settings config, Keys keys, Props prop
             var flat = PropGhost.SeatUnder(mouse, slid.P, out var spot) || surfaceLook.SpotFor(mouse, rootAt, slid.P, true, out spot, out _);
             var can = flat && Vector3.Distance(spot, rootAt) < PropScene.PutReach - .6f && MathF.Abs(spot.Y - slid.P.PutAt.Y) < .12f;
             if(can) scene.Put(slid.P.Id, Vector3.Lerp(slid.P.PutAt, spot, 1 - MathF.Exp(-Math.Clamp(lastDt, 0, .1f) * 16)), slid.P.PutYaw + io.MouseWheel * 15 * MathF.PI / 180);
-            propGhost.Show(slid.P, slid.P.Grip, can);
+            propGhost.LightUp(slid.P, can);
             propFaces.Heads.LookAt(me.Address, slid.P.PutAt, .25f);
             return;
         }
@@ -110,7 +110,7 @@ internal sealed partial class PropHandles(Settings config, Keys keys, Props prop
             for(var side = 0; side < 2; side++) if(props.Has(me.Address, side) is { P: { Busy: false } } held && PropScene.Actions(held.P).Contains(Use.Pour)) pours = held;
         var hand = propDoings.RpHandFor(me.Address, here.P.Grip.At);
         var first = pours == null ? RpPlacedFirst(here, me.Address, hand) : null;
-        propGhost.Show(here.P, here.P.Grip, pours != null || hand >= 0 || first != null);
+        propGhost.LightUp(here.P, pours != null || hand >= 0 || first != null);
         var name = PlacedTitle(here.P);
         if(pours != null) PluginTip.Show(name, null, PourActions);
         else if(GameList.NotYours(here) || props.Games.HeldFast(here)) {
