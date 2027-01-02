@@ -36,6 +36,7 @@ internal sealed class PropGhost(Settings config, PropPack propPack, GhostPicture
         if(rig.Kind == "book") parts = PropScene.BookParts(rig, open);   // (its model's made lying open)
         var many = rig.Kind is "drink" or "book";   // (its bones as they're numbered; the drink's own left as it's made)
         var points = new List<GhostSkinVertex>();
+        var ways = new List<(Vector3 From, Vector3 Way)>();   // (each point as it's made, and its own face's way out)
         var triangles = new List<int>();
         Vector3 least = new(float.MaxValue), most = new(float.MinValue);
         float F(int at) => BitConverter.ToSingle(data, at);
@@ -52,20 +53,29 @@ internal sealed class PropGhost(Settings config, PropPack propPack, GhostPicture
                     int weight = data[one + 28 * i + 12 + k], bone = many ? U(table + 2 * data[one + 28 * i + 20 + k]) : data[one + 28 * i + 20 + k];
                     if(weight != 0) sum += (many ? bone < parts.Length && (bone != 14 || rig.Kind == "book") ? parts[bone] : Part.Identity : parts[bone switch { 14 => 0, 15 => 15, _ => Math.Min(bone + 1, 15) }]).Apply(at) * (weight / 255f);
                 }
-                sum += new Vector3(F(two + 28 * i), F(two + 28 * i + 4), F(two + 28 * i + 8)) * grow;
-                var made = new GhostSkinVertex { RestA = sum, Opacity = 1 };
+                ways.Add((sum, new Vector3(F(two + 28 * i), F(two + 28 * i + 4), F(two + 28 * i + 8))));
+                var made = new GhostSkinVertex { Opacity = 1 };
                 made.WeightsA[0] = 1;
                 points.Add(made);
-                least = Vector3.Min(least, sum);
-                most = Vector3.Max(most, sum);
             }
             // (a drink's skin goes up to the rim as it's made: left out, the glass is there)
-            // (a pool table: its top alone - what's put about by the plugin lies in rows over it as it's made. A card table: the one it is of the two)
+            // (a pool table: its top, and open what that stands on - what's put about by the plugin lies in rows over it as it's made. A card table: the one it is of the two)
             var shows = rig.Kind == "cards" ? open ? CardModel.CardJackBone : CardModel.CardPokerBone : rig.Kind == "board" && open ? 2 : 1;
             // (a hoop, a board on a wall: without the bone its stand's on)
             var stand = open ? rig.Kind == "hoop" ? 0 : rig.Kind == "dartboard" ? 1 : -1 : -1;
-            bool Aside(int corner) => stand >= 0 ? U(table + 2 * data[one + 28 * BitConverter.ToUInt16(data, indices + 2 * (start + corner)) + 20]) == stand : rig.Kind is "pool" or "cards" or "board" && U(table + 2 * data[one + 28 * BitConverter.ToUInt16(data, indices + 2 * (start + corner)) + 20]) != shows;
+            int Bone(int corner) => U(table + 2 * data[one + 28 * BitConverter.ToUInt16(data, indices + 2 * (start + corner)) + 20]);
+            bool Aside(int corner) => stand >= 0 ? Bone(corner) == stand : rig.Kind is "pool" or "cards" or "board" && Bone(corner) != shows && !(open && rig.Kind == "pool" && Bone(corner) == 2);
             for(var i = 0; i + 2 < corners; i += 3) if(!Aside(i)) for(var k = 0; k < 3; k++) triangles.Add(from + BitConverter.ToUInt16(data, indices + 2 * (start + i + k)));
+        }
+        // (all that are in one place go the same way out: each face by itself, there was a gap along every sharp edge)
+        var outward = new Dictionary<Vector3, Vector3>(ways.Count);
+        foreach(var (from, way) in ways) outward[from] = outward.GetValueOrDefault(from) + way;
+        for(var i = 0; i < ways.Count; i++) {
+            var all = outward[ways[i].From];
+            var at = ways[i].From + (all.LengthSquared() > .04f ? Vector3.Normalize(all) : ways[i].Way) * grow;   // (both sides of something flat: no way they share)
+            points[i] = points[i] with { RestA = at };
+            least = Vector3.Min(least, at);
+            most = Vector3.Max(most, at);
         }
         if(triangles.Count == 0 || !float.IsFinite(least.LengthSquared() + most.LengthSquared())) return null;
         return new GhostSkinMesh { Bones = new[] { (0, "prop", Matrix4x4.Identity) }, BonesKnown = new[] { 1 },
@@ -83,15 +93,19 @@ internal sealed class PropGhost(Settings config, PropPack propPack, GhostPicture
         return shape;
     }
 
+    /// <summary>(Every frame) one that's there already, under the mouse: a ghost over it, or only a line round it.</summary>
+    internal void LightUp(Prop p, bool can) => Show(p, p.Grip, can, config.PropLine ? config.PropLineWidth : 0);
+
     /// <summary>The ghost where the prop would be. False: it can't be drawn (yet) - a ring, then.</summary>
-    internal bool Show(Prop p, Pose at, bool can) {
+    /// <param name="line">Above 0: only a line round it, this many pixels wide.</param>
+    internal bool Show(Prop p, Pose at, bool can, float line = 0) {
         var now = Environment.TickCount64;
-        if(!(config.ShowPosePreview || config.ShowHandPreview) || !ghosts.GhostHostReady(now, PictureFor.Preview) || RpGhostOf(p.Type, OnWalls.Hangs(p) || p.Rig.Kind == "book" && p.Pose == 2 || p.Rig.Kind == "cards" && p.Pose == 1 && p.Type == "rp_cardtable" || p.Rig.Kind == "board" && p.Pose > 0) is not { } shape) return false;
+        if(!(config.ShowPosePreview || config.ShowHandPreview) || !ghosts.GhostHostReady(now, PictureFor.Preview) || RpGhostOf(p.Type, OnWalls.Hangs(p) || p.Rig.Kind == "book" && p.Pose == 2 || p.Rig.Kind == "cards" && p.Pose == 1 && p.Type == "rp_cardtable" || p.Rig.Kind == "board" && p.Pose > 0 || p.Rig.Kind == "pool" && p.Pose == 0 && line > 0) is not { } shape) return false;
         var bone = Matrix4x4.CreateTranslation(-p.Rig.Anchor + (p.Rig.Kind == "pool" && p.Pose == 1 ? new Vector3(0, 0, (float)(PoolTable.Thick - PoolTable.Bed)) : default)) * Matrix4x4.CreateScale(p.Size) * Matrix4x4.CreateFromQuaternion(at.Turn);
         if(shape.OnBone(bone) is not { } skin) return false;
         if(rpGhostSince == 0) rpGhostSince = now;
-        var colour = can ? config.HandPreviewColor : new Vector3(1, .32f, .28f);
-        ghosts.ShowGhost(OverlayLayer.Prop, new NativeGhostGeometry(-1, skin), at.At, new Vector4(colour, .62f), now, atOnce: true);
+        var colour = can ? config.PropColor : new Vector3(1, .32f, .28f);
+        ghosts.ShowGhost(OverlayLayer.Prop, new NativeGhostGeometry(-1, skin), at.At, new Vector4(colour, line > 0 ? .9f : .62f), now, atOnce: true, line);
         return now - overlay.LastDraw < 300 || now - rpGhostSince < 300;
     }
 

@@ -131,6 +131,9 @@ public sealed class Settings : IPluginConfiguration {
     public bool DrawInPicture = true;           // (all of ours that's drawn in the game's picture: previews, smoke, pours, the drunk screen - OverlayGate.cs)
     public System.Numerics.Vector3 HandPreviewColor = new(0.28f, 0.65f, 0.88f);      // (the preview's colour)
     public System.Numerics.Vector3 HandPreviewFarColor = new(0.95f, 0.24f, 0.2f);    // (...and out of your arm's reach)
+    public System.Numerics.Vector3 PropColor = new(0.28f, 0.65f, 0.88f);             // (a prop's: under the mouse, and where it's put)
+    public bool PropLine;                       // (one under the mouse: only a line round it, not all of it)
+    public float PropLineWidth = 4;             // (...pixels)
     public bool MeshPick = true;               // pick parts on the body's real skin (circles only where it isn't known)
     public bool SurfaceSkin = true;            // (Dev) pick, land and keep out on the mesh's triangles rather than the skin's points
     public bool ArmRebuild = true;             // (the old arm's, like AvoidBody, ElbowFlip and ArmClearance below: nothing reads them. Kept, or the first save would take them out of people's files, for older versions too)
