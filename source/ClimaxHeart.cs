@@ -54,6 +54,7 @@ internal sealed partial class ClimaxHearts(Settings config, ActorSettings actorS
     internal sealed record Controls(Action Save, Action<float> SetSpeed, Action<int> HeartBindPopup, AnimationSync Animation) {
         internal FillPanel Panel { get; } = new();
         internal HeartSplashes Splashes { get; } = new(Animation);
+        internal PlaybackClimax Playback { get; } = new(Animation);
     }
 
     internal void RegisterSplashes() => controls.Splashes.Register(shots, jets, climaxes, config);
@@ -452,6 +453,7 @@ internal sealed partial class ClimaxHearts(Settings config, ActorSettings actorS
         controls.Panel.Close(flood);
         heartCan = heartPressed = 0;
         controls.Splashes.Clear();
+        controls.Playback.Clear();
     }
 
     /// <summary>You're coming, or about to: Cum has nothing to start - and would start the body's over each time.</summary>

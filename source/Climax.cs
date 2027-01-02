@@ -384,20 +384,20 @@ internal sealed partial class Climaxes(Settings config, Scene scene, TestCopy co
 
     internal void AimSolo(nint me, double now) => HeartCumFor(me, me, now);
 
-    internal void HeartCumFor(nint actor, nint me, double now, bool shootOutside = false) {
+    internal void HeartCumFor(nint actor, nint me, double now, bool shootOutside = false, bool immediate = false) {
         fromHeartButton = true;   // (no milk with it - that's Shoot milk)
         try {
-            if(actor == 0 || actor == me) SoloClimax(me, now, shootOutside);
-            else GposeActorClimax(actor);
+            if(actor == 0 || actor == me) SoloClimax(me, now, shootOutside, immediate);
+            else GposeActorClimax(actor, immediate ? shootOutside : null);
         } finally { fromHeartButton = false; }
     }
 
     /// <summary>You come - just you, the DPS going on as it was: in a hole, it throbs in there; taking it, your body goes;
     /// your face and voice, harder, on each throb.</summary>
-    private void SoloClimax(nint me, double now, bool shootOutside) {
+    private void SoloClimax(nint me, double now, bool shootOutside, bool immediate = false) {
         if(ClimaxOn || SoloSeqOn) return;   // (your own climax building already: it comes when it's built)
         // (between someone's breasts: they go quicker first - then this, again)
-        if(tits.TitsComeLater(me, () => SoloClimax(me, clock.Elapsed.TotalSeconds, shootOutside))) return;
+        if(!immediate && tits.TitsComeLater(me, () => SoloClimax(me, clock.Elapsed.TotalSeconds, shootOutside))) return;
         var givingInHole = false; var giving = false; var taking = false;
         foreach(var (from, on, which, _) in scene.Dps) {
             if(OralLicked(from, on, which)) { if(from == me) taking = true; continue; }   // (licked: you take it; licking: nothing of yours in anything)
@@ -437,7 +437,8 @@ internal sealed partial class Climaxes(Settings config, Scene scene, TestCopy co
 
     /// <summary>(The heart's Cum, a GPose actor targeted; an actor of yours controlled) they come, nobody else - as you do
     /// (SoloClimax): giving, in a hole, throbbing in it, else shooting; taking it, their body.</summary>
-    internal void GposeActorClimax(nint actor) {
+    /// <param name="playbackExternal">A playback request starts at once. Otherwise use the usual timing and spot.</param>
+    internal void GposeActorClimax(nint actor, bool? playbackExternal = null) {
         jets.ActorFluidsOnClimax(actor, fromHeartButton);   // (its liquids)
         var giving = false; var inside = false; var taking = false;
         foreach(var (from, on, which, _) in scene.Dps) {
@@ -449,8 +450,8 @@ internal sealed partial class Climaxes(Settings config, Scene scene, TestCopy co
         var shoots = giving || GposeActorHasPenis(actor);
         if(taking || !shoots) StartOtherReceiver(actor);
         if(!shoots) return;
-        if(!inside && tits.TitsComeLater(actor, () => StartOther(actor, false))) return;
-        StartOther(actor, inside);
+        if(playbackExternal == null && !inside && tits.TitsComeLater(actor, () => StartOther(actor, false))) return;
+        StartOther(actor, inside && playbackExternal != true);
     }
 
     /// <summary>(The GPose group climax) every posed actor giving comes with it - not you (yours is your own), not your copy.</summary>

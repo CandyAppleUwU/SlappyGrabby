@@ -1289,6 +1289,7 @@
   PhonePoseBar
   PhoneToolbar
   PickList
+  PlaybackClimax
   KeyBindings
   KeyConditions
   PoolAim
