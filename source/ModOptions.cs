@@ -1,14 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 // (a mod's temporary setting as Penumbra reports it: Inherit - following the parent collections' settings -, the rest stored)
 using TempSetting = (bool Inherit, bool Enabled, int Priority, System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<string>> Options);
 
 namespace GrabbySlappy;
 
 // the gear model as worn, to weigh a pick by: its attribute names, those on now, its clothing pieces (each submesh's
-// attributes; skin ones left out) other than the one under the hand, and its IMC attribute letter
-internal sealed record PartialModel(string[] Names, uint On, uint[] Pieces, char Letter);
+// attributes; skin ones left out) other than the one under the hand, its IMC attribute letter, and where all of them and the skin are
+internal sealed record PartialModel(string[] Names, uint On, uint[] Pieces, char Letter, Dictionary<uint, List<Vector3>> Points, (Vector3 At, Vector3 Facing)[] Skin);
 
 // the options switched (your collection may change before redress): whose setting each went into - ours, or
 // Glamourer's -, whether that setting inherited from the parent collections before, and the setting right after
@@ -31,16 +32,50 @@ internal static class ModOptions {
     internal static bool TryPartialKey(string holder, out int key) => PartialOwners.TryGetValue(holder, out key);
 
     /// <summary>The model to weigh a pick by: its clothing pieces other than the one under the hand (each distinct set of
-    /// submesh attributes that can be hidden; skin ones left out).</summary>
+    /// submesh attributes that can be hidden; skin ones left out), the points of all of them, and a thousand of the skin's.</summary>
     internal static PartialModel WeighModel(Ape.DecodedModel mdl, uint parts, uint on, char letter) {
-        var pieces = new HashSet<uint>();
+        var pieces = new Dictionary<uint, List<Vector3>>();
+        var skin = new List<(Vector3 At, Vector3 Facing)>();
         // A switch can show a piece that's hidden now, even a whole mesh.
         foreach(var mesh in mdl.Meshes.Span) {
-            if(IsBodySkinMaterial(mesh.Material)) continue;
-            foreach(var other in mesh.Parts.Span)
-                if(other.Attributes != 0 && other.Attributes != parts) pieces.Add(other.Attributes);
+            var places = mesh.Positions.Span;
+            var normals = mesh.Normals.Span;
+            if(IsBodySkinMaterial(mesh.Material)) {
+                for(var i = 0; i < places.Length && i < normals.Length; i++) if(normals[i].LengthSquared() > 1e-6f) skin.Add((places[i], Vector3.Normalize(normals[i])));
+                continue;
+            }
+            var corners = mesh.View().Corners;
+            foreach(var part in mesh.Parts.Span) {
+                if(part.Attributes == 0) continue;
+                if(!pieces.TryGetValue(part.Attributes, out var points)) pieces[part.Attributes] = points = new();
+                foreach(var vertex in corners.Slice(part.FirstCorner, part.Count).ToArray().Distinct()) if(vertex >= 0) points.Add(places[vertex]);
+            }
         }
-        return new PartialModel(mdl.Attributes.ToArray(), on, pieces.ToArray(), letter);
+        return new PartialModel(mdl.Attributes.ToArray(), on, pieces.Keys.Where(p => p != parts).ToArray(), letter, pieces, skin.Where((_, i) => i % (skin.Count / 1000 + 1) == 0).ToArray());
+    }
+
+    /// <summary>Whether a switch that shows something for what it hides still undresses: it bares more skin than it covers. As much bare as before: what's left sits closer
+    /// to it, a shirt that was under the jacket. The same dress lifted does neither, a top pulled back up the opposite. (No skin near any of it, a hat's: can't tell, so it may.)</summary>
+    private static bool Undresses(PartialModel model, uint[] hides, uint[] shows) {
+        int near = 0, bared = 0, closer = 0;
+        foreach(var (at, facing) in model.Skin) {
+            var (was, now) = (Outermost(hides), Outermost(shows));
+            if(was == null && now == null) continue;
+            near++;
+            if(now == null) bared++; else if(was == null) bared--; else if(MathF.Abs(was.Value - now.Value) > .001f) closer += was > now ? 1 : -1;
+
+            // (how far out the cloth is, straight out from the skin or nearly: within 12 mm of that line, up to 6 cm. It can cut 4 mm into the skin)
+            float? Outermost(uint[] pieces) {
+                float? most = null;
+                foreach(var piece in pieces) foreach(var cloth in model.Points[piece]) {
+                    var off = Vector3.Dot(cloth - at, facing);
+                    if(off > (most ?? -.004f) && off < .06f && Vector3.DistanceSquared(at, cloth) - off * off < .012f * .012f) most = off;
+                }
+                return most;
+            }
+        }
+        var some = .03f * near;   // (no dress is cut twice quite alike. The least an honest switch bares is 7 in a hundred: a bra off under a shirt)
+        return near == 0 || bared > some || bared >= -some && closer > some;
     }
 
     /// <summary>An .imc file's attributes for one part (head 0 .. feet 4) and variant. Penumbra's ImcFile: the default
@@ -107,7 +142,8 @@ internal static class ModOptions {
                     if(!hidden) return;
                     // (the fewest other pieces hidden or shown, then the fewest other changes: other IMC attributes, other
                     // edits in the option - or in the one it replaces)
-                    var (hides, shows) = model != null ? OtherPiecesChanged(model, piece, mod.Meta, On, dir, mod.Priority, maskNow, mask, vanilla, Says) : (0, 0);
+                    var (hides, shows, undresses) = model != null ? OtherPiecesChanged(model, piece, mod.Meta, On, dir, mod.Priority, maskNow, mask, vanilla, Says) : (0, 0, true);
+                    if(!undresses) return;
                     // (a Single group's choice only to one that takes things off: one showing another piece is another
                     // look - Muse+'s nail shapes - and without the model that can't be told)
                     if(previous != null && (model == null || shows > 0)) return;
@@ -140,8 +176,9 @@ internal static class ModOptions {
     }
 
     /// <summary>How many of the model's other clothing pieces an option switch hides, and shows: its IMC attributes as
-    /// the item's IMC entry changes, its atrx_ ones as the mods' say on each changes, everything else as it is now.</summary>
-    private static (int Hides, int Shows) OtherPiecesChanged(PartialModel model, PartialPiece piece, ModMeta meta, Func<MetaGroup, MetaOption, bool> on, string dir, int priority,
+    /// the item's IMC entry changes, its atrx_ ones as the mods' say on each changes, everything else as it is now.
+    /// Undresses: it shows nothing for what it hides, or there's less on the skin all the same.</summary>
+    private static (int Hides, int Shows, bool Undresses) OtherPiecesChanged(PartialModel model, PartialPiece piece, ModMeta meta, Func<MetaGroup, MetaOption, bool> on, string dir, int priority,
         ushort? maskNow, ushort? maskAfter, ushort? vanilla, Func<string, Dictionary<string, (int Priority, ushort? Imc, bool?[] Atr)>> says) {
         var after = model.On;
         for(var k = 0; k < model.Names.Length && k < 32; k++) {
@@ -156,7 +193,9 @@ internal static class ModOptions {
             }
         }
         bool Drawn(uint part, uint shown) => (part & ~shown) == 0;
-        return (model.Pieces.Count(p => Drawn(p, model.On) && !Drawn(p, after)), model.Pieces.Count(p => !Drawn(p, model.On) && Drawn(p, after)));
+        var hides = model.Points.Keys.Where(p => Drawn(p, model.On) && !Drawn(p, after)).ToArray();
+        var shows = model.Points.Keys.Where(p => !Drawn(p, model.On) && Drawn(p, after)).ToArray();
+        return (hides.Intersect(model.Pieces).Count(), shows.Length, shows.Length == 0 || Undresses(model, hides, shows));
     }
 
     private static int BitCount(uint v) => System.Numerics.BitOperations.PopCount(v);

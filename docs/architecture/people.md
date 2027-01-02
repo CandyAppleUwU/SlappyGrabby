@@ -244,7 +244,7 @@ Pressing the undress key (`UiOn` step `undress`) resolves the last placed hand's
 
 **Lifetime:** Constructed in `Plugin.cs`. `PermaDangle` keeps loose limbs across `STOP ALL`. `Unload.cs` clears pending lookups in the `undressing` row (`TurnedOff`) and reverts temporary Penumbra options in the `undressed parts` row (`Unloaded`).
 
-**Failure modes and guards:** `Dangles` strips `LoosePenis` for Lalafell characters, active DPS givers, stroked shafts, and `LineUps`, and skips busy hands or carried bodies. `DangleJoints` clamps bone rotations against `JointLimits` so heads and knees never invert. `PartialUndressing` falls back to whole-slot Glamourer undressing if `PartialLookup` times out (`GaveUp`).
+**Failure modes and guards:** `Dangles` strips `LoosePenis` for Lalafell characters, active DPS givers, stroked shafts, and `LineUps`, and skips busy hands or carried bodies. `DangleJoints` clamps bone rotations against `JointLimits` so heads and knees never invert. `PartialUndressing` falls back to whole-slot Glamourer undressing if `PartialLookup` times out (`GaveUp`) or no option takes the piece off. One that shows another piece for what it hides counts only if that bares more skin than it covers, or what's left sits closer to the skin (`ModOptions.Undresses`).
 
 **Test suites:** `Skeleton`, `ModOptions`, `AdultOptions`, `Contracts`, `StopAll`, `Gone`.
 
