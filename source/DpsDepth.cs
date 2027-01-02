@@ -18,7 +18,7 @@ internal sealed class DpsDepth {
     }
 
     internal void Note(nint from, nint on, int which, float inside, float length) {
-        if(which is < 0 or > 2 || !float.IsFinite(inside) || !float.IsFinite(length) || length <= 0) return;
+        if(which is < 0 or > DpsLink.Tits || !float.IsFinite(inside) || !float.IsFinite(length) || length <= 0) return;
         samples[(from, on, which)] = (Presence.Number(from), Presence.Number(on), Math.Clamp(inside, 0, length), length);
     }
 

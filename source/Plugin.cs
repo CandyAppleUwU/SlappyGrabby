@@ -663,7 +663,7 @@ public sealed partial class Plugin : IDalamudPlugin {
 
         // ---- the hands
         freeArms = new FreeArms(crouching.PosedNow);
-        strokeFollow = new StrokeFollow(scene, cumAim, oral, shafts, skinNow,
+        strokeFollow = new StrokeFollow(scene, cumAim, oral, shafts, skinNow, dpsBender.Depth,
             (nint actor, int chain, float grip, out Vector3 at, out Vector3 dir, out int used) => handPoser!.StrokeShaftNow(actor, chain, grip, out at, out dir, out used));
         armsHeldBack = new ArmsHeldBack(scene, freeArms);
         handReach = new HandReach(mainConfig, scene, holds, kissing, leading, springs, looseChains);

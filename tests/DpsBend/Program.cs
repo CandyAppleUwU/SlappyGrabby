@@ -385,6 +385,7 @@ internal static unsafe partial class Program {
         Bent("a mouth, thinner in it", 2, Default(2), new(0, -.01f, .09f));
         PlaybackDepth(2, new Vector3(0, -.01f, .09f).Length());
         Bent("between breasts", 5, Tits, new(0, -.08f, .02f));
+        PlaybackDepth(5, new Vector3(0, -.08f, .02f).Length());
         {
             var runs = (IDictionary)Its("tits.titsRuns");
             runs[Me] = Headless.New("Tits+TitsRun", ("From", Pal), ("Weight", 1f));

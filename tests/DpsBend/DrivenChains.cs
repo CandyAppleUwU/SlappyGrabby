@@ -21,9 +21,10 @@ internal static unsafe partial class Program {
             new("j_te_l", 2, wrist, turn), new("j_hito_a_l", 3, wrist + Vector3.Transform(.05f * z, turn), turn));
         Scene(mine, other);
         h.Put("climaxes.climaxMoved", Me);
-        void Grip(nint who, int side, float t, Vector3 at, Quaternion hand, float weight, bool byGrasp) {
+        void Grip(nint who, int side, float t, Vector3 at, Quaternion hand, float weight, bool byGrasp, (float Along, float Length) contact = default) {
             var hold = Headless.New("HandHold", ("Actor", Me), ("Side", side), ("Stroking", true));
             var link = Activator.CreateInstance(Of("StrokeFollow+StrokeLink"), hold, who, side, Me, 0, t, pivot + t * length * z, z, at, hand, weight, byGrasp);
+            Of("StrokeFollow+StrokeLink").GetProperty("Contact")!.SetValue(link, contact);
             h.Call("strokeFollow.Add", link);
         }
 
@@ -70,6 +71,43 @@ internal static unsafe partial class Program {
         h.Call("strokeFollow.FollowStrokeGrips", Its("climaxes"));
         Check("the measured arm goes with the recoil without a second bend", T(other[2]) == elbow && T(other[3]) == hand && T(other[4]) == finger);
         Check("a paused wrist still goes back to the animation under the grasp", T((hkQsTransformf)h.Call("StartOf", body, 3, other[3])!) == T(under));
+
+        Headless.Answer("IFramework.IsInFrameworkUpdateThread", _ => true);
+        (h["Enabled"], h["DpsOn"], h["ShowNsfwOptions"]) = (true, true, true);
+        h.Call("animationSync.IpcAnimHold", new[] { 0, 2 }, true);
+        h.Going("Dps", "dpsNow", [new object[] { Me, Pal, 3, h.Get("DpsHandSpot")! }, new object[] { Me, Pal, 4, h.Get("DpsHandSpot")! }]);
+        var depth = (Func<int, int, int, (float Inside, float Length)>)h.Ipc["GrabbySlappy.Dps.Depth"].Answers!;
+        void Measure() {
+            Apply();
+            h.Call("strokeFollow.FollowStrokeGrips", Its("climaxes"));
+        }
+        mine.Stand(Vector3.Zero, Quaternion.Identity, 1.3f);
+        Grip(Pal, 1, .6f, wrist, turn, 1, byGrasp: false);
+        Measure();
+        Check("a measured arm still reaching supplies no requested grip", depth(0, 2, 3) == default);
+        h.Call("strokeFollow.Clear");
+        Grip(Pal, 0, .6f, wrist, turn, .6f, byGrasp: true, contact: (.75f, .22f));
+        Grip(Pal, 1, .6f, wrist, turn, 1, byGrasp: false);
+        Measure();
+        var left = depth(0, 2, 3);
+        var right = depth(0, 2, 4);
+        Check("measured grip reports where the driver held it", left == (.055f, .22f), left);
+        Check("plain grip measures the scaled chain past the hand", Math.Abs(right.Length - length * 1.3f * 1.08f) < Near &&
+            Math.Abs(right.Inside - length * 1.3f * .48f) < Near, right);
+        Check("no reversed grip or made-up spot", depth(2, 0, 3) == default && depth(0, 2, 6) == default);
+        NextFrame();
+        h.Call("strokeFollow.Clear");
+        Grip(Pal, 0, .6f, wrist, turn, .6f, byGrasp: true);
+        Measure();
+        Check("a measured hand holding its lost pose has no depth", depth(0, 2, 3) == default);
+        h.Call("strokeFollow.Clear");
+        Grip(Pal, 1, 1.08f, wrist, turn, 1, byGrasp: false);
+        Measure();
+        Check("plain grip at the tip has length but zero inside", depth(0, 2, 4) is { Length: > 0, Inside: 0 });
+        h.Call("strokeFollow.Clear");
+        Measure();
+        Check("linked hands without fitted grips lose both readings", depth(0, 2, 3) == default && depth(0, 2, 4) == default);
+        Headless.Answer("IFramework.IsInFrameworkUpdateThread", _ => false);
     }
 
     private static void RoundedRoute() {
