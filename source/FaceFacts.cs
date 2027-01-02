@@ -47,6 +47,8 @@ internal record struct FaceFacts {
     public WornIdle? Idle { get; set; }
     /// <summary>...which lets an animation's own expression show, and one may be playing.</summary>
     public bool GivesWay { get; set; }
+    /// <summary>The game moves their mouth for something they've said.</summary>
+    public bool Talks { get; set; }
 
     // ---- the eyes
     /// <summary>On a camera, 0 to 1: a selfie's, or yours as you told them.</summary>
@@ -131,6 +133,7 @@ internal sealed class FaceReasons(Settings config, Scene scene, ActorSettings ac
             if(!IdleFaces.ChosenWorn(true, reactive, f.Idle is { Chosen: true }, inEmotes, f.Mouth)) f.Idle = null;
         }
         f.GivesWay = f.Idle != null && !idle.ThroughEmotes(who) && !idle.JustIdling(who);
+        f.Talks = BodyState.Talks(who);
         var you = SelfActor()?.Address == who;
         f.Selfie = you && phone.SelfieUp;
         // (a selfie - yours, or a pair's: on the camera. Looking at your camera, as you told them: on that)

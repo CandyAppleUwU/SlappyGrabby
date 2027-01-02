@@ -350,7 +350,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 
 | Class | File | What it is for |
 |---|---|---|
-| `BodyState` | `BodyState.cs` | What the game says somebody is doing with all of them: swimming, jumping, running fast, stood in high shoes. |
+| `BodyState` | `BodyState.cs` | What the game says somebody is doing with all of them: swimming, jumping, running fast, talking, stood in high shoes. |
 | `CarryFit` | `Carry.cs` | Where the holding hands go, for one carry - worked out once by the one who carries (the spots found on the other's actual skin) and sent along, so nobody else has to ... |
 | `CarryPair` | `Carry.cs` | Published frame snapshot of one active carry between a carrier and carried actor for the bone poser. |
 | `DpsLink` | `DpsLinks.cs` | One DPS going: whose (From: the shaft's - or whoever's touched by that hand, licked by that mouth) into whose spot (On: the hand's, the mouth's owner). |

@@ -14,6 +14,9 @@ internal sealed class FaceWrite {
     // and the picking of its spot, go by the head as drawn. Measured on the head bone, after each frame's drawn)
     public Matrix4x4 DrawnShift = Matrix4x4.Identity;
     public int ShiftBone = -2;
+    // (how far they're talking, and each bone against the one it hangs on as it was before they began)
+    public float Talk;
+    public (Vector3 At, Quaternion Turn, Vector3 Size)[]? Quiet;
     public Vector3 LowerLip;
     public int LowerLipFrame = -2;
     public readonly Vector3?[] Corners = new Vector3?[2];

@@ -77,8 +77,8 @@ internal sealed class IdleWearers(Settings config, Scene scene, ActorSettings ac
             var sitting = mode == FFXIVClientStructs.FFXIV.Client.Game.Character.CharacterModes.InPositionLoop;
             if(!sitting && mode != FFXIVClientStructs.FFXIV.Client.Game.Character.CharacterModes.Normal) return false;
             var ids = character->Timeline.TimelineSequencer.TimelineIds;
-            // (an emote on top - the upper body's, an expression's: not just idling)
-            for(var slot = 1; slot < ids.Length; slot++) if(ids[slot] != 0) return false;
+            // (an emote on top - the upper body's, an expression's: not just idling. Talking goes on top of any face: FaceWork.Talk)
+            for(var slot = 1; slot < ids.Length; slot++) if(ids[slot] != 0 && slot is not (BodyState.TalkSlot or BodyState.TalkSlotToo)) return false;
             if(sitting || ids[0] == 0) return true;
             var key = ledAnimation.TimelineKey(ids[0]);
             return key.Length == 0 || key.Contains("idle", StringComparison.OrdinalIgnoreCase) || key.Contains("pose", StringComparison.OrdinalIgnoreCase);

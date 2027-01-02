@@ -399,7 +399,7 @@ internal sealed class Faces(FacePoseExport export, Action<nint, double, bool> pe
         using var lentResult = Spare.Array(count, out hkQsTransformf[] result);
         var cards = !picking && actor == Demo.Actor && Demo.Cycling;
         work.Begin(pose, names, m, now, picking, cards ? Demo.Left(now) : null, game, local, sizes);
-        work.Read(last);
+        work.Read(last, f.Talks);
         if(givesWay) GiveWay(actor, m, work.GameFace());
         work.TakeOff(EyesOnTarget(actor, m, f, now));
         if(m.Style is { } style) work.Style(styles.At(actor, m, style, now, cards),
@@ -413,6 +413,7 @@ internal sealed class Faces(FacePoseExport export, Action<nint, double, bool> pe
         work.Glance();
         var tongue = m.Idle && f.Idle is { } idle ? idle.TongueSet : f.Dps.TongueSet;
         work.Tongue(tongue.X, tongue.Y, f.NarrowMouth);
+        work.Talk();
         work.Blink();
         if(Pose(actor, out var skeleton) != null) work.LidsAfterEyes(Lids, skeleton);
         // (Export Pose: the frame picked on its slider, held - FacePose.cs)
