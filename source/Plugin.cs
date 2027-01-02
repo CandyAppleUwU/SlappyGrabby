@@ -471,7 +471,7 @@ public sealed partial class Plugin : IDalamudPlugin {
         fluidLooks = new FluidLooks(whose);
         keptOwners = new KeptOwners(() => copyForTests!.Address);
         shotHits = new ShotHits(skinNow, () => config.MeasuredSpots, () => consents.Touch.ShotRefusals);
-        cumEyes = new CumEyes(() => config);
+        cumEyes = new CumEyes(() => config, faces.Lids);
         ownObjects = new OwnObjects(() => renderOrder.Hooked, () => clock.Elapsed.TotalSeconds);
         companions = new Companions(ownObjects, holds, () => config.NpcsThroughTeleports, localOne, actor => balloons!.FloatsOff(actor), new() {
             SelfSwim = ledAnimation.SelfSwim, MovementTimeline = ledAnimation.MovementTimeline, At = who => leading!.LedAt(who),

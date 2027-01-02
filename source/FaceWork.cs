@@ -214,7 +214,7 @@ internal sealed unsafe class FaceWork {
     /// <summary>The lids as drink, smoke or coffee has them: over whatever the face does, the game's own with it - none of the rest is touched.</summary>
     internal void Lids() {
         var sign = m.Sign;
-        if(!sign.OnLids) return;
+        if(sign.OnLids <= 0) return;
         var on = 1 - m.KissHide;
         Blend(FaceLayers.Wide, on * sign.Awake, guide: true);
         // (the prop's or the sign's own are down so far already: only what's missing)
@@ -322,7 +322,8 @@ internal sealed unsafe class FaceWork {
         }
     }
 
-    /// <summary>The lids: an idle face's own, and a blink - shut and open again in a fifth of a second.</summary>
+    /// <summary>The lids: an idle face's own, and a blink - shut and open again in a fifth of a second. It's instead of the game's, so as much of it as was
+    /// taken off that (TakeOff): all the way shut, however weak the expression is worn.</summary>
     internal void Blink() {
         if(upperLook != null) {
             var closure = upperLook.Gesture == IdleGesture.Shut ? baseShow : baseAmount;
@@ -335,14 +336,14 @@ internal sealed unsafe class FaceWork {
         var b = now - m.BlinkAt;
         if(b >= 0 && b < 0.2 && (m.Style is not { Blinks: false } || !layered && m.Sign.Weight > .5f))
             Blend(FaceBlink, (float)(b < 0.08 ? b / 0.08 : 1.0 - (b - 0.08) / 0.12) *
-                MathF.Min(1f, MathF.Max(m.Sign.Weight, m.Strength) + 0.3f) * (1f - m.KissHide), guide: m.Idle);
+                MathF.Min(1f, show), guide: true);
     }
 
-    /// <summary>The lids where the eyes look: the game's own for that went with the rest of its face (TakeOff), and an expression's are made for eyes straight
-    /// ahead. One that has the eyes its own way, or glances about, is left as it was made.</summary>
-    internal void LidsAfterEyes(GameLids lids, Skeleton* skeleton) {
-        if(gazeLeft <= .001f || !Has("j_f_eye_l", out var left) || !Has("j_f_eye_r", out var right)) return;
-        lids.Follow(skeleton, pose, local, (TurnOf(Rest(left)), TurnOf(Rest(right))), gaze, MathF.Min(show, 1) * gazeLeft);
+    /// <summary>The lids as this face has them, last of all: as far shut as everything above has the blink's own bone, and where the eyes look. An expression that has
+    /// the eyes its own way, or glances about, was made with lids for eyes straight ahead: they stay so.</summary>
+    internal void OwnLids(GameLids lids, Skeleton* skeleton) {
+        if(!Has("j_f_eye_l", out var left) || !Has("j_f_eye_r", out var right)) return;
+        lids.Drive(skeleton, pose, local, (Quaternion.Slerp(TurnOf(Rest(left)), gaze.Left, gazeLeft), Quaternion.Slerp(TurnOf(Rest(right)), gaze.Right, gazeLeft)), MathF.Max(show, m.Sign.OnLids));
     }
 
     /// <summary>Back to the character's space, each from the one it hangs on - and written.</summary>

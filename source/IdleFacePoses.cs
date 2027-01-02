@@ -1923,7 +1923,7 @@ internal static class IdlePose {
         new("j_f_mabup_03in_r", new(0.00000f, -0.00004f, 0.00000f), new(-0.00898f, 0.00000f, 0.00898f, 0.99992f), new(1.00000f, 1.00000f, 1.00000f)),
     ];
 
-    // Content (8051)
+    // Content (8051). (The blink's own bone goes to 20 mm in it, but no face shuts any further from 10 on: let go halfway it was shut all the same)
     public static FaceDelta[] Content() => [
         new("j_f_dhoho_l", new(0.00036f, 0.00144f, -0.00053f), new(-0.00598f, 0.01168f, 0.01167f, 0.99985f), new(1.00000f, 1.06452f, 1.00000f)),
         new("j_f_dhoho_r", new(0.00036f, 0.00144f, 0.00053f), new(0.00598f, -0.01168f, 0.01167f, 0.99985f), new(1.00000f, 1.06452f, 1.00000f)),
@@ -1933,8 +1933,8 @@ internal static class IdlePose {
         new("j_f_dmiken_r", new(0.00135f, 0.00431f, -0.00019f), new(0.00207f, -0.00414f, -0.00656f, 0.99997f), new(0.96291f, 1.04974f, 0.96291f)),
         new("j_f_dslip_l", new(-0.00186f, 0.00649f, -0.00252f), new(0.13580f, 0.02176f, 0.02491f, 0.99018f), new(1.00000f, 1.03349f, 1.00000f)),
         new("j_f_dslip_r", new(-0.00186f, 0.00649f, 0.00252f), new(-0.13580f, -0.02176f, 0.02491f, 0.99018f), new(1.00000f, 1.03349f, 1.00000f)),
-        new("j_f_eyeprm_01_l", new(0.01998f, 0.00000f, 0.00150f), new(0.00000f, 0.00000f, 0.00000f, 1.00000f), new(1.00000f, 1.00000f, 1.00000f)),
-        new("j_f_eyeprm_01_r", new(0.01998f, 0.00000f, -0.00150f), new(0.00000f, 0.00000f, 0.00000f, 1.00000f), new(1.00000f, 1.00000f, 1.00000f)),
+        new("j_f_eyeprm_01_l", new(0.01000f, 0.00000f, 0.00075f), new(0.00000f, 0.00000f, 0.00000f, 1.00000f), new(1.00000f, 1.00000f, 1.00000f)),
+        new("j_f_eyeprm_01_r", new(0.01000f, 0.00000f, -0.00075f), new(0.00000f, 0.00000f, 0.00000f, 1.00000f), new(1.00000f, 1.00000f, 1.00000f)),
         new("j_f_eyeprmroll_l", new(0.00001f, 0.00000f, 0.00001f), new(0.01727f, 0.00173f, 0.11331f, 0.99341f), new(1.00000f, 1.00000f, 1.00000f)),
         new("j_f_eyeprmroll_r", new(0.00001f, 0.00000f, -0.00001f), new(-0.01727f, -0.00173f, 0.11331f, 0.99341f), new(1.00000f, 1.00000f, 1.00000f)),
         new("j_f_hana_l", new(-0.00002f, 0.00035f, -0.00011f), new(0.01105f, 0.00553f, -0.00138f, 0.99992f), new(1.01788f, 1.00000f, 1.01788f)),
