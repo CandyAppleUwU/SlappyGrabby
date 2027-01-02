@@ -606,7 +606,7 @@ The phone is held in either hand in three modes: Selfie (arm out, the camera loo
 | `CameraHold` | `source/CameraHold.cs` | Holds the game's camera at the phone's distance and view, and puts back what was before. |
 | `PhoneCollision` | `source/PhoneCollision.cs` | The camera's collision patch, working with Cammy. |
 | `PhoneFlipCamera` | `source/PhoneFlipCamera.cs` | A roll hook. Its `On` has no caller. |
-| `PhoneMouse` | `source/PhoneMouse.cs` | The window subclass: right click swaps hands, the wheel zooms, extends the stick and crouches. |
+| `PhoneMouse` | `source/PhoneMouse.cs` | The window subclass: right click swaps hands, the wheel zooms, extends the stick and crouches. Gives the game a release it never got (`GiveRelease`): it holds the cursor till then. |
 | `PhonePoser` | `source/PhoneCarry.cs` and its other parts | Poses phone arms, body and head, yours and pairs'. |
 | `PhoneHolder` | `source/PhoneMotion.cs` | One holder's arm on its way up or from one hand to the other. |
 | `PhoneBodies` | `source/Phone.cs` and its other parts | What is kept per person while phones are out, and the turns of the body. |

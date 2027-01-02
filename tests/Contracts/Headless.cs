@@ -103,6 +103,7 @@ internal sealed class Headless {
         Asked(typeof(FFXIVClientStructs.FFXIV.Client.Game.Object.GameObjectManager), "Instance", (nint)There);
         Asked(typeof(FFXIVClientStructs.FFXIV.Client.Game.UI.PlayerState), "Instance", Zeros);
         Asked(typeof(FFXIVClientStructs.FFXIV.Client.Game.Object.ClientObjectManager), "Instance", Zeros);
+        Asked(typeof(FFXIVClientStructs.FFXIV.Client.System.Input.InputDeviceManager), "Instance", Zeros);
         if(!AnswersSlots) Asked(typeof(FFXIVClientStructs.FFXIV.Client.Game.Object.ClientObjectManager), "GetObjectByIndex", Nothing);
         var it = new Headless();
         var here = it.Folder = Path.Combine(folder, (++made).ToString());

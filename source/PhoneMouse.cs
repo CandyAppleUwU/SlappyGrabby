@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Dalamud.Bindings.ImGui;
+using FFXIVClientStructs.FFXIV.Client.System.Input;
 
 namespace GrabbySlappy;
 
@@ -33,6 +34,7 @@ internal sealed class PhoneMouse {
     private volatile bool rightTold;                   // (...it was on something of ours: ImGui has it)
     private readonly ConcurrentQueue<(ImGuiMouseButton Button, bool Down)> presses = new();   // (swallowed, and not handed to ImGui yet)
     private volatile bool leftLate, rightLate;         // (seen to be up before the window said so: should it say so yet, that's ours too)
+    private MouseButtonFlags owed;                     // (up, and the game still has them down, as last looked)
     /// <summary>Is that button of the mouse down, whatever the window has been told? (Tests: their own.)</summary>
     private Func<ImGuiMouseButton, bool> held = static button => (Keys.GetAsyncKeyState((button == ImGuiMouseButton.Left) == (GetSystemMetrics(23) == 0) ? 0x01 : 0x02) & 0x8000) != 0;
 
@@ -61,6 +63,7 @@ internal sealed class PhoneMouse {
     /// <summary>(Every frame, before ImGui's) those clicks handed to ImGui, which nobody else does: Dalamud tells it of a press only while ImGui has the mouse already, and
     /// until it has, takes every button down for up again each frame. So first the mouse is asked for, and a frame later the press goes in.</summary>
     internal void HandOver() {
+        GiveRelease();
         // (let go of outside the window, as another one came up: nobody says so. It stayed ours for good then, and nothing in the game could be clicked any more)
         if(leftKept && !held(ImGuiMouseButton.Left)) { (leftKept, leftLate) = (false, true); presses.Enqueue((ImGuiMouseButton.Left, false)); }
         if(rightTold && !held(ImGuiMouseButton.Right)) { (rightKept, rightTold, rightLate) = (false, false, true); presses.Enqueue((ImGuiMouseButton.Right, false)); }
@@ -69,6 +72,24 @@ internal sealed class PhoneMouse {
         var io = ImGui.GetIO();
         if(!io.WantCaptureMouse) return;
         while(presses.TryDequeue(out var press)) io.AddMouseButtonEvent((int)press.Button, press.Down);
+    }
+
+    /// <summary>A release the game never got, given to it. As long as a button's down for it, it holds the cursor where it is, and only that button's release ends it.
+    /// Dalamud keeps one for itself now and then: a press that went to the game, ImGui's mouse by the release. With the cursor held over a prop's bubble all further
+    /// clicks were the bubble's, and nothing freed it any more.</summary>
+    private unsafe void GiveRelease() {
+        var was = owed;
+        owed = MouseButtonFlags.None;
+        if(!ImGui.GetIO().WantCaptureMouse) return;   // (the game gets every click: it sorts itself out)
+        var devices = InputDeviceManager.Instance();
+        if(devices == null || devices->MouseDevice == null) return;
+        var down = devices->MouseDevice->GetData()->MouseButtonHeldFlags;
+        if(!held(ImGuiMouseButton.Left)) owed |= down & MouseButtonFlags.LBUTTON;
+        if(!held(ImGuiMouseButton.Right)) owed |= down & MouseButtonFlags.RBUTTON;
+        // (still so a frame later: till then it may just be on its way)
+        var late = owed & was;
+        if((late & MouseButtonFlags.LBUTTON) != 0) MouseDevice.ProcessMouseInputMessage(window, WmLButtonUp, 0);
+        if((late & MouseButtonFlags.RBUTTON) != 0) MouseDevice.ProcessMouseInputMessage(window, WmRButtonUp, 0);
     }
 
     internal void KeepRight(bool wanted) => rightWanted = wanted;
