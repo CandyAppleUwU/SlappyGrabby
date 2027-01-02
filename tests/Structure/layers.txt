@@ -118,6 +118,7 @@
   JsonNumbers
   KeyList
   KissShape
+  LabelSpot
   LastJob
   LeanHop
   LeftWhy

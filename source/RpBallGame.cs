@@ -214,7 +214,7 @@ internal sealed partial class BallGame(Settings config, Props props, PropPack pr
         var draw = ImGui.GetForegroundDrawList();
         foreach(var s in rpShouts) {
             var t = (float)(now - s.Since);
-            if(!GameGui.WorldToScreen(s.At + Vector3.UnitY * (.10f + .16f * MathF.Min(t, 1)), out var at)) continue;
+            if(!LabelSpot.Of(s.At + Vector3.UnitY * (.10f + .16f * MathF.Min(t, 1)), out var at)) continue;
             var pop = MathF.Min(1, t / .12f); var fade = Math.Clamp((2 - t) / .5f, 0, 1); var scale = (s.Big ? 1.9f : 1.4f) * (1.25f - .25f * pop); var size = ImGui.CalcTextSize(s.Says) * scale;
             bigText(draw, at - size / 2 + new Vector2(1.5f * uiScale()), s.Says, new Vector4(0, 0, 0, .75f * fade * pop), scale); bigText(draw, at - size / 2, s.Says, new Vector4(1, s.Big ? .86f : 1, s.Big ? .45f : 1, fade * pop), scale);
         }
