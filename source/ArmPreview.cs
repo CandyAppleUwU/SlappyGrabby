@@ -164,7 +164,8 @@ internal sealed partial class Arms {
         public bool Seen;                                  // (the ghost's been made since it was found, or it's not hurried for it)
         public bool Taken;                                 // (what it found has been looked at: TakeArmFound)
         public ArmFound? Answer => Found.IsCompletedSuccessfully ? Found.Result : null;
-        public bool For(ArmLook who, int hand, Vector3 spot, float within) => Look == who && Side == hand && Vector3.Distance(Rest, spot) <= within;
+        // ArmScene shares one parts list per side, arm order and kind of landing.
+        public bool For(ArmLook who, Part[] exclude, Vector3 spot, float within) => Look == who && Own == exclude && Vector3.Distance(Rest, spot) <= within;
     }
 
     /// <summary>Held: the arm, and where to begin with it. Else no arm holds it there.</summary>
@@ -256,12 +257,12 @@ internal sealed partial class Arms {
             : hold.Spot.ClickedCloud is { } cloud && (uint)hold.Spot.ClickedVertex < (uint)cloud.Vertices.Count ? cloud.Vertices[hold.Spot.ClickedVertex].Rest : null;
 
     /// <summary>The arm the ghost showed for this very click: what was shown is what comes.</summary>
-    private ArmFound? ArmShownFor(HandHold hold, int side, ArmScene scene) {
+    private ArmFound? ArmShownFor(HandHold hold, int side, ArmScene scene, Part[] exclude) {
         TakeArmFound(side);
         if(RestSpot(hold) is not { } rest) return null;
         return armSeen[side] is { Answer: { Held: true } found } shown && shown.Look.Of == scene && Environment.TickCount64 - found.At < ArmShownWithin &&
             // (one found by a lean, or beside the spot, does as well for a spot close by - and a body that sways takes that from under a still mouse)
-            shown.For(shown.Look, side, rest, found.Lean != null || found.Tips != null || found.Wide ? ArmLeantFor : ArmShownNear) ? found : null;
+            shown.For(shown.Look, exclude, rest, found.Lean != null || found.Tips != null || found.Wide ? ArmLeantFor : ArmShownNear) ? found : null;
     }
 
     /// <summary>
@@ -304,17 +305,18 @@ internal sealed partial class Arms {
         TakeArmFound(side);
         var now = Environment.TickCount64;
         var ask = ArmAskFor(hold, false, spot * rootScale, outward, fingers);
+        var pastArms = scene.Theirs != null && !OnOtherArm(hold, null, out _, out _);
+        var exclude = ArmExclusions.For(side, other != null && side == 1 == leftLast, pastArms);
         // (the mouse gone on: it stays till there's another - not a hand's width behind for long, though)
-        var shown = armSeen[side] is { } seen && seen.For(look, side, rest, seen.Answer!.Held && now - seen.At < ArmLookWait ? float.PositiveInfinity : ArmLookStays) ? seen : null;
-        var here = shown != null && shown.For(look, side, rest, PreviewSameSpot);
+        var shown = armSeen[side] is { } seen && seen.For(look, exclude, rest, seen.Answer!.Held && now - seen.At < ArmLookWait ? float.PositiveInfinity : ArmLookStays) ? seen : null;
+        var here = shown != null && shown.For(look, exclude, rest, PreviewSameSpot);
         var found = shown?.Answer;
-        if(armAsked[side] is { Found.IsCompleted: false } going && !going.For(look, side, rest, ArmLookGone)) going.Stop.Cancel();
+        if(armAsked[side] is { Found.IsCompleted: false } going && !going.For(look, exclude, rest, ArmLookGone)) going.Stop.Cancel();
         if(armAsked[side] is not { Found.IsCompleted: false, Stop.IsCancellationRequested: false } && !(here && (found!.Held ? now - shown!.At < ArmLookAgain : now - found.At < ArmRefusedFor))) {
             var me = new PoseInput(0, (Matrix4x4[])made.Model.Clone(), rootScale, Matrix4x4.Identity);
             var with = LeansWith(side, actor, scene.Mine);
             var search = new ArmSearch(look, side, rest, hold.Ghost.PreviewFrom, mineToo ? [me] : [me, look.Them with { Model = (Matrix4x4[])look.Them.Model.Clone() }], ask,
-                other != null && side == 1 == leftLast ? [new(0, 0, side + 1), new(0, 0, 2 - side)] : [new(0, 0, side + 1)],
-                leans ? ArmNear : ArmFar, here && found!.Held ? found : null) {
+                exclude, leans ? ArmNear : ArmFar, here && found!.Held ? found : null) {
                 CanLean = leans && scene.Lean != null, Now = armTrunk.Now,
                 Leaning = new(LeanHands(new(side, ask), with, scene.Mine), with != null, with?.Tips != null, hold.PalmOnly, needs.HoldsPast())
             };

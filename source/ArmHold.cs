@@ -107,7 +107,7 @@ internal sealed partial class Arms(ArmNeeds needs, SkinNow skinNow) {
         public bool PalmOnly { get; init; }    // the fingertips alone won't do
         public Ape.ArmAsk Ask;
         public float Reach, Seconds;    // (as ArmSlide has it; since the last question)
-        public Part[] Own;              // of your body, not minded
+        public Part[] Own;              // parts left out of the search (ArmExclusions.For)
         public bool Shows, Gone;        // it has an arm to show; ...that's not held any more
         public bool Stands, Out;        // it's not on the move; ...not where the animation has it
         public bool Sliding { get; init; } // the same palm is being dragged along the skin
@@ -354,8 +354,9 @@ internal sealed partial class Arms(ArmNeeds needs, SkinNow skinNow) {
         public ArmReach? Tips;      // no arm lays its palm there: it reaches out with its fingertips, so (APE's docs/arm.md). State is the palm's all the same
         public ArmReach? Offer;     // ...so it can from the lean that's been found
         public Vector3 For;         // the spot the last question was for
-        public (int Vertex, float For) Rests;   // where it's sent, and since when, seconds
+        public (int Vertex, DateTime SlidAt, float For) Rests;   // a new pick can still have the same nearest vertex
         public int Click;           // the vertex it was clicked to, till it's dragged from there: then -1
+        public bool PastArms;       // the landing leaves out the partner's arms
 
         public ArmWork Work => Scene.Work(side);
         /// <summary>It has an arm: its palm is held where one gets to, or its fingertips reach out.</summary>
@@ -420,7 +421,6 @@ internal sealed partial class Arms(ArmNeeds needs, SkinNow skinNow) {
     private const float ArmWorkMost = 0.1f; // seconds a question is for at most: the hand may have been without one for a while
     private const float ArmSettles = 1f;
     private const int ArmSettleMost = 3000;   // ...and so many seconds ahead at most, for so many questions, is an arm that's found taken at once
-    private static readonly Part[][] ArmOwn = [[new(0, 0, 1)], [new(0, 0, 2)]], ArmOwnBoth = [[new(0, 0, 1), new(0, 0, 2)], [new(0, 0, 2), new(0, 0, 1)]];   // the arm that's posed; and your other one too
 
     /// <summary>UI thread: prepares your body on demand, and those you hold or rest the mouse on - so
     /// they're there when you click. Not everyone the mouse passes: in a crowd that was a body after the other.</summary>
@@ -619,7 +619,7 @@ internal sealed partial class Arms(ArmNeeds needs, SkinNow skinNow) {
         for(var b = 0; b < hung.Length; b++) hung[b] = b < main ? -1 : names[b].Contains("sippo", StringComparison.Ordinal) ? hips : head;
         return new() {
             Hung = hung, Mesh = mesh, Rig = rig, Main = main, Others = others, Data = body, Spine = new(body),
-            Rigs = [new(body, true), new(body, false)], Rest = rest, Model = (Matrix4x4[])rest.Clone(),
+            Rigs = [new(body, true, mesh.OwnSkin), new(body, false, mesh.OwnSkin)], Rest = rest, Model = (Matrix4x4[])rest.Clone(),
             Own = new Placed[main], Change = new Quaternion[main], Put = new Placed[main], Now = new Placed[main], Drawn = new Placed[main],
         };
     }
@@ -700,6 +700,8 @@ internal sealed partial class Arms(ArmNeeds needs, SkinNow skinNow) {
         }
         mine.Frame = armHandsFrame = renderFrame;
         var scene = mine.Scene;
+        var pastArms = scene.Theirs != null && !OnOtherArm(hold, null, out _, out _);
+        var exclude = ArmExclusions.For(side, otherToCome, pastArms);
         var made = scene.Mine;
         var rig = made.Rigs[side];
         var tree = Subtree(body, pose, ArmRoot(body, pose, side));
@@ -709,7 +711,7 @@ internal sealed partial class Arms(ArmNeeds needs, SkinNow skinNow) {
         var metres = Matrix4x4.CreateScale(rootScale);
         var frame = rig.Read(made.Model, metres);
         if(mine.Hold != hold) {
-            (mine.Wide, mine.Ahead, mine.Twist, mine.Offer, mine.Start) = (false, false, 0, null, hold.Releasing || scene != ready ? null : ArmShownFor(hold, side, scene));
+            (mine.Wide, mine.Ahead, mine.Twist, mine.Offer, mine.Start) = (false, false, 0, null, hold.Releasing || scene != ready ? null : ArmShownFor(hold, side, scene, exclude));
             if(mine.Start?.Lean is { } lean && needs.MayLean(actor)) {
                 armTrunk.GiveUp();
                 armTrunk.Go(lean, mine.Start.Tips == null);
@@ -740,13 +742,15 @@ internal sealed partial class Arms(ArmNeeds needs, SkinNow skinNow) {
         // (on its way: as far as that one's own pace has taken it - WayGoes)
         if(mine.From == null && mine.Way.Found && mine.Weight > 0) hold.Weight = mine.Weight;
         // (another click while it's on its way, there or back, or reaches out: looked for from here. Held: it slides or goes over by itself)
-        if(mine.Hold != hold && (mine.Pose == null || mine.Back || mine.Gone || mine.Tips != null || hold.Weight < 1)) {
+        // An old landing follows its original skin samples even once the search leaves them out.
+        var changed = mine.Hold != null && !hold.Releasing && mine.PastArms != pastArms;
+        if(changed || mine.Hold != hold && (mine.Pose == null || mine.Back || mine.Gone || mine.Tips != null || hold.Weight < 1)) {
             mine.Anew();
+            if(mine.Hold == hold) mine.Start = null;
             (mine.Gone, mine.Tips) = (mine.Pose != null, null);
         }
         if(mine.Hold != hold) mine.Click = hold.Spot.ClickedVertex;
-        mine.Hold = hold;
-        mine.Back = hold.Releasing;
+        (mine.Hold, mine.Back, mine.PastArms) = (hold, hold.Releasing, pastArms);
         if(mine.Gone && hold.Weight <= 0 && mine.From == null) {
             mine.Way.Release();
             (mine.Pose, mine.Gone, mine.Halts, mine.Tips) = (null, stale, false, null);
@@ -759,7 +763,6 @@ internal sealed partial class Arms(ArmNeeds needs, SkinNow skinNow) {
         var work = mine.Work;
         var rests = work.Rests;
         var news = rests ? work.Take(mine.Flow) : default;
-        if(!holds || mine.Click >= 0 || mine.Ahead || !bound) mine.Flow.Stroke = null;
         if(rests && work.Fault is { } fault) {
             Log.Warning(fault, "[arm] couldn't work your arm out");
             work.Fault = null;
@@ -775,6 +778,7 @@ internal sealed partial class Arms(ArmNeeds needs, SkinNow skinNow) {
         var broad = alone || mine.State == ArmState.Held;
         var reach = broad ? ArmFar : ArmNear;
         mine.Stuck = false;
+        var sliding = false;
         Vector3? heldAt = null, followFrom = null;
         if(holds) {
             var (was, tips) = (mine.State, mine.Tips);
@@ -782,7 +786,10 @@ internal sealed partial class Arms(ArmNeeds needs, SkinNow skinNow) {
             var landing = bound && !mine.Gone && was == ArmState.Held && tips == null ? mine.Laid.SpotOn(scene.Surface) : null;
             if(mine.Click != hold.Spot.ClickedVertex || hold.Spot.SlidAt != default) mine.Click = -1;
             mine.Ask = ArmAskFor(hold, mine.Click < 0, spot * rootScale, outward, fingers);
-            mine.Rests = (hold.Spot.ClickedVertex, mine.Rests.Vertex == hold.Spot.ClickedVertex ? mine.Rests.For + dt : 0);
+            var still = mine.Rests.Vertex == hold.Spot.ClickedVertex && (scene.Theirs == null || mine.Rests.SlidAt == hold.Spot.SlidAt);
+            mine.Rests = (hold.Spot.ClickedVertex, hold.Spot.SlidAt, still ? mine.Rests.For + dt : 0);
+            // After a drag the landing follows the moving skin. Pushing it off the worker's older skin makes it chatter.
+            sliding = mine.Click < 0 && (scene.Theirs == null || hold.Spot.SlideTo >= 0 || mine.Rests.For < ArmTipsAfter);
             if(news.Holds) {
                 (mine.State, mine.Tips) = (news.State, news.Tips);
                 // (over to another arm, round the body: from where it is - or, on its way still, from where it comes to a stand on that one)
@@ -811,7 +818,7 @@ internal sealed partial class Arms(ArmNeeds needs, SkinNow skinNow) {
                     (mine.Spot, mine.Outward) = (mine.Ask.Spot, mine.Ask.Outward);
                     // A fingertip reach follows the click. The old palm can be well short of it.
                     if(tips != null && hold.Spot.SlideTo < 0 && (mine.Click >= 0 || mine.Rests.For >= ArmTipsAfter)) heldAt = mine.Ask.Spot;
-                } else if(mine.State == ArmState.Held && mine.Laid.On(rig, there, scene.Surface, out mine.Spot, out mine.Outward) is { Reaches: true } laid) {
+                } else if(mine.State == ArmState.Held && mine.Laid.On(rig, there, scene.Surface, out mine.Spot, out mine.Outward, easeReach: scene.Theirs != null) is { Reaches: true } laid) {
                     mine.Pose = laid;
                     (heldAt, followFrom) = (landing, mine.Spot);
                 }
@@ -820,6 +827,9 @@ internal sealed partial class Arms(ArmNeeds needs, SkinNow skinNow) {
                 mine.State == ArmState.Held && !mine.Halts && mine.AtEdge && mine.Beside > ArmTrunkEdge;
             if(mine.Stuck) LeanFor(mine, side, hold, actor);
         } else mine.Halts = false;
+        // The route between two landings already clears the bodies. A second correction fights that route.
+        if(scene.Theirs != null && mine.From != null) sliding = false;
+        if(!sliding || changed || mine.Ahead || !bound) mine.Flow.Stroke = null;
         var halts = mine.Halts;
         // (let go on its way over to another arm: back from where it comes to a stand, not there first)
         if(hold.Releasing && mine is { From: not null, Shown.Reaches: true, Hung: >= 1 } && hold.Arm.ElbowTwist == 0 && !(halts = mine.Over.Moves)) mine.Pose = mine.Stay();
@@ -853,9 +863,9 @@ internal sealed partial class Arms(ArmNeeds needs, SkinNow skinNow) {
         var wants = mine.Pose == null || Lies() || mine.Going.Found || hold.Weight <= 0 && hold.GoesBack ? ArmWays.None : mine.From != null ? ArmWays.Over : ArmWays.There;
         if(!rests || !bound || !holds && wants == ArmWays.None) return true;
         work.Ask(new() {
-            Holds = holds, Start = mine.Start, PalmOnly = hold.PalmOnly, Ask = mine.Ask, Reach = reach, Seconds = MathF.Min(mine.Since, ArmWorkMost), Own = (otherToCome ? ArmOwnBoth : ArmOwn)[side],
+            Holds = holds, Start = mine.Start, PalmOnly = hold.PalmOnly, Ask = mine.Ask, Reach = reach, Seconds = MathF.Min(mine.Since, ArmWorkMost), Own = exclude,
             Shows = mine.Pose != null, Gone = mine.Gone, Stands = !mine.Going.Moves, Out = mine.Weight > 0, Goal = mine.Goal, Shown = mine.Shown,
-            Sliding = mine.Click < 0 && !mine.Gone && mine.Weight >= 1 && !mine.Ahead,
+            Sliding = sliding && !mine.Gone && mine.Weight >= 1 && !mine.Ahead,
             Wants = wants, From = mine.From ?? default, To = mine.Pose ?? default,
             Tips = mine.Tips, Offer = mine.Leant is { } leant && Vector3.Distance(leant.Spot, mine.Ask.Spot) < ArmLeantFor ? mine.Offer : null, Past = needs.HoldsPast(), Alone = alone, Leans = armTrunk.Share < 1,
         });

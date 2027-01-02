@@ -415,7 +415,7 @@ internal static unsafe partial class SkinLibrary {
         private readonly Dictionary<string, string> groupNames = new();
         private readonly HashSet<string> eveMeshes = new();
         // A hand's candidates: which vertex of which of these meshes, and the bone it follows most (into found.Names).
-        private readonly List<(SkinMesh Mesh, bool Reshaped)> handMeshes = new();
+        private readonly List<(SkinMesh Mesh, bool Reshaped, bool Skin)> handMeshes = new();
         private readonly Dictionary<Ape.BoundSlot, Ape.PooledList<(int Mesh, int Vertex, int Top)>>[] hands = [new(), new()];
         private readonly Dictionary<string, (Vector3 At, Vector3 Way, float Far)?> tips = new();
         private readonly List<string> report = new(), kept = new();
@@ -478,7 +478,7 @@ internal static unsafe partial class SkinLibrary {
             // Pairs and saved spots used the game's race file, even when the collection replaces it.
             var oldShape = reshape ? WireReshape(cloud, worn.MadeFor) : null;
             var counts = new Dictionary<ZoneKind, int>();
-            // A cuff or a few knuckles supply cover and measurements, but not a hand to grab.
+            // A cuff or a few knuckles supply cover, but not a hand to grab.
             // One hand can span several materials, so check the joints on the model.
             var handModel = slot is "glv" or "top" or "body";
             var targets = 0;
@@ -517,7 +517,7 @@ internal static unsafe partial class SkinLibrary {
                         skin.Hair && HeadBone(name), TorsoBones.Contains(name),
                         TouchBone(name) || targets != 0 && !nails && !skin.Hair && ArmOrHandSide(name) is var limb and >= 0 && (targets & 1 << limb) != 0);
                 }
-                handMeshes.Add((pieceMesh, reshape));
+                handMeshes.Add((pieceMesh, reshape, skin.OwnSkin && !hiddenBody));
                 for(var i = 0; i < labels.Length; i++) {
                     var vertex = mesh.Vertices.Span[i];
                     if(vertex.Count == 0) continue;
@@ -636,27 +636,36 @@ internal static unsafe partial class SkinLibrary {
             foreach(var (worn, points) in hands[side])
                 if(HandJoints(points.Select(p => found.Names[p.Top]), side)) cloud.HandCounts[side][worn.Slot] = points.Count;
             var (best, chosen) = hands[side].MaxBy(entry => entry.Value.Count);
+            SampleHand(side, best, chosen.Span, cloud.PickHand[side]);
+            // Select again before thinning. Even a single file can contain both hand and sleeve.
+            bool Skin((int Mesh, int Vertex, int Top) p) => handMeshes[p.Mesh].Skin;
+            if(chosen.All(Skin)) { cloud.Hand[side] = cloud.PickHand[side]; return; }
+            var (bare, candidates) = hands[side].MaxBy(entry => entry.Value.Count(Skin));
+            using var skin = new Ape.PooledList<(int Mesh, int Vertex, int Top)>();
+            foreach(var p in candidates.Span) if(Skin(p)) skin.Add(p);
+            if(skin.Count > 0) SampleHand(side, bare, skin.Span, cloud.Hand[side]);
+        }
+
+        private void SampleHand(int side, Ape.BoundSlot best, ReadOnlySpan<(int Mesh, int Vertex, int Top)> chosen, List<HandPoint> into) {
             var file = Path.GetFileName(best.Input.File);
             var fingers = new HashSet<string>();
             var palm = 0;
             var tops = new int[found.Names.Count];
-            foreach(var (_, _, top) in chosen.Span) tops[top]++;
-            for(var top = 0; top < tops.Length; top++) {
-                if(tops[top] == 0) continue;
-                if(found.Names[top].StartsWith("j_te_", StringComparison.Ordinal)) palm += tops[top];
-                else fingers.Add(found.Names[top].Split('_')[1]);
+            foreach(var (_, _, top) in chosen) {
+                if(found.Names[top].StartsWith("j_te_", StringComparison.Ordinal)) palm++;
+                else if(tops[top]++ == 0) fingers.Add(found.Names[top].Split('_')[1]);
             }
             // A cuff alone isn't a hand. Gloves have fewer points on the palm and fingers.
             var name = side == 0 ? "left" : "right";
             var glove = SlotOf(Path.GetFileName(Known(best))) == "glv";
-            if(chosen.Count < (glove ? 80 : 300) || palm < (glove ? 10 : 40) || fingers.Count < 3) {
-                kept.Add($"no {name} hand (best: {file}, {chosen.Count} pts, {palm} on the palm, {fingers.Count} fingers - not a hand)");
+            if(chosen.Length < (glove ? 80 : 300) || palm < (glove ? 10 : 40) || fingers.Count < 3) {
+                kept.Add($"no {name} hand (best: {file}, {chosen.Length} pts, {palm} on the palm, {fingers.Count} fingers - not a hand)");
                 return;
             }
-            var step = Math.Max(1f, chosen.Count / 600f);
-            for(var f = 0f; f < chosen.Count; f += step) {
+            var step = Math.Max(1f, chosen.Length / 600f);
+            for(var f = 0f; f < chosen.Length; f += step) {
                 var (mesh, vertex, top) = chosen[(int)f];
-                cloud.Hand[side].Add(HandPointOf(cloud, handMeshes[mesh].Mesh, vertex, found.Names[top], handMeshes[mesh].Reshaped)!);
+                into.Add(HandPointOf(cloud, handMeshes[mesh].Mesh, vertex, found.Names[top], handMeshes[mesh].Reshaped)!);
             }
             kept.Add($"{name} hand from {file}");
         }

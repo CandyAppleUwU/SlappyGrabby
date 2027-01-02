@@ -92,8 +92,15 @@ internal sealed partial class Arms {
         }
     }
 
-    private static bool OnOtherArm(HandHold hold, int side, out SkinCloud cloud, out SkinVertex spot) {
+    private static bool OnOtherArm(HandHold hold, int? side, out SkinCloud cloud, out SkinVertex spot) {
         (cloud, spot) = (hold.Spot.ClickedCloud!, null!);
+        // For clearance either arm counts. Trust the picked triangle before falling back to bone weights
+        // so a passing arm can't dislodge a palm from a hip, but a deliberate touch on that arm still follows it.
+        if(side == null) {
+            if(hold.Spot.SurfMesh is { } mesh && (uint)hold.Spot.SurfTri < (uint)mesh.TriCount)
+                return mesh.ArmSide[mesh.NearestCorner(hold.Spot.SurfTri, hold.Spot.SurfBary)] < 2;
+            return OnOtherArm(hold, 0, out cloud, out spot) || OnOtherArm(hold, 1, out cloud, out spot);
+        }
         if(cloud == null || hold.Spot.ClickedVertex < 0 || hold.Spot.ClickedVertex >= cloud.Vertices.Count || ZoneDef.All[hold.Zone].Kind != ZoneKind.Skin) return false;
         spot = cloud.Vertices[hold.Spot.ClickedVertex];
         // (up by the armpit and the shoulder it's mostly the chest's or the collarbone's skin, and still your arm)

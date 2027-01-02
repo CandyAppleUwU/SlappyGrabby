@@ -291,7 +291,7 @@ internal static class Hover {
         var worn = (Dictionary<long, int[]>)Of(cloud, "Worn")!;
         if(!worn.ContainsKey((long)h.Call("CubeKey", coat.Positions[1], .01f)!)) wrong.Add("a thinned point lost its worn cube");
         if(!Items(cloud, "BoneNames").Cast<string>().SequenceEqual(names[..5])) wrong.Add("the cover numbered a bone or a candidate lost one");
-        var hand = ((System.Collections.IEnumerable)Items(cloud, "Hand")[0]).Cast<object>().ToArray();
+        var hand = ((System.Collections.IEnumerable)Items(cloud, "PickHand")[0]).Cast<object>().ToArray();
         if(!hand.Select(p => (string)Of(p, "Top")!).SequenceEqual(Enumerable.Range(0, 81).Select(i => fingers[i % 4])) ||
             (string[])Of(hand[0], "Bones")! is not ["j_te_l", "j_hito_a_l"]) wrong.Add("glove order, repeated bone or nails");
         check("labels survive thinning and thigh reassignment, only candidates number bones", wrong, $"{labels.Length} labels, {points.Length} points");
@@ -312,6 +312,25 @@ internal static class Hover {
         if(!Items(gloveCloud, "Meshes").SelectMany(m => Items(m, "Labels")).Select(Label)
             .SequenceEqual([.. Enumerable.Repeat("Skin/None", cells.Length), "cover", "cover", "cover"])) wrong.Add("glove labels or nails");
         check("both materials of a whole hand supply anchors, nails only cover", wrong, $"{targets.Length} anchors");
+
+        wrong = new();
+        object[] Left(object body, string field) => ((System.Collections.IEnumerable)Items(body, field)[0]).Cast<object>().ToArray();
+        if(Left(gloveCloud, "Hand").Length != 0 || Left(gloveCloud, "PickHand").Length != cells.Length)
+            wrong.Add("a glove without skin should stay pickable and leave contact to the bones");
+        var skin = Mesh("mt_c0201b0001_a", cells, joints);
+        var sleeve = Mesh("sleeve", [.. Enumerable.Range(0, 900).Select(i => 2f + i * .001f)], joints);
+        var mixed = MadeFiles.Model([], skin, sleeve);
+        var coatOnly = MadeFiles.Model([], sleeve);
+        var skinOnly = MadeFiles.Model([], skin);
+        var hands = new Ape.BodyReader(path => path switch { "mixed" => mixed, "coat" => coatOnly, _ => skinOnly });
+        foreach(var slots in new Ape.ModelSlot[][] { [new(2, new("mixed", glove))],
+            [new(1, new("coat", "c0201e0001_top.mdl")), new(2, new("bare", glove))] }) {
+            var covered = Load(h, hands.Open(new(201, [new(0, rig)], slots)));
+            var contact = Left(covered, "Hand");
+            if(!contact.Select(p => ((Vector3)Of(p, "Rest")!).X).SequenceEqual(cells)) wrong.Add("cloth changed the palm or fingers");
+            if(!Left(covered, "PickHand").Any(p => ((Vector3)Of(p, "Rest")!).X >= 2)) wrong.Add("lost the worn hand");
+        }
+        check("a dense sleeve stays pickable without enlarging the striking hand", wrong, "same file, separate top and fully gloved");
 
         // The two steps don't commute. Only the earlier one lists the hips.
         wrong = new();
