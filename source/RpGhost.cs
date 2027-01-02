@@ -36,6 +36,7 @@ internal sealed class PropGhost(Settings config, PropPack propPack, GhostPicture
         if(rig.Kind == "book") parts = PropScene.BookParts(rig, open);   // (its model's made lying open)
         var many = rig.Kind is "drink" or "book";   // (its bones as they're numbered; the drink's own left as it's made)
         var points = new List<GhostSkinVertex>();
+        var ways = new List<(Vector3 From, Vector3 Way)>();   // (each point as it's made, and its own face's way out)
         var triangles = new List<int>();
         Vector3 least = new(float.MaxValue), most = new(float.MinValue);
         float F(int at) => BitConverter.ToSingle(data, at);
@@ -52,12 +53,10 @@ internal sealed class PropGhost(Settings config, PropPack propPack, GhostPicture
                     int weight = data[one + 28 * i + 12 + k], bone = many ? U(table + 2 * data[one + 28 * i + 20 + k]) : data[one + 28 * i + 20 + k];
                     if(weight != 0) sum += (many ? bone < parts.Length && (bone != 14 || rig.Kind == "book") ? parts[bone] : Part.Identity : parts[bone switch { 14 => 0, 15 => 15, _ => Math.Min(bone + 1, 15) }]).Apply(at) * (weight / 255f);
                 }
-                sum += new Vector3(F(two + 28 * i), F(two + 28 * i + 4), F(two + 28 * i + 8)) * grow;
-                var made = new GhostSkinVertex { RestA = sum, Opacity = 1 };
+                ways.Add((sum, new Vector3(F(two + 28 * i), F(two + 28 * i + 4), F(two + 28 * i + 8))));
+                var made = new GhostSkinVertex { Opacity = 1 };
                 made.WeightsA[0] = 1;
                 points.Add(made);
-                least = Vector3.Min(least, sum);
-                most = Vector3.Max(most, sum);
             }
             // (a drink's skin goes up to the rim as it's made: left out, the glass is there)
             // (a pool table: its top alone - what's put about by the plugin lies in rows over it as it's made. A card table: the one it is of the two)
@@ -66,6 +65,16 @@ internal sealed class PropGhost(Settings config, PropPack propPack, GhostPicture
             var stand = open ? rig.Kind == "hoop" ? 0 : rig.Kind == "dartboard" ? 1 : -1 : -1;
             bool Aside(int corner) => stand >= 0 ? U(table + 2 * data[one + 28 * BitConverter.ToUInt16(data, indices + 2 * (start + corner)) + 20]) == stand : rig.Kind is "pool" or "cards" or "board" && U(table + 2 * data[one + 28 * BitConverter.ToUInt16(data, indices + 2 * (start + corner)) + 20]) != shows;
             for(var i = 0; i + 2 < corners; i += 3) if(!Aside(i)) for(var k = 0; k < 3; k++) triangles.Add(from + BitConverter.ToUInt16(data, indices + 2 * (start + i + k)));
+        }
+        // (all that are in one place go the same way out: each face by itself, there was a gap along every sharp edge)
+        var outward = new Dictionary<Vector3, Vector3>(ways.Count);
+        foreach(var (from, way) in ways) outward[from] = outward.GetValueOrDefault(from) + way;
+        for(var i = 0; i < ways.Count; i++) {
+            var all = outward[ways[i].From];
+            var at = ways[i].From + (all.LengthSquared() > .04f ? Vector3.Normalize(all) : ways[i].Way) * grow;   // (both sides of something flat: no way they share)
+            points[i] = points[i] with { RestA = at };
+            least = Vector3.Min(least, at);
+            most = Vector3.Max(most, at);
         }
         if(triangles.Count == 0 || !float.IsFinite(least.LengthSquared() + most.LengthSquared())) return null;
         return new GhostSkinMesh { Bones = new[] { (0, "prop", Matrix4x4.Identity) }, BonesKnown = new[] { 1 },
