@@ -102,7 +102,10 @@ internal sealed partial class BallGame(Settings config, Props props, PropPack pr
     private void RpStandHigh(RpItem item, float feet) {
         var p = item.P; var high = (p.PutAt.Y - feet) * 100; var to = high; if(MathF.Abs(high) > 400) return;
         ImGui.SetNextItemWidth(9 * ImGui.GetFontSize());
-        if(ImGui.SliderFloat("Height", ref to, -60, 200, "%.0f cm") && propOwners.RpAdopt(item)) props.Scene?.Put(p.Id, p.PutAt + Vector3.UnitY * ((Math.Clamp(to, -60, 200) - high) / 100), p.PutYaw);
+        var moved = ImGui.SliderFloat("Height", ref to, -60, 200, "%.0f cm"); 
+        // (a wheel stands on the floor as it comes. What may have been put on a table or a ledge would go through that)
+        if(p.Rig.Kind == "wheel" && ImGui.IsItemClicked(ImGuiMouseButton.Right)) (to, moved) = (0, true);
+        if(moved && propOwners.RpAdopt(item)) props.Scene?.Put(p.Id, p.PutAt + Vector3.UnitY * ((Math.Clamp(to, -60, 200) - high) / 100), p.PutYaw);
     }
 
     /// <summary>(Dragged) along with the mouse, turned with the wheel. A hoop, a board: onto a wall too, up and down that.</summary>
@@ -111,7 +114,7 @@ internal sealed partial class BallGame(Settings config, Props props, PropPack pr
     internal void RpSlideStand(PropScene scene, RpItem item, Vector2 mouse, Vector3 rootAt, Vector3? under, bool looked) {
         if(item.P.Rig.Kind is "hoop" or "dartboard" && PropGhost.RpWallUnder(mouse, out var on, out var looks) && Vector3.Distance(on, rootAt) < PlacedProps.RpSetUpFar &&
            !(looked && under is { } before && CameraPosition(out var camera) && Vector3.Distance(camera, before) < Vector3.Distance(camera, on) - .1f) && RpHangs(scene, item, on, looks)) return;
-        var yaw = item.P.PutYaw + ImGui.GetIO().MouseWheel * 15 * MathF.PI / 180;
+        var yaw = item.P.PutYaw + PlacedProps.Turned(ImGui.GetIO().MouseWheel);
         var foot = RpFootOf(item);
         if(under is { } spot && Vector3.Distance(spot, rootAt) < PlacedProps.RpSetUpFar) { if(item.P.Pose == BallShapes.Hung && item.P.Rig.Kind == "hoop") scene.SetPose(item.P.Owner, item.P.Id, 0); if(item.P.Pose == 0 || item.P.Rig.Kind != "dartboard") spot = Vector3.Lerp(foot, spot, 1 - MathF.Exp(-Math.Clamp(lastDt, 0, .1f) * 16)); RpStandAt(scene, item, spot, yaw, true); }
         else if(yaw != item.P.PutYaw && !OnWalls.Hangs(item.P)) RpStandAt(scene, item, foot, yaw, true);
@@ -131,7 +134,7 @@ internal sealed partial class BallGame(Settings config, Props props, PropPack pr
         if(OnWalls.Hangs(p)) { if(Root(me, out var feet, out _, out _)) RpHangHigh(item, feet.Y); }
         else if(p.Rig.Kind == "hoop") for(var i = 0; i < words.Poses.Length; i++) if(ImGui.Selectable(words.Poses[i], p.Pose == i) && propOwners.RpAdopt(item)) props.Scene?.SetPose(me, p.Id, i);
         game?.MenuOfYours(item, me);
-        if(p.Rig.Kind is "pool" or "cards" or "board" or "race" or "grill" or "seat" or "swim" or "sauna" or "campfire" or "strings" or "dining" or "backdrop" && Root(me, out var foot, out _, out _)) RpStandHigh(item, foot.Y - BodyState.Lift(me));
+        if(p.Rig.Kind is "pool" or "cards" or "board" or "race" or "grill" or "seat" or "swim" or "sauna" or "campfire" or "strings" or "dining" or "backdrop" or "wheel" && Root(me, out var foot, out _, out _)) RpStandHigh(item, foot.Y - BodyState.Lift(me));
         ImGui.EndDisabled();
         game?.Menu(item, me);
         ImGui.Separator();

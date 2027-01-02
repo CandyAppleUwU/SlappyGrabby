@@ -99,7 +99,7 @@ public sealed class Settings : IPluginConfiguration {
     public bool SkipHidden;                     // (whoever's behind a wall isn't posed: HiddenPeople.cs. Off till it's been tried out)
     public bool RpRooms = true;                 // (under water, in steam: seen on your own screen)
     public bool RpWetSkin = true;               // (wet skin out of the water, sweat in a sauna)
-    public Dictionary<string, float>? RpSizes;  // (what else there is to put up, by its type: 1 to 2)
+    public Dictionary<string, float>? RpSizes;  // (what else there is to put up, by its type: 1 to 2, a wheel to spin to 5)
     public int RpSaunaWalls;                    // (a sauna's walls, on your own screen: 0 out of the way while you're sat in it, 1 always, 2 never)
     public float RpTubSize = 1;                 // (how big a hot tub of yours comes: 1 to 2)
     public float RpCardSize = 1, RpBoardSize = 1;   // (how big a card table or a wheel, a board of yours comes: 1 to 2, TableSizing.cs)

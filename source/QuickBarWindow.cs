@@ -235,7 +235,8 @@ internal sealed class QuickPickWindow : CharacterListWindow {
 
     private static float ChipWidth(int sources, float width) => (width - sources * ImGui.GetStyle().ItemSpacing.X) / (sources + 1);
 
-    private static string Fit(string text, float room) {
+    /// <summary>As much of it as there's room for.</summary>
+    internal static string Fit(string text, float room) {
         if(ImGui.CalcTextSize(text).X <= room) return text;
         var length = text.Length - 1;
         while(length > 1 && ImGui.CalcTextSize(text[..length] + "...").X > room) length--;

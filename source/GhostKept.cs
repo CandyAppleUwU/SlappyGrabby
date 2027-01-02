@@ -31,11 +31,15 @@ internal sealed class GhostKept(string name, float grow = 0f) {
             return making == null;
         }
 
-        // (a turn or a change of size leaves the pose already shown alone)
-        internal GhostSkinPose? OnBone(Matrix4x4 bone) {
+        /// <summary>Posed, once it's there. (A turn or a change of size leaves the pose already shown alone)</summary>
+        /// <param name="bones">Each of its own, if its parts move by themselves: at rest it's another shape than the one it's to lie on. Only one: all of it on that.</param>
+        internal GhostSkinPose? OnBones(ReadOnlySpan<Matrix4x4> bones) {
             if(!Finished(out var ready, out _) || ready == null) return null;
-            if(pose == null || pose.Bones[0] != bone) pose = new GhostSkinPose(ready, [bone]);
-            return pose;
+            var many = ready.Bones.Length; var all = bones.Length == 1;
+            if(pose != null && (all ? pose.Bones.AsSpan().IndexOfAnyExcept(bones[0]) < 0 : pose.Bones.AsSpan().SequenceEqual(bones[..many]))) return pose;
+            var now = new Matrix4x4[many];
+            if(all) Array.Fill(now, bones[0]); else bones[..many].CopyTo(now);
+            return pose = new GhostSkinPose(ready, now);
         }
     }
 

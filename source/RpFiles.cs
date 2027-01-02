@@ -16,6 +16,8 @@ public static class PropFiles
     const string Root = "chara/monster/m8146/obj/body/b0001/";
     /// <summary>A look's ending for the same thing broken.</summary>
     public const string InBits = "bits";
+    /// <summary>One of the names a picture of our own can have (PropRig.Faces): in its files' names, as long as the "id" it stands for.</summary>
+    internal static string Face(int number) => number.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
     public static Dictionary<string,string> Stage(string pack, string cache, string look, int version,
         IReadOnlyDictionary<string,PropRig> catalog, Vector3? liquid=null)
     {
@@ -53,6 +55,8 @@ public static class PropFiles
             var thick=Path.GetFullPath(Path.Combine(pack,"assets",id,$"rp_{id}_c_n.tex"));
             if(File.Exists(thick)){cloudy=true;paths[Root+$"texture/rp_{id}_k.tex"]=thick;}   // (by a name of its own: a loose weapon's pictures are filed once for all of them)
         }
+        // (a picture of our own on it: by one of the names there are for that, so that two of them can have two)
+        string face=rig.Faces>0&&look.Split('/','|')[1] is {Length:6} skin&&skin.StartsWith("face",StringComparison.Ordinal)?skin[4..]:null;
         const string mat=Root+"material/v0001/mt_m8146b0001_a.mtrl";
         // A drink: glass and the drink seen through it in the first, its surface - solid - in the second.
         const string solid=Root+"material/v0001/mt_m8146b0001_b.mtrl";
@@ -61,6 +65,7 @@ public static class PropFiles
         {
             foreach(string suffix in new[]{"n","m","id"})Add(Root+$"texture/rp_{id}_b_{suffix}.tex",$"rp_{id}_b_{suffix}.tex");
             materials.Add((solid,Add(solid,"skin_rp_"+id+"_b.mtrl")));
+            if(face!=null)paths[Root+$"texture/rp_{id}_b_{face}.tex"]=Path.GetFullPath(Path.Combine(pack,"assets",id,$"rp_{id}_b_{face}.tex"));
         }
         if(liquid is Vector3 check && (Vector3.Clamp(check,default,Vector3.One)!=check || !float.IsFinite(check.LengthSquared())))
             throw new ArgumentOutOfRangeException(nameof(liquid));
@@ -85,6 +90,11 @@ public static class PropFiles
             if(cloudy&&game==mat)
             {
                 var data=File.ReadAllBytes(dest);byte[] from=System.Text.Encoding.ASCII.GetBytes($"/rp_{id}_n.tex"),to=System.Text.Encoding.ASCII.GetBytes($"/rp_{id}_k.tex");
+                int at=data.AsSpan().IndexOf(from);if(at>=0){to.CopyTo(data,at);File.WriteAllBytes(dest,data);}
+            }
+            if(face!=null&&game==solid)
+            {
+                var data=File.ReadAllBytes(dest);byte[] from=System.Text.Encoding.ASCII.GetBytes($"/rp_{id}_b_id.tex"),to=System.Text.Encoding.ASCII.GetBytes($"/rp_{id}_b_{face}.tex");
                 int at=data.AsSpan().IndexOf(from);if(at>=0){to.CopyTo(data,at);File.WriteAllBytes(dest,data);}
             }
             paths[game]=dest;

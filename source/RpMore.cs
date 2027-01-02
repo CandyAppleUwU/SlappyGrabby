@@ -333,7 +333,7 @@ internal sealed partial class PropWords {
                 case 'o' when v.Split(':') is [{ Length: > 0 and < 24 } key, { } notch] && int.TryParse(notch, NumberStyles.None, CultureInfo.InvariantCulture, out var at): said = said with { On = key, Notch = Math.Clamp(at, 0, 9) }; break;
                 case 't' when v.Length < 24: said = said with { Target = v }; break;
                 case 's': said = said with { Back = true }; break;
-                case 'S' when is_: said = said with { Size = Math.Clamp(n, .2f, 2f) }; break;
+                case 'S' when is_: said = said with { Size = Math.Clamp(n, .2f, SpinWheel.Biggest) }; break;
                 case 'k' when PropDyes.RpDyesFit(v): said = said with { Dyes = v }; break;
                 case 'W' when v.Length < 120: said = said with { Game = (v, said.Game.More) }; break;
                 case 'Z' when v.Length < 60: said = said with { Game = (said.Game.Set, v) }; break;
@@ -372,7 +372,7 @@ internal sealed partial class PropOwners {
 
 internal sealed partial class PropWords {
     /// <summary>How big they have it. A table, a track they say nothing of: as it's made. 0: they don't say.</summary>
-    private static float SizeTold(Prop p, in RpMoreSaid said) => said.Size > 0 ? said.Size : PropScene.Fixture(p.Rig.Kind) ? 1 : 0;
+    private static float SizeTold(Prop p, in RpMoreSaid said) => said.Size > 0 ? MathF.Min(said.Size, p.Rig.Kind == "wheel" ? SpinWheel.Biggest : CardTable.Most) : PropScene.Fixture(p.Rig.Kind) ? 1 : 0;
     /// <summary>A pair's, not at anything: as they've said it is.</summary>
     private void RpHearMore(RpItem item, PropMessages.Heard history, in RpMoreSaid said) {
         if(item.P.Rig.Zones.Length == 4) item.Dyes = said.Dyes;

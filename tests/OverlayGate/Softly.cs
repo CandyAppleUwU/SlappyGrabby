@@ -13,6 +13,7 @@ namespace GrabbySlappy.Tests;
 
 // What fails in the drawing fails alone, and nobody waits for it in the middle of a frame.
 internal static partial class Program {
+    private delegate object? Turned(ReadOnlySpan<Matrix4x4> bones);
     private sealed class Fake { public bool HandsOff, Gone; public int LetGoOn; }
 
     private static void Swapping() {
@@ -485,12 +486,17 @@ internal static partial class Program {
         Check("...another hand's: made anew", Ask(kept, "Beside", Skins(other, "j_te_l")) == null && Till(() => Ask(kept, "Beside", Skins(other, "j_te_l")) is { } next && !ReferenceEquals(next, its)));
 
         // (the same triangle as a prop, on its one bone)
-        object? OnBone(Matrix4x4 bone) => shape.GetType().GetMethod("OnBone", Headless.Any)!.Invoke(shape, [bone]);
+        var onBones = (Turned)Delegate.CreateDelegate(typeof(Turned), shape, shape.GetType().GetMethod("OnBones", Headless.Any)!); object? OnBone(Matrix4x4 bone) => onBones([bone]);
         Matrix4x4 Bone(object pose) => ((Matrix4x4[])Headless.Field(pose.GetType(), "Bones")!.GetValue(pose)!)[0];
         var still = OnBone(Matrix4x4.Identity);
         Check("a prop at rest keeps its pose", still != null && ReferenceEquals(still, OnBone(Matrix4x4.Identity)));
         var larger = Matrix4x4.CreateScale(2f);
         Check("a change of size leaves the last frame alone", still != null && OnBone(larger) is { } resized && Bone(resized) == larger && Bone(still) == Matrix4x4.Identity);
+        // (one whose parts turn by themselves: each bone as it is now, and what's shown already is left alone)
+        var turning = shape.GetType().GetField("mesh", Headless.Any)!.GetValue(shape)!; var bones = Headless.Field(turning.GetType(), "Bones")!; var had = (Array)bones.GetValue(turning)!; var three = Array.CreateInstance(had.GetType().GetElementType()!, 3); for(var i = 0; i < 3; i++) three.SetValue(had.GetValue(0), i); bones.SetValue(turning, three);
+        Matrix4x4[] All(object pose) => (Matrix4x4[])Headless.Field(pose.GetType(), "Bones")!.GetValue(pose)!; Matrix4x4 a = Matrix4x4.CreateRotationY(.3f), b = Matrix4x4.CreateTranslation(1, 2, 3);
+        var turned = onBones([larger, a, b, larger]); Check("one that turns: each bone by itself", turned != null && All(turned).SequenceEqual([larger, a, b])); Check("...kept while it stands", ReferenceEquals(onBones([larger, a, b, larger]), turned));
+        Check("...a new one once it turns on, the last left alone", onBones([larger, b, b, larger]) is { } next2 && All(next2).SequenceEqual([larger, b, b]) && All(turned!).SequenceEqual([larger, a, b])); Check("...being put down: all of it as it's made", OnBone(a) is { } down && All(down).SequenceEqual([a, a, a])); bones.SetValue(turning, had);
 
         kept = New();
         Check("one that can't be made: tried once", Ask(kept, "Beside", Skins(bad, "j_te_l")) == null && Working(kept) && Till(() => Ask(kept, "Beside", Skins(bad, "j_te_l")) == null && !Working(kept)));

@@ -64,9 +64,9 @@ internal sealed partial class PropWords(Settings config, Props props, PropPack p
             // (gulped for as long as it's held on to: an older plugin takes it for a sip, and has how full it is after)
             var (pace, held) = scene.Going(p.Id);
             N(pace); N(held ? 1 : 0); N(p.Uncapped ? 1 : 0);
-            // (what it's called, for whoever takes it up: not said, nobody can)
+            // (what it's called, for whoever takes it up: not said, nobody can. A wheel's is: nobody takes that, and who may spin it is said on it)
             N(item.Touched); N(item.Host);
-            text.Append(",\"").Append(config.RpShare || !p.Placed ? item.Key : string.Empty).Append("\",\"").Append(RpRecipes.Say(p)).Append(RpSayMore(item, doing?.Target ?? p.Pack?.Id ?? 0)).Append('"');
+            text.Append(",\"").Append(config.RpShare || !p.Placed || p.Rig.Kind == "wheel" ? item.Key : string.Empty).Append("\",\"").Append(RpRecipes.Say(p)).Append(RpSayMore(item, doing?.Target ?? p.Pack?.Id ?? 0)).Append('"');
             return text.Append(']').ToString();
     }
 

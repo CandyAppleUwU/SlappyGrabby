@@ -13,6 +13,9 @@ internal abstract class TableGame {
     /// <summary>Played at things of that sort (PropRig.Kind).</summary>
     internal abstract bool Has(string kind);
 
+    /// <summary>With the mouse on it, somebody who's there too comes first if they're nearer to the camera than this, metres. All of them, as it comes: they may be in it.</summary>
+    internal virtual float PeopleBefore(RpItem item, Vector3 camera) => float.MaxValue;
+
     // ---- put up, moved
     /// <summary>(A button) more to it than putting one up: seen to already.</summary>
     internal virtual bool Chosen(string id, string type) => false;

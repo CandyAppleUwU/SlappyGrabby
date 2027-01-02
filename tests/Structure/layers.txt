@@ -15,6 +15,7 @@
   AskedAhead
   AutoPairPref
   Background
+  Bc1
   BlackjackRules
   BoardEnd
   BoardGame
@@ -221,6 +222,8 @@
   SignPlace
   Someone
   Spare
+  SpinWheel
+  SteadySpot
   SupportLog
   SwimDoes
   SwimSaid
@@ -245,12 +248,19 @@
   TripTie
   TripTook
   TripWords
+  TurningWheel
   Turns
   UndressPiece
   WarmList
   Wheel
   WheelBet
+  WheelColours
+  WheelFace
+  WheelMenu
   WheelPile
+  WheelRoll
+  WheelSlice
+  WheelText
   WhenLogging
   Whereabouts
   WrittenFiles
@@ -577,6 +587,7 @@
   FaceDemo
   FaceFacts
   FaceLayers
+  PaintedLooks
   FaceMood
   FaceMotion
   FacePick
@@ -602,6 +613,7 @@
   FloorDebug
   FloorDrops
   FloorWords
+  PaintedProp
   LimbHandle
   MovedLimb
   WadeSteps
@@ -1379,6 +1391,10 @@
   SitPoses
   SlashCommands
   SoundOptions
+  SpinWheelHud
+  SpinWheelProps
+  SpinWheels
+  SpinWheelWindow
   StateIn
   StateList
   StateOut

@@ -14,6 +14,9 @@ internal static class PlainMath {
 
     internal static Vector3 Horizontal(Vector3 v) => new(v.X, 0, v.Z);
 
+    /// <summary>How light a colour looks, 0 to 1.</summary>
+    internal static float Light(Vector3 c) => .30f * c.X + .59f * c.Y + .11f * c.Z;
+
     internal static float FlatDistance(Vector3 a, Vector3 b) {
         var d = a - b;
         d.Y = 0;

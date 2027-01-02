@@ -281,10 +281,12 @@ Props can be put down on any visible flat surface from `PropsWindow`, `PropBubbl
 
 - `PlacedProps.RpPlacedLeft` removes placed props left far behind, and thrown ones some seconds after they rest.
 - `PropOwners.RpCountAbove` makes a new key when the touch count reaches the most a pair can be told (`RpNumbersUnder`).
+- A ghost is the prop as it's made, on one bone. A wheel to spin has turned since, so its ghost has all of its bones and is posed as the wheel is (`PropGhost.Show`, `GhostKept.Shape.OnBones`): at rest, the wheel's corners stood out of it.
 - A game (`PropScene.Fixture`) is dragged by its ghost alone (`PlacedProps.OnlyGhost`), so that what's under the mouse can be seen: `SurfaceLook.StandFor` finds housing furniture that has no collision too. A hoop or a dart board dragged onto a wall hangs there at the mouse's height (`BallGame.RpHangs`); a hoop has the pose `BallShapes.Hung` then, which older versions refuse.
 - A pool table put up near a house's own billiard table takes its place (`PoolPlace`, `HouseTables`): as big, let into the floor, and that one isn't drawn meanwhile. Every screen finds that by where the table stands, nothing is sent.
-- Somebody under the mouse comes before what they're in, on or behind (`PeopleFirst`): a pool's box is all round them, and nobody in it could be clicked. The game's own find counts, then who's drawn there, on a float where the game doesn't look. A small thing nearer than they are is what's meant, and Shift means the thing whoever's there. With a key set for props (`Settings.PropKey`) they only react to the mouse while it's held, those in others' hands too (`PropHandles.Answers`).
+- Somebody under the mouse comes before what they're in, on or behind (`PeopleFirst`): a pool's box is all round them, and nobody in it could be clicked. (Nobody is ever in a wheel to spin: it goes by who's nearer, as with small things.) The game's own find counts, then who's drawn there, on a float where the game doesn't look. A small thing nearer than they are is what's meant, and Shift means the thing whoever's there. With a key set for props (`Settings.PropKey`) they only react to the mouse while it's held, those in others' hands too (`PropHandles.Answers`).
 - With the mouse only resting on a prop its clicks are kept from the game, the wheel isn't (`MouseOwner.KeepClicks`, `PhoneMouse`). ImGui isn't asked to have the mouse then: Dalamud hooks the game's own message loop, so it would take the wheel before the window, or anything put on it, saw it.
+- What a wheel picked is written over it with `SteadySpot` (`TurningWheel.Label`), which stays still while the camera does: with some of the game's smoother edges its picture is a bit off another way each frame.
 - `SurfaceLook` rests when the overlay can't look, and collision is used until it can.
 
 **Test suites:** `SurfaceLook`, `Props`, `Gone`.
@@ -347,6 +349,9 @@ What is played at a table, on the track or with a sparkler is a class of its own
 | `CardKeeper` | `source/CardKeeper.cs` | Runs a card table for whoever put it up. |
 | `TablePeople`, `TableSeats`, `TableTops` | the file of that name | Who is at the tables, who sits, and what lies on the tops: asked by more than one game. |
 | `PoolNear` | `source/PoolNear.cs` | Looking on at pool from within 4 m: the cue by quick messages between those who are close. The balls are worked out there too (`PoolTables`). |
+| `SpinWheels` | `source/SpinWheels.cs` and its `...Hud`, `...Window`, `...Props` | A wheel to spin: your slices, who may spin it, what pairs are told. |
+| `SpinWheel`, `TurningWheel`, `WheelRoll` | the file of that name | What's on a wheel and where it stops, how it is on this screen just now, how it turns. No game in them. |
+| `WheelFace`, `WheelText`, `Bc1` | the file of that name | The picture on it: a part for each slice, its name written by Windows, which has letters for every script, packed as the graphics card reads it. |
 | `Owed` | `source/Owed.cs` | Who owes whom, each table's by itself. Only on your own computer. |
 | `BorrowedCamera` | `source/BorrowedCamera.cs` | The game's camera while a game turns it, and what it was before. |
 
@@ -406,7 +411,7 @@ All of it is `Around`'s too. What a model has beyond the usual fields (where the
 | `GardenActs` | `GardenActs.cs` | What's done once (a log thrown, the ladle), by anybody, told by a count. |
 | `StringLights`, `DinnerProps`, `WetSkin` | the file of that name | Lights on a wire, a table for two to eight, skin that's wet or hot. |
 
-- What's put up can be 100 to 200 % (`TableSizing`): those without a setting of their own are kept by type in `RpSizes`.
+- What's put up can be 100 to 200 %, a wheel to spin 500 % (`TableSizing`): those without a setting of their own are kept by type in `RpSizes`.
 - Whoever holds something that belongs to what stands there (a ladle, a stick) has to be named in `TableGame.Owners`, or nobody asks for their arms.
 - What a pool, a tub or a sauna is set to is in `Prop.Pose`, so it's told like any other pose: `TubLook`, `SaunaLook`, `DinnerLaid` read and write it.
 
@@ -422,9 +427,13 @@ All of it is `Around`'s too. What a model has beyond the usual fields (where the
 - On a break (`CardStay.CardRest`) you've got up and keep your seat: `cp` is told on with that table's key, so whoever keeps it knows you're about, an older version too. You may be at another game meanwhile, and sit down again once you've left that (`CardTables.CardBusy`): one game at a time.
 - What's owed is written down by the table it's from (`CardOwe.Table`), so two tables with the same people are two debts. `cwt` tells somebody who wasn't there which is which, `cw` has all of it as one, for an older version.
 - A click is only the game's if nothing else has the mouse: ask `GamePanels.MouseTaken`, which knows of the panel with the keys, an open menu and any window over it.
-- A card table, a wheel and a board may be up to twice as big (`TableSizing`, `Prop.Size`). Everything on it and at it stays in the table's own metres, as if it had the usual size: `CardFrame` takes them to the world and back. Whoever sits there is that much smaller by them (`CardTable.FitAt`, `CardSitter.Size`), so the chairs and the reach fit by themselves. What's as thick or as long as a hand is divided by the size.
+- A card table, a wheel and a board may be up to twice as big (`TableSizing`, `Prop.Size`). A wheel to spin five times: nobody sits at it. Everything on it and at it stays in the table's own metres, as if it had the usual size: `CardFrame` takes them to the world and back. Whoever sits there is that much smaller by them (`CardTable.FitAt`, `CardSitter.Size`), so the chairs and the reach fit by themselves. What's as thick or as long as a hand is divided by the size.
 - Whoever looks on (`CardHud`) sees what everybody's told, and that never has a hidden card in it.
 - How a player's body does it is asked of APE: elbows and knees `TwoBone.Toward`, the bend over a shot `BodyReach.PitchForReach`, the fingers on the cloth `HandShapes.Lay`.
+- A wheel to spin is told where it stops as it's spun (`SpinWheel.Lands`), and every screen turns it there by itself. Only the names and colours are sent (`spin`), never the picture: each screen paints the same one. A pair who spins yours only asks (`spinit`); whoever put it up draws the slice, each part as likely as any other. `spinit` is asked with a count: it's never left out of a state (`StateTrim`), and the first one heard of a pair isn't acted on, for it may be old (`GamesSide.SpinSeen`).
+- Each slice is on a wheel once, twice or three times (`SpinWheel.Times`), as often as there's room for 30 parts. It stops between two pins, and every part has as many of them, so all slices stay as likely.
+- What's typed on a wheel goes on it, and out to pairs, once its row is done with (`WheelMenu.At`): not with every letter. Other changes are told once a second at most, a spin at once (`SpinWheels.Say`).
+- A picture of our own on a prop is `PaintedProp`: painted off the game's thread, put in the place of the one its second material has. The game has each picture once for everybody, by its name, so a prop like that has several names for it (`PropRig.Faces`), and each that's out takes one nobody has (`PaintedLooks`).
 - A new game is a class that inherits `Game`, a field and a place in `Join`, `Step`, `Off`, `Say` and `Hear` of `GameHub`, and a suite of checks in `tests/Games`.
 
 **Test suites:** `Games`, `Camera`, `StopAll`, `PoolShape`, `Contracts`.
@@ -712,8 +721,9 @@ The hose's rope is the plugin's own. APE only turns each of its bones toward the
 3. Say how it is held in `GripWork.RpHowOf` (`source/RpGrip.cs`).
 4. If it is carried smoothly to the lips, add its row to `PropArms.All`. If it rests in the hand or lies flat, add rows to `PropScene.TwoHands.Idle` and `PropScene.Laid`.
 5. For bone animation beyond `PropRig.Sample`, use `PropScene.SampleMore`, and `HeldThings.Parts` or `PropsDrawn.RpManyParts` for cloth, swing, tassels and hoses.
-6. If it can be thrown, add its row to `TumbleShapes.Data`. A drink recipe is a row in `RpRecipes.All`.
-7. Run `Props`, `PropTake`, `PropModels`, `Grips`, `Tumble`, `Structure`.
+6. If a picture on it is painted by the plugin (`PaintedProp`), give its second material a base colour picture called `rp_<type>_b_id.tex`, `faces` in the catalog, and as many small files `rp_<type>_b_00.tex`, `_01` and so on.
+7. If it can be thrown, add its row to `TumbleShapes.Data`. A drink recipe is a row in `RpRecipes.All`.
+8. Run `Props`, `PropTake`, `PropModels`, `Grips`, `Tumble`, `Structure`.
 
 ### A way of holding
 

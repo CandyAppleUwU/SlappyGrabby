@@ -37,6 +37,7 @@ internal static class Program {
         if(write) File.WriteAllLines(file, said);
         var were = File.ReadAllLines(file);
         var failed = 0;
+        if(FaceColours() is { } colours) { Console.WriteLine("FAIL a wheel's face in other colours: " + colours); failed++; }
         if(!FailuresExpire()) { Console.WriteLine("FAIL loose models: how long a failure stops a prop test"); failed++; }
         if(!PlainModels()) { Console.WriteLine("FAIL plain models: toggle, loading, retry or cleanup"); failed++; }
         for(var i = 0; i < Math.Max(were.Length, said.Count); i++) {
@@ -324,6 +325,15 @@ internal static class Program {
     private static unsafe object Skeleton(nint skeleton) => Pointer.Box((void*)skeleton, typeof(FFXIVClientStructs.FFXIV.Client.Graphics.Render.Skeleton*));
 
     // ---- a later prop test, neither look asked for again
+
+    /// <summary>The colours of a material with four pictures are read from where they are: a wheel's face is white, for the picture on it, and has no light of its own.</summary>
+    private static string? FaceColours() {
+        Start();
+        h.PropsHere();
+        if(h.Call("drinkColour.TableOf", "rp_spinwheel", true) is not byte[] table) return "none";
+        float At(int i) => (float)BitConverter.ToHalf(table, i * 2);
+        return MathF.Abs(At(0) - .92f) < .01f && MathF.Abs(At(1) - .92f) < .01f && At(8) == 0 && At(9) == 0 && At(10) == 0 ? null : $"{At(0)} {At(1)} {At(2)}, light {At(8)} {At(9)} {At(10)}";
+    }
 
     private static bool FailuresExpire() {
         Start();

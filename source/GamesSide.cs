@@ -28,6 +28,11 @@ internal sealed class GamesSide {
     internal double BoardAt = -9, BoardHeard = -99;
     // (on a bicycle, on a chair, at a grill: Around.cs)
     internal AroundSaid Around { get; set; } = new();
+    // (the wheel to spin they've put up, whose they'd like to spin: SpinWheels.cs)
+    internal (string Key, SpinWheel Wheel)? Spin { get; set; }
+    internal (string Key, int Count)? SpinAsks { get; set; }
+    /// <summary>Which of their asks has been seen to. -1: nothing's been heard of them yet.</summary>
+    internal int SpinSeen { get; set; } = -1;
     // (at a race track: Races.cs)
     internal List<(string Key, string Line, string? Stream)>? Races;
     internal List<(string Key, int Left, string Who)>? RaceStarts;   // ("rcs": seconds till each of them starts, whose it is to start it)
