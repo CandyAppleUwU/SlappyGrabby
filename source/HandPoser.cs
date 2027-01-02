@@ -358,13 +358,14 @@ internal sealed unsafe partial class HandPoser(Settings config, Perf perf, Pairs
         // a hand DPS round the measured shaft / into the measured opening: the whole arm worked out for it (HandGrasp.cs) -
         // yours, or a pair's from the grasp they told
         var grasped = false;
+        (float Along, float Length) contact = default;
         if(local ? GoesGrasp(hold, actor, set.PlainOnly, solve.Grip, solve.Fingering) : GoesToldGrasp(hold, actor, set.PlainOnly, solve.Grip, solve.Fingering))
             using(perf.Time("hands: grasp")) {
                 Ape.GraspOpening? opening = null;
                 if(solve.Fingering && !hold.Releasing && !hold.OwnerOut && MeasuredGraspOpening(hold.Actor, hold.Grip.FingerWhich, rootAt, rootTurn, out var measured))
                     opening = solve.Canal is { } canal ? canal with { HalfWidth = measured.HalfWidth } : measured;
-                grasped = local ? arms.PoseGrasp(hold, side, nth == 0 && hands[1 - side] != null, actor, body, pose.Live, opening, solve.FingerGraspDepth, solve.FingerGraspDeepest, config.PenisFit, solve.StrokeShift, solve.DirectedGrip ? this : null, rootAt, rootTurn, rootScale, set.BlendFrom, touched, dt)
-                    : arms.PoseToldGrasp(hold, side, actor, body, pose.Live, opening, solve.FingerGraspDepth, solve.FingerGraspDeepest, config.PenisFit, solve.StrokeShift, rootAt, rootTurn, rootScale, set.BlendFrom, touched, dt);
+                grasped = local ? arms.PoseGrasp(hold, side, nth == 0 && hands[1 - side] != null, actor, body, pose.Live, opening, solve.FingerGraspDepth, solve.FingerGraspDeepest, config.PenisFit, solve.StrokeShift, solve.DirectedGrip ? this : null, rootAt, rootTurn, rootScale, set.BlendFrom, touched, dt, out contact)
+                    : arms.PoseToldGrasp(hold, side, actor, body, pose.Live, opening, solve.FingerGraspDepth, solve.FingerGraspDeepest, config.PenisFit, solve.StrokeShift, rootAt, rootTurn, rootScale, set.BlendFrom, touched, dt, out contact);
             }
         if(hold.Finger && hold.Stroking && !hold.Releasing && (!grasped || hold.Grip.FingerIn)) dpsSounds.Finger(hold, hold.Actor, hold.Grip.GripT, hold.Part.SurfaceWorld, hold.Grip.StrokeSpeed);
         if(local && !grasped) arms.PlainGrasp(hold, side);
@@ -379,7 +380,7 @@ internal sealed unsafe partial class HandPoser(Settings config, Perf perf, Pairs
             // (the measured grip still lifts the shaft with it - StrokeFollow.cs)
             if(solve.StrokeChain >= 0 && !hold.Releasing && !hold.Away && hold.Weight > .01f && !testToy.Held(hold.Actor) && Read(pose, hand, out var graspWrist, out var graspWristTurn))
                 strokeFollow.Add(new StrokeFollow.StrokeLink(hold, actor, side, hold.Actor, solve.StrokeChain, solve.StrokeT, solve.StrokePoint, solve.StrokeDir,
-                    set.ToWorld(graspWrist), Quaternion.Normalize(rootTurn * graspWristTurn), SmoothStep(hold.Weight), ByGrasp: true));
+                    set.ToWorld(graspWrist), Quaternion.Normalize(rootTurn * graspWristTurn), SmoothStep(hold.Weight), ByGrasp: true) { Contact = contact });
             if(hold.Releasing && hold.Weight <= 0 && hold.Arm.Grasp != true) hands.Drop(side);
             return false;
         }

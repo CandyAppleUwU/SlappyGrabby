@@ -49,7 +49,10 @@ internal sealed class DpsBender(Scene scene, HoleSpots spots, MeasuredTips measu
 
     // ---------------------------------------------------------------- the bend (render)
 
+    internal DpsDepth Depth { get; } = new();
+
     internal void Apply() {
+        Depth.Begin();
         var list = scene.Dps;
         if(list.Count == 0) return;
         foreach(var (from, on, which, hole) in list) {
@@ -248,6 +251,7 @@ internal sealed class DpsBender(Scene scene, HoleSpots spots, MeasuredTips measu
         // half across; 0: not measured yet. ...and as much thicker as what comes after us (Customize+) draws it - not seen in the bones here)
         var radius = seen && MeasuredRadius(shaft.From) is var measured and > 0f ? measured * (across * after.Across(shaft.From)) * shaft.Size : 0f;
         var inside = shaft.Length - far;
+        Depth.Note(shaft.From, on, which, inside * shaft.Size, shaft.Length * shaft.Size);
         if(which == 2) {
             var thin = ThinIn(on, radius, girth);
             notes.Mouths.Note(on, inside * shaft.Size, weight, girth * thin);

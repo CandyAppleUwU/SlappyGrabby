@@ -14,7 +14,7 @@ internal static class StrokeSums {
     internal static bool Linked(int timing, HandHold? left, HandHold? right) =>
         timing is 1 or 2 && left is { Finger: false, Pat: false, Releasing: false } && right is { Finger: false, Pat: false, Releasing: false };
 
-    private const float Top = 1.08f; // past the last joint, over the tip
+    internal const float Top = 1.08f; // past the last joint, over the tip
     private const float Full = .98f; // the full-length unit used by pairs
 
     private static float Range(float length, bool two, out float gap) {

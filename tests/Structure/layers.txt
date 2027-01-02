@@ -526,6 +526,7 @@
   Doings
   DpsActors
   DpsBender
+  DpsDepth
   DpsFingers
   DpsRates
   DpsRecording
