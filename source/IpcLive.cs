@@ -17,6 +17,7 @@ internal sealed partial class Ipc {
         ipcGates.AddAction("Dps.Live.Stop", dpsCommands.DpsLiveStop);
         ipcGates.AddList("Dps.Live.Pairs", IpcDpsLivePairs);
         ipcGates.Add<int, bool>("Dps.CanShowDepth", index => dpsFrame.CanShowDepth(IpcCharacterAt(index), animationSync), false);
+        ipcGates.Add<int, bool>("Dps.CanGiveDepth", index => dpsFrame.CanGiveDepth(IpcCharacterAt(index), animationSync), false);
         ipcGates.Add<int, int, int, (float, float)>("Dps.Depth", (giver, receiver, spot) =>
             dpsFrame.PlaybackDepth(IpcCharacterAt(giver), IpcCharacterAt(receiver), spot, animationSync), default);
         // (which way: receive as Start has it - both can run at one spot)

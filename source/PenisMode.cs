@@ -22,9 +22,13 @@ internal sealed class PenisModes(ActorSettings actorSettings, Cages cages, Pairs
     }
 
     /// <summary>Whether this one has a penis, once that can be told - their skin asked for if it has to be. Null: not read yet.</summary>
-    internal bool? HasPenisOnceRead(nint actor) {
-        if(cages.CageOf(actor) == null && !SaysHasPussy(actor) && !SaysHasPenis(actor) && Skin(actor) == null) { RequestSkin(actor); return null; }
-        return PenisModeOf(actor) != PenisNone;
+    internal bool? HasPenisOnceRead(nint actor, bool requireMesh = false) {
+        if((requireMesh || cages.CageOf(actor) == null && !SaysHasPussy(actor) && !SaysHasPenis(actor)) && Skin(actor) == null) {
+            RequestSkin(actor);
+            return null;
+        }
+        // A role override or a pair's reported mode alone cannot establish visible geometry.
+        return PenisModeOf(actor) != PenisNone && (!requireMesh || PenisModeRead(actor) != PenisNone);
     }
 
     // (yours - or, posed as an actor with settings of its own, those; an actor's own settings - never someone else's taken for yours)

@@ -93,6 +93,10 @@ internal sealed partial class DpsFrame {
     internal bool CanShowDepth(nint actor, AnimationSync animation) =>
         config.Enabled && config.DpsOn && AdultOptions.AdultShown(config) && !SelfLalafell && animation.AnimHeld(actor) && DepthActor(actor);
 
+    // Both sides need CanShowDepth, but only the giver needs a shaft. Wait for the skin read.
+    internal bool CanGiveDepth(nint actor, AnimationSync animation) =>
+        CanShowDepth(actor, animation) && body.Modes.HasPenisOnceRead(actor, requireMesh: true) == true;
+
     private static bool DepthActor(nint actor) => ObjectAlive(actor) && !DrawnLalafell(actor);
 
     /// <summary>What the last bend or grip measured on a link still held by the animation, in metres.</summary>

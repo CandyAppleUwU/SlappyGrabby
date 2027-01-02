@@ -231,12 +231,39 @@ internal static unsafe partial class Program {
         Headless.Answer(thread, _ => true);
         var depth = (Func<int, int, int, (float Inside, float Length)>)h.Ipc["GrabbySlappy.Dps.Depth"].Answers!;
         var show = (Func<int, bool>)h.Ipc["GrabbySlappy.Dps.CanShowDepth"].Answers!;
+        var give = (Func<int, bool>)h.Ipc["GrabbySlappy.Dps.CanGiveDepth"].Answers!;
         (h["Enabled"], h["DpsOn"], h["ShowNsfwOptions"]) = (true, true, true);
         h.Call("animationSync.IpcAnimHold", new[] { 0 }, true);
         Check("no measurement of an unheld partner", depth(2, 0, which) == default);
         Check("show only held actors still in the table", show(0) && !show(2) && !show(-1) && !show(1));
         h.Call("animationSync.IpcAnimHold", new[] { 0, 2 }, true);
         var read = depth(2, 0, which);
+        var skins = (IDictionary)h.Get("skins.there")!;
+        var previous = skins[Pal];
+        var mine = skins[Me];
+        var forced = Headless.Field(h.Settings.GetType(), "IHavePenis")!.GetValue(h.Settings);
+        try {
+            h["IHavePenis"] = true;
+            skins[Me] = Headless.New("SkinCloud", ("Done", true));
+            Check("an explicit role cannot replace a missing mesh", !give(0));
+            skins[Pal] = Headless.New("SkinCloud", ("Done", false));
+            Check("pending skin hides giver depth", !give(2));
+            skins[Pal] = Headless.New("SkinCloud", ("Done", true));
+            Check("shaft bones alone do not qualify a giver", read.Length > 0 && !give(2) && show(2));
+            var worn = Headless.New("SkinCloud", ("Done", true));
+            var points = (IList)Headless.Field(worn.GetType(), "Vertices")!.GetValue(worn)!;
+            points.Add(Headless.New("SkinVertex", ("Kind", "Penis"), ("Chain", 0)));
+            skins[Pal] = worn;
+            Check("adding the shaft mesh enables depth", give(2));
+            skins[Pal] = Headless.New("SkinCloud", ("Done", true));
+            Check("removing the mesh hides depth again", !give(2));
+        } finally {
+            h["IHavePenis"] = forced;
+            if(mine == null) skins.Remove(Me);
+            else skins[Me] = mine;
+            if(previous == null) skins.Remove(Pal);
+            else skins[Pal] = previous;
+        }
         Check($"playback metres, spot {which} at {far} m", MathF.Abs(read.Length - .18f * size) < Near &&
             MathF.Abs(read.Inside - Math.Max(0, .18f * size - far)) < Near, read);
         Check("exact actors and spot only", depth(0, 2, which) == default && depth(2, 0, (which + 1) % 3) == default &&
