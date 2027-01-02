@@ -153,7 +153,7 @@ internal static partial class Program {
         Check("no trouble there saves or changes a setting", !Regex.IsMatch(Read("HandPreviewNative.cs") + host, @"\bSave\(|(?:config|mainConfig)\.\w+ = "));
 
         var asks = new Dictionary<string, string> {
-            ["HandPreviewNative.cs"] = "Preview", ["HandleGhost.cs"] = "Preview", ["RpGhost.cs"] = "Preview",
+            ["HandPreviewNative.cs"] = "Preview", ["ThroatGhost.cs"] = "Preview", ["HandleGhost.cs"] = "Preview", ["RpGhost.cs"] = "Preview",
             ["PropSmoke.cs"] = "Effect", ["PropPours.cs"] = "Effect", ["RpMood.cs"] = "Effect", ["RpSurface.cs"] = "Look", ["LeanPicker.cs"] = "Look", ["Fireworks.cs"] = "Effect", ["RoomView.cs"] = "Effect",
         };
         var folder = Path.Combine(Path.GetDirectoryName(Here())!, "..", "..", "source");

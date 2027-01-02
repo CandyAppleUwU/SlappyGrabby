@@ -1,7 +1,10 @@
 using System;
 using System.Collections;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Numerics;
+using System.Collections.Generic;
 using System.Text;
 using System.Text.Json;
 using Dalamud.Game.ClientState.Objects.SubKinds;
@@ -11,7 +14,7 @@ namespace GrabbySlappy.Tests;
 // A throat squeezed: how the breath goes and comes back (source/Breath.cs), who may (source/ChokeRules.cs), what's told and heard of it, and that they go down
 // with none left (source/Chokes.cs). The built GrabbySlappy.dll outside the game (tests/Contracts/Headless.cs).
 //   dotnet run            today's Debug build
-internal static class Program {
+internal static partial class Program {
     private const string PalUid = "TESTAPAL22", MyUid = "TESTASELF4";
     private const float Dt = 1 / 30f;
     private static int failed;
@@ -31,6 +34,9 @@ internal static class Program {
         Asked();
         Down();
         Told();
+        Bodies();
+        Mouse.Run();
+        FreeHand.Run();
         Every();
         Console.WriteLine(failed == 0 ? "all ok" : $"{failed} failed");
         return failed == 0 ? 0 : 1;
@@ -103,21 +109,16 @@ internal static class Program {
     }
 
     /// <summary>A pair whose hand is on you there, and wants to squeeze so hard.</summary>
-    private static void Start(float squeeze = 1, string area = "Throat") {
+    private static void Start(float squeeze = 1) {
         Headless.Around(Me, Pal);
         h = Headless.Start();
         h["syncUid"] = MyUid;
         h["RpPassOut"] = true;
         Hears("");
         Headless.Set(Remote, "Owner", Pal.Address);
-        Headless.HandItems(Remote).SetValue(Hand(Me.Address, area), 0);
         Wants(squeeze);
     }
-    private static void Wants(float squeeze) {
-        var wanted = Array.CreateInstance(Headless.Kind("WantedHold")!, 2);
-        wanted.SetValue(Headless.New("WantedHold", ("To", Headless.MyIdent()), ("Zone", Zone("Skin")), ("Squeeze", squeeze)), 0);
-        Headless.Set(Remote, "Wanted", wanted);
-    }
+    private static void Wants(float squeeze, float lift = 0, string more = "") => Hears($",\"thr\":{{\"to\":\"{Headless.MyIdent()}\",\"b\":0,\"sq\":{squeeze.ToString(CultureInfo.InvariantCulture)},\"lf\":{lift.ToString(CultureInfo.InvariantCulture)}}}{more}");
     private static void Frame(float seconds = Dt) {
         for(var t = 0f; t < seconds - 1e-4f; t += Dt) {
             h["lastDt"] = Dt;
@@ -161,13 +162,36 @@ internal static class Program {
             Frame();
             Check($"{tick} is no yes to it", !OnYou && Asking == PalUid);
         }
-        Start(area: "Legs");
+        Start(0);
+        Rule("Once");
+        Frame(2);
+        Check("only held, not squeezed: on, and no breath's gone", OnYou && Left == 1, $"{OnYou} {Left}");
+        Wants(0, 1);
+        Frame(2);
+        Check("...but hung by it: some is", Left < .99f, $"{Left}");
+        Start();
+        Hears(""); Headless.Set(Remote, "Wanted", Older(.8f));
         Rule("Once");
         Frame(1);
-        Check("a hand anywhere else squeezes nothing", !OnYou && Asking == "");
-        Start(0);
+        Check("a version before this one, squeezing with a hand that rests there: that too", OnYou && Left < 1);
+        // ---- struggling
+        Start(.5f);
+        Rule("Once");
         Frame(1);
-        Check("one that only rests on it: nothing's asked", !OnYou && Asking == "");
+        h.Call("chokes.Struggle");
+        Frame();
+        Check("a pull: it's seen, and told", Said().Contains("\"chf\":0.3") && OnYou, Said());
+        for(var i = 0; i < 40 && OnYou; i++) { h.Call("chokes.Struggle"); Frame(.1f); }
+        Check("pulled often enough: free, and they let go", !OnYou && Said().Contains($"\"chn\":[\"{PalUid}\"]"), Said());
+        Frame(1);
+        var still = Rules.GetType().GetMethod("ToldNo", Headless.Any)!;
+        for(var t = 0; t < 25 && (bool)still.Invoke(Rules, [PalUid])!; t++) System.Threading.Thread.Sleep(100);
+        Check("...but that's no refusal: a moment later they may again", !(bool)still.Invoke(Rules, [PalUid])!);
+    }
+    private static Array Older(float squeeze) {
+        var wanted = Array.CreateInstance(Headless.Kind("WantedHold")!, 2);
+        wanted.SetValue(Headless.New("WantedHold", ("To", Headless.MyIdent()), ("Zone", Zone("Skin")), ("Squeeze", squeeze)), 0);
+        return wanted;
     }
 
     private static string Stage => h.Get("passedOut.sleepy") is var s ? s!.GetType().GetProperty("Now", Headless.Any)!.GetValue(s)!.ToString()! : "";
@@ -192,35 +216,78 @@ internal static class Program {
 
     // ---------------------------------------------------------------- your hand on a pair
 
+    private static string Whose => h.Call("chokes.get_Yours") is { } y ? y.ToString()! : "";
     private static void Told() {
-        Start(0);
-        var mine = Hand(Pal.Address, "Throat");
-        Headless.Set(mine, "Squeeze", .6f);
-        h.Put(Headless.OwnHands, mine);
-        float Shown() => (float)Headless.HandValue(mine, "SqueezeShown")!;
-        float Want() => (float)Headless.HandValue(mine, "Squeeze")!;
-        Frame(1);
-        Check("they haven't said yes: your fingers don't close", Shown() == 0 && Want() == .6f, $"{Shown()} {Want()}");
+        Start(0); Hears("");
+        _ = new Figure(Me, new(0, 0, 0)); _ = new Figure(Pal, new(0, 0, 1), yaw: 180);
+        object? Take(bool two = false, bool left = true) => h.Call("chokes.Take", Pal.Address, two, left);
         h["ShowNsfwOptions"] = false;
-        Frame();
-        Check("the 18+ options out of sight: none is begun", Want() == 0);
+        Check("the 18+ options out of sight: none is begun", Take() is false && Said() == "");
         h["ShowNsfwOptions"] = true;
-        Headless.Set(mine, "Squeeze", .6f);
+        Check("taken: told at once, and they're asked", Take() is true && Said().Contains("\"thr\":{\"to\":\"") && Said().Contains("\"b\":0") && Whose.Contains("Waits = True"), Said() + Whose);
+        h.Call("chokes.Squeeze", .6f); h.Call("chokes.Lift", .5f); h.Call("chokes.Change", true, false);
+        Frame(1);
+        Check("how, as it changes", Said().Contains("\"b\":2") && Said().Contains("\"sq\":0.6,\"lf\":0.5"), Said());
+        Check("they haven't said yes: nothing's to be seen of it", ((IDictionary)h.Get("chokes.shows")!).Count == 0);
         Hears($",\"chk\":[\"{MyUid}\"],\"brt\":0.4");
         Frame(2);
-        Check("they have: they do, and their breath's seen", MathF.Abs(Shown() - .6f) < 1e-3f && MathF.Abs((float)SaysOf("Breath")! - .4f) < .01f, $"{Shown()} {SaysOf("Breath")}");
+        Check("they have: it is, and their breath's seen", ((IDictionary)h.Get("chokes.shows")!).Count == 1 && MathF.Abs((float)SaysOf("breath")! - .4f) < .01f && Whose.Contains("Waits = False"), Whose);
         Hears($",\"chn\":[\"{MyUid}\"]");
         Frame(1);
-        Check("a no: open again and let go of, all their breath back", Shown() == 0 && Want() == 0 && (float)SaysOf("breath")! == 1, $"{Shown()}");
-        foreach(var bad in new[] { "\"brt\":-5", "\"brt\":1e30", "\"brt\":\"x\"", "\"chk\":5,\"chn\":{}", "\"chk\":[1,null,\"\",{}]" }) {
+        Check("a no: let go of", Whose == "" && !Said().Contains("thr"), Said());
+        Check("...and not again while it lasts", Take() is false);
+        foreach(var bad in new[] { "\"brt\":-5", "\"brt\":1e30", "\"brt\":\"x\"", "\"chk\":5,\"chn\":{}", "\"chk\":[1,null,\"\",{}]", "\"thr\":5", "\"thr\":{\"to\":7}", "\"thr\":{\"to\":\"\"}" }) {
             Hears("," + bad);
-            Check($"nonsense is taken for nothing: {bad}", (float)SaysOf("breath")! is >= 0 and <= 1 && ((ICollection)Enumerable.ToList(((IEnumerable)SaysOf("takes")!).Cast<string>())).Count == 0);
+            Check($"nonsense is taken for nothing: {bad}", (float)SaysOf("breath")! is >= 0 and <= 1 && ((ICollection)Enumerable.ToList(((IEnumerable)SaysOf("takes")!).Cast<string>())).Count == 0 && Remote is { } && !Said().Contains("chk"));
         }
-        Headless.Set(mine, "Squeeze", .6f);
+        Hears("");
+        Take();
         Hears($",\"chk\":[\"{MyUid}\"],\"rpo\":[2,1,0,10,0.2]");
         h.Call("passedOut.Update");
         Frame();
-        Check("they're out: over, and not on again by itself as they wake", Want() == 0, $"{Want()}");
+        Check("they're out: over, and not on again by itself as they wake", Whose == "", Whose);
+        h.Call("chokes.LetGo");
+    }
+
+    // ---------------------------------------------------------------- the bodies
+
+    /// <summary>A pair has you by the throat, and it's posed for eight seconds. The game poses you both anew in only some of the frames, and something after us moves
+    /// bones each frame (our own jiggle, Customize+).</summary>
+    private static unsafe (Vector3[][] Seen, bool Posed) Held(Func<int, bool> anew, bool nudged, float lift = 0) {
+        Start(.5f);
+        Rule("Once");
+        var rig = Path.Combine(Headless.Meta("Here"), "..", "ArmReach", "rig.txt");
+        Figure mine = new(Me, new(0, 0, 0), yaw: 0, rig: rig), its = new(Pal, new(0, 0, .8f), yaw: 180, rig: rig);
+        Wants(.5f, lift);
+        var poser = h.Call("chokes.get_Poser")!;
+        var (pose, drawn) = (poser.GetType().GetMethod("Pose", Headless.Any, [])!.CreateDelegate<Action>(poser), poser.GetType().GetMethod("Drawn", Headless.Any)!.CreateDelegate<Action>(poser));
+        string[] bones = ["j_kosi", "j_sebo_c", "j_kubi", "j_kao", "j_te_l", "j_te_r"];
+        var (seen, still) = (new List<Vector3[]>(), mine.At("j_te_l"));
+        var posed = false;
+        for(var i = 0; i < 480; i++) {
+            h["renderFrame"] = i + 1;
+            if(anew(i)) { mine.Stand(); its.Stand(); }
+            h["lastDt"] = 1 / 60f;
+            h.Call("chokes.Update");
+            pose();
+            posed |= Vector3.Distance(still, mine.At("j_te_l")) > .1f;
+            seen.Add([.. bones.Select(mine.At), .. bones.Select(its.At)]);
+            if(nudged) foreach(var who in new[] { mine, its }) for(var b = 0; b < who.Pose->ModelPose.Length; b++) who.Pose->ModelPose.Data[b].Translation.Y -= .004f + .003f * MathF.Sin(i * 1.7f + b);
+            drawn();
+        }
+        return ([.. seen], posed);
+    }
+
+    private static void Bodies() {
+        foreach(var lift in new[] { 0f, 1f }) {
+            var (calm, posed) = Held(_ => true, false, lift);
+            Check($"held{(lift > 0 ? " and lifted" : "")}: their arms go up to it", posed);
+            static float Jump(Vector3[][] of) { var most = 0f; for(var i = 120; i < of.Length; i++) for(var b = 0; b < of[i].Length; b++) most = MathF.Max(most, Vector3.Distance(of[i][b], of[i - 1][b])); return most; }
+            static float Off(Vector3[][] a, Vector3[][] b) => a.Zip(b, (x, y) => x.Zip(y, Vector3.Distance).Max()).Max();
+            Check("...and nothing shakes: no bone jumps from one frame to the next", Jump(calm) < .004f, $"{Jump(calm) * 1000:0.0} mm");
+            var (again, _) = Held(i => i % 3 == 0, true, lift);
+            Check("the game poses them in some frames only, and others change them after us: the same, to the millimetre", Off(calm, again) < .001f, $"{Off(calm, again) * 1000:0.0} mm");
+        }
     }
 
     private static void Every() {

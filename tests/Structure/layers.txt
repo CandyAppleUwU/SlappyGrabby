@@ -604,6 +604,7 @@
   FloorWords
   LimbHandle
   MovedLimb
+  ThroatTold
   WadeSteps
   FluidClean
   FluidLooks
@@ -675,6 +676,7 @@
   HoldPoses
   HeldAlong
   Holds
+  ThroatArms
   HoleFits
   HoleSpots
   HonorificTitle
@@ -752,6 +754,11 @@
   LetGoOfAll
   LineUps
   Lips
+  ChokedFace
+  HeldBody
+  ThroatPoser
+  ThroatShow
+  HandsUnseen
   LiveHands
   LiveLook
   LookMaterials
@@ -1237,6 +1244,7 @@
   GamesWindow
   GameView
   GardenActs
+  Gauge
   GposeActors
   GposeStyles
   GposeWindow
@@ -1245,10 +1253,13 @@
   HandAsking
   HandDemoWindow
   HandDpsEdit
+  ThroatGhost
   HandsSync
   HandTuning
   HeartSplashes
   HiddenNamePlates
+  HoldCross
+  HoldDial
   HoldHandsWindow
   HolePresets
   HoleSeeThrough
@@ -1407,6 +1418,7 @@
   TableStatus
   TargetCircle
   TestCopyPage
+  ThroatReach
   Throwing
   TimelineWindow
   TouchRules

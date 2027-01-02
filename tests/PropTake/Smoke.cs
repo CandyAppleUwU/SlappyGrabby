@@ -149,10 +149,10 @@ internal static unsafe class Smoke {
             }
             All((IEnumerable)Its("air", "puffs"), "At", "Go", "Age", "Life", "To", "Turn", "Tile");
             All(((IDictionary)Its("pours", "runs")).Values.Cast<object>().Select(r => Of(r, "Stream")!), "count", "dropCount");
-            foreach(var slot in new[] { 4, 5 }) {   // (OverlayLayer.Smoke, Pour)
-                if(shown.GetValue(slot) is not { } frame) { Say(0); continue; }
+            foreach(var layer in new[] { "Smoke", "Pour" }) {
+                if(shown.GetValue((int)Enum.Parse(Headless.Kind("OverlayLayer")!, layer)) is not { } frame) { Say(0); continue; }
                 var count = (int)Of(frame, "Count")!;
-                if(slot == 4) All(((Array)Of(frame, "Puffs")!).Cast<object>().Take(count), "At", "Size", "Thick", "Turn", "Tile", "Stretch", "Hot"); else Say(count);
+                if(layer == "Smoke") All(((Array)Of(frame, "Puffs")!).Cast<object>().Take(count), "At", "Size", "Thick", "Turn", "Tile", "Stretch", "Hot"); else Say(count);
             }
             var queue = said.Cast<ITuple>().ToArray();
             Say(queue.Length);

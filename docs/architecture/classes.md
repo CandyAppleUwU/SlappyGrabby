@@ -785,12 +785,13 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `HandSlots` | `HandSlots.cs` | Somebody's two hands and what each of them has. |
 | `HandSolve` | `HandSolve.cs` | One hand of a set on its way onto what it holds: what one part of the work finds out and a later one needs. |
 | `HandSpot` | `Hands.cs` | Where a hand landed on the skin and how it slides from there. |
+| `HandsUnseen` | `HandsUnseen.cs` | Somebody's hands that aren't posed this frame, because nobody sees them or a hold on a throat has that arm: what's theirs goes on all the same. |
 | `HeldPart` | `Hands.cs` | Where the hand holds the part and how it was pulled before the hand went away. |
 | `Holds` | `Hands.cs` and others | Who has each hand. |
 | `JoinedHands` | `Hands.cs` | How this hand meets the other person's, including the poses with an arm round them. |
 | `Leading` | `HandHolding.cs` and others | Coordinates leading pairs, NPCs, and actors by the hand, leash, or tail, including spacing, swaps, and walk packets. |
 | `LiveHands` | `Hands.cs` | "Grab with hands": your own character reaches out and grabs the part with a hand - the arm bends to put the palm just off the surface, facing it, and the fingers curl. |
-| `LooseGrip` | `Hands.cs` | What the hand keeps as it wraps around an ear, a tail, a lock of hair or a throat. |
+| `LooseGrip` | `Hands.cs` | What the hand keeps as it wraps around an ear, a tail or a lock of hair. |
 | `PartGrip` | `HandPoserAim.cs` | Where the palm goes, by what's held. |
 | `PlacedHand` | `HandPlaceArm.cs` | One hand moved off where it comes: how far it's got, and its arm. |
 | `PlacedHands` | `HandPlaceArm.cs` | A hand moved by its handle - a sign's, a toy's: the hand goes just where it's put and turned just as it's turned; the elbow, the collarbone and the upper body follow the guide. |
@@ -806,6 +807,7 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | Class | File | What it is for |
 |---|---|---|
 | `HeldAlong` | `HeldAlong.cs` | Hands go along with a body that's put somewhere else between two frames. |
+| `HeldBody` | `HeldBody.cs` | One skeleton posed whole from how the game has it, frame after frame: read into APE's rig, changed there, written back. |
 | `HeldLoop` | `HeldLoop.cs` | One of the game's own loops somebody is held in for as long as something of ours has all of them, and let out of. had: the one that's ours already, 0 for none. |
 | `HeldPlayers` | `HeldPlayers.cs` | A pair walking with you - their real character, not a copy: the game's own moving and turning of them is held on your screen (what the server says is kept aside ... |
 | `HeldStandIns` | `HeldStandIns.cs` | The stand-ins somebody holds in this bone update: a leash, a phone and its stick. |
@@ -1215,6 +1217,15 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `SlapQueue` | `SlapQueue.cs` | Slap fights: which click goes when. |
 | `SlapSwing` | `SlapSwing.cs` | One slap: its times and how much of it is on. |
 
+### Throat
+
+| Class | File | What it is for |
+|---|---|---|
+| `ThroatArms` | `ThroatArms.cs` | Your hands that are round somebody's throat: they take nothing else meanwhile. |
+| `ThroatPoser` | `ThroatPoser.cs` | Poses whoever holds somebody by the throat, and whoever's held, before anything else of ours touches them. |
+| `ThroatShow` | `ThroatShow.cs` | One holding another by the throat as it's seen: it comes and goes smoothly, and so does each number that's told a few times a second. |
+| `ThroatTold` | `ThroatShow.cs` | What's told of a hold on a throat, by whoever holds. |
+
 ### Timeline
 
 | Class | File | What it is for |
@@ -1283,7 +1294,8 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `CameraZoom` | `CameraZoom.cs` | The camera's zoom while the wheel is for something else: held still, or put back after a turn of the wheel. |
 | `CammyFreeCam` | `CammyFreeCam.cs` | Cammy's free cam takes your movement keys for the camera - holding hands you'd be stuck. |
 | `CardModel` | `CardModel.cs` | The bones of the card tables' models, and where each goes for what's on the table. |
-| `ChokeSaid` | `ChokeSaid.cs` | What a pair says of being choked: whose squeezing hand they take, whose they've just refused, how much breath they've left. |
+| `ChokeSaid` | `ChokeSaid.cs` | What a pair says of being choked: whose hands they take, whose they've just refused, how much breath they've left - and whose throat they hold. |
+| `ChokedFace` | `ChokedFace.cs` | The face of somebody whose throat is squeezed: worried, then fighting for air, then nearly gone, and gasping once it's over. |
 | `CommandKeys` | `CommandKeys.cs` | Keys that do what a command does. |
 | `Companions` | `Companions.cs` and others | NPCs and pairs walking in place of the real ones, on your screen. |
 | `Contact` | `Contact.cs` | The skin round one hand, as drawn now, in the hand's owner's model space: what its palm is laid on and its fingers close onto. |
@@ -1576,6 +1588,15 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `HandDpsEdit` | `HandDpsEdit.cs` and others | Hand DPS edit mode (the DPS window's Hands: Edit): a handle on each of your hands that's stroking, tapping or fingering. |
 | `HandsSync` | `HandsSync.cs` | What hands hold, as pairs tell each other: yours in your state, theirs out of it (RemoteHands puts them there). |
 
+### Hold
+
+| Class | File | What it is for |
+|---|---|---|
+| `Gauge` | `HoldDial.cs` | What the dial of a hold shows. |
+| `HoldCross` | `HoldCross.cs` | A small round cross that ends a hold. |
+| `HoldDial` | `HoldDial.cs` | A hold at a glance, without a word: the ring is breath, the heart fills with the squeeze, the track beside it is how far up they are. |
+| `HoldHandsWindow` | `HoldHandsWindow.cs` | Holding hands: a small window like the carry one - who, the ways of holding them (both hands one of them), where they stand (left / right, forward / back of you), and let go. |
+
 ### Leash
 
 | Class | File | What it is for |
@@ -1804,9 +1825,9 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `CarryWindow` | `CarryWindow.cs` | Whom you carry, in four places: their way of being carried, putting them down, and where they sit off it. |
 | `CharacterListWindow` | `IdleFace.cs` | Base two-column scrollable list window with fixed width and measured footer height for character pickers. |
 | `CharacterStatus` | `CharacterStatus.cs` | A status over your name, picked from a few (StatusLine.cs): the first line of your name plate, there for your pairs too - and theirs for you, as your settings say. |
-| `ChokeDial` | `ChokeDial.cs` | The dial of a choke: the ring is the breath that's left, the heart fills with how hard it's squeezed. |
+| `ChokeDial` | `ChokeDial.cs` | Your own side of it while you're held by the throat: your breath, how far you've got free, and the ways out. |
 | `ChokeRules` | `ChokeRules.cs` | Whose hand may squeeze your throat: those you've ticked, and whoever you've said yes to for this once. |
-| `Chokes` | `Chokes.cs` | Hands that squeeze the throat they rest on: yours on others, pairs' on you, and what's told about it. |
+| `Chokes` | `Chokes.cs` | Who holds whom by the throat: you, or pairs, you among the held; what it does to whoever's held, and what's told of it. |
 | `ClimaxHearts` | `ClimaxHeart.cs` and others | The climax heart: a big glass button with a heart in it - the heart grows as you hover it, beats while it's going. |
 | `CommandTable` | `CommandTable.cs` | The first match wins. |
 | `CommandWords` | `SupportSettings.cs` | What's told of a command: its first word, if it's one of ours. |
@@ -1835,7 +1856,6 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `HandTuning` | `TuningWindow.cs` | The Tuning window's test mode for "Grab with hands", and the hands' numbers. |
 | `HeartSplashes` | `HeartSplashes.cs` | Passes the held cast's liquid pulses to the other plugin's heart display, at most once per UI frame. |
 | `HiddenNamePlates` | `TargetCircle.cs` | Hides nameplates and target arrows on real characters while a local companion copy stands in for them. |
-| `HoldHandsWindow` | `HoldHandsWindow.cs` | Holding hands: a small window like the carry one - who, the ways of holding them (both hands one of them), where they stand (left / right, forward / back of you), and let go. |
 | `HolePresets` | `HolePresets.cs` | Hole presets (Configure Holes, at its top): the three spots saved under a name, loaded again or deleted (asked first). |
 | `HonorificPage` | `HonorificPage.cs` | Draws the Honorific title preview, SFW/NSFW stat toggles, and custom title template inputs in settings. |
 | `IdleFaceWindow` | `IdleFace.cs` | The Face window: your idle face (main window: Character, Face). |
@@ -1888,6 +1908,8 @@ A class names only what is in its own layer or in a lower one. Within a layer th
 | `TableStatus` | `TableStatus.cs` | Draws the expandable status strip for a seated card or roulette player. |
 | `TargetCircle` | `TargetCircle.cs` | Targeting a pair hidden behind their copy: the game's target circle / arrow off for the while (its own setting, as Simple Tweaks' "Hide Target Circle" does it) ... |
 | `TestCopyPage` | `TestCloneDev.cs` | The dev window's part on the test copy of you: made, put, moved, frozen, fought. |
+| `ThroatGhost` | `ThroatGhost.cs` | Your hands' ghost on a throat before you take it: the hand previews' own, as they'd lie there. |
+| `ThroatReach` | `ThroatReach.cs` | Taking somebody by the throat with the mouse: a ring round it while the key's held, the hands shown where they'd lie, and a press that takes hold. |
 | `TimelineWindow` | `TimelineRec.cs` | Dev window for inspecting, scrubbing, recording, and pinning frames on the local or target character's animation timeline. |
 | `Toggles` | `UiToggle.cs` | Draws animated pill-shaped ImGui toggle switches styled with the active theme. |
 | `TouchRules` | `TouchRules.cs` | What may land on whom without a question: hands and slaps (Touch), thrown items, 18+ fluids. |

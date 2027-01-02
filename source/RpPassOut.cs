@@ -317,8 +317,8 @@ internal sealed class PassedOut(Settings config, Tipsiness tipsiness, Breath bre
 
     /// <summary>Their lids: shut, and up again a little before they are. Null: they aren't out.</summary>
     internal float? Lids(nint who) => shown.TryGetValue(who, out var o) ? LidsOf(o) : null;
-    /// <summary>...and how heavy they are of somebody who's short of breath.</summary>
-    internal float ShortOfBreath(nint who) => Breath.Lids(who == around.Me() ? breath.Left : around.Pairs.For(who)?.Consent.Choke.Breath ?? 1);
+    /// <summary>...and how heavy they are of somebody who's short of breath. (Held by the throat: that has their whole face.)</summary>
+    internal float ShortOfBreath(nint who) => BodyFor(who).InThroatHold(2) ? 0 : Breath.Lids(who == around.Me() ? breath.Left : around.Pairs.For(who)?.Consent.Choke.Breath ?? 1);
     private float LidsOf(OutBody o) {
         var t = (float)(clock() - o.At);
         return o.Stage switch { RpSleepy.Stage.Going => Math.Clamp(.4f + t / 1.2f, 0, 1), RpSleepy.Stage.Out => 1, _ => Math.Clamp(1.1f - t / 3, .35f, 1) };

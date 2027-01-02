@@ -169,6 +169,7 @@ internal sealed partial class OptionsWindow {
         Binding(KeyList.LetGo,"Hands","Let go of all","Release all holds."),
         Binding(KeyList.Kiss,"Body","Kiss","Use with the left hand button."),
         Toggle(Page.Keybinds,"Body","KissToggle","Toggle kiss","Press again to stop instead of holding the key.","",c=>ref c.KissToggle),
+        Binding(KeyList.Choke,"Body","Choke","Hold it and press inside the ring round a throat."),
         Binding(KeyList.LipKiss,"Body","Target lip kiss","Kiss your target or the nearest player."),
         Toggle(Page.Keybinds,"Body","LipKissToggle","Toggle lip kiss","Press again to stop instead of holding the key.","",c=>ref c.LipKissToggle),
         Binding(KeyList.Hug,"Body","Hug","Hug your target."),
